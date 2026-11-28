@@ -153,7 +153,8 @@ and `temps.log` the set's own samples (next to the boot loggers).
 ## Crash and reboot handling
 
 The board's default boots use `panic=10`: after a kernel panic it reboots by itself in 10 seconds. A hard hang needs
-the power button (an outlet power cycle alone does not start the board: no RTC battery).
+the power button (an outlet power cycle alone does not start the board: the firmware ignores "Restore AC Power Loss", see
+[RTC-AND-POWER-LOSS.md](RTC-AND-POWER-LOSS.md)).
 
 1. **Do not touch the logs.** Note the time of the crash from the serial capture (the last `bench-t:` line and the
    panic text are there).

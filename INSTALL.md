@@ -37,10 +37,15 @@ In setup (**Esc**): CIX System Manager → Soc Configuration → **Memory Config
 
 Save & Exit with **F10**, then **Y**, and let the board boot.
 
-**No RTC battery?** The board ships without one. Then every power loss resets these settings: memory speed goes back to
-`Auto` (6000) and "power on after power loss" goes back to off. The board has a 2-pin 1.0 mm **JRTC1** header with
-no holder, and it doesn't charge the cell: fit a plain **CR2032** with an SH1.0 (JST 1.0 mm) 2-pin lead, observing
-polarity. Until then, don't cut the power right after saving a setting.
+**No RTC battery?** The board ships without one. Then every power loss resets the time and these settings (memory
+speed goes back to `Auto`, 6000). The board has a 2-pin 1.0 mm **JRTC1** header on the front edge with no holder,
+and it doesn't charge the cell: fit a plain **CR2032** with an SH1.0 (JST 1.0 mm) 2-pin lead, **+ on the left pin**
+(front edge toward you). Then set the clock once in the UEFI shell (`date MM/DD/YYYY`, `time HH:MM:SS`, UTC).
+Until a battery is fitted, don't cut the power right after saving a setting.
+
+**After a power cut the board stays off** until you press the power button, even with "Restore AC Power Loss" set
+to `Power On`: the firmware ignores that setting. See
+[bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md).
 
 ## 3. Install Armbian
 Install the generic **Armbian UEFI arm64** image (we used Armbian 26.8.3 "resolute", Ubuntu 26.04 userspace)
@@ -120,9 +125,9 @@ pre-release v2026.11.22, have the older driver, which the library does not work 
   access token and use `{"type":"homeassistant","url":"http://<ha>:8123","entity":"switch.<plug>","token_file":"<file>"}`
   (the file holds just the token, chmod 600; or add `"token_var":"HA_TOKEN"` to read one variable from an env file):
   the watcher calls `switch.turn_off`, waits 30 s, then `switch.turn_on`, retrying for up to 10 minutes and
-  logging loudly if the plug doesn't come back on. **Fit an RTC battery first** (CR2032 on the `JRTC1` lead):
-  without one, every power cut resets the firmware settings, so memory drops back to its default speed and the
-  "power on after AC loss" setting turns off, and the board then stays off after the plug comes back on. (`scripts/nic-power.sh`, which switches the NIC rails
+  logging loudly if the plug doesn't come back on. **This does not work on the current firmware:** the board
+  stays off after the plug comes back on, even with an RTC battery and "Restore AC Power Loss = Power On", so
+  someone has to press the power button ([bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md)). (`scripts/nic-power.sh`, which switches the NIC rails
   through GPIO038/039, is experimental: it froze the board under Armbian.)
 - **Heavy full-chip load can corrupt memory.** Rebuilding every module of a large kernel tree (each post-processed
   by `pahole`) on all 12 cores at full speed makes build tools crash, and sometimes the kernel, within minutes (2 to 5

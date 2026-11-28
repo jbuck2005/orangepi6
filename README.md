@@ -126,14 +126,22 @@ Firmware setup opens with **Esc** (or **F2**) at power-on. Check the installed v
   We measured no speed difference for CPU, GPU or LLM work. If you're stuck on V0.8, use 5500.
 - Then **Save & Exit** (F10, then Y) and let the board boot. Don't cut the power right after changing a setting:
   without an RTC battery (below), a power cut loses it.
+- Firmware `opi6_bios_image_20261118` is out and under test here (crash result pending); its "Restore AC Power
+  Loss" setting has no effect ([bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md)).
 
-## RTC battery
-The board ships **without an RTC battery**, so every AC power loss resets the firmware settings: memory speed goes
-back to `Auto` (6000) and "power on after power loss" goes back to off, so the board stays off after a power cut.
+## RTC battery and power loss
+The board ships **without an RTC battery**, so every AC power loss resets the time and the firmware settings
+(memory speed goes back to `Auto`, 6000).
 
-The board has a 2-pin **1.0 mm JRTC1** header with no battery holder, and the circuit does **not** charge the cell
-(it's diode-fed). Fit a plain **CR2032** with an **SH1.0** (JST 1.0 mm) 2-pin lead, observing polarity. Don't use a
-rechargeable cell. Until one is fitted, set the memory speed and power-loss behavior again after every power loss.
+The board has a 2-pin **1.0 mm JRTC1** header on the front edge (left of the corner hole by the power key) with no
+battery holder, and the circuit does **not** charge the cell (it's diode-fed). Fit a plain **CR2032** with an
+**SH1.0** (JST 1.0 mm) 2-pin lead: with the front edge toward you, **+ is the left pin** (heatsink side). Don't use a
+rechargeable cell. With a battery the time and settings survive a power cut; set the clock once in the UEFI shell
+(`date`, `time`), since Linux can't see the RTC on our kernels.
+
+**The board does not power itself on when power returns**, even with "Restore AC Power Loss = Power On" set and
+kept (firmware 20261019 and 20261118): press the power button. So a smart-plug power cycle can't restart a hung
+board on its own. Details, diagrams and the hold-over test: [bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md).
 
 ## Hardware notes
 - **Network:** both RTL8125B 2.5 GbE ports use the mainline `r8169` driver, built into the sky1 kernel (as in
@@ -221,8 +229,8 @@ pre-flight checks, per-run records and status reports.
   see [docs/npu.md](docs/npu.md). Released in v2026.11.22.1, v2026.11.23 and v2026.11.25 (6.18.64) and v2026.11.24 and v2026.11.25 (7.3.5).
 - **Kernel 7:** 7.3.5 merged as an optional track on 2026-11-22 (pre-release v2026.11.22), proven on the board and
   made the default on 2026-11-24 in v2026.11.24 (CPU gap fixed, NPU driver 6.2.0). 6.18.64 LTS stays available.
-- **Open:** NPU classification checked against ImageNet labels and more hub models; CIX display drivers on 7.x; an
-  RTC battery. The full list is at the end of [HISTORY.md](HISTORY.md#open-items).
+- **Open:** NPU classification checked against ImageNet labels and more hub models; CIX display drivers on 7.x; reading
+  the RTC from Linux; auto power-on after a power cut (firmware). The full list is at the end of [HISTORY.md](HISTORY.md#open-items).
 - Ruled out: the CIX/Canonical vendor kernel and closed Mali stack, NCZ-OS, and the original Orange Pi vendor image
   (it didn't boot on this board). See [HISTORY.md](HISTORY.md).
 
