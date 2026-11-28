@@ -38,6 +38,7 @@ Kernel lines:
 | Full-load crash comes from cpu10-11 alone; workaround now caps only that pair at 2.4 GHz | [2026-11-28](#2026-11-28-crash-workaround-cpu10-11-alone-at-24-ghz) |
 | Public evidence page for a return claim on the cpu10-11 fault | [2026-11-28](#2026-11-28-evidence-page-for-the-cpu10-11-fault) |
 | Power supply notes: the 65 W supply was used only in the A-B-A check | [2026-11-28](#2026-11-28-power-supply-used-in-the-crash-tests) |
+| RTC battery fitted and holds time; "Restore AC Power Loss" has no effect | [2026-11-28](#2026-11-28-rtc-battery-fitted-restore-ac-power-loss-has-no-effect) |
 
 ---
 
@@ -890,6 +891,23 @@ not compared):
   A-B-A check on 2026-11-25. All other crash and cap testing ran on the stock Orange Pi 100 W USB-C PD adapter.
   Removed the stale "try another supply" to-do, since that check is done.
 
+## 2026-11-28: RTC battery fitted; "Restore AC Power Loss" has no effect
+
+- Board flashed to firmware `opi6_bios_image_20261118` (`v1.0_for_opi6_linux-W47M261118`, BIOS date 11/18/2026,
+  BL31 still `Beta_2.1.5_release`). Memory still trains at 6000 MT/s with no setup changes. Whether it changes the
+  full-load crash is being tested; the docs still recommend 20261019 until then.
+- A CR2032 is fitted on `JRTC1` (front edge, left of the corner hole by the power key; with the front edge toward
+  you, + is the left pin; from `OPi_6-V11-SCH.pdf` p6 and `OPi_6-V11-DXF.pdf`). A fresh cell reads the factory
+  default 10/15/2021 until set in the UEFI shell. Hold-over: RTC set 23:36:41 UTC, outlet off 65 s, read
+  23:46:43 against 23:46:46 on the reference clock; memory rate and the power-loss setting survived.
+- **Defect:** Platform Configuration > "Restore AC Power Loss" = `Power On` is saved and kept, but the board stayed
+  off after power returned in 2 of 2 one-minute cuts (power button needed), as it always did on 20261019 without a
+  battery. So a smart-plug cycle cannot restart a hung board; INSTALL, README, STATUS and TEST-PROCESS now say so.
+- Linux has no RTC device: `efi=noruntime` stops `rtc-efi`, and the RA8900CE isn't bound in ACPI mode (the same
+  missing binding is cixtech/cix-linux-main#39 on the Orange Pi 6 Plus, where CIX's tree carries a driver patch).
+- Searched for earlier reports (cixtech, Sky1-Linux, Radxa, Orange Pi and Armbian forums): none for the power-loss
+  setting on any CIX P1 board. Write-up with diagrams: `bench/RTC-AND-POWER-LOSS.md`.
+
 ## Open items
 
 - NPU: check classification against ImageNet ground truth; more hub models.
@@ -902,4 +920,8 @@ not compared):
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
 - Next 7.3.y kernel update: add the fixed-regulator ACPI fix (7.3.6 regression above) before moving past 7.3.5.
 - Drop 0055 once a mainline SIS_UTIL fix lands; follow the upstream PRs and issues listed on 2026-11-25.
-- RTC battery (CR2032 on JRTC1) to keep firmware settings across power loss.
+- Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): report to CIX/Orange Pi; test longer cuts and
+  cuts from the off state.
+- Linux can't read the RTC (`efi=noruntime`, RA8900CE not bound in ACPI): look at CIX's rx8900 driver patch and
+  the non-Plus ACPI tables.
+- Firmware 20261118: full-load crash result pending.
