@@ -18,7 +18,9 @@ claim. The full investigation, with every test set, is in [CRASH-ANALYSIS.md](CR
     (2026-11-28; the one failure was a build tool crash).
   - The other big pair, cpu0-1, runs clean at its full 2.6 GHz.
 - **Ruled out.**
-  - The power supply: an A-B-A swap with a 65 W supply failed the same way.
+  - The power supply: in a single A-B-A swap (2026-11-25), a 65 W supply failed the same way as the stock adapter.
+    That check is the only time another supply was used; every other test here ran on the manufacturer's 100 W
+    USB-C PD adapter.
   - The memory rate: it fails at both 5500 and 6000 MT/s.
   - Heat: it fails with the CPU below 50 C.
   - Our kernel: Armbian's stock kernel fails too.

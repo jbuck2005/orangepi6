@@ -372,9 +372,11 @@ such in README and INSTALL. The fault and the cap behave the same on both kernel
    (2026-11-28) had 1 tool crash in 20, so 2.4 GHz lowers the rate a lot but is not clean. Still open: whether to
    ship a cap as a boot setting, and at which clock. The test kernels built on 2026-11-25 (CIX 7.3, SIS_UTIL fix, misfit traces) were all built at the
    all-core 2.2 GHz cap without a crash.
-2. Power: an A-B-A swap to a 65 W supply (above) showed it doesn't follow the supply. Measuring the board's own
-   rails under load would still help; measure input current or voltage under the failing load if a USB-C meter
-   is available. Try another supply.
+2. Power: an A-B-A swap to a 65 W supply (above) showed it doesn't follow the supply. That swap is the only test
+   on another supply; all other crash and cap testing (the weak-pair search, the 2.4 GHz caps, the 7.3.5 and
+   6.18.64 confidence sets and the return-claim tests) ran on the stock Orange Pi 100 W USB-C PD adapter.
+   Measuring the board's own rails under load would still help; measure input current or voltage under the
+   failing load if a USB-C meter is available.
 3. Firmware: the 2026-10-19 firmware exposes no CPU or DDR voltage or power settings (see "Firmware and kernel
    options" above for the ranked tests instead).
 4. Reported to CIX as [cixtech/bios#7](https://github.com/cixtech/bios/issues/7) (2026-11-26), with a follow-up

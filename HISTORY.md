@@ -37,6 +37,7 @@ Kernel lines:
 | Full-load crash needs the big A720 pairs above 2.4 GHz; workaround caps only those | [2026-11-27](#2026-11-27-crash-workaround-narrowed-to-the-big-a720-cores) |
 | Full-load crash comes from cpu10-11 alone; workaround now caps only that pair at 2.4 GHz | [2026-11-28](#2026-11-28-crash-workaround-cpu10-11-alone-at-24-ghz) |
 | Public evidence page for a return claim on the cpu10-11 fault | [2026-11-28](#2026-11-28-evidence-page-for-the-cpu10-11-fault) |
+| Power supply notes: the 65 W supply was used only in the A-B-A check | [2026-11-28](#2026-11-28-power-supply-used-in-the-crash-tests) |
 
 ---
 
@@ -882,6 +883,12 @@ not compared):
   three CPUs, heap corruption in the build tools, and an A-B run set where only the cpu10-11 clock changes).
 - Counts as of today: cpu10-11 at 2.4 GHz passed 64 of 65 runs (45 of 45 on 7.3.5, 19 of 20 on 6.18.64), against
   10 failures in 15 at 2.45 GHz and above. Linked from `bench/CRASH-ANALYSIS.md`.
+
+## 2026-11-28: power supply used in the crash tests
+
+- Clarified `bench/RMA-EVIDENCE.md` and `bench/CRASH-ANALYSIS.md`: a 65 W supply was used only in the single
+  A-B-A check on 2026-11-25. All other crash and cap testing ran on the stock Orange Pi 100 W USB-C PD adapter.
+  Removed the stale "try another supply" to-do, since that check is done.
 
 ## Open items
 
