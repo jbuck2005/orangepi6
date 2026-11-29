@@ -92,8 +92,8 @@ scripts/setup.sh check                         # remembers the track; no prefix 
 Only one sky1 kernel is installed at a time; Armbian's kernel stays entry 0 either way. A board that was set up on
 6.18.64 stays on it. To switch an installed board between the tracks, boot Armbian's kernel, then run
 `FORCE=1 KERNEL_TRACK=7 scripts/setup.sh --prebuilt` (or `KERNEL_TRACK=6.18` to go back), reboot, and run
-`scripts/setup.sh check`. On 7.3.5 the CIX display drivers are off
-(they don't build on 7.x yet); the board runs headless and the GPU is not affected.
+`scripts/setup.sh check`. On 7.3.5 the CIX display drivers build and probe from patch `0091` (kernels built from
+this repo; the v2026.11.25 release kernel still has them off); the monitor test is still pending.
 
 ### Optional: the NPU
 Kernels built from this repo carry CIX's 6.2.0 NPU driver. On the sky1 boot, `scripts/setup.sh npu` builds and

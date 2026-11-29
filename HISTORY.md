@@ -1051,13 +1051,26 @@ James wants display covered too, so CIX's two remaining display patches were che
   console on HDMI from boot, link-training failures 33 -> 0, no oops. Kernel 7 has no CIX display drivers, so there
   is nothing to change there.
 
+## 2026-11-29: CIX display drivers on kernel 7 (7.3 `0091`)
+
+- New 7.3 patch `0091` moves the CIX display drivers to the 7.3 DRM API. `drm_atomic_private_obj_init()` no longer
+  takes an initial state, so each linlon-dp private object type (layer, scaler, compiz, splitter, merger, improc,
+  timing controller, pipeline) gets an `.atomic_create_state` hook, the same conversion mainline did for komeda.
+  The eDP panel uses `devm_drm_panel_alloc()` instead of `drm_panel_init()`, and `drm_of_get_panel_orientation()`
+  from `<drm/drm_of.h>` instead of `of_drm_get_panel_orientation()`.
+- `kernel.conf`: track 7 now turns the drivers on (`DRM_CIX`, `DRM_CIX_EDP_PANEL`, `DRM_TRILIN_DP_CIX` built in,
+  `DRM_LINLONDP` as a module) instead of off.
+- Board test on 7.3.5: the full kernel builds with no warnings in `drivers/gpu/drm/cix`, boots, and creates the same
+  DRM devices as 6.18 (panthor `card0` plus five linlondp cards, one render node, DP-1 and DP-5 connected, fbcon on
+  `fb0`). Still to test: the display with a monitor.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); the
-  quick-reboot fallback (`sky1_pending` still set after a confirmed boot); CIX display drivers; drop the debug
-  patches `0050`/`0051`.
+  quick-reboot fallback (`sky1_pending` still set after a confirmed boot); drop the debug
+  patches `0050`/`0051`; the display test with a monitor on 7.3.5.
 - Corruption crashes under full-chip load (`bench/CRASH-ANALYSIS.md`): not the external supply (A-B-A test); it
   comes from the cpu10-11 pair above 2.4 GHz (workaround: cap that pair at 2.4 GHz); a confidence run with the cap on
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The

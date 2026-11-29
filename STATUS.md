@@ -78,7 +78,8 @@
 - [x] Released as **v2026.11.24** and made the default; 6.18.64 LTS stays available with `KERNEL_TRACK=6.18`.
 - [x] A 10 h run with per-cycle logs (2026-11-24): 20/20 builds, 19/19 stress rounds, no errors; the 49 s build
       failure did not recur.
-- [ ] CIX display drivers (`DRM_CIX`) port to the 7.x DRM APIs (off for now; headless board).
+- [x] CIX display drivers (`DRM_CIX`) ported to the 7.3 DRM APIs (`0091`, 2026-11-29): they build and probe on 7.3.5.
+- [ ] Display test with a monitor on 7.3.5.
 - [ ] Drop the debug patches `0050`, `0051` once the reboot and AER work is closed.
 
 ## Full-load crash (open, since 2026-11-24)

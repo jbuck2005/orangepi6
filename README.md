@@ -10,7 +10,7 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
 | CPU, memory, NVMe, both 2.5 GbE ports | working | sky1 kernel, mainline `r8169` for the NICs |
 | GPU (Mali-G720) | working, open | mainline `panthor` + Mesa (panvk Vulkan 1.4, Panfrost GLES 3.1) |
 | NPU (Zhouyi X2, 3 cores) | working, open | CIX's 6.2.0 driver + Arm China's `libaipudrv` 4.1.0, installed with `setup.sh npu` |
-| Display output | not tested | the board runs headless; on kernel 7 the CIX display drivers are off |
+| Display output | working on 6.18 | HDMI tested with a monitor on 6.18.64; on kernel 7 the CIX display drivers build and probe (from patch `0091`), monitor test pending |
 
 - **Base OS:** stock Armbian generic **UEFI arm64** image (Ubuntu 26.04 "resolute" userspace) on an NVMe SSD.
 - **Kernel (default):** Linux **7.3.5** from kernel.org with this repo's forward port of the
@@ -204,7 +204,8 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   with all 16 stress rounds passing and 15 of 16 builds passing. One build failed after 49 s; its log was lost and
   no kernel or memory error was logged, so the cause is not known (logs are now kept per cycle). For the most proven
   kernel, use 6.18.64 (`KERNEL_TRACK=6.18`). Also:
-  - the CIX display drivers do not build on 7.x and are off (the board runs headless; the GPU is unaffected);
+  - the CIX display drivers build and probe on 7.3.5 since patch `0091` (not yet in a release kernel), with the
+    monitor test still pending;
   - two debug patches (`0050`, `0051`) are still in the series: they add a few log lines on each reboot and a
     register dump if an AER line is ever cut off;
   - a reboot less than about 40 s after a boot can make GRUB fall back to Armbian next time, because the boot had
@@ -230,7 +231,7 @@ pre-flight checks, per-run records and status reports.
   see [docs/npu.md](docs/npu.md). Released in v2026.11.22.1, v2026.11.23 and v2026.11.25 (6.18.64) and v2026.11.24 and v2026.11.25 (7.3.5).
 - **Kernel 7:** 7.3.5 merged as an optional track on 2026-11-22 (pre-release v2026.11.22), proven on the board and
   made the default on 2026-11-24 in v2026.11.24 (CPU gap fixed, NPU driver 6.2.0). 6.18.64 LTS stays available.
-- **Open:** NPU classification checked against ImageNet labels and more hub models; CIX display drivers on 7.x; reading
+- **Open:** NPU classification checked against ImageNet labels and more hub models; the display on 7.3.5 with a monitor; reading
   the RTC from Linux; auto power-on after a power cut (firmware). The full list is at the end of [HISTORY.md](HISTORY.md#open-items).
 - Ruled out: the CIX/Canonical vendor kernel and closed Mali stack, NCZ-OS, and the original Orange Pi vendor image
   (it didn't boot on this board). See [HISTORY.md](HISTORY.md).
