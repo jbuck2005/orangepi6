@@ -1162,6 +1162,14 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
   specific to this board, and 20261118's fix is probably not in the guard bands. `bench/CRASH-ANALYSIS.md` and
   STATUS updated; the same load on 20261118 is next.
 
+## 2026-11-29: what firmware 20261118 changed
+
+- Diff of the two `bios_v1.0.bin` images: the CPU rail table, the OPP tables, BL2, BL31, OP-TEE, ACPI, DT and the
+  UEFI drivers are unchanged. The PM firmware was rebuilt from a `fix_pwr_bind` branch and adds a voltage-regulator
+  retry on a bad read-back; the SPT power/thermal limiter is now enabled (32 W fast, 28 W slow, 90 C); the fan
+  tables changed. Either the retry is the fix or the limiter throttles the big cores; the next test measures their
+  clock under load. Details: `bench/CRASH-ANALYSIS.md`.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
