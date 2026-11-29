@@ -123,7 +123,8 @@ on any Linux machine with `dpkg-deb`. What the packages do when installed: [docs
 
 ## Firmware and BIOS
 Firmware setup opens with **Esc** (or **F2**) at power-on. Check the installed version there or from Linux with
-`cat /sys/class/dmi/id/bios_version`.
+`cat /sys/class/dmi/id/bios_version`. The firmware is a single copy with no recovery mode, so flash only official
+images; if a flash fails, see [bench/SPI-FLASH-RECOVERY.md](bench/SPI-FLASH-RECOVERY.md).
 
 - **Use firmware `opi6_bios_image_20261118`** (`bios_v1.0.bin`, version `v1.0_for_opi6_linux-W47M261118`, from
   orangepi.org > Orange Pi 6 > Download > BIOS), flashed with `FlashUpdate.efi` from the UEFI Shell

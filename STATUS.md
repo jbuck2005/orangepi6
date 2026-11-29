@@ -132,7 +132,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [ ] Fix (PR #71, both tracks): the sky1 probe takes PERST# as the firmware left it and, if the link is up with
       an enabled NVMe controller behind it, requests a normal shutdown (CC.SHN) before resetting, with an initramfs
       rebind retry (FLR and HMB off on the second try, `rootdelay=180`) as a second line of defence. The first
-      version panicked 7.3.5 with an SError at probe on the board; being reworked. Not a fix yet.
+      version panicked 7.3.5 with an SError at probe. Version 2 (renumbered 7.3 `0097`-`0099`, 6.18
+      `post/0050`-`0052`) boots fine but doesn't help yet: by the time the driver probes, the NVMe port's link
+      (pcie.2) is already down (LTSSM 0, DETECT_QUIET, PERST# released) while the NIC ports (pcie.3, pcie.4) stay
+      in L0. So something earlier in our boot drops the drive's link, and the hand-off has nothing to shut down.
+      Unsafe Shutdowns still goes up by 1 per sky1 boot. Next: an instrumented build to find what drops the link.
 
 ## Boot fallback after a quick reboot (fixed on main, 2026-11-29)
 - [x] Cause 1: `grub-editenv` writes a new grubenv and renames it over the old one. With ext4 `commit=120`, the
@@ -146,6 +150,15 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       checkpoint; confirm ordered after those services and retried): 6.18.64 5/5 at 30, 60 and 150 s uptime and 2/2
       `reboot -f`; 7.3.5 10/10 at 20 s uptime.
 - [ ] Ship in the next release (v2026.11.29 does not have it).
+
+## Firmware flash and other firmware images (2026-11-29)
+- [x] The firmware is one copy in a 1.8 V W25Q64JW-family SPI NOR (208 mil SOIC-8, `JSPI1` on schematic page 31,
+      top side above the SoC, in line with HDMI). No recovery mode: a bad flash needs an external programmer
+      (CH341A plus a 1.8 V adapter). Procedure: `bench/SPI-FLASH-RECOVERY.md` (not yet tried).
+- [x] Read-only baseline on 20261118 recorded before any test of other images (ACPI table list, TPM state above).
+- [ ] Test of a community Orange Pi 6 firmware build from HeyMeco (Armbian's CIX maintainer): on hold until a 1.8 V
+      programmer is on hand. That image carries the old 20261019 PM firmware, so it lacks the VR retry that
+      appears to fix the full-load crash (`bench/FIRMWARE-20261118-DIFF.md`).
 
 ## Upstream submissions (state on 2026-11-29)
 - [ ] armbian/build#11597 (open): "cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink"; the 21
@@ -175,7 +188,8 @@ Details: HISTORY.md (2026-11-28 and 2026-11-29).
       console lands on HDMI.
 - [ ] Batch A on the board: USB-C data and a watchdog reset are untested.
 - [ ] The USB-C DisplayPort output (no monitor with a DP-capable USB-C input yet).
-- [ ] TPM: the firmware has an MSFT0101 device but no TPM2 table (firmware ask).
+- [ ] TPM: the firmware has an MSFT0101 device but no TPM2 table (firmware ask). Confirmed in a read-only baseline on
+      20261118 (2026-11-29): the ACPI table list has no TPM2, MSFT0101 is present, and no driver binds to it.
 - [x] Released as v2026.11.29 (both tracks).
 
 ## Phase 2: NPU (working, 2026-11-22)
