@@ -1192,6 +1192,8 @@ warm reboots made about 90 s after a confirmed boot fell back to Armbian (and tw
   failed and never needed a retry, and every reboot logged `sky1_pending=0` both through Linux and on the raw disk.
   The only fallbacks were 2 boots where the NVMe SSD failed to probe (a separate bug), and the fallback handled
   them as designed.
+- **6.18 re-run at `ac7f5d9`:** 5 of 5 reboots at 20 s and 5 of 5 at 30 s, no confirm failure or retry. Board testing
+  is complete on both tracks.
 
 ## 2026-11-29: INSTALL: re-running setup.sh after the build hardening
 
