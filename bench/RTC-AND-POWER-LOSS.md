@@ -81,6 +81,22 @@ battery fitted, survives a power cut. But the board does not act on it:
   the time this was put down to the setting being lost with the battery missing; with the battery fitted and the
   setting confirmed, the result is the same, so the setting itself does not work.
 
+**Reported to CIX:** [cixtech/bios#9](https://github.com/cixtech/bios/issues/9) (2026-11-29).
+
+**Likely cause** (from CIX's firmware source and the board schematic; not confirmed by CIX): in
+[cixtech/edk2-platforms](https://github.com/cixtech/edk2-platforms) (commit `1a48c65`), the setting is only applied
+by `SetStateAfterG3()`, which passes it to an ITE IT5570 embedded controller (`EC_CMD_EC_AUTO_POWER_ON`); the EC is
+what powers the board back on. In the reference for boards without an EC
+(`Platform/CIX/Sky1/Edge/Library/PlatformEnvHookLib/PlatformEnvHookLib.c`) that hook is commented out. The Orange
+Pi 6 has no EC: the power key (SW0) drives `PWRBTN_L_HW` straight into the SoC's `PWRBTN_L` ball. So the menu entry
+is saved, but nothing on this board reads it. No kernel or Linux change can help: the board is fully off when power
+returns.
+
+Ways around it, lowest risk first: a UPS, so the board doesn't lose power; a battery-powered button pusher on the
+power key that a home-automation system triggers once the outlet is back on (no change to the board); or a small
+one-shot circuit across the power key that pulls it low for a fraction of a second when power returns (soldering on
+the board). The real fix has to come from CIX or Orange Pi firmware.
+
 What this means:
 
 - An unattended board does not come back after a power outage. A UPS or someone at the power button is needed.

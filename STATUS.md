@@ -58,7 +58,7 @@
   Supported workaround: a local smart plug driven by `tools/plug-watch.ps1` from the serial log (tested: one
   cycle through Home Assistant, 2026-11-19). It does not restart the board on its own: after a
   power cut the board stays off even with an RTC battery and "Restore AC Power Loss = Power On" (2026-11-28,
-  `bench/RTC-AND-POWER-LOSS.md`), so the power button is needed. The NIC issue itself is fixed by `r8169`.
+  `bench/RTC-AND-POWER-LOSS.md`, [cixtech/bios#9](https://github.com/cixtech/bios/issues/9)), so the power button is needed. The NIC issue itself is fixed by `r8169`.
 
 ## Kernel 7.3.5 (`KERNEL_TRACK=7`, merged 2026-11-22, the default since v2026.11.24)
 - [x] Sky1-Linux `patches-next` (made for v7.0-rc1) forward-ported to kernel.org 7.3.5: 26 patches picked cleanly,
@@ -95,6 +95,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       such load (0 of 20 on 7.3.5 and 1 of 20 on 6.18.64 with everything else at full speed; 64 of 65 runs at that
       cap clean, the failure a build-tool crash). The 2.2 GHz cap on all four big cores is the zero-failure option.
 - [x] Reported to CIX ([cixtech/bios#7](https://github.com/cixtech/bios/issues/7)).
+- Separate firmware defect: "Restore AC Power Loss = Power On" has no effect, so the board stays off after a power
+  cut. Reported as [cixtech/bios#9](https://github.com/cixtech/bios/issues/9) (2026-11-29); see
+  `bench/RTC-AND-POWER-LOSS.md`.
 - [ ] A firmware fix from CIX; decide whether to ship the cap as a boot setting.
 
 ## Phase 2: NPU (working, 2026-11-22)
