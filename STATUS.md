@@ -154,8 +154,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [x] Confirmed on 7.3.5 (`215ffb1`): one-shot boot clean (24 ms shutdown, no abort); 5 warm reboots with Unsafe
       Shutdowns flat at 458; A/B with `sky1_pcie_nvme_handoff=0` went 458 -> 459, and flat again with it back on.
       Shutdown times 20-288 ms.
-- [ ] Still to run: 6.18.64 boot, the 50-reboot cycles and the forced-retry test; then merge PR #71. What in the
-      PHY bind knocks the link into recovery is still unidentified (the hand-off no longer depends on it).
+- [ ] Still to run: 6.18.64 boot, the 50-reboot cycles and the forced-retry test; then merge PR #71. Separate link-stability question (the hand-off no longer depends on it):
+      binding the PHY lets the NIC ports' drivers probe, and their bring-up asserts PERST#, pulses the controller
+      reset and resets and restarts the PHY. Leading suspect: a reset or power bit the SSD's port shares with the
+      NIC ports. A diagnostic build with markers is queued for the board.
 
 ## Boot fallback after a quick reboot (fixed on main, 2026-11-29)
 - [x] Cause 1: `grub-editenv` writes a new grubenv and renames it over the old one. With ext4 `commit=120`, the
