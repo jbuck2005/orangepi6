@@ -1371,6 +1371,13 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   throttling. What in 20261118 fixes the fault is open again. Firmware diff doc, `CRASH-ANALYSIS.md` and STATUS
   corrected.
 
+## 2026-11-29: armbian/build #11597: correction on the 6.18.65 hang; 0047 fix pushed
+
+- The 0.007 s stop was the console handover, not the hang: with debug console options 6.18.65 boots to `Freeing
+  unused kernel memory` (40.2 s), then a hard LOCKUP on cpu 0 at 49 s after userspace starts. Backtrace pending.
+- The reworded 0047 patch (no body line starting with "From ") was pushed to #11597 with an explanatory comment.
+  STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
