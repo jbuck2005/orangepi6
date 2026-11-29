@@ -223,8 +223,8 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   Cause: the firmware boots from the SSD and leaves it running, and the sky1 PCIe driver resets it (PERST#) at
   probe without shutting it down first. Every sky1 boot so far has counted as an unsafe shutdown in the drive's
   SMART data (Armbian's kernel boots add none). About 2% of boots on both tracks then take 17-19 s for the drive to
-  come ready, and some of those hang on the host memory buffer command. Fix (shut the drive down cleanly before the
-  reset, plus an initramfs retry) in PR #71, board test in progress; not yet released.
+  come ready, and some of those hang on the host memory buffer command. No fix yet: a first attempt (shut the drive down
+  cleanly before the reset, plus an initramfs retry; PR #71) crashed 7.3.5 at probe and is being reworked.
 - **A reboot soon after a boot can make GRUB fall back to Armbian's kernel next time (v2026.11.29 and earlier, both
   tracks; fixed on main):** the boot confirm clears `sky1_pending` in grubenv, but `grub-editenv` replaces the file by a rename that ext4
   (`commit=120`) may not write to its final place for up to 2 minutes, and GRUB reads the old copy. Ubuntu's own

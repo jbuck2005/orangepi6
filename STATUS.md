@@ -126,10 +126,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       sky1 PCIe probe asserts PERST# and resets the controller and PHY without an NVMe shutdown first. Every sky1
       boot adds 1 to the drive's SMART Unsafe Shutdowns (Armbian kernel boots add 0; total 446 on this drive). The
       kernel's own reboot path already shuts the drive down cleanly.
-- [ ] Fix in PR #71 (both tracks): the sky1 probe takes PERST# as the firmware left it and, if the link is up with
-      an enabled NVMe controller behind it, requests a normal shutdown (CC.SHN) before resetting; `nvme_shutdown()`
-      logs its time; the initramfs rebind retry (FLR and HMB off on the second try, `rootdelay=180`) stays as a
-      second line of defence. Board test in progress.
+- [ ] Fix (PR #71, both tracks): the sky1 probe takes PERST# as the firmware left it and, if the link is up with
+      an enabled NVMe controller behind it, requests a normal shutdown (CC.SHN) before resetting, with an initramfs
+      rebind retry (FLR and HMB off on the second try, `rootdelay=180`) as a second line of defence. The first
+      version panicked 7.3.5 with an SError at probe on the board; being reworked. Not a fix yet.
 
 ## Boot fallback after a quick reboot (fixed on main, 2026-11-29)
 - [x] Cause 1: `grub-editenv` writes a new grubenv and renames it over the old one. With ext4 `commit=120`, the
@@ -143,6 +143,20 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       checkpoint; confirm ordered after those services and retried): 6.18.64 5/5 at 30, 60 and 150 s uptime and 2/2
       `reboot -f`; 7.3.5 10/10 at 20 s uptime.
 - [ ] Ship in the next release (v2026.11.29 does not have it).
+
+## Upstream submissions (state on 2026-11-29)
+- [ ] armbian/build#11597 (open): "cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink"; the 21
+      CIX patches this repo carries on 6.18.64, plus the DisplayPort no-sink fix, for Armbian's 6.18 `current`.
+- [x] armbian/build#11552 (merged): the AER storm guard and the scheduler stop-gap for Armbian's `cix-7.3` set.
+      Each one is to be dropped from Armbian once it is upstream.
+- [ ] cixtech/cix-linux-main#103 (AER storm guard) and #105 (scheduler stop-gap): open. #104 (7.3.6 fixed-regulator
+      fix): closed.
+- [ ] LKML: the SIS_UTIL idle-scan report; the maintainer's candidate fix is still an RFC (Tested-by sent). Our
+      stop-gap (7.3 `0055`) stays until a fix is merged.
+- [ ] Sky1-Linux/linux-sky1: PR #47 (AER storm fix), issue #48 (r8125 warm reboot), comment on #27 (7.3.5 port).
+- [ ] cixtech/cix_opensource__npu_driver issue #2 and PR #3; Arm-China/Compass_NPU_Driver issue #5.
+- [ ] cixtech/bios#7 (full-load crash; a Radxa O6N owner reproduced it) and cixtech/bios#9 (Restore AC Power Loss
+      ignored).
 
 ## CIX fixes, display and RTC (2026-11-28/29, released in v2026.11.29)
 Details: HISTORY.md (2026-11-28 and 2026-11-29).

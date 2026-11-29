@@ -1244,12 +1244,19 @@ warm reboots made about 90 s after a confirmed boot fell back to Armbian (and tw
 - PR #68 merged: README known issue now says fixed on main (v2026.11.29 and earlier still affected) and STATUS marks
   the fix done; it ships in the next release.
 
+## 2026-11-29: upstream status; NVMe fix not ready
+
+- armbian/build#11597 opened: the 21 CIX patches plus the DisplayPort no-sink fix for Armbian's 6.18 `current`.
+  STATUS has a new "Upstream submissions" section listing every open and merged upstream item.
+- PR #71's first NVMe fix panicked 7.3.5 with an SError at probe on the board; it is being reworked. README and
+  STATUS no longer describe it as a fix.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
 - NVMe probe timeout after a warm reboot (2026-11-29): caused by the sky1 probe resetting the drive without a
-  shutdown; fix in PR #71 needs its board test.
+  shutdown; the first fix attempt (PR #71) panicked 7.3.5 at probe and is being reworked.
 - Firmware 20261118 against the int8 `llama-bench` load that crashes a Radxa O6N (cixtech/bios#7).
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); drop the debug
