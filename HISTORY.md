@@ -1170,7 +1170,10 @@ warm reboots made about 90 s after a confirmed boot fell back to Armbian (and tw
 - **Tests:** `tests/test-grubenv.sh` (format, in-place edits, refusals, confirm by boot mode, wiring, and the ext4
   reproduction when run as root), run by `tests/run.sh` and CI.
 - **Board, 6.18.64 deb:** 5 of 5 warm reboots each at 30, 60 and 150 s after boot stayed on sky1, and 2 of 2
-  `reboot -f` at 30 s. The negative check (confirm masked, must fall back) and kernel 7 are still running.
+  `reboot -f` at 30 s. The negative check passed too: with `sky1-boot-confirm` and `sky1-boot-report`
+  disabled, the boot came up with `sky1_pending=1` left set and the next one fell back to Armbian with
+  `sky1_failed=1`. (`systemctl mask` cannot be used: the units are files in `/etc/systemd/system`.) Kernel 7 is
+  still running.
 
 ## Open items
 
