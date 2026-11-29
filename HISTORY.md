@@ -1293,6 +1293,12 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   firmware image (old 20261019 PM firmware) waits for that programmer. Read-only baseline on 20261118 recorded: no
   TPM2 table, MSFT0101 present with no driver.
 
+## 2026-11-29: NVMe link drop: PHY probe suspected
+
+- Instrumented PR #71 build: the NVMe port pcie.2 is already in DETECT_QUIET (LTSSM 0) at `sky1_pcie_probe` entry,
+  with no deferral, so the link drops before our controller probe. Prime suspect: the `cix-pcie-phy` probe of
+  `CIXH2023:00` at about 3.52 s resetting the lanes. Next: trace at PHY probe entry. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
@@ -1300,7 +1306,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
   HDMI) on the next board build.
 - NVMe probe timeout after a warm reboot (2026-11-29): caused by the sky1 probe resetting the drive without a
-  shutdown; PR #71 v2 boots but finds the link already down at probe; find what drops it.
+  shutdown; PR #71 v2 boots but the link is already down at probe; suspect the PCIe PHY probe, trace next.
 - Firmware 20261118: an A-B-A swap (20261019 control on both reproducers) would confirm the fix.
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); drop the debug
