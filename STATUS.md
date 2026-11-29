@@ -156,7 +156,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [x] Confirmed on 7.3.5 (`215ffb1`): one-shot boot clean (24 ms shutdown, no abort); 5 warm reboots with Unsafe
       Shutdowns flat at 458; A/B with `sky1_pcie_nvme_handoff=0` went 458 -> 459, and flat again with it back on.
       Shutdown times 20-288 ms.
-- [ ] Still to run: 6.18.64 boot, the 50-reboot cycles and the forced-retry test; then merge PR #71. Separate link-stability question (the hand-off no longer depends on it):
+- [x] 6.18.64: default boot clean (Unsafe Shutdowns flat at 461) and the forced retry passed. The forced retry had
+      first waited the full `rootdelay=180`, because Ubuntu's wait-for-root runs before `local-block`; fixed in
+      `b0cdda8` with a background watcher started from `local-top`.
+- [ ] 50-reboot cycles (started 2026-11-29 23:41 UTC); then merge PR #71. Separate link-stability question (the hand-off no longer depends on it):
       binding the PHY lets the NIC ports' drivers probe, and their bring-up asserts PERST#, pulses the controller
       reset and resets and restarts the PHY. Leading suspect: a reset or power bit the SSD's port shares with the
       NIC ports. Diagnostic build #12: right after the PHY probes, reset lines 51-60

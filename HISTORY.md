@@ -1403,6 +1403,12 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   lockup was only from our test entry inheriting the generic image's `/etc/default/grub` (no `clk_ignore_unused`).
   Test kernel removed afterwards. STATUS updated.
 
+## 2026-11-29: NVMe hand-off passes on 6.18.64
+
+- PR #71 on 6.18.64: default boot clean (Unsafe Shutdowns flat at 461) and forced retry passed. The retry first sat
+  out the whole `rootdelay=180` because Ubuntu's wait-for-root runs before `local-block`; `b0cdda8` starts a
+  background watcher from `local-top` instead. 50-reboot cycles running. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
