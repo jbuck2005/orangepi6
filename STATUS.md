@@ -163,7 +163,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       (reset controller register 0x408, bits 0-9) are asserted in pairs, and pcie.2 leaves L0 2.5 ms later. They are
       USB PHY resets, not PCIe: ids 51-58 belong to `cix-usbdp` (`CIXH2033`), which resets PHY0-3 at probe, and
       ids 59-60 to `cix-usb3` (`CIXH2034`), at the end of its probe. Working theory: a reference clock or PLL shared
-      with the NVMe port's PHY. Next: an A/B test with each USB PHY driver blacklisted. Unsafe Shutdowns
+      with the NVMe port's PHY. Blacklist A/B (step 1g): either USB PHY driver alone triggers the drop,
+      about 2.3 ms after it asserts its resets in the reset controller's register 0x408 (51-58 for usbdp, 59-60 for
+      the usb3 PHY). Likely a side effect of the shared reset register. The scan-time hand-off keeps the SSD safe
+      either way (Unsafe Shutdowns flat). Unsafe Shutdowns
       stays flat (459) throughout, thanks to the scan-time hand-off.
 
 ## Boot fallback after a quick reboot (fixed on main, 2026-11-29)
@@ -197,16 +200,14 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       body line starting with "From " as an mbox separator, which breaks `cix-6.18/0047-drm-cix-fix-hdmi-str.patch`;
       Fixed: the 0047 patch (its commit body had a line starting with "From ") was reworded and pushed to the PR,
       with a comment explaining it.
-- [ ] Board test of the #11597 build (`6.18.65-current-cix-p1`) on firmware 20261118: it **locks up after boot**.
-      The apparent stop at 0.007 s (`CPU features: detected: Branch Target Identification`) was only the console
-      handover; with debug console options it runs through all initcalls to `Freeing unused kernel memory` (40.2 s),
-      then hits a hard LOCKUP on cpu 0 at 49 s, just after userspace starts. Stock Armbian 6.18.45 and our 6.18.64
-      boot fine on the same board.
-- [x] Root cause: `clk_disable_unused`. That kernel binds `scmi-clocks` under ACPI, where nothing claims the clocks,
-      so the late cleanup gates clocks that are in use (DDR, the CI-700 interconnect, the DSU and the CPU PLLs) and
-      cpu 0 locks up. With `clk_ignore_unused` on the command line it boots to a login prompt. Our kernels always
-      pass `clk_ignore_unused` (`scripts/install.sh`), which is why we never saw it. A fix proposal for #11597 is
-      being drafted; until then, anyone testing that kernel should add `clk_ignore_unused`. Side effect to know when testing Armbian kernels:
+- [x] Board test of the #11597 build (`6.18.65-current-cix-p1`) on firmware 20261118: **the kernel is not at
+      fault.** It locked up at about 49 s (hard LOCKUP on cpu 0 just after userspace starts) only because our hand-made
+      test GRUB entry dropped everything after `loglevel=3`, including `clk_ignore_unused`. Armbian's
+      `cix-p1.conf` already passes `clk_ignore_unused` (with `efi=noruntime nowatchdog` and others). Without it,
+      `clk_disable_unused` gates the SCMI clocks, which have no ACPI consumers, including the live DDR, CI-700, DSU
+      and CPU PLL clocks. That fragility is real on both tracks; a cleaner fix (mark ACPI SCMI clocks
+      `CLK_IGNORE_UNUSED`; cix-6.18 `2011`, cix-7.3 `4021`) is drafted, with confirmation boots pending. Also seen:
+      installing it made `update-grub` put 6.18.65 at GRUB entry 0, the sky1 fallback slot. Side effect to know when testing Armbian kernels:
       `update-grub` put 6.18.65 at GRUB entry 0, which is the slot the sky1 boot falls back to, so a failed sky1 boot
       would land on the hanging kernel.
 - [x] armbian/build#11552 (merged): the AER storm guard and the scheduler stop-gap for Armbian's `cix-7.3` set.

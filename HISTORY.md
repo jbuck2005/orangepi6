@@ -1384,6 +1384,19 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   `clk_disable_unused` gates live DDR, CI-700, DSU and CPU PLL clocks. `clk_ignore_unused` boots to login; our
   kernels always pass it (`scripts/install.sh`). Fix proposal for #11597 being drafted. STATUS updated.
 
+## 2026-11-29: correction: the armbian/build #11597 kernel is not at fault
+
+- The 6.18.65 lockup came from our test GRUB entry, which dropped `clk_ignore_unused` (and everything else after
+  `loglevel=3`); Armbian's `cix-p1.conf` already passes it. The previous entry's "root cause in the kernel" is
+  wrong. The underlying fragility (SCMI clocks gated with no ACPI consumers) is real on both tracks; a fix marking
+  ACPI SCMI clocks `CLK_IGNORE_UNUSED` (cix-6.18 `2011`, cix-7.3 `4021`) is drafted, boots pending. STATUS corrected.
+
+## 2026-11-29: NVMe link drop: either USB PHY driver triggers it
+
+- Blacklist A/B: the pcie.2 link drop follows either USB PHY driver's reset writes to register 0x408 by about 2.3 ms
+  (ids 51-58 usbdp, 59-60 usb3). Likely a side effect of the shared reset register. The PR #71 hand-off keeps the
+  SSD safe regardless. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
