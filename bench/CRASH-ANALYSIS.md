@@ -393,7 +393,8 @@ The CPU rail table, OPP tables, BL2, BL31, OP-TEE, ACPI, DT and UEFI drivers are
 firmware was rebuilt from a `cix_trunk_xcp_fix_pwr_bind` branch and now retries a voltage-regulator setting whose
 read-back is off, and a 32 W / 28 W, 90 C power and thermal limiter was enabled; the fan tables changed. Either the
 retry is the fix or the limiter throttles the big cores. Under load the cores deliver 98-100% of their maximum clock
-on 20261118, so the limiter is not throttling and the VR retry is the likely fix.
+on 20261118, so the limiter is not throttling. The VR retry is not the fix on its own either: Radxa firmware 1.3.3
+already has it and the O6N still crashes. What in 20261118 fixes the fault is open again.
 Offsets, strings and what each explanation implies: [FIRMWARE-20261118-DIFF.md](FIRMWARE-20261118-DIFF.md).
 
 ## Other boards (2026-11-29)

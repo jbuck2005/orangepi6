@@ -113,7 +113,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       gained a voltage-regulator retry, and a 32/28 W, 90 C power/thermal limiter was enabled
       (`bench/FIRMWARE-20261118-DIFF.md`). Open question: real fix (VR retry) or throttling (limiter).
 - [x] Delivered clocks under load on 20261118: 98-100% of max on every cluster (CPPC counters), so the limiter is
-      not throttling; the VR retry is the likely fix.
+      not throttling. The VR retry is not the fix on its own either: Radxa 1.3.3 (May 2026 `cix_trunk`) already
+      has it and the O6N still resets. Which 20261118 change fixes the fault is open again.
+- [ ] Identify what in 20261118 fixes the fault (not the rail table, not the limiter, not the VR retry alone).
 - [x] That `llama-bench` load on 20261118, uncapped, 7.3.5: 3 of 3 clean over about 17 minutes, pp512 47.2-47.3
       t/s, CPU peak 64 °C (`bench/FIRMWARE-20261118-DIFF.md`).
 - [ ] The same load on 20261019 as a control (A-B-A firmware swap).
@@ -183,8 +185,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       (CH341A plus a 1.8 V adapter). Procedure: `bench/SPI-FLASH-RECOVERY.md` (not yet tried).
 - [x] Read-only baseline on 20261118 recorded before any test of other images (ACPI table list, TPM state above).
 - [ ] Test of a community Orange Pi 6 firmware build from HeyMeco (Armbian's CIX maintainer): on hold until a 1.8 V
-      programmer is on hand. That image carries the old 20261019 PM firmware, so it lacks the VR retry that
-      appears to fix the full-load crash (`bench/FIRMWARE-20261118-DIFF.md`).
+      programmer is on hand. That image carries the old 20261019 PM firmware, without the VR retry string
+      (`bench/FIRMWARE-20261118-DIFF.md`).
 
 ## Upstream submissions (state on 2026-11-29)
 - [ ] armbian/build#11597 (open): "cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink"; the 21
