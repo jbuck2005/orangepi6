@@ -157,7 +157,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [ ] Still to run: 6.18.64 boot, the 50-reboot cycles and the forced-retry test; then merge PR #71. Separate link-stability question (the hand-off no longer depends on it):
       binding the PHY lets the NIC ports' drivers probe, and their bring-up asserts PERST#, pulses the controller
       reset and resets and restarts the PHY. Leading suspect: a reset or power bit the SSD's port shares with the
-      NIC ports. A diagnostic build with markers is queued for the board.
+      NIC ports. Diagnostic build #12: right after the PHY probes, reset lines 51-60
+      (reset controller register 0x408, bits 0-9) are asserted in pairs, and pcie.2 leaves L0 2.5 ms later. Which
+      driver asserts them is not known yet; the next diagnostic build traces the reset consumers. Unsafe Shutdowns
+      stays flat (459) throughout, thanks to the scan-time hand-off.
 
 ## Boot fallback after a quick reboot (fixed on main, 2026-11-29)
 - [x] Cause 1: `grub-editenv` writes a new grubenv and renames it over the old one. With ext4 `commit=120`, the

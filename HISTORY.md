@@ -1339,6 +1339,12 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   asserts PERST#, pulses the controller reset and resets the PHY. Leading suspect for the SSD link dropping into
   recovery: a reset or power bit shared with those ports. Diagnostic markers queued for the board. STATUS updated.
 
+## 2026-11-29: NVMe link drop: reset lines 51-60
+
+- Diagnostic build #12: reset lines 51-60 (reset controller register 0x408, bits 0-9) are asserted in pairs right
+  after the PHY probes; the NVMe port pcie.2 leaves L0 2.5 ms later. The consumer that asserts them is next to
+  find. Unsafe Shutdowns flat at 459. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
