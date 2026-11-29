@@ -143,6 +143,12 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       LTSSM 11 (RECOVERY_RCVRLOCK). The PHY probe itself writes no PHY register, so the prime suspect is what the
       driver core does around that bind: a power domain or ACPI power resource, clocks, or a reset. The firmware
       hand-over is ruled out.
+- [ ] Current approach (PR #71, not final): do the NVMe hand-off at ACPI scan time (7.3 `0102`, 6.18 `post/0055`),
+      while the firmware's link is still in L0. On the board it works: the firmware's controller shuts down in
+      20-48 ms at about 0.22 s, and NVMe enable to HMB drops from about 0.4-0.5 s to 8 ms. (The firmware's BAR0 is
+      at 0x60000000, inside the root complex's plain 1 MB `_CRS` range.) One boot hit an intermittent synchronous
+      external abort in the older probe-time hand-off on pcie.4 (a NIC port); that path is being removed. Still
+      open: the clean-reboot SMART counters, and what in the PHY bind knocks the link into recovery.
 
 ## Boot fallback after a quick reboot (fixed on main, 2026-11-29)
 - [x] Cause 1: `grub-editenv` writes a new grubenv and renames it over the old one. With ext4 `commit=120`, the
