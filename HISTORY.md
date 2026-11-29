@@ -1176,7 +1176,9 @@ warm reboots made about 90 s after a confirmed boot fell back to Armbian (and tw
 - **Kernel 7, first run:** 1 of 8 boots logged "sky1_pending is still not 0" from the confirm (the boot report's
   later confirm cleared it, and the next reboot stayed on sky1). Cause: Ubuntu's `grub-common.service` and
   `grub-initrd-fallback.service` run `grub-editenv` (read, modify, rename, no lock) at every boot. One that reads
-  grubenv before our write and renames after it puts its stale `sky1_pending=1` back. Fix: the confirm unit runs
+  grubenv before our write and renames after it puts its stale `sky1_pending=1` back. Confirmed from that
+  boot's journal: `grub-initrd-fallback` started at 11:35:39.588, the confirm at .666, the confirm's check failed at
+  .828 and `grub-initrd-fallback` finished at .834 (`grub-common` did not run that boot). Fix: the confirm unit runs
   after those two; `confirm` re-checks after each write, both through Linux and on the raw disk the way GRUB reads
   it (`sky1-grubenv rawget`, `debugfs -D`), and retries up to 5 times, logging when the inode changed under it;
   `ExecStop` runs `confirm` again at reboot. Tests reproduce the race with a stale rename after the write.
