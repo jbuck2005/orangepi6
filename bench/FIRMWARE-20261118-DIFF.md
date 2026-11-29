@@ -50,8 +50,13 @@ Two explanations fit the clean runs:
   the clocks where they fail, the same way the frequency caps do.
 
 These lead to different advice: a real fix means the caps can go for good; throttling means the board is just
-slower under load and the fault is still there. The next test measures the big cores' delivered clock (not the
-requested one) under the reproducer on 20261118. If they hold 2.5-2.6 GHz, the retry is the likely fix.
+slower under load and the fault is still there.
+
+**Result (2026-11-29): the limiter is not throttling.** Under the O6N's `llama-bench` load on 20261118 (below), the
+delivered clocks read from the CPPC feedback counters were cpu0 2.599, cpu6 2.277, cpu8 2.159 and cpu10 2.500 GHz,
+98-100% of each cluster's maximum. So the cores run at full clock and stay clean, which makes the VR-retry change
+in the PM firmware the likely fix. Not proven: there is no 20261019 control on this load (that needs an A-B-A
+firmware swap).
 
 ## Other boards: Radxa Orion O6N
 
@@ -62,7 +67,23 @@ So:
 - the fault is in the SoC or CIX's shared firmware, not specific to this board or its power supply;
 - whatever 20261118 fixes is probably not the guard bands (unchanged), which points at the PM firmware change or
   the limiter above;
-- the same `llama-bench` load is a second reproducer to run on 20261118.
+- the same `llama-bench` load is a second reproducer, now run on 20261118.
+
+### The O6N load on 20261118 (2026-11-29)
+
+- Board: Orange Pi 6 on firmware 20261118, kernel 7.3.5-sky1, stock clocks, no frequency caps.
+- llama.cpp `63e22e6` built with `GGML_CPU_KLEIDIAI=ON` and `GGML_NATIVE=ON`; model
+  `Qwen3-4B-Instruct-2507-Q4_K_M.gguf` (unsloth).
+- Command, the same as on cixtech/bios#7, run 3 times back to back (about 17 minutes):
+
+  ```
+  taskset -c 0,1,6-11 llama-bench -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf -t 8 -fa 1 -p 512 -n 0 -r 30
+  ```
+
+- Results: pp512 47.24, 47.29 and 47.25 tokens/s; every run exited 0; no reset, no Oops or SError, nothing on the
+  serial console. Peaks: CPU 64 °C, SSD 62 °C.
+- Delivered clocks (CPPC feedback counters): 2.599 / 2.277 / 2.159 / 2.500 GHz on cpu0 / cpu6 / cpu8 / cpu10.
+- The O6N resets within about 15 s on this load.
 
 ## Status
 
@@ -70,8 +91,9 @@ So:
 |----------|-------|
 | 20261118 clean under the compile-load reproducer | 28/28 uncapped (both kernels) |
 | A-B-A (20261019 -> 20261118 -> 20261019) | not done |
-| Delivered big-core clock under load on 20261118 | pending |
-| O6N `llama-bench` load on 20261118 | pending |
+| Delivered big-core clock under load on 20261118 | 98-100% of max (limiter not throttling) |
+| O6N `llama-bench` load on 20261118 | 3/3 clean, about 17 min, pp512 47.2-47.3 t/s |
+| Same load on 20261019 (control) | not done (needs an A-B-A swap) |
 
 Until these are done, the cpu10-11 cap at 2.4 GHz (or 2.2 GHz on all four big cores) remains the fallback for
 boards on 20261019; see [CRASH-ANALYSIS.md](CRASH-ANALYSIS.md).

@@ -1251,13 +1251,22 @@ warm reboots made about 90 s after a confirmed boot fell back to Armbian (and tw
 - PR #71's first NVMe fix panicked 7.3.5 with an SError at probe on the board; it is being reworked. README and
   STATUS no longer describe it as a fix.
 
+## 2026-11-29: the O6N crash load on firmware 20261118
+
+- The `llama-bench` load that resets a Radxa O6N in about 15 s (cixtech/bios#7; int8 KleidiAI, Qwen3-4B Q4_K_M, 8
+  A720 threads) ran clean 3 times back to back on 20261118, 7.3.5, uncapped: about 17 minutes, pp512 47.2-47.3
+  t/s, no reset or kernel error, CPU peak 64 °C.
+- Delivered clocks from the CPPC counters were 98-100% of max on every cluster (cpu0 2.599, cpu6 2.277, cpu8 2.159,
+  cpu10 2.500 GHz), so the new power limiter is not throttling; the PM firmware's VR retry is the likely fix. No
+  20261019 control on this load yet. `bench/FIRMWARE-20261118-DIFF.md`, `CRASH-ANALYSIS.md` and STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
 - NVMe probe timeout after a warm reboot (2026-11-29): caused by the sky1 probe resetting the drive without a
   shutdown; the first fix attempt (PR #71) panicked 7.3.5 at probe and is being reworked.
-- Firmware 20261118 against the int8 `llama-bench` load that crashes a Radxa O6N (cixtech/bios#7).
+- Firmware 20261118: an A-B-A swap (20261019 control on both reproducers) would confirm the fix.
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); drop the debug
   patches `0050`/`0051`.
