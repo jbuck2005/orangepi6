@@ -1350,6 +1350,12 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - Armbian's patch splitter treats a body line starting with "From " as an mbox separator, so it breaks
   `cix-6.18/0047-drm-cix-fix-hdmi-str.patch` in #11597. A reworded patch is being prepared. STATUS updated.
 
+## 2026-11-29: NVMe link drop: the reset burst is the USB PHYs
+
+- Reset ids 51-60 are USB PHY resets: 51-58 from `cix-usbdp` (`CIXH2033`, PHY0-3 at probe), 59-60 from `cix-usb3`
+  (`CIXH2034`, end of probe). Theory: a reference clock or PLL shared with the NVMe PHY; a blacklist A/B test is
+  next. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).

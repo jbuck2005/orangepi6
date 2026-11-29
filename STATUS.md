@@ -158,8 +158,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       binding the PHY lets the NIC ports' drivers probe, and their bring-up asserts PERST#, pulses the controller
       reset and resets and restarts the PHY. Leading suspect: a reset or power bit the SSD's port shares with the
       NIC ports. Diagnostic build #12: right after the PHY probes, reset lines 51-60
-      (reset controller register 0x408, bits 0-9) are asserted in pairs, and pcie.2 leaves L0 2.5 ms later. Which
-      driver asserts them is not known yet; the next diagnostic build traces the reset consumers. Unsafe Shutdowns
+      (reset controller register 0x408, bits 0-9) are asserted in pairs, and pcie.2 leaves L0 2.5 ms later. They are
+      USB PHY resets, not PCIe: ids 51-58 belong to `cix-usbdp` (`CIXH2033`), which resets PHY0-3 at probe, and
+      ids 59-60 to `cix-usb3` (`CIXH2034`), at the end of its probe. Working theory: a reference clock or PLL shared
+      with the NVMe port's PHY. Next: an A/B test with each USB PHY driver blacklisted. Unsafe Shutdowns
       stays flat (459) throughout, thanks to the scan-time hand-off.
 
 ## Boot fallback after a quick reboot (fixed on main, 2026-11-29)
