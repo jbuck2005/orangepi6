@@ -1356,6 +1356,13 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   (`CIXH2034`, end of probe). Theory: a reference clock or PLL shared with the NVMe PHY; a blacklist A/B test is
   next. STATUS updated.
 
+## 2026-11-29: armbian/build #11597 kernel hangs at boot
+
+- The #11597 build (`6.18.65-current-cix-p1`) hangs right after `CPU features: detected: Branch Target
+  Identification` (0.007 s) on firmware 20261118; stock Armbian 6.18.45 and our 6.18.64 boot. Under
+  investigation. Installing it made `update-grub` put it at entry 0, the sky1 fallback slot. The `From ` line fix
+  for 0047 is ready to push. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
