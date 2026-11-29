@@ -929,6 +929,29 @@ not compared):
   system clock from it before NTP, and it read 00:35:37 against 00:35:38 on the reference clock.
 - The "Restore AC Power Loss" defect is reported as [cixtech/bios#9](https://github.com/cixtech/bios/issues/9).
 
+## 2026-11-29: USB on kernel 7, and fixes from CIX's tree (both tracks)
+
+- Compared cixtech/cix-linux-main (`3d5f823`, patch sets for 6.18.65 and 7.3.6) with both our tracks. Write-up of
+  every gap: project file `upstream/cix-linux-main/missing-patches-2026-11-29.md`.
+- **Kernel 7 had no USB at all.** Since 7.x, `cdns_init()` no longer sets up the controller roles; each glue driver
+  calls `cdns_core_init_role()` itself. The Sky1 USBSSP glue (`cdnsp-plat.c`) was forward-ported from 6.18 and never
+  made that call, so no xHCI host was created on any port: 0 USB buses on every 7.3.5 boot in the serial log, against
+  12 on 6.18.64. The same missing setup caused the RTS5453 oops in `cdns_role_stop()` (`roles[USB_ROLE_NONE]` was
+  NULL), so `TYPEC_RTS5453` is on again on both tracks. New 7.3 `0061` makes the call (as CIX's 7.3 `0025` does);
+  6.18 is not affected (its core still does it).
+- USB fixes from CIX, both tracks (7.3 `0062`-`0067`, 6.18.64 `post/0016`-`0020`): no `cdns_resume()` under the
+  spinlock (it can sleep, and the ports use runtime PM), controller reset on each role switch (Type-C orientation
+  flips), the right `simulate` register on CDNSP V2 controllers, IRQ off before the clocks at shutdown, gadget released
+  before shutdown (SError on `poweroff -f`).
+- SBSA watchdog refresh fix (7.3 `0068`, 6.18 `post/0021`): the refresh write is 1 on Sky1. With it, a hardware
+  watchdog (systemd `RuntimeWatchdogSec=`) could reset a hung board, which matters because the firmware does not
+  power the board back on after an outlet cycle.
+- SCMI mailbox reply timeout 30 ms to 300 ms (7.3 `0069`, 6.18 `post/0022`): the serial log has 66 SCMI timeouts,
+  which failed the GPU probe and the VPU and USB clocks (all during the old AER interrupt storms).
+- Not taken: CIX's `0033` regulator rework (Sky1 already has its own ACPI fixed-regulator support; the 6.18.65/7.3.6
+  probe-guard part is only needed when we move to those releases).
+- Compile-checked (clang, arm64, Sky1 configs) on both tracks; board test pending.
+
 ## Open items
 
 - NPU: check classification against ImageNet ground truth; more hub models.
