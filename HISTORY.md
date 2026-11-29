@@ -1040,10 +1040,20 @@ James wants display covered too, so CIX's two remaining display patches were che
 - `sudo poweroff` with batch C: clean "reboot: Power down", no SError; the power button brought it back with both
   NICs, 16 USB buses and the RTC right.
 
+## 2026-11-29: DP ports with no sink no longer claim a monitor (6.18 `post/0046`)
+
+- The DP-1 "monitor" was the test monitor's USB-C power cable: its Type-C port is power-only, but it still enters
+  DisplayPort alt mode and raises HPD, so the board's USB-C DP port (`CIXH502F:00`) reported "connected", every AUX
+  read timed out and fbcon took it, leaving HDMI blank after the firmware's text.
+- `post/0046`: the trilin DP driver gives up the connect on any error reading the sink's DPCD (it only did on
+  `-ETIMEDOUT`/`-ENOTCONN`; the DRM helper returns `-EIO` here), and detect reports "disconnected" when no sink
+  answered. Board test with the USB-C cable in: "HPD high but no sink on AUX (-5), reporting disconnected", the
+  console on HDMI from boot, link-training failures 33 -> 0, no oops. Kernel 7 has no CIX display drivers, so there
+  is nothing to change there.
+
 ## Open items
 
-- Display (6.18): stop `CIXH502F:00` (DP-1) from reporting a monitor with no sink, so the console lands on HDMI by
-  itself; until then `fbcon=map:1` or `con2fbmap`.
+- Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); the
   quick-reboot fallback (`sky1_pending` still set after a confirmed boot); CIX display drivers; drop the debug
