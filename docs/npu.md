@@ -85,6 +85,12 @@ Memory at 6000 MT/s, CIX's MobileNetV2 graph (s8 input 1x3x224x224, s8 output 10
 | `classify`, 3 of the 5 sample images | 1.42-1.71 ms | 1.65-1.81 ms |
 | Driver/library errors | none | none (after the free fix) |
 
+**v2026.11.29, 7.3.5-sky1** (release .deb, firmware 20261118, schedutil, NPU devfreq at 72 MHz reported): six
+alternating 500-run `npu-run bench` runs gave **655-692 runs/s** (1.44-1.53 ms per run), up from 542-562/s on earlier
+7.3.5 builds. The `orangepi6-npu` package's `libaipudrv` and one built with `setup.sh npu` are byte-identical (same
+sha256) and score the same within run-to-run spread. 200-run benches varied by about 15% (556 and 644/s on the same
+setup), so compare with 500 runs or more.
+
 `classify` gives the same top 5 on both kernels, each in one family: snakes (61, 62, 54, 60, 66), birds (91, 15,
 16, 133, 95), dogs (173, 172, 166, 169, 161).
 

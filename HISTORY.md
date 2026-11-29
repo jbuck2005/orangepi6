@@ -1105,7 +1105,10 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
   from cixtech/cix-linux-main, USB on 7.3.5 (`0061`), the RTC in Linux, the watchdog and SCMI fixes, and the CIX
   display drivers with HDMI on both kernels. Assets: both kernel tarballs and sources, the two kernel .debs, the NPU
   .deb and `SHA256SUMS`. `kernel.conf` makes it the `--prebuilt` default on both tracks.
-- Board test on firmware 20261118: see the release notes.
+- Board test on firmware 20261118: kernel 7 .deb with the NPU package, 3 of 3 warm reboots (16 USB buses, RTC right
+  to the second, console on HDMI, both NICs, no oops), 3 of 3 uncapped crash-reproducer runs clean. NPU MobileNetV2
+  on 7.3.5 now 655-692 runs/s over 500-run benches (was 562/s); the packaged and locally built `libaipudrv` are
+  byte-identical, and 200-run benches vary by about 15%. 6.18.64: see the release notes.
 
 ## Open items
 

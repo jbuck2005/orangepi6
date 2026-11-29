@@ -183,7 +183,7 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
 | llama.cpp CPU, Qwen2.5-1.5B Q4_K_M | 124 tok/s prompt, 36.6 tok/s generation |
 | llama.cpp CPU, Qwen2.5-7B Q4_K_M | 33.7 / 8.75 tok/s |
 | NPU, CIX MobileNetV2 (s8), 6.18.64 | 1.58 ms per run, **631 runs/s** (`npu-run bench`, 200 runs) |
-| NPU, CIX MobileNetV2 (s8), 7.3.5 | 1.78 ms per run, 562 runs/s |
+| NPU, CIX MobileNetV2 (s8), 7.3.5 | 1.44-1.53 ms per run, **655-692 runs/s** (v2026.11.29, six 500-run benches; 562/s on earlier builds) |
 | Memory stability | firmware 2026-10-19: 0 ECC errors at 5500/6000/6400 MT/s; 1 h load at 6000 and 6400 on 6.18.64 |
 
 Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](docs/npu.md) and [STATUS.md](STATUS.md).
