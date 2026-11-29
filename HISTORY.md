@@ -956,6 +956,13 @@ not compared):
   probe-guard part is only needed when we move to those releases).
 - Compile-checked (clang, arm64, Sky1 configs) on both tracks; board test pending.
 
+## 2026-11-29: firmware 20261118 passes the full-load reproducer
+
+- 20 of 20 runs (plus 3 earlier) of the module-rebuild reproducer with all 12 cores at full speed passed on firmware
+  `opi6_bios_image_20261118` (kernel 7.3.5 with the RTC and CIX batch A patches; CPU at most 66 C, SSD at most 84 C).
+  On 20261019 the same load failed 2 to 5 of every 5 runs. Details: `bench/CRASH-ANALYSIS.md` ("Firmware
+  20261118"). An A-B-A firmware swap is still to do before the docs drop the caps.
+
 ## Open items
 
 - NPU: check classification against ImageNet ground truth; more hub models.
@@ -972,4 +979,5 @@ not compared):
   cuts from the off state.
 - RTC in Linux works with 0059/0060 (2026-11-28): fix the RTS5453 PD driver's role-switch oops so it can be turned
   back on.
-- Firmware 20261118: full-load crash result pending.
+- Firmware 20261118: 23 of 23 uncapped reproducer runs clean (2026-11-29); A-B-A swap to confirm, then update the
+  README/INSTALL advice and cixtech/bios#7.

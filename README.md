@@ -126,8 +126,9 @@ Firmware setup opens with **Esc** (or **F2**) at power-on. Check the installed v
   We measured no speed difference for CPU, GPU or LLM work. If you're stuck on V0.8, use 5500.
 - Then **Save & Exit** (F10, then Y) and let the board boot. Don't cut the power right after changing a setting:
   without an RTC battery (below), a power cut loses it.
-- Firmware `opi6_bios_image_20261118` is out and under test here (crash result pending); its "Restore AC Power
-  Loss" setting has no effect ([bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md)).
+- Firmware `opi6_bios_image_20261118` is out. On our board it passed 23 of 23 runs of the full-load crash reproducer
+  with every core at full speed, where 20261019 failed most runs (still being confirmed,
+  [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md)). Its "Restore AC Power Loss" setting has no effect ([bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md)).
 
 ## RTC battery and power loss
 The board ships **without an RTC battery**, so every AC power loss resets the time and the firmware settings
