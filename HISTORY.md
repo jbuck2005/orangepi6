@@ -1260,6 +1260,23 @@ warm reboots made about 90 s after a confirmed boot fell back to Armbian (and tw
   cpu10 2.500 GHz), so the new power limiter is not throttling; the PM firmware's VR retry is the likely fix. No
   20261019 control on this load yet. `bench/FIRMWARE-20261118-DIFF.md`, `CRASH-ANALYSIS.md` and STATUS updated.
 
+## 2026-11-29: review fixes for the CIX RTC, cpuinfo and HDMI bridge code (both tracks)
+
+A code review of the same CIX patches in Armbian (armbian/build #11597) found bugs that are in our copies too. New
+patches, applied after the CIX ones so those stay identical to cixtech/cix-linux-main:
+- `rtc: rx8900` (6.18 `post/0047`, 7.3 `0094`): `RTC_DRV_RX8900` is a bool with no I2C dependency (a kernel with
+  `I2C=m` failed to link), so it now depends on `I2C=y`. The work item is always set up and cancelled on unbind (suspend
+  flushed it even without an IRQ, and a queued work could run after unbind). The raw register-write ioctl needs
+  `CAP_SYS_TIME`.
+- `arm64: cix: model name` (6.18 `post/0048`, 7.3 `0095`): falls back to "UNKNOWN-CPU" when the firmware has no
+  processor name (it started as "Version", so the fallback was never used), and checks the SMBIOS type 4 record length.
+- `drm/cix: dptx` (6.18 `post/0049`, 7.3 `0096`): a DP-to-HDMI bridge GPIO that isn't ready yet now defers the probe
+  instead of leaving the bridge undriven. Our hand port of CIX 0047 (6.18 `post/0043`) already had the suspend/resume
+  code in the right place; the Armbian copy did not, and is fixed in that PR.
+- Not changed (vendor code, reported upstream instead): RTC alarm/wake and suspend paths, which this board doesn't use.
+- Both tracks apply strictly; the touched objects build with no warnings (clang, arm64, Sky1 configs). No board test:
+  timekeeping and the model name are unchanged on this board, which has I2C built in and the RTC IRQ wired.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
