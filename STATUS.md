@@ -189,7 +189,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       CIX patches this repo carries on 6.18.64, plus the DisplayPort no-sink fix, for Armbian's 6.18 `current`.
       Its review found bugs in the CIX rx8900 RTC, cpuinfo model-name and DP-HDMI bridge code that our copies share;
       fixed on main for both tracks (PR #78: 6.18 `post/0047`-`0049`, 7.3 `0094`-`0096`), build-tested, no board
-      test yet. Pushing the same fixes to the Armbian PR waits on James.
+      test yet. Pushing the same fixes to the Armbian PR waits on James. Also found: Armbian's patch splitter reads a
+      body line starting with "From " as an mbox separator, which breaks `cix-6.18/0047-drm-cix-fix-hdmi-str.patch`;
+      a fix for that patch is being prepared.
 - [x] armbian/build#11552 (merged): the AER storm guard and the scheduler stop-gap for Armbian's `cix-7.3` set.
       Each one is to be dropped from Armbian once it is upstream.
 - [ ] cixtech/cix-linux-main#103 (AER storm guard) and #105 (scheduler stop-gap): open. #104 (7.3.6 fixed-regulator

@@ -1345,6 +1345,11 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   after the PHY probes; the NVMe port pcie.2 leaves L0 2.5 ms later. The consumer that asserts them is next to
   find. Unsafe Shutdowns flat at 459. STATUS updated.
 
+## 2026-11-29: armbian/build #11597: patch splitter issue
+
+- Armbian's patch splitter treats a body line starting with "From " as an mbox separator, so it breaks
+  `cix-6.18/0047-drm-cix-fix-hdmi-str.patch` in #11597. A reworded patch is being prepared. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
