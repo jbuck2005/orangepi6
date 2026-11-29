@@ -1028,8 +1028,22 @@ James wants display covered too, so CIX's two remaining display patches were che
   link-training errors are on every earlier boot too), a clean warm reboot, and 5 of 5 uncapped crash-repro runs
   passed on 6.18. Still to test: `poweroff`, and the display itself with a monitor.
 
+## 2026-11-29: display test with a monitor (6.18.64, batches A-C)
+
+- Monitor on the HDMI port (through the board's DP-to-HDMI converter on the fifth DP controller, `CIXH502F:04`,
+  `card5-DP-5`): hotplug seen, EDID read (256 bytes, 1920x1080 modes), link trained at 4 lanes x 1.62 Gb/s.
+- Problem: the boot console went to `fb0` on `card0-DP-1` (`CIXH502F:00`), which always reports "connected"
+  (`init hpd high is 1`) but reads no EDID (AUX transfers time out, link training fails), so the monitor showed the
+  firmware's text and then nothing. `con2fbmap` to `fb1` brought the console up on HDMI at once.
+- HDMI unplug/replug 5 times: every replug gave "Plugged" and "main link training done", the picture came back, no
+  errors or oops.
+- `sudo poweroff` with batch C: clean "reboot: Power down", no SError; the power button brought it back with both
+  NICs, 16 USB buses and the RTC right.
+
 ## Open items
 
+- Display (6.18): stop `CIXH502F:00` (DP-1) from reporting a monitor with no sink, so the console lands on HDMI by
+  itself; until then `fbcon=map:1` or `con2fbmap`.
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); the
   quick-reboot fallback (`sky1_pending` still set after a confirmed boot); CIX display drivers; drop the debug
