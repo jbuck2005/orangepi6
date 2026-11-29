@@ -147,8 +147,15 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       while the firmware's link is still in L0. On the board it works: the firmware's controller shuts down in
       20-48 ms at about 0.22 s, and NVMe enable to HMB drops from about 0.4-0.5 s to 8 ms. (The firmware's BAR0 is
       at 0x60000000, inside the root complex's plain 1 MB `_CRS` range.) One boot hit an intermittent synchronous
-      external abort in the older probe-time hand-off on pcie.4 (a NIC port); that path is being removed. Still
-      open: the clean-reboot SMART counters, and what in the PHY bind knocks the link into recovery.
+      external abort in the older probe-time hand-off on pcie.4 (a NIC port); that path is being removed. The probe-time
+      path crashed 2 of about 5 boots on build `666b7f9` (an external abort and an SError 0xbe000011) and was
+      removed (`215ffb1`). Unsafe Shutdowns stayed flat even on those boots, because the scan-time hand-off had
+      already shut the drive down.
+- [x] Confirmed on 7.3.5 (`215ffb1`): one-shot boot clean (24 ms shutdown, no abort); 5 warm reboots with Unsafe
+      Shutdowns flat at 458; A/B with `sky1_pcie_nvme_handoff=0` went 458 -> 459, and flat again with it back on.
+      Shutdown times 20-288 ms.
+- [ ] Still to run: 6.18.64 boot, the 50-reboot cycles and the forced-retry test; then merge PR #71. What in the
+      PHY bind knocks the link into recovery is still unidentified (the hand-off no longer depends on it).
 
 ## Boot fallback after a quick reboot (fixed on main, 2026-11-29)
 - [x] Cause 1: `grub-editenv` writes a new grubenv and renames it over the old one. With ext4 `commit=120`, the

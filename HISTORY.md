@@ -1326,6 +1326,13 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - Posted the 20261118 `llama-bench` result on cixtech/bios#7 and asked CIX to confirm the VR retry is the fix and
   whether O6/O6N firmware gets it. STATUS upstream section updated.
 
+## 2026-11-29: NVMe hand-off confirmed on 7.3.5
+
+- PR #71 at `215ffb1` (probe-time path removed after it crashed 2 of about 5 boots on `666b7f9`): one-shot boot
+  clean, 5 warm reboots with SMART Unsafe Shutdowns flat at 458, and the A/B with the hand-off off added 1 (459),
+  flat again with it on. Shutdown 20-288 ms. Confirmed as the fix on 7.3.5; 6.18.64, the 50-reboot cycles and the
+  forced retry are next. README and STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
@@ -1333,7 +1340,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
   HDMI) on the next board build.
 - NVMe probe timeout after a warm reboot (2026-11-29): caused by the sky1 probe resetting the drive without a
-  shutdown; PR #71 v2 boots but the link is already down at probe; it drops right after the PCIe PHY binds (power domain, clocks or reset suspected).
+  shutdown; PR #71 v2 boots but the link is already down at probe; the scan-time hand-off in PR #71 is confirmed on 7.3.5; 6.18.64, 50-reboot cycles and forced retry next.
 - Firmware 20261118: an A-B-A swap (20261019 control on both reproducers) would confirm the fix.
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); drop the debug
