@@ -80,7 +80,8 @@
       failure did not recur.
 - [x] USB host on 7.x (`0061`; 0 USB buses on every 7.3.5 boot before it) and CIX's USB, watchdog and SCMI fixes
       (`0062`-`0069`), then the rest of CIX's fixes (`0070`-`0090`). On `main`, not yet in a release.
-- [ ] CIX display drivers (`DRM_CIX`) port to the 7.x DRM APIs (in progress; off for now, so no display on 7.x).
+- [x] CIX display drivers (`DRM_CIX`) ported to the 7.3 DRM APIs (`0091`), CIX's 26Q2 display update (`0092`)
+      and the no-sink DP fix (`0093`), 2026-11-29: HDMI tested with a monitor on 7.3.5. On `main`.
 - [ ] Drop the debug patches `0050`, `0051` once the reboot and AER work is closed.
 
 ## Full-load crash (open, since 2026-11-24)

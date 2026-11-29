@@ -1073,6 +1073,26 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
   A-B-A not yet done) and says the evidence below it was recorded on 20261019, the latest firmware at the time. The
   evidence itself is unchanged.
 
+## 2026-11-29: CIX display drivers on kernel 7 (7.3 `0091`-`0093`)
+
+- New 7.3 patch `0091` moves the CIX display drivers to the 7.3 DRM API. `drm_atomic_private_obj_init()` no longer
+  takes an initial state, so each linlon-dp private object type (layer, scaler, compiz, splitter, merger, improc,
+  timing controller, pipeline) gets an `.atomic_create_state` hook, the same conversion mainline did for komeda.
+  The eDP panel uses `devm_drm_panel_alloc()` instead of `drm_panel_init()`, and `drm_of_get_panel_orientation()`
+  from `<drm/drm_of.h>` instead of `of_drm_get_panel_orientation()`.
+- `kernel.conf`: track 7 now turns the drivers on (`DRM_CIX`, `DRM_CIX_EDP_PANEL`, `DRM_TRILIN_DP_CIX` built in,
+  `DRM_LINLONDP` as a module) instead of off.
+- Board test on 7.3.5: the full kernel builds with no warnings in `drivers/gpu/drm/cix`, boots, and creates the same
+  DRM devices as 6.18 (panthor `card0` plus five linlondp cards, one render node, DP-1 and DP-5 connected, fbcon on
+  `fb0`); the monitor test is below.
+- 7.3 `0092`: CIX's 26Q2 display update (6.18 `post/0045`) ported to 7.3: 10 hunks rewritten for the 7.3 code and
+  DRM API (`drm_atomic_commit`, `BIT(DRM_OUTPUT_COLOR_FORMAT_*)`, `drm_dbg_*`), one dropped (7.3 had already removed
+  that unused local); it compiles with 0 errors (7 warnings, 6 of them in the code before the update).
+- 7.3 `0093`: the no-sink DP fix (6.18 `post/0046`). Board test, 7.3.5 with 0091-0093 (firmware 20261118, monitor on
+  HDMI with its power-only USB-C cable in the board): DP-1 "HPD high but no sink on AUX (-5), reporting
+  disconnected", the console on HDMI (`fb0` on `CIXH5010:04`) from boot, link-training failures 0, both NICs, 16 USB
+  buses, no oops.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only); the CIX
@@ -1081,7 +1101,7 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
 - A release with the CIX fixes, the RTC and the kernel 7 USB fix (v2026.11.25's 7.3.5 has no USB).
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); the
-  quick-reboot fallback (`sky1_pending` still set after a confirmed boot); CIX display drivers; drop the debug
+  quick-reboot fallback (`sky1_pending` still set after a confirmed boot); drop the debug
   patches `0050`/`0051`.
 - Corruption crashes under full-chip load (`bench/CRASH-ANALYSIS.md`): appear fixed by firmware 20261118 (28 of 28
   uncapped runs on both kernels); on 20261019: not the external supply (A-B-A test); it

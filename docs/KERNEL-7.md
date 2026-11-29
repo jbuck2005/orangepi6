@@ -14,10 +14,11 @@ of the track passed a 1 h load test at 6000 MT/s and a warm reboot test. Open: t
 the AER fix `0053` has not yet been seen on a boot that would have stormed. The board results below are in date order.
 (History: on 2026-11-19 the track was compile-checked only, with a cross-build on Ubuntu 24.04, aarch64 gcc 13.3.)
 
-Known gap: the CIX display drivers (linlon-dp DPU, trilin DP, eDP panel) do not build on 7.x yet,
-so `kernel.conf` turns `DRM_CIX` off on this track (`KCONFIG_EXTRA`). They need the new DRM private-object
-(`atomic_create_state`) and panel allocation APIs. The board runs headless, and Panthor does not
-depend on them. `scripts/setup.sh --prebuilt` installs the v2026.11.25 release kernel.
+Display: the CIX display drivers (linlon-dp DPU, trilin DP, eDP panel) build on 7.3.5 with `0091`, which moves them
+to the new DRM private-object (`atomic_create_state`) and panel allocation (`devm_drm_panel_alloc`) APIs, and
+`kernel.conf` turns them on for this track (`KCONFIG_EXTRA`). They probe with the same DRM devices as 6.18; the
+monitor test is still pending. Panthor does not depend on them. `scripts/setup.sh --prebuilt` installs the
+v2026.11.25 release kernel, which predates `0091` and still has `DRM_CIX` off.
 
 ## How the port was made
 
@@ -49,7 +50,7 @@ Both tracks use the same scripts. `kernel.conf` sets these per track (`KERNEL_TR
 | `LOCAL_PATCHES` | unset | `patches/7.3` (applied instead of Sky1's) |
 | `SKY1_CONFIG` | `config.sky1` | `config.sky1-next` |
 | `ALLOW_FUZZ` | 0 (1 only for experiments) | 0 |
-| `KCONFIG_EXTRA` | unset | `--disable DRM_CIX --disable DRM_CIX_EDP_PANEL` |
+| `KCONFIG_EXTRA` | unset | `--enable DRM_CIX --enable DRM_CIX_EDP_PANEL --module DRM_LINLONDP --enable DRM_TRILIN_DP_CIX` |
 | `RELEASE_TAG_DEFAULT` (for `--prebuilt`) | v2026.11.19.1 | v2026.11.22 |
 
 The kernel.org URL takes its `v6.x`/`v7.x` directory from `KV`. To rebuild the port after a new
