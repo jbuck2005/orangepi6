@@ -1,15 +1,18 @@
 #!/bin/bash
 # Runs on Sky1 boots only (sky1test= on the command line). Records GPU/NIC state.
-#  sky1test=default: the everyday boot. Clears GRUB's sky1_pending, confirming the boot came up
-#                    (otherwise the next GRUB run falls back to Armbian). Never reboots.
+#  sky1test=default: the everyday boot. Never reboots. The boot itself is confirmed (GRUB's sky1_pending
+#                    cleared) by sky1-boot-confirm.service, which runs before this; this only checks it.
 #  sky1test=acpi|dt: one-shot test boot. Reboots to Armbian if there's no network after 180 s.
 OUT=/var/log/sky1-boot-report.txt
 MODE=$(sed -n 's/.*sky1test=\([a-z]*\).*/\1/p' /proc/cmdline)
 if [ "$MODE" = default ]; then
-  grub-editenv - set sky1_pending=0 && echo "== $(date -Is) boot confirmed (sky1_pending=0)" > "$OUT.confirm"
+  # sky1-boot-confirm.service normally did this already; confirm is idempotent (and an older install without that
+  # unit still gets its boots confirmed)
+  /usr/local/sbin/sky1-grubenv confirm || echo "== $(date -Is) boot confirm FAILED (see journalctl -u sky1-boot-confirm)" > "$OUT.confirm"
 fi
 {
   echo "== $(date -Is) $(uname -r) mode=$MODE"; cat /proc/cmdline
+  [ "$MODE" = default ] && echo "== GRUB fallback mark: sky1_pending=$(/usr/local/sbin/sky1-grubenv get sky1_pending)"
   echo "== dmesg panthor/gpu/net/nvme"; dmesg | grep -iE 'panthor|mali|gpu|r8125|r8169|nvme' | head -80
   echo "== /dev/dri"; ls -la /dev/dri 2>&1
   echo "== lsmod"; lsmod | grep -E 'panthor|r812|drm'

@@ -1146,6 +1146,54 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
   - The procedure: `docs/RELEASE-PROCESS.md`. Not used for v2026.11.29 (built from main before this change).
 - For users: once a kernel is installed, `setup.sh` steps other than `check` and `npu` need `KERNEL_TRACK=...` again,
   and a tree made before this change is remade once (it has no stamp).
+## 2026-11-29: the boot confirm survives a quick reboot (`sky1-grubenv`)
+
+Fixes the open item "`sky1_pending` still set after a confirmed boot". In the v2026.11.29 6.18 release test, two
+warm reboots made about 90 s after a confirmed boot fell back to Armbian (and two made about 30 s after boot on
+2026-11-24, on kernel 7): GRUB still saw `sky1_pending=1`.
+- **Cause:** the boot report confirmed with `grub-editenv - set sky1_pending=0`, which writes a new file and renames
+  it over the old one, with no sync. Root is ext4 mounted `commit=120`, so the new inode and directory entry stay in
+  memory and the journal for up to two minutes. GRUB reads grubenv with its own ext4 driver, which does not replay
+  the journal, so until then it sees the old file, with its own `sky1_pending=1` still in it. Reproduced on a
+  loop-mounted ext4 image (`commit=120`) by reading the file the way GRUB does (`debugfs -D`, raw disk, no journal
+  replay): after the old confirm Linux reads 0 and the disk still says 1.
+- **Fix:** new `scripts/grubenv.sh`, installed as `/usr/local/sbin/sky1-grubenv`. It rewrites the 1024-byte block
+  in place (same inode and blocks that GRUB's `save_env` writes), fsyncs it, checks it by reading the disk past the
+  page cache, and forces an ext4 journal checkpoint (`EXT4_IOC_CHECKPOINT`), which also lands any earlier
+  `grub-editenv` rename. On the image, GRUB's view shows 0 straight after the new confirm.
+- **New `sky1-boot-confirm.service`** (default boots only) confirms the boot, no longer behind the boot report's
+  180 s network wait, and flushes grubenv again when it is stopped at reboot or poweroff (it is ordered after
+  `local-fs.target`, so this happens before `/` is remounted read-only). The boot report and `nic-power.sh` confirm
+  through `sky1-grubenv` too; `install.sh` (`default`, `undefault`, `arm`, `disarm`) edits grubenv only through it
+  (`arm` sets `next_entry` itself instead of `grub-reboot`). Both tracks and both kernel .debs ship it; purge
+  removes it.
+- **Tests:** `tests/test-grubenv.sh` (format, in-place edits, refusals, confirm by boot mode, wiring, and the ext4
+  reproduction when run as root), run by `tests/run.sh` and CI.
+- **Board, 6.18.64 deb:** 5 of 5 warm reboots each at 30, 60 and 150 s after boot stayed on sky1, and 2 of 2
+  `reboot -f` at 30 s. The negative check passed too: with `sky1-boot-confirm` and `sky1-boot-report`
+  disabled, the boot came up with `sky1_pending=1` left set and the next one fell back to Armbian with
+  `sky1_failed=1`. (`systemctl mask` cannot be used: the units are files in `/etc/systemd/system`.)
+- **Kernel 7, first run:** 1 of 8 boots logged "sky1_pending is still not 0" from the confirm (the boot report's
+  later confirm cleared it, and the next reboot stayed on sky1). Cause: Ubuntu's `grub-common.service` and
+  `grub-initrd-fallback.service` run `grub-editenv` (read, modify, rename, no lock) at every boot. One that reads
+  grubenv before our write and renames after it puts its stale `sky1_pending=1` back. Confirmed from that
+  boot's journal: `grub-initrd-fallback` started at 11:35:39.588, the confirm at .666, the confirm's check failed at
+  .828 and `grub-initrd-fallback` finished at .834 (`grub-common` did not run that boot). Fix: the confirm unit runs
+  after those two; `confirm` re-checks after each write, both through Linux and on the raw disk the way GRUB reads
+  it (`sky1-grubenv rawget`, `debugfs -D`), and retries up to 5 times, logging when the inode changed under it;
+  `ExecStop` runs `confirm` again at reboot. Tests reproduce the race with a stale rename after the write.
+- **Board helper `tools/reboot-cycle.sh`** (`sky1-reboot-cycle.service`, enabled only while a cycle runs):
+  `sudo tools/reboot-cycle.sh start <N> <uptime-s> [clean|force|hard]` reboots N times, each at that uptime (SSH
+  comes up only about 40 s after boot on kernel 7, too late for a 30 s test from outside). Every boot and reboot is
+  logged to `/var/log/sky1-reboot-cycle.log` with the kernel, the confirm's state and the marks as Linux and GRUB see
+  them; a fallback stops the cycle. Shipped in the kernel .debs under `/usr/share/orangepi6/tools/`.
+- **Kernel 7 board run at `ac7f5d9`** with `tools/reboot-cycle.sh`: 10 of 10 reboots at 20 s, 9 at 30 s (4, then 5 of
+  5 on a rerun), 5 of 5 at 150 s and 3 of 3 forced (`reboot -f`) at 30 s came back on sky1. `sky1-boot-confirm` never
+  failed and never needed a retry, and every reboot logged `sky1_pending=0` both through Linux and on the raw disk.
+  The only fallbacks were 2 boots where the NVMe SSD failed to probe (a separate bug), and the fallback handled
+  them as designed.
+- **6.18 re-run at `ac7f5d9`:** 5 of 5 reboots at 20 s and 5 of 5 at 30 s, no confirm failure or retry. Board testing
+  is complete on both tracks.
 
 ## 2026-11-29: INSTALL: re-running setup.sh after the build hardening
 

@@ -116,11 +116,16 @@ pre-release v2026.11.22, have the older driver, which the library does not work 
 ## How the fallback works
 - Armbian's kernel stays entry 0 in GRUB. The sky1 kernel lives separately in `/boot/sky1/`, so Armbian kernel
   updates don't touch it.
-- GRUB marks every sky1 boot as pending (`sky1_pending=1` in grubenv), and `sky1-boot-report.service` clears the
+- GRUB marks every sky1 boot as pending (`sky1_pending=1` in grubenv), and `sky1-boot-confirm.service` clears the
   mark once the system is up. If GRUB finds the mark still set (a hang, panic or power loss before boot finished),
   it boots **Armbian** instead and sets `sky1_failed=1`. Armbian then stays the default until you run
   `sudo WORK=~/sky1-build scripts/install.sh default` again.
 - `scripts/install.sh undefault` makes Armbian the default for good.
+- To test the fallback: `sudo systemctl disable sky1-boot-confirm sky1-boot-report`, then reboot twice. The first
+  boot comes up on sky1 with `sky1_pending=1` left set, and the second falls back to Armbian with `sky1_failed=1`.
+  Then `sudo systemctl enable sky1-boot-confirm sky1-boot-report` and run `install.sh default` again.
+  (`systemctl mask` does not work here: the units are real files in `/etc/systemd/system`, so mask reports
+  "File ... already exists".)
 - `scripts/install.sh bootlog` shows the GRUB markers and the raw early-boot log of the last sky1 boot.
 
 ## Known issues

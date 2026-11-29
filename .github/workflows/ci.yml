@@ -15,7 +15,7 @@ jobs:
       - name: shellcheck (scripts, kernel.conf, tests at warning level; bench at error level)
         run: |
           shellcheck --version
-          shellcheck -x -S warning kernel.conf scripts/*.sh tests/*.sh packaging/kernel/orangepi6-check
+          shellcheck -x -S warning kernel.conf scripts/*.sh tests/*.sh tools/reboot-cycle.sh packaging/kernel/orangepi6-check
           shellcheck -x -S error bench/*.sh
   tests:
     runs-on: ubuntu-24.04
@@ -25,3 +25,5 @@ jobs:
         run: sudo apt-get install -y -q xz-utils dpkg zstd
       - name: tests/run.sh
         run: tests/run.sh
+      - name: grubenv on a real ext4 image (root, loop device; read the way GRUB reads it)
+        run: sudo bash tests/test-grubenv.sh
