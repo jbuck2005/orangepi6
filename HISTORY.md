@@ -1100,6 +1100,21 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
   reports disconnected, no link-training failures or oops). Open items: kernel 7 display closed; the USB-C DP output
   stays open on both tracks.
 
+## 2026-11-29: release v2026.11.29
+
+- Published 2026-11-29 16:17 UTC as Latest (tag on `4f970b3`): 7 assets and `SHA256SUMS`, download checksums checked.
+- Both tracks from `main` `4f970b3` (7.3.5 with patches up to `0093`, 6.18.64 with `post/` up to `0046`): CIX's fixes
+  from cixtech/cix-linux-main, USB on 7.3.5 (`0061`), the RTC in Linux, the watchdog and SCMI fixes, and the CIX
+  display drivers with HDMI on both kernels. Assets: both kernel tarballs and sources, the two kernel .debs, the NPU
+  .deb and `SHA256SUMS`. `kernel.conf` makes it the `--prebuilt` default on both tracks.
+- Board test on firmware 20261118: kernel 7 .deb with the NPU package, 3 of 3 warm reboots (16 USB buses, RTC right
+  to the second, console on HDMI, both NICs, no oops), 3 of 3 uncapped crash-reproducer runs clean. NPU MobileNetV2
+  on 7.3.5 now 655-692 runs/s over 500-run benches (was 562/s); the packaged and locally built `libaipudrv` are
+  byte-identical, and 200-run benches vary by about 15%. 6.18.64 .deb: the same per-boot results; 2 warm reboots
+  fell back to Armbian in the first round (the confirm write lost in ext4's 2-minute commit window, fix in PR #68),
+  then 4 of 4 good; NPU 555-590 runs/s; 3 of 3 uncapped crash-reproducer runs clean. Not tested: GPU benchmarks,
+  cold boots, the USB-C DP output.
+
 ## 2026-11-29: build guardrails: a wrong-track, wrong-version or wrong-commit kernel can't be built or published
 
 - **Incident:** during the v2026.11.29 release build, a build meant to be kernel 7 built 6.18.64. The commands
@@ -1136,7 +1151,6 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
-- A release with the CIX fixes, the RTC and the kernel 7 USB fix (v2026.11.25's 7.3.5 has no USB).
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); the
   quick-reboot fallback (`sky1_pending` still set after a confirmed boot); drop the debug

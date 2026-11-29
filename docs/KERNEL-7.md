@@ -19,7 +19,7 @@ to the new DRM private-object (`atomic_create_state`) and panel allocation (`dev
 `kernel.conf` turns them on for this track (`KCONFIG_EXTRA`). They probe with the same DRM devices as 6.18. With
 CIX's 26Q2 display update (`0092`) and the no-sink DP fix (`0093`), HDMI works with a monitor on 7.3.5 (2026-11-29):
 the console comes up on HDMI from boot, DP-1 with no sink reports disconnected, 0 link-training failures, no oops. Panthor does not depend on them. `scripts/setup.sh --prebuilt` installs the
-v2026.11.25 release kernel, which predates `0091` and still has `DRM_CIX` off.
+v2026.11.29 release kernel, which has them; v2026.11.25 and earlier have `DRM_CIX` off.
 
 ## How the port was made
 
