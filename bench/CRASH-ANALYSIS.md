@@ -359,6 +359,28 @@ The cap stays the documented light workaround (it takes the failure rate from mo
 kernel crash at it so far); capping all four big cores at 2.2 GHz is the option with no failure seen and is named as
 such in README and INSTALL. The fault and the cap behave the same on both kernel tracks.
 
+## Firmware 20261118 (2026-11-28/29)
+
+Firmware `opi6_bios_image_20261118` (`v1.0_for_opi6_linux-W47M261118`, BIOS date 11/18/2026; BL31 still
+`Beta_2.1.5_release`, about 660 KB of the 6 MB image differ from 20261019) flashed over the serial console. Memory
+still trains at 6000 MT/s. Kernel 7.3.5 with the RTC and CIX batch A patches (USB host, watchdog, SCMI: no CPU, memory
+or cpufreq changes), all 12 cores at full speed (p0 2.6, p10 2.5, p6 2.3, p8 2.2 GHz, A520 1.8 GHz), no caps, the
+same reproducer and tree as every set above, run under `bench/TEST-PROCESS.md` (pre-flight, boot loggers, serial).
+
+| Set | Runs | Failed | Notes |
+|---|---|---|---|
+| uncapped, 7.3.5 + RTC (2026-11-29 00:52-01:09 UTC) | 3 | 0 | paused for the batch A test; run 3's build finished clean but is not in `results.csv` |
+| uncapped, 7.3.5 + RTC + batch A (01:27-03:21 UTC) | 20 | **0** | 5.7 min per run, CPU at most 66 C, SSD at most 84 C |
+
+**23 clean runs at full speed**, where on 20261019 the same load at full speed failed 2 to 5 of every 5 runs (and
+cpu10-11 still failed about one run in 65 at 2.4 GHz). The new firmware appears to fix the fault. Not yet proven: an
+A-B-A (back to 20261019 to see the failures return, then 20261118 again) would rule out a coincidence with the kernel
+changes, though none of them touches the CPUs, memory or clocks. Until then the caps stay documented for 20261019.
+
+(Earlier the same night an uncapped set failed 16 of 16 runs within 35 s with `pahole`/BTF errors. That was the build
+tree, broken by builds killed mid-run and a single-module `make` that rewrote `modules.order`, not the board: no tool
+heap corruption, no Oops. A full `make` at the 2.2 GHz cap repaired it, and those runs are not counted.)
+
 ## Earlier events that may be the same thing
 
 - The silent hangs and the kernel panic during full kernel builds (2026-11-21), put down to NVMe heat. The fan fixed
