@@ -297,8 +297,8 @@ probe() {
 recover() {
   mkdir -p "$STATE"
   power on 2>/dev/null   # never leave the rails off from an interrupted cycle
-  local i n
-  for i in $(seq 1 20); do n=$(nic_count); [ "$n" -ge "$EXPECT" ] && break; sleep 1; done
+  local n
+  for _ in $(seq 1 20); do n=$(nic_count); [ "$n" -ge "$EXPECT" ] && break; sleep 1; done
   if [ "$n" -ge "$EXPECT" ]; then echo 0 > "$STATE/attempts"; log "both NICs present"; exit 0; fi
   local tries; tries=$(cat "$STATE/attempts" 2>/dev/null || echo 0)
   log "only $n of $EXPECT NICs present (failed link training); recovery attempt $((tries + 1))"

@@ -6,7 +6,8 @@
 # Every event goes to ~/stability.log and to the kernel log (/dev/kmsg, so it also lands on the serial console
 # and survives in a serial capture even if the board dies). Run as root under nohup setsid.
 #   HOURS (default 4)  STRESS_MIN (default 10)  TREE (kernel tree to rebuild; default the kernel-7 tree, not staged)
-#   FULL=1: each build is a full from-scratch 6.18.64 setup.sh source+build into ~/sky1-stab (heavy NVMe I/O)
+#   FULL=1: each build is a full from-scratch setup.sh source+build into ~/sky1-stab (heavy NVMe I/O), track
+#           KERNEL_TRACK (default 6.18; the build scripts need it named)
 #   LOG_DIR (default ~/stability-logs/<start time>): per-iteration logs, kept; LOG_HOST: also rsync them to that host
 set -u
 RUN_AS=${RUN_AS:-${SUDO_USER:-$USER}}; HOME_DIR=$(getent passwd "$RUN_AS" | cut -d: -f6)
@@ -18,13 +19,15 @@ L=$HOME_DIR/stability.log
 # board after each step (needs passwordless ssh from the board), so a hang or crash cannot lose them.
 LD=${LOG_DIR:-$HOME_DIR/stability-logs/$(date +%Y%m%d-%H%M%S)}; mkdir -p "$LD"; chown "$RUN_AS" "$LD" 2>/dev/null
 W=$HOME_DIR/sky1-stab
+FULL_TRACK=${KERNEL_TRACK:-6.18}
+FULL_KV=$(KERNEL_TRACK=$FULL_TRACK WORK=/nonexistent bash -c ". '$REPO/kernel.conf'; echo \$KV")
 if [ -n "${LOG_HOST:-}" ]; then  # also stream the live logs off the board every 30 s while this runs
   ( while kill -0 $$ 2>/dev/null; do sudo -u "$RUN_AS" rsync -aq "$LD/" "$LOG_HOST:$(basename "$(dirname "$LD")")/$(basename "$LD")/" 2>/dev/null; sleep 30; done ) &
 fi
 keep() {  # $1 = iteration: save this iteration's build output and patch log under $LD
   local p=$LD/iter$1
   cp -p "$p.out.part" "$p-setup.log" 2>/dev/null; rm -f "$p.out.part"
-  [ "${FULL:-0}" = 1 ] && { cp -p "$W/build.log" "$p-build.log" 2>/dev/null; cp -p "$W/patch.log" "$p-patch.log" 2>/dev/null; }
+  [ "${FULL:-0}" = 1 ] && { cp -p "$W/build-$FULL_KV.log" "$p-build.log" 2>/dev/null; cp -p "$W/patch-$FULL_KV.log" "$p-patch.log" 2>/dev/null; }
   [ -n "${LOG_HOST:-}" ] && sudo -u "$RUN_AS" rsync -aq "$LD/" "$LOG_HOST:$(basename "$(dirname "$LD")")/$(basename "$LD")/" 2>/dev/null
   sync
 }
@@ -42,7 +45,7 @@ while [ $SECONDS -lt $END ]; do
   say "iter $i build start $(temps)"
   if [ "${FULL:-0}" = 1 ]; then
     # full from-scratch build (fresh clone/untar/patch: the heavy-NVMe pattern that failed at 6000)
-    sudo -u "$RUN_AS" env WORK=$W REPO="$REPO" FORCE=1 bash -c 'cd "$REPO" && scripts/setup.sh packages >/dev/null && scripts/setup.sh source && scripts/setup.sh build' > "$LD/iter$i.out.part" 2>&1
+    sudo -u "$RUN_AS" env WORK=$W REPO="$REPO" KERNEL_TRACK="$FULL_TRACK" FORCE=1 bash -c 'cd "$REPO" && scripts/setup.sh packages >/dev/null && scripts/setup.sh source && scripts/setup.sh build' > "$LD/iter$i.out.part" 2>&1
   else
     ( cd "$TREE" && sudo -u "$RUN_AS" make -s clean && sudo -u "$RUN_AS" make -s -j6 ) > "$LD/iter$i.out.part" 2>&1
   fi

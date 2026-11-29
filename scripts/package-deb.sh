@@ -30,6 +30,8 @@ die() { echo "package-deb: $*" >&2; exit 1; }
 TMPS=(); trap 'rm -rf "${TMPS[@]}"' EXIT
 newtmp() { NEWTMP=$(mktemp -d); TMPS+=("$NEWTMP"); }   # sets NEWTMP; removed on exit
 command -v dpkg-deb >/dev/null || die "dpkg-deb not found"
+# release tags only (vYYYY.MM.DD[.N]): the tag becomes the package version
+check_tag() { [[ "$1" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] || die "release tag '$1' is not vYYYY.MM.DD or vYYYY.MM.DD.N"; }
 
 # $1 = template, $2 = output; replaces @NAME@ with the shell variable NAME
 fill() { local s; s=$(cat "$1"); for v in KREL KV TRACK UMD_COMMIT; do s=${s//@$v@/${!v:-}}; done; printf '%s\n' "$s" > "$2"; }
@@ -46,10 +48,19 @@ build_deb() {  # $1 = root, $2 = outdir; DEBIAN/control must exist
 }
 
 kernel() {  # $1 = tree, $2 = tag, $3 = outdir
-  local T=$1 TAG=$2 OUT=${3:-$WORK/release}
+  local T=$1 TAG=$2 OUT=${3:-$WORK/release} bt img
+  check_tag "$TAG"
   [ -f "$T/include/config/kernel.release" ] || die "$T: no include/config/kernel.release"
   KREL=$(cat "$T/include/config/kernel.release")
   case "$KREL" in 6.18.*-sky1) TRACK=6.18 ;; 7.*-sky1) TRACK=7 ;; *) die "unexpected kernel release $KREL" ;; esac
+  # a track named in the environment must be the tree's; so must the one BUILDINFO records (releases from v2026.11.29)
+  local want=${KERNEL_TRACK:-}
+  case "$want" in 6|lts) want=6.18 ;; 7.3) want=7 ;; esac
+  [ -z "$want" ] || [ "$want" = "$TRACK" ] || die "KERNEL_TRACK=$KERNEL_TRACK but $T is $KREL (track $TRACK)"
+  bt=$(sed -n 's/^track: //p' "$T/BUILDINFO" 2>/dev/null)
+  [ -z "$bt" ] || [ "$bt" = "$TRACK" ] || die "$T/BUILDINFO says track $bt, but the tree is $KREL"
+  img=$(LC_ALL=C grep -aom1 'Linux version [^ ]*' "$T/arch/arm64/boot/Image" 2>/dev/null | sed 's/^Linux version //')
+  [ "$img" = "$KREL" ] || die "$T/arch/arm64/boot/Image says 'Linux version ${img:-?}', not $KREL"
   # kernel.conf must agree with the tree: the package's install scripts use it to find the kernel version
   KV=$(KERNEL_TRACK=$TRACK WORK=/nonexistent bash -c ". '$REPO/kernel.conf'; echo \$KV")
   [ "$KREL" = "$KV-sky1" ] || die "tree is $KREL but kernel.conf's $TRACK track is $KV"
@@ -77,7 +88,7 @@ kernel() {  # $1 = tree, $2 = tag, $3 = outdir
   # this repo's install scripts, at the same relative paths
   local S=$R/usr/share/orangepi6
   install -D -m644 "$REPO/kernel.conf" "$S/kernel.conf"
-  for f in install.sh setup.sh bootlog-area.sh boot-report.sh grubenv.sh gpu-test.sh; do install -D -m755 "$REPO/scripts/$f" "$S/scripts/$f"; done
+  for f in install.sh setup.sh lib-guard.sh bootlog-area.sh boot-report.sh grubenv.sh gpu-test.sh; do install -D -m755 "$REPO/scripts/$f" "$S/scripts/$f"; done
   for f in "$REPO"/initramfs/*; do install -D -m755 "$f" "$S/initramfs/${f##*/}"; done
   install -D -m644 "$REPO/systemd/sky1-boot-report.service" "$S/systemd/sky1-boot-report.service"
   install -D -m644 "$REPO/systemd/sky1-boot-confirm.service" "$S/systemd/sky1-boot-confirm.service"
@@ -115,6 +126,9 @@ CTRL
 
 from_release() {  # $1 = tag, $2 = outdir
   local TAG=$1 OUT=${2:-$WORK/release} KV
+  check_tag "$TAG"
+  # the track picks which kernel is downloaded, so it must be named (no default)
+  [ -n "${KERNEL_TRACK:-}" ] || die "from-release needs the track: KERNEL_TRACK=7 or KERNEL_TRACK=6.18"
   KV=$(WORK=/nonexistent bash -c ". '$REPO/kernel.conf'; echo \$KV")
   local name="sky1-kernel-$KV-sky1-$TAG-arm64.tar.xz" url=https://github.com/jbuck2005/orangepi6/releases/download/$TAG
   newtmp; local d=$NEWTMP
@@ -127,10 +141,13 @@ from_release() {  # $1 = tag, $2 = outdir
 
 npu() {  # $1 = tag, $2 = outdir
   local TAG=$1 OUT=${2:-$WORK/release}
+  check_tag "$TAG"
   [ "$(uname -m)" = aarch64 ] || die "the NPU package is built natively on the board (arm64)"
   "$REPO/scripts/npu-umd.sh" > "$WORK/npu-umd.log" 2>&1 || { tail -20 "$WORK/npu-umd.log"; die "libaipudrv build failed"; }
+  local NPU_UMD_VERSION; NPU_UMD_VERSION=$(WORK=/nonexistent bash -c ". '$REPO/kernel.conf'; echo \$NPU_UMD_VERSION")
+  # shellcheck disable=SC2034  # used by fill
   UMD_COMMIT=$(sed -n 's/^UMD_COMMIT=\([0-9a-f]*\).*/\1/p' "$REPO/scripts/npu-umd.sh")
-  local B=$WORK/npu-umd/build/lib U=$WORK/npu-umd/src/Linux/driver P=orangepi6-npu VER=4.1.0-${TAG#v}-$REV
+  local B=$WORK/npu-umd/build/lib U=$WORK/npu-umd/src/Linux/driver P=orangepi6-npu VER=$NPU_UMD_VERSION-${TAG#v}-$REV
   echo "== $P $VER"
   newtmp; local R=$NEWTMP
   local LIB=$R/usr/lib/aarch64-linux-gnu INC=$R/usr/include/aipu

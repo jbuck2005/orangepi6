@@ -10,8 +10,8 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
 | CPU, memory, NVMe, both 2.5 GbE ports | working | sky1 kernel, mainline `r8169` for the NICs |
 | GPU (Mali-G720) | working, open | mainline `panthor` + Mesa (panvk Vulkan 1.4, Panfrost GLES 3.1) |
 | NPU (Zhouyi X2, 3 cores) | working, open | CIX's 6.2.0 driver + Arm China's `libaipudrv` 4.1.0, installed with `setup.sh npu` |
-| USB | working | on 7.3.5 only when built from `main` (the v2026.11.25 7.3.5 kernel has no USB, see [Known issues](#known-issues)) |
-| Display output (HDMI) | working, from `main` | CIX display drivers; tested with a 1080p monitor on HDMI on 6.18.64 (5 of 5 replugs) and on 7.3.5 (patches `0091`-`0093`). The USB-C DP output is untested |
+| USB | working | both kernels since v2026.11.29 (the v2026.11.25 7.3.5 kernel had no USB) |
+| Display output (HDMI) | working | since v2026.11.29; CIX display drivers; tested with a 1080p monitor on HDMI on 6.18.64 (5 of 5 replugs) and on 7.3.5 (patches `0091`-`0093`). The USB-C DP output is untested |
 
 - **Base OS:** stock Armbian generic **UEFI arm64** image (Ubuntu 26.04 "resolute" userspace) on an NVMe SSD.
 - **Kernel (default):** Linux **7.3.5** from kernel.org with this repo's forward port of the
@@ -29,10 +29,9 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
   See [docs/npu.md](docs/npu.md).
 - **Safe by default:** Armbian's own kernel stays installed as GRUB entry 0 and as an automatic fallback.
 - **Releases:** see [below](#releases); `setup.sh --prebuilt` installs the latest one.
-- **Newer than the latest release:** `main` has CIX's fixes from cixtech/cix-linux-main on both tracks (USB host on
-  kernel 7, the RTC in Linux, watchdog, SCMI timeout, suspend, thermal, and the display update with HDMI tested on
-  6.18). They are in a source build (`scripts/setup.sh` without `--prebuilt`), not yet in a release. See
-  [HISTORY.md](HISTORY.md) (2026-11-28 and 2026-11-29).
+- **CIX's fixes:** since v2026.11.29 both tracks carry every applicable patch from cixtech/cix-linux-main (USB host
+  on kernel 7, the RTC in Linux, watchdog, SCMI timeout, suspend, thermal, and the display drivers with HDMI tested
+  on both kernels). See [HISTORY.md](HISTORY.md) (2026-11-28 and 2026-11-29).
 
 This repo is for the **standard Orange Pi 6 only**. Don't use the Plus device tree (`sky1-orangepi-6-plus.dtb`) on it.
 
@@ -62,9 +61,10 @@ from the hub and try it, for example `npu-run bench mobilenet_v2.cix 200`; the c
 [docs/npu.md](docs/npu.md#running-a-model).
 
 For the 6.18.64 LTS kernel instead, put `KERNEL_TRACK=6.18` in front of the setup command
-(`KERNEL_TRACK=6.18 scripts/setup.sh --prebuilt`, or without `--prebuilt` to build it). The choice is remembered, so
-`scripts/setup.sh check` needs no prefix, and a board already set up on 6.18 stays on it. To switch an installed
-board between 7 and 6.18, boot Armbian's kernel and run `FORCE=1 KERNEL_TRACK=<7|6.18> scripts/setup.sh --prebuilt`.
+(`KERNEL_TRACK=6.18 scripts/setup.sh --prebuilt`, or without `--prebuilt` to build it). `scripts/setup.sh check`
+needs no prefix: it uses the installed track. Every other step needs the track named again once a kernel is installed
+(`KERNEL_TRACK=7` or `6.18`); without it, `setup.sh` stops instead of guessing. To switch an installed board between
+7 and 6.18, boot Armbian's kernel and run `FORCE=1 KERNEL_TRACK=<7|6.18> scripts/setup.sh --prebuilt`.
 Only one sky1 kernel is installed at a time.
 
 ## Releases
@@ -73,7 +73,8 @@ library as .deb packages (`sudo apt install ./orangepi6-kernel-7_*_arm64.deb`, s
 
 | Release | Kernel | NPU | State |
 |---|---|---|---|
-| [v2026.11.25](../../releases/tag/v2026.11.25) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | **Latest**, both tracks in one release; what `setup.sh --prebuilt` installs (7.3.5, or 6.18.64 with `KERNEL_TRACK=6.18`); also as .deb packages |
+| [v2026.11.29](../../releases/tag/v2026.11.29) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | **Latest**: CIX's fixes, USB on 7.3.5, RTC in Linux, HDMI on both kernels; what `setup.sh --prebuilt` installs; also as .deb packages |
+| [v2026.11.25](../../releases/tag/v2026.11.25) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | superseded by v2026.11.29 (its 7.3.5 has no USB and no display) |
 | [v2026.11.24](../../releases/tag/v2026.11.24) | 7.3.5 | 6.2.0 driver | superseded by v2026.11.25 |
 | [v2026.11.23](../../releases/tag/v2026.11.23) | 6.18.64 LTS | 6.2.0 driver | superseded by v2026.11.25 |
 | [v2026.11.22.1](../../releases/tag/v2026.11.22.1) | 6.18.64 LTS | 6.2.0 driver | the same kernel, without packages |
@@ -81,19 +82,22 @@ library as .deb packages (`sudo apt install ./orangepi6-kernel-7_*_arm64.deb`, s
 | v2026.11.19.1, v2026.11.19 | 6.18.64, 6.18.14 | old driver | superseded |
 
 ## Building for distribution
-Every release asset is made on the board from a normal build, with these commands (nothing else goes into them):
+Every release asset is made on the board from a normal build, per track, from one clean commit. The full procedure
+and every check it makes are in [docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md); in short:
 
 ```bash
-# 1. build the kernel from source (kernel.org signature checked, strict patching), as in the quick start
+# 1. per track, in its own folder: build from source (kernel.org signature checked, strict patching) and package
+export KERNEL_TRACK=7 WORK=~/sky1-build-7      # then the same with KERNEL_TRACK=6.18 WORK=~/sky1-build-6.18
 scripts/setup.sh preflight && scripts/setup.sh packages && scripts/setup.sh source && scripts/setup.sh build
-#    for the 6.18 LTS kernel instead: KERNEL_TRACK=6.18 in front of each command
-
-# 2. package it: the prebuilt tarball, the patched source, the .deb packages and SHA256SUMS, into ~/sky1-build/release/
-scripts/package-release.sh v2026.11.25         # the release tag; NPU_DEB=0 skips the NPU package
+scripts/package-release.sh v2026.11.29         # into $WORK/release-<track>/; NPU_DEB=0 for the 6.18 track
+# 2. combine both tracks and check every asset before upload; after publishing, check the published release
+scripts/assemble-release.sh v2026.11.29 ~/release-v2026.11.29 ~/sky1-build-7/release-7 ~/sky1-build-6.18/release-6.18
+scripts/verify-release.sh --download v2026.11.29
 ```
 
-`package-release.sh` checks that the shipped source is the one that was built, then calls `scripts/package-deb.sh`,
-which writes:
+`package-release.sh` refuses to package unless the track is named, the tree was built for it by `setup.sh` from the
+current patches, and the checkout is clean and at the commit the tree was made from. It checks that the shipped
+source is the one that was built, then calls `scripts/package-deb.sh`, which writes:
 
 | File | What |
 |---|---|
@@ -106,9 +110,9 @@ which writes:
 The packages can also be made on their own:
 
 ```bash
-scripts/package-deb.sh from-release v2026.11.25          # kernel-7 package from a published release tarball
-KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.11.25
-scripts/package-deb.sh npu v2026.11.25                    # NPU package (on the board, arm64)
+KERNEL_TRACK=7 scripts/package-deb.sh from-release v2026.11.29   # kernel-7 package from a published release tarball
+KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.11.29
+scripts/package-deb.sh npu v2026.11.29                    # NPU package (on the board, arm64)
 sha256sum ~/sky1-build/release/*.deb
 ```
 
@@ -147,8 +151,8 @@ The board has a 2-pin **1.0 mm JRTC1** header on the front edge (left of the cor
 battery holder, and the circuit does **not** charge the cell (it's diode-fed). Fit a plain **CR2032** with an
 **SH1.0** (JST 1.0 mm) 2-pin lead: with the front edge toward you, **+ is the left pin** (heatsink side). Don't use a
 rechargeable cell. With a battery the time and settings survive a power cut. Set the clock once in the UEFI shell
-(`date`, `time`). A kernel built from `main` also has the RTC in Linux (`rtc0`, `hwclock`, set from it at boot,
-both tracks); the v2026.11.25 release kernels don't.
+(`date`, `time`). Since v2026.11.29 Linux also has the RTC (`rtc0`, `hwclock`, the clock set from it at boot,
+both kernels).
 
 **The board does not power itself on when power returns**, even with "Restore AC Power Loss = Power On" set and
 kept (firmware 20261019 and 20261118): press the power button. So a smart-plug power cycle can't restart a hung
@@ -182,8 +186,8 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
 | vkmark (headless) | 3460-3544 (llvmpipe: 741) |
 | llama.cpp CPU, Qwen2.5-1.5B Q4_K_M | 124 tok/s prompt, 36.6 tok/s generation |
 | llama.cpp CPU, Qwen2.5-7B Q4_K_M | 33.7 / 8.75 tok/s |
-| NPU, CIX MobileNetV2 (s8), 6.18.64 | 1.58 ms per run, **631 runs/s** (`npu-run bench`, 200 runs) |
-| NPU, CIX MobileNetV2 (s8), 7.3.5 | 1.78 ms per run, 562 runs/s |
+| NPU, CIX MobileNetV2 (s8), 6.18.64 | 555-590 runs/s (v2026.11.29, 500-run benches; 631/s in an earlier 200-run bench) |
+| NPU, CIX MobileNetV2 (s8), 7.3.5 | 1.44-1.53 ms per run, **655-692 runs/s** (v2026.11.29, 500-run benches; 562/s on earlier builds) |
 | Memory stability | firmware 2026-10-19: 0 ECC errors at 5500/6000/6400 MT/s; 1 h load at 6000 and 6400 on 6.18.64 |
 
 Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](docs/npu.md) and [STATUS.md](STATUS.md).
@@ -213,16 +217,15 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 - **NPU models:** only precompiled graphs from CIX's model hub run without the closed x86 compiler, and the hub has
   no YOLO graphs. Classification has been checked for consistency (same top 5 on both kernels), not yet against
   ImageNet ground truth. CIX's closed `libnoe` and ONNX Runtime provider are not used or shipped.
-- **No USB on the released 7.3.5 kernel (v2026.11.25 and earlier):** its USB glue never set up the controller roles,
-  so no USB host comes up on any port. Fixed on `main` (7.3 `0061`); until the next release, build 7.3.5 from source
-  or use 6.18.64 (`KERNEL_TRACK=6.18`), which is not affected.
+- **No USB on 7.3.5 kernels before v2026.11.29:** their USB glue never set up the controller roles, so no USB host
+  came up on any port. Fixed in v2026.11.29 (7.3 `0061`); upgrade.
 - **Kernel 7 (7.3.5) is the default but has less time on the board than 6.18.64.** Its proving run on the release
   build: 10 of 10 warm reboots and 3 of 3 cold boots clean, and 8 hours of full kernel builds and `stress-ng --verify`
   with all 16 stress rounds passing and 15 of 16 builds passing. One build failed after 49 s; its log was lost and
   no kernel or memory error was logged, so the cause is not known (logs are now kept per cycle). For the most proven
   kernel, use 6.18.64 (`KERNEL_TRACK=6.18`). Also:
-  - the CIX display drivers build on 7.3.5 since patches `0091`-`0093` (HDMI tested; not yet in a release
-    kernel, so the v2026.11.25 7.3.5 kernel has no display output);
+  - the CIX display drivers are on since v2026.11.29 (patches `0091`-`0093`, HDMI tested); earlier 7.3.5
+    releases have no display output;
   - two debug patches (`0050`, `0051`) are still in the series: they add a few log lines on each reboot and a
     register dump if an AER line is ever cut off;
   - a reboot less than about 40 s after a boot can make GRUB fall back to Armbian next time, because the boot had
@@ -245,12 +248,12 @@ pre-flight checks, per-run records and status reports.
 ## Roadmap
 - **Phase 1, GPU:** done (2026-11-18), released as v2026.11.19 and v2026.11.19.1.
 - **Phase 2, NPU:** done (2026-11-22) on an open stack (CIX's 6.2.0 driver, Arm China's open `libaipudrv` 4.1.0),
-  see [docs/npu.md](docs/npu.md). Released in v2026.11.22.1, v2026.11.23 and v2026.11.25 (6.18.64) and v2026.11.24 and v2026.11.25 (7.3.5).
+  see [docs/npu.md](docs/npu.md). Released in v2026.11.22.1, v2026.11.23, v2026.11.25 and v2026.11.29 (6.18.64) and v2026.11.24, v2026.11.25 and v2026.11.29 (7.3.5).
 - **Kernel 7:** 7.3.5 merged as an optional track on 2026-11-22 (pre-release v2026.11.22), proven on the board and
   made the default on 2026-11-24 in v2026.11.24 (CPU gap fixed, NPU driver 6.2.0). 6.18.64 LTS stays available.
-- **CIX fixes and display (2026-11-29, on `main`):** every applicable patch from cixtech/cix-linux-main on both
+- **CIX fixes and display (2026-11-29, released in v2026.11.29):** every applicable patch from cixtech/cix-linux-main on both
   tracks; HDMI tested on 6.18.64 and 7.3.5; RTC in Linux on both tracks.
-- **Open:** a release with the CIX fixes; NPU classification checked against ImageNet labels and more hub models;
+- **Open:** NPU classification checked against ImageNet labels and more hub models;
   the USB-C DP output; confirming firmware 20261118 (A-B-A); auto power-on
   after a power cut (firmware). The full list is at the end of [HISTORY.md](HISTORY.md#open-items).
 - Ruled out: the CIX/Canonical vendor kernel and closed Mali stack, NCZ-OS, and the original Orange Pi vendor image
@@ -269,7 +272,9 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `scripts/boot-report.sh` | boot report: GPU/NIC state, GRUB's fallback mark; network fallback for test boots |
 | `scripts/grubenv.sh` | `sky1-grubenv`: confirms the default boot (`sky1-boot-confirm.service`) and makes every grubenv edit in place and flushed, so GRUB sees it after a quick reboot |
 | `scripts/gpu-test.sh` | vulkaninfo, glmark2 and vkmark, results to `/var/log/sky1-gpu-test.txt` |
-| `scripts/package-release.sh` | builds the release tarballs, the .deb packages and `SHA256SUMS` |
+| `scripts/package-release.sh` | builds one track's release tarballs, .deb packages and `SHA256SUMS` |
+| `scripts/assemble-release.sh`, `verify-release.sh` | combine the tracks into the upload folder; check every asset before upload and after publishing ([docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md)) |
+| `scripts/lib-guard.sh`, `tests/` | build guardrails (explicit track, tree stamps, version and commit checks) and their tests (`tests/run.sh`, run by CI) |
 | `scripts/package-deb.sh`, `packaging/` | the .deb packages: kernel per track and the NPU library ([docs/packages.md](docs/packages.md)) |
 | `kernel.conf` | the two kernel tracks (`KERNEL_TRACK=7`, the default, or `6.18`): version and patch set used by every script |
 | `patches/6.18.64/` | rebased Sky1 patches; `post/` holds our fixes (syscore API, r8125 netpoll, AER storm, NPU driver 6.2.0) |

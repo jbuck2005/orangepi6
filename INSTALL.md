@@ -45,8 +45,8 @@ Save & Exit with **F10**, then **Y**, and let the board boot.
 **No RTC battery?** The board ships without one. Then every power loss resets the time and these settings (memory
 speed goes back to `Auto`, 6000). The board has a 2-pin 1.0 mm **JRTC1** header on the front edge with no holder,
 and it doesn't charge the cell: fit a plain **CR2032** with an SH1.0 (JST 1.0 mm) 2-pin lead, **+ on the left pin**
-(front edge toward you). Then set the clock once in the UEFI shell (`date MM/DD/YYYY`, `time HH:MM:SS`, UTC). A kernel built from
-`main` also reads and sets the RTC from Linux (`hwclock`); the v2026.11.25 release kernels don't.
+(front edge toward you). Then set the clock once in the UEFI shell (`date MM/DD/YYYY`, `time HH:MM:SS`, UTC). Since v2026.11.29
+the kernel also reads and sets the RTC from Linux (`hwclock`).
 Until a battery is fitted, don't cut the power right after saving a setting.
 
 **After a power cut the board stays off** until you press the power button, even with "Restore AC Power Loss" set
@@ -93,20 +93,20 @@ with the same GPU and NPU support (see `docs/KERNEL-7.md` for how they compare).
 ```bash
 KERNEL_TRACK=6.18 scripts/setup.sh --prebuilt  # or KERNEL_TRACK=6.18 scripts/setup.sh to build it
 sudo reboot
-scripts/setup.sh check                         # remembers the track; no prefix needed
+scripts/setup.sh check                         # uses the installed track; no prefix needed
 ```
-Only one sky1 kernel is installed at a time; Armbian's kernel stays entry 0 either way. A board that was set up on
-6.18.64 stays on it. To switch an installed board between the tracks, boot Armbian's kernel, then run
+Only one sky1 kernel is installed at a time; Armbian's kernel stays entry 0 either way. Once a kernel is installed,
+every `setup.sh` step except `check` and `npu` needs the track named again (`KERNEL_TRACK=7` or `KERNEL_TRACK=6.18`);
+without it the script stops rather than guess, so a board set up on 6.18.64 is never switched by surprise. To switch an installed board between the tracks, boot Armbian's kernel, then run
 `FORCE=1 KERNEL_TRACK=7 scripts/setup.sh --prebuilt` (or `KERNEL_TRACK=6.18` to go back), reboot, and run
-`scripts/setup.sh check`. On 7.3.5 the CIX display drivers build from patches `0091`-`0093` (HDMI tested
-with a monitor, kernels built from `main`; the v2026.11.25 release kernel has them off and no display).
-The v2026.11.25 7.3.5 kernel also has no USB; a 7.3.5 build from `main` has it.
+`scripts/setup.sh check`. Both kernels have display output (HDMI tested) and USB since v2026.11.29; the
+v2026.11.25 7.3.5 kernel had neither.
 
 ### Optional: the NPU
 Kernels built from this repo carry CIX's 6.2.0 NPU driver. On the sky1 boot, `scripts/setup.sh npu` builds and
 installs Arm China's open NPU library (`libaipudrv` 4.1.0, into `/usr/local`) and `npu-run`, and prints what the NPU
 reports. Compiled models come from CIX's model hub; see [docs/npu.md](docs/npu.md). No firmware is needed. Releases
-v2026.11.25 (both tracks), v2026.11.24 (7.3.5) and v2026.11.22.1 and v2026.11.23 (6.18.64) have it; the earlier releases, including the 7.3.5
+v2026.11.29 and v2026.11.25 (both tracks), v2026.11.24 (7.3.5) and v2026.11.22.1 and v2026.11.23 (6.18.64) have it; the earlier releases, including the 7.3.5
 pre-release v2026.11.22, have the older driver, which the library does not work with.
 
 ## How the fallback works

@@ -1,0 +1,151 @@
+#!/bin/bash
+# End to end on stub kernels, both tracks: package-release.sh -> assemble-release.sh -> verify-release.sh, then
+# every way a wrong asset could slip into a release (wrong track, version, commit, extra or missing file, bad sums).
+# make is stubbed (modules_install only) and the kernel.org tarballs are tiny stand-ins; everything else is the real
+# scripts, kernel.conf and dpkg-deb.
+. "$(dirname "$0")/lib.sh"
+command -v dpkg-deb >/dev/null || { echo "  skip: dpkg-deb not installed"; exit 0; }
+make_repo
+TAG=v2026.12.01
+# tiny patch sets in place of the real ones (the stand-in tarball has none of the kernel's files)
+mkpatch() {  # $1 = file to write, $2 = name: a patch that adds the file <name>.c
+  printf -- 'diff --git a/%s.c b/%s.c\nnew file mode 100644\n--- /dev/null\n+++ b/%s.c\n@@ -0,0 +1 @@\n+int %s;\n' "$2" "$2" "$2" "$2" > "$1"
+}
+rm -rf "$R/patches/7.3" "$R/patches/6.18.64"; mkdir -p "$R/patches/7.3" "$R/patches/6.18.64/post"
+mkpatch "$R/patches/7.3/0001-seven.patch" seven
+mkpatch "$R/patches/6.18.64/post/0001-post.patch" post618
+commit_repo "stub patches"
+
+# stub make: only what package-release.sh calls (modules_install)
+mkdir -p "$T/bin"
+cat > "$T/bin/make" <<'MK'
+#!/bin/bash
+dir= mp=
+for a in "$@"; do case "$a" in INSTALL_MOD_PATH=*) mp=${a#*=} ;; esac; done
+while [ $# -gt 0 ]; do [ "$1" = -C ] && dir=$2; shift; done
+krel=$(cat "$dir/include/config/kernel.release"); m=$mp/lib/modules/$krel
+mkdir -p "$m/kernel/drivers"; printf 'kernel/drivers/x.ko\n' > "$m/modules.order"; echo kernel/drivers/y.ko > "$m/modules.builtin"
+printf 'x\0vermagic=%s SMP preempt mod_unload aarch64\0' "$krel" > "$m/kernel/drivers/x.ko"
+MK
+chmod +x "$T/bin/make"; export PATH=$T/bin:$PATH
+
+# build_track <work> <track>: the stand-in kernel.org tarball, a patched + stamped tree, a recorded build
+build_track() {
+  local w=$1 t=$2 kv; kv=$(kv_of "$t"); local L=linux-$kv
+  mkdir -p "$w/x/$L/arch/arm64/boot/dts/cix" "$w/x/$L/drivers/gpu/drm/panthor" "$w/x/$L/drivers/net/ethernet/realtek/r8125"
+  IFS=. read -r a b c <<<"$kv"
+  printf 'VERSION = %s\nPATCHLEVEL = %s\nSUBLEVEL = %s\n' "$a" "$b" "$c" > "$w/x/$L/Makefile"
+  echo "int x;" > "$w/x/$L/hello.c"; : > "$w/x/$L/arch/arm64/boot/dts/cix/Makefile"
+  echo p > "$w/x/$L/drivers/gpu/drm/panthor/panthor_device.c"; echo r > "$w/x/$L/drivers/net/ethernet/realtek/r8125/r8125_n.c"
+  tar -C "$w/x" -cJf "$w/$L.tar.xz" "$L"; mv "$w/x/$L" "$w/$L"; rmdir "$w/x"
+  make_linux_sky1 "$w"; mkpatch "$w/linux-sky1/patches/0001-sky1.patch" sky1
+  git -C "$w/linux-sky1" add -A; git -C "$w/linux-sky1" -c user.name=t -c user.email=t@t commit -qm p
+  printf '# system toolchain\nexport CC=gcc\nexport HOSTCC=gcc\n' > "$w/env.sh"
+  ( cd "$w/$L" && REPO=$R WORK=$w KERNEL_TRACK=$t bash -c "
+      set -e; . '$R/kernel.conf'; . '$R/scripts/lib-patch.sh'; . '$R/scripts/lib-guard.sh'
+      apply_sky1_patches '$w/linux-sky1' '$w/patch.log' >/dev/null
+      cp '$R/dts/sky1-orangepi-6.dts' arch/arm64/boot/dts/cix/
+      echo 'dtb-\$(CONFIG_ARCH_CIX) += sky1-orangepi-6.dtb' >> arch/arm64/boot/dts/cix/Makefile
+      echo 'CONFIG_LOCALVERSION=\"-sky1\"' > .config
+      mkdir -p include/config; echo $kv-sky1 > include/config/kernel.release
+      guard_write_source_stamp '$w/$L' '$w/linux-sky1'
+      printf 'MZ\0Linux version %s (t@t) #1 SMP\0' $kv-sky1 > arch/arm64/boot/Image
+      echo dtb > arch/arm64/boot/dts/cix/sky1-orangepi-6.dtb
+      guard_record_build '$w/$L'" ) || return 1
+  [ "$t" != 7 ] || [ -f "$w/$L/seven.c" ] || return 1
+}
+W7=$T/b7; W6=$T/b6; mkdir -p "$W7" "$W6"
+build_track "$W7" 7 && build_track "$W6" 6.18 && pass "stub builds for both tracks" || { fail "stub build"; exit 1; }
+
+expect_ok "package-release.sh, track 7" env KERNEL_TRACK=7 WORK="$W7" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG"
+grep -q "VERIFIED $TAG" "$T/out" && pass "  ... and it verified its own assets" || fail "package-release did not verify"
+expect_ok "package-release.sh, track 6.18" env KERNEL_TRACK=6.18 WORK="$W6" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG"
+D7=$W7/release-7; D6=$W6/release-6.18
+[ "$(sed -n 's/^track: //p' <(tar -xJOf "$D7/sky1-kernel-$(kv_of 7)-sky1-$TAG-arm64.tar.xz" "linux-$(kv_of 7)/BUILDINFO"))" = 7 ] \
+  && pass "BUILDINFO records the track" || fail "BUILDINFO track"
+[ "$(tar -xJOf "$D7/sky1-kernel-$(kv_of 7)-sky1-$TAG-arm64.tar.xz" "linux-$(kv_of 7)/BUILDINFO" | sed -n 's/^commit: //p')" = "$(git -C "$R" rev-parse HEAD)" ] \
+  && pass "BUILDINFO records the full commit" || fail "BUILDINFO commit"
+
+# the NPU package needs the board; a stand-in with the right control fields goes in the 7 folder
+nv=$(KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$R/kernel.conf'; echo \$NPU_UMD_VERSION")-${TAG#v}-1
+mkdir -p "$T/npu/DEBIAN" "$T/npu/usr/bin"; echo x > "$T/npu/usr/bin/npu-run"
+printf 'Package: orangepi6-npu\nVersion: %s\nArchitecture: arm64\nMaintainer: t <t@t>\nDescription: t\n' "$nv" > "$T/npu/DEBIAN/control"
+dpkg-deb --root-owner-group --build "$T/npu" "$D7/orangepi6-npu_${nv}_arm64.deb" >/dev/null
+( cd "$D7" && sha256sum -- *.tar.xz *.deb > SHA256SUMS ); sed -i 's/^npu=0/npu=1/' "$D7/MANIFEST"
+
+OUT=$T/rel
+expect_ok "assemble-release.sh combines and verifies both tracks" bash "$R/scripts/assemble-release.sh" "$TAG" "$OUT" "$D7" "$D6"
+[ "$(ls "$OUT" | wc -l)" = 8 ] && pass "7 assets + SHA256SUMS" || fail "asset count $(ls "$OUT" | wc -l)"
+expect_ok "verify-release.sh passes on the combined folder" bash "$R/scripts/verify-release.sh" "$OUT" "$TAG"
+
+# assembly refusals
+expect_fail "assemble: one track only" "no build of track" bash "$R/scripts/assemble-release.sh" "$TAG" "$T/a1" "$D7"
+expect_fail "assemble: the same track twice" "given twice" bash "$R/scripts/assemble-release.sh" "$TAG" "$T/a2" "$D7" "$D7"
+expect_fail "assemble: wrong tag" "was packaged for" bash "$R/scripts/assemble-release.sh" v2026.12.02 "$T/a3" "$D7" "$D6"
+expect_fail "assemble: not into a full folder" "is not empty" bash "$R/scripts/assemble-release.sh" "$TAG" "$OUT" "$D7" "$D6"
+cp -a "$D6" "$T/d6c"; sed -i 's/^commit=.*/commit=0000000000000000000000000000000000000000/' "$T/d6c/MANIFEST"
+expect_fail "assemble: tracks from different commits" "from commit" bash "$R/scripts/assemble-release.sh" "$TAG" "$T/a4" "$D7" "$T/d6c"
+cp -a "$D6" "$T/d6n"; sed -i 's/^npu=0/npu=1/' "$T/d6n/MANIFEST"
+expect_fail "assemble: two NPU packages" "exactly one must" bash "$R/scripts/assemble-release.sh" "$TAG" "$T/a5" "$D7" "$T/d6n"
+
+# verify refusals, each on a fresh copy of the good folder
+V() { rm -rf "$T/v"; cp -a "$OUT" "$T/v"; }
+resum() { ( cd "$T/v" && sha256sum -- *.tar.xz *.deb > SHA256SUMS ); }
+k7=sky1-kernel-$(kv_of 7)-sky1-$TAG-arm64.tar.xz; k6=sky1-kernel-$(kv_of 6.18)-sky1-$TAG-arm64.tar.xz
+V; rm "$T/v/$k6"; resum
+expect_fail "verify: a missing asset" "not hold exactly" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+V; echo x > "$T/v/notes.txt"
+expect_fail "verify: an extra file" "not hold exactly" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+V; printf '\0' | dd of="$T/v/$k7" bs=1 seek=100 conv=notrunc 2>/dev/null
+expect_fail "verify: a corrupted asset" "does not match" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+V; sed -i '1d' "$T/v/SHA256SUMS"
+expect_fail "verify: SHA256SUMS missing a line" "does not list exactly" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+V; echo "$(sha256sum < "$T/v/$k7" | cut -d' ' -f1)  extra.bin" >> "$T/v/SHA256SUMS"
+expect_fail "verify: SHA256SUMS with an extra line" "does not list exactly" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+# the incident: a 6.18 kernel under the kernel 7 name
+retar() {  # $1 = asset, $2 = sed on BUILDINFO or "" , $3 = file to replace with $4 contents
+  local a=$1 L; L=$(tar -tJf "$T/v/$a" | head -1 | cut -d/ -f1)
+  rm -rf "$T/x"; mkdir "$T/x"; tar -C "$T/x" -xJf "$T/v/$a"
+  [ -z "$2" ] || sed -i "$2" "$T/x/$L/BUILDINFO"
+  [ -z "${3:-}" ] || printf '%s' "$4" > "$T/x/$L/$3"
+  tar -C "$T/x" -cJf "$T/v/$a" "$L"; resum
+}
+V; rm "$T/v/$k7"; cp "$OUT/$k6" "$T/v/$k7"; resum
+expect_fail "verify: a 6.18 kernel under the kernel 7 name" "missing files|kernel.release is" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+V; retar "$k7" "" include/config/kernel.release "$(kv_of 6.18)-sky1"
+expect_fail "verify: wrong kernel.release in a tarball" "kernel.release is" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+V; retar "$k7" "" arch/arm64/boot/Image "Linux version $(kv_of 6.18)-sky1 (t@t)"
+expect_fail "verify: wrong Image version string" "the Image says" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+V; retar "$k7" 's/^track: .*/track: 6.18/'
+expect_fail "verify: BUILDINFO names the wrong track" "BUILDINFO track is" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+V; retar "$k6" 's/^commit: .*/commit: 1111111111111111111111111111111111111111/'
+expect_fail "verify: assets from two commits" "other assets from|built from" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+V; retar "$k7" 's/^dirty: .*/dirty: yes/'
+expect_fail "verify: built from a dirty tree" "local changes" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+V; retar "$k7" 's/^tag: .*/tag: v2026.11.25/'
+expect_fail "verify: BUILDINFO from another tag" "BUILDINFO tag is" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+V
+expect_fail "verify: EXPECT_COMMIT not the build commit" "expected deadbeef" env EXPECT_COMMIT=deadbeef bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+expect_ok "verify: EXPECT_COMMIT = the build commit (short)" env EXPECT_COMMIT="$(git -C "$R" rev-parse --short HEAD)" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+expect_fail "verify: deb revision 2 expected, 1 present" "not hold exactly" env DEB_REVISION=2 bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+expect_fail "verify: wrong tag" "not hold exactly" bash "$R/scripts/verify-release.sh" "$T/v" v2026.12.02
+# a kernel .deb whose contents are the other track's kernel
+d7=orangepi6-kernel-7_$(kv_of 7)-${TAG#v}-1_arm64.deb; d6=orangepi6-kernel-6.18_$(kv_of 6.18)-${TAG#v}-1_arm64.deb
+V; cp "$OUT/$d6" "$T/v/$d7"; resum
+expect_fail "verify: the 6.18 .deb under the kernel 7 name" "Package is|Version is" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+
+# package-release refusals on a real stub tree
+expect_fail "package-release: tree from another commit" "was made from commit" \
+  bash -c "echo '# doc' >> '$R/README.md' && git -C '$R' -c user.name=t -c user.email=t@t commit -qam doc && KERNEL_TRACK=7 WORK='$W7' NPU_DEB=0 bash '$R/scripts/package-release.sh' $TAG"
+git -C "$R" reset -q --hard HEAD~1
+echo "# local" >> "$R/README.md"
+expect_fail "package-release: dirty checkout" "local changes" env KERNEL_TRACK=7 WORK="$W7" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG"
+git -C "$R" checkout -q -- README.md
+expect_fail "package-release: EXPECT_COMMIT mismatch" "not EXPECT_COMMIT" env EXPECT_COMMIT=deadbeef KERNEL_TRACK=7 WORK="$W7" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG"
+expect_fail "package-release: KERNEL_TRACK=7 in a folder with only 6.18" "no kernel tree" env KERNEL_TRACK=7 WORK="$W6" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG"
+printf 'MZ\0Linux version %s-sky1 (t@t) #2\0' "$(kv_of 7)" > "$W7/linux-$(kv_of 7)/arch/arm64/boot/Image"
+expect_fail "package-release: Image rebuilt outside setup.sh" "Image changed after" env KERNEL_TRACK=7 WORK="$W7" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG"
+expect_fail "package-deb: KERNEL_TRACK disagrees with the tree" "but .* is $(kv_of 6.18)-sky1" \
+  env KERNEL_TRACK=7 bash "$R/scripts/package-deb.sh" kernel "$W6/linux-$(kv_of 6.18)" "$TAG" "$T/debout"
+expect_fail "package-deb from-release needs a track" "needs the track" env -u KERNEL_TRACK bash "$R/scripts/package-deb.sh" from-release "$TAG" "$T/debout"
+done_testing

@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sensor helpers shared by the bench tools (sourced, not run). Read-only sysfs, no sudo.
 #   sensors_header / sensors_row   one CSV line: every thermal zone, every hwmon temperature (the NVMe SSD's
 #                                  controller shows up as hwmon "nvme"), each cpufreq policy's current and

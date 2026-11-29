@@ -40,6 +40,7 @@ Kernel lines:
 | Power supply notes: the 65 W supply was used only in the A-B-A check | [2026-11-28](#2026-11-28-power-supply-used-in-the-crash-tests) |
 | RTC battery fitted and holds time; "Restore AC Power Loss" has no effect | [2026-11-28](#2026-11-28-rtc-battery-fitted-restore-ac-power-loss-has-no-effect) |
 | Firmware 20261118 passes the full-load reproducer (28 of 28, both kernels); now the recommended firmware | [2026-11-29](#2026-11-29-docs-firmware-20261118-recommended-fixes-on-main-listed) |
+| A "kernel 7" release build silently built 6.18; builds now need the track named and assets are verified | [2026-11-29](#2026-11-29-build-guardrails-a-wrong-track-wrong-version-or-wrong-commit-kernel-cant-be-built-or-published) |
 
 ---
 
@@ -1099,6 +1100,52 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
   reports disconnected, no link-training failures or oops). Open items: kernel 7 display closed; the USB-C DP output
   stays open on both tracks.
 
+## 2026-11-29: release v2026.11.29
+
+- Published 2026-11-29 16:17 UTC as Latest (tag on `4f970b3`): 7 assets and `SHA256SUMS`, download checksums checked.
+- Both tracks from `main` `4f970b3` (7.3.5 with patches up to `0093`, 6.18.64 with `post/` up to `0046`): CIX's fixes
+  from cixtech/cix-linux-main, USB on 7.3.5 (`0061`), the RTC in Linux, the watchdog and SCMI fixes, and the CIX
+  display drivers with HDMI on both kernels. Assets: both kernel tarballs and sources, the two kernel .debs, the NPU
+  .deb and `SHA256SUMS`. `kernel.conf` makes it the `--prebuilt` default on both tracks.
+- Board test on firmware 20261118: kernel 7 .deb with the NPU package, 3 of 3 warm reboots (16 USB buses, RTC right
+  to the second, console on HDMI, both NICs, no oops), 3 of 3 uncapped crash-reproducer runs clean. NPU MobileNetV2
+  on 7.3.5 now 655-692 runs/s over 500-run benches (was 562/s); the packaged and locally built `libaipudrv` are
+  byte-identical, and 200-run benches vary by about 15%. 6.18.64 .deb: the same per-boot results; 2 warm reboots
+  fell back to Armbian in the first round (the confirm write lost in ext4's 2-minute commit window, fix in PR #68),
+  then 4 of 4 good; NPU 555-590 runs/s; 3 of 3 uncapped crash-reproducer runs clean. Not tested: GPU benchmarks,
+  cold boots, the USB-C DP output.
+
+## 2026-11-29: build guardrails: a wrong-track, wrong-version or wrong-commit kernel can't be built or published
+
+- **Incident:** during the v2026.11.29 release build, a build meant to be kernel 7 built 6.18.64. The commands
+  didn't name a track, so `kernel.conf` used the one `setup.sh stage` had recorded in the build folder
+  (`$WORK/.kernel-track`, 6.18), and nothing checked the result against the intended track. A person spotted it
+  before packaging; it cost 25 minutes. The other stateful paths had the same weakness: step markers that meant
+  "ran once" (a `git pull` with new patches skipped `source`/`build` and re-staged the old kernel), no record of which
+  commit a tree came from, packaging that trusted file times, both tracks sharing one release folder and log names.
+- **Change** (supersedes PR #66, which only printed a note): every check now fails hard.
+  - The track must be named (`KERNEL_TRACK=7` or `6.18`) for every step that builds, fetches, stages or packages a
+    kernel; the remembered track is only used by `setup.sh check` and `npu`. `package-release.sh` refuses even the
+    default. Staging a different track than the installed one needs `FORCE=1`.
+  - Each kernel tree carries a stamp (`scripts/lib-guard.sh`): track, version, repo commit, dirty flag, a hash of
+    every kernel input (patches incl. untracked ones, `kernel.conf`, DTS, the source script), the linux-sky1 commit,
+    and after the build the Image and `.config` hashes. Build, stage and package check it.
+  - `02-fetch-patch.sh` checks the tarball's Makefile version and refuses an edited linux-sky1; `03-build.sh` checks
+    `kernel.release`, the Image's `Linux version` string and a module's `vermagic`.
+  - `setup.sh` skips a step only when it is done for the current inputs (stage/default record the Image installed).
+  - `package-release.sh` needs a clean checkout at the tree's commit (and `EXPECT_COMMIT`), writes
+    `$WORK/release-<track>/` with a MANIFEST, and records `track`, `tag`, full `commit`, `dirty` and `inputs` in
+    BUILDINFO. `package-deb.sh` checks the tag format, the Image version and the BUILDINFO track.
+  - New `scripts/assemble-release.sh` (combines the tracks, one commit, one NPU package) and
+    `scripts/verify-release.sh` (the exact asset list per track, `SHA256SUMS`, BUILDINFO, deb Package/Version, the
+    same Image in tarball and .deb, source version; `--download` checks a published release).
+  - Build logs are per kernel (`$WORK/build-<KV>.log`, `patch-<KV>.log`); `bench/stability.sh` names its track.
+  - Tests: `tests/run.sh` (track resolution and the incident itself, tree stamps, `setup.sh` staleness, and the
+    package/assemble/verify chain on stub kernels for both tracks, with every way a wrong asset could get in).
+    GitHub Actions runs it and `shellcheck` on every PR (`.github/workflows/ci.yml`).
+  - The procedure: `docs/RELEASE-PROCESS.md`. Not used for v2026.11.29 (built from main before this change).
+- For users: once a kernel is installed, `setup.sh` steps other than `check` and `npu` need `KERNEL_TRACK=...` again,
+  and a tree made before this change is remade once (it has no stamp).
 ## 2026-11-29: the boot confirm survives a quick reboot (`sky1-grubenv`)
 
 Fixes the open item "`sky1_pending` still set after a confirmed boot". In the v2026.11.29 6.18 release test, two
@@ -1121,13 +1168,14 @@ warm reboots made about 90 s after a confirmed boot fell back to Armbian (and tw
   (`arm` sets `next_entry` itself instead of `grub-reboot`). Both tracks and both kernel .debs ship it; purge
   removes it.
 - **Tests:** `tests/test-grubenv.sh` (format, in-place edits, refusals, confirm by boot mode, wiring, and the ext4
-  reproduction when run as root). Board test pending.
+  reproduction when run as root), run by `tests/run.sh` and CI.
+- **Board, 6.18.64 deb:** 5 of 5 warm reboots each at 30, 60 and 150 s after boot stayed on sky1, and 2 of 2
+  `reboot -f` at 30 s. The negative check (confirm masked, must fall back) and kernel 7 are still running.
 
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
-- A release with the CIX fixes, the RTC and the kernel 7 USB fix (v2026.11.25's 7.3.5 has no USB).
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); the
   quick-reboot fallback (`sky1_pending` still set after a confirmed boot) is fixed by `sky1-grubenv`, needs a board
