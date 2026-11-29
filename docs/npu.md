@@ -89,7 +89,8 @@ Memory at 6000 MT/s, CIX's MobileNetV2 graph (s8 input 1x3x224x224, s8 output 10
 alternating 500-run `npu-run bench` runs gave **655-692 runs/s** (1.44-1.53 ms per run), up from 542-562/s on earlier
 7.3.5 builds. The `orangepi6-npu` package's `libaipudrv` and one built with `setup.sh npu` are byte-identical (same
 sha256) and score the same within run-to-run spread. 200-run benches varied by about 15% (556 and 644/s on the same
-setup), so compare with 500 runs or more.
+setup), so compare with 500 runs or more. On 6.18.64-sky1 the same release gave 555-590 runs/s over 500-run benches
+(the 631/s in the table below was a single 200-run bench).
 
 `classify` gives the same top 5 on both kernels, each in one family: snakes (61, 62, 54, 60, 66), birds (91, 15,
 16, 133, 95), dogs (173, 172, 166, 169, 161).

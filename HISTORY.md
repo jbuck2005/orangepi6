@@ -1108,7 +1108,10 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
 - Board test on firmware 20261118: kernel 7 .deb with the NPU package, 3 of 3 warm reboots (16 USB buses, RTC right
   to the second, console on HDMI, both NICs, no oops), 3 of 3 uncapped crash-reproducer runs clean. NPU MobileNetV2
   on 7.3.5 now 655-692 runs/s over 500-run benches (was 562/s); the packaged and locally built `libaipudrv` are
-  byte-identical, and 200-run benches vary by about 15%. 6.18.64: see the release notes.
+  byte-identical, and 200-run benches vary by about 15%. 6.18.64 .deb: the same per-boot results; 2 warm reboots
+  fell back to Armbian in the first round (the confirm write lost in ext4's 2-minute commit window, fix in PR #68),
+  then 4 of 4 good; NPU 555-590 runs/s; 3 of 3 uncapped crash-reproducer runs clean. Not tested: GPU benchmarks,
+  cold boots, the USB-C DP output.
 
 ## Open items
 
