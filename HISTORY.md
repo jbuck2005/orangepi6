@@ -1314,6 +1314,13 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   bind brings with it (power domain or ACPI power, clocks, reset). Corrects the "timing only" note above. STATUS
   updated.
 
+## 2026-11-29: NVMe hand-off moved to ACPI scan time (in progress)
+
+- PR #71 now shuts the firmware's NVMe controller down at ACPI scan time, while its link is still up: 20-48 ms at
+  about 0.22 s, and the enable-to-HMB gap fell from about 0.4-0.5 s to 8 ms. The probe-time hand-off hit an
+  intermittent synchronous external abort on a NIC port once and is being removed. Not yet a fix: waiting on the
+  clean-reboot Unsafe Shutdowns counts. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
