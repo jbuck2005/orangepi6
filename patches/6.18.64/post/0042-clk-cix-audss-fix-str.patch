@@ -1,0 +1,33 @@
+From: Jianfeng Liu <Jianfeng.Liu@cixtech.com>
+Subject: [PATCH] clk: cix audss: fix str
+
+The audio bus is unusable after a suspend power cycle unless the RCSU TIMEOUT
+register is re-armed: the CRU register restore at resume hangs.
+
+From cixtech/cix-linux-main patches-6.18/00054-clk-audss-fix-str.patch
+(commit 3d5f823). Hand-ported to the Sky1 audss driver, which already maps the RCSU and sets TIMEOUT at probe and REMAP on resume: only the TIMEOUT re-arm on runtime resume was missing.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/clk/cix/clk-sky1-audss.c | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/clk/cix/clk-sky1-audss.c b/drivers/clk/cix/clk-sky1-audss.c
+index 174058167..6f2010f0e 100644
+--- a/drivers/clk/cix/clk-sky1-audss.c
++++ b/drivers/clk/cix/clk-sky1-audss.c
+@@ -587,8 +587,13 @@ static int __maybe_unused sky1_audss_clk_runtime_resume(struct device *dev)
+ 	/* Release NOC reset */
+ 	reset_control_deassert(priv->rst_noc);
+ 
+-	/* Restore RCSU remap */
++	/*
++	 * Re-arm RCSU REMAP + TIMEOUT after a power cycle, before touching the
++	 * CRU: without TIMEOUT the CRU register restore below hangs the bus.
++	 */
+ 	writel(SKY1_AUDSS_RCSU_REMAP_VAL, priv->rcsu_base + SKY1_AUDSS_RCSU_REMAP);
++	writel(SKY1_AUDSS_RCSU_TIMEOUT_EN | SKY1_AUDSS_RCSU_TIMEOUT_VAL,
++	       priv->rcsu_base + SKY1_AUDSS_RCSU_TIMEOUT);
+ 
+ 	/* Restore register state */
+ 	for (i = 0; i < ARRAY_SIZE(sky1_audss_reg_save); i++)

@@ -954,7 +954,53 @@ not compared):
   which failed the GPU probe and the VPU and USB clocks (all during the old AER interrupt storms).
 - Not taken: CIX's `0033` regulator rework (Sky1 already has its own ACPI fixed-regulator support; the 6.18.65/7.3.6
   probe-guard part is only needed when we move to those releases).
-- Compile-checked (clang, arm64, Sky1 configs) on both tracks; board test pending.
+- Full `Image` + `modules` builds pass on both tracks (clang, arm64, Sky1 configs); board test pending.
+
+## 2026-11-29: the rest of CIX's fixes (both tracks)
+
+James asked for every remaining CIX patch, since the board may not always run headless. New 7.3 `0070`-`0090` and
+6.18.64 `post/0023`-`0044`, all from cixtech/cix-linux-main `3d5f823`. Each patch names its CIX source, and hand
+ports say what changed.
+- Suspend/resume: SMMU suspend/resume and IRQ re-arm on resume (0037, 0070), PWM, DMA-350 (DP audio after resume),
+  the audss RCSU TIMEOUT re-arm (00054, hand-ported), OP-TEE not probed during shutdown (0059); 6.18 only: panthor
+  suspend fix (0038).
+- Thermal: CIX's IPA set (0052, 0060, 0063, 0064, plus the trip-order hunk of 0051; Sky1 already carries the rest of
+  0051) and thermal-zone names taken from firmware (0042). Two visible effects: thermal zones are no longer all
+  called `acpitz`, and on CIX `cpuinfo_cur_freq`/`scaling_cur_freq` report the requested CPPC performance level
+  instead of the feedback-counter estimate (CIX says the counters are inaccurate on Sky1).
+- Power domains: `dev_pm_domain_attach_by_name/_id` now work on ACPI devices that already have the ACPI PM domain
+  (0041; the VPU uses this for its "perf" domain), and `scmi_perf_domain_freq_get()` (00115, 7.3).
+- Display (built on 6.18; DRM_CIX is still off on 7): DP-to-HDMI bridge power GPIO across suspend (0047,
+  hand-ported), NULL checks in the DP panel setup (0057), 64-bit plane masks (00102), `fwnode_drm_find_panel()`
+  (1006), and ACPI brightness hotkeys for the PWM backlight (0067, hand-ported, with the notify handler removed on
+  unbind).
+- Other: `/proc/cpuinfo` model name from SMBIOS (0050), `device_syscon_regmap_lookup_by_property()` (0023); 6.18
+  only: pinctrl PM ops unexported (00484).
+- Not taken, with the reason:
+  - Already in the Sky1 tree in its own form: 0045 (GPT timer), 0034 (mailbox IRQF_NO_SUSPEND), 2003 (SCMI shmem
+    32-bit access), 00112/00114/00116 (panthor ACPI, coherency, SCMI DVFS), 0013/0071 and 6.18 00131-00135 (Sky1's
+    HDA driver keeps the board verb tables and the auto-mic quirk; CIX's version is a rewrite of the whole driver).
+  - Built for CIX's own SCMI-over-ACPI binding, which Sky1 replaces: 0002, 2004, 2005 (old-firmware quirks for
+    HIDs our SCMI code doesn't use).
+  - 0033 regulator rework: Sky1 has its own ACPI fixed-regulator support; the 6.18.65/7.3.6 guard part is needed
+    only when we move to those releases.
+  - Needs a monitor to test, and conflicts with Sky1's own display changes: 0053 (HPD fast replug; Sky1 has its own
+    replug recovery) and 00101 + 1007 (CIX's 26Q2 linlon-dp update, which would replace Sky1's display stack). 1009
+    is a CIX-tree build-warning fix only.
+  - 0066 cix_dst (about 9,700 lines): CIX's crash "blackbox". Not applicable: it binds CIXH10F3/CIXH10F4, and
+    neither exists on the Orange Pi 6 (not in the live ACPI device list on either kernel with firmware 20261118,
+    nor in older DSDT/SSDT dumps). It would also rewrite `fs/pstore/ram.c`, which our crash capture uses.
+- ACPI check (board dump, kernel 7 + the USB fix, 280 devices): every CIX device that has a driver in CIX's tree
+  now has one in ours too. The present devices left without a driver have none in CIX's tree either: the camera/ISP
+  blocks (CIXH3020-CIXH302B), CIXH4010, CIXH5001, CIXH5050, CIXH6060, CIXHA000, CIXHA012, CIXHA013, CIXHA023 and
+  CIXHA026. CIXHA004/CIXHA005 are SCMI shared-memory regions, used through the SCMI transport, not bound on their
+  own. Display (CIXH5010, CIXH502F, CIXH5040) is unbound on kernel 7 only, as expected. Two config items, not CIX
+  patches: the TPM (MSFT0101) is present but unbound, and `TCG_CRB` is off in the Sky1 config; the RTL5682 entry
+  matches no mainline driver (rt5682 knows only 10EC5682).
+- TPM: `TCG_CRB` is now built (as a module) on both tracks. Board result (kernel 7, firmware 20261118): tpm_crb
+  loads but finds no TPM, because the firmware has an MSFT0101 device but no TPM2 ACPI table to describe it. That is
+  a firmware gap, not a kernel one; the module stays, as it is harmless, and the ask is on the firmware list.
+- Full `Image` + `modules` builds pass on both tracks (clang, arm64, Sky1 configs, built-in firmware blobs left out); board test pending.
 
 ## 2026-11-29: firmware 20261118 passes the full-load reproducer
 
