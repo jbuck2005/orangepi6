@@ -1095,8 +1095,7 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
 
 ## Open items
 
-- Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only); the CIX
-  display drivers on kernel 7 (port in progress).
+- Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
 - A release with the CIX fixes, the RTC and the kernel 7 USB fix (v2026.11.25's 7.3.5 has no USB).
 - NPU: check classification against ImageNet ground truth; more hub models.
