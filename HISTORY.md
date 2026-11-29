@@ -908,6 +908,21 @@ not compared):
 - Searched for earlier reports (cixtech, Sky1-Linux, Radxa, Orange Pi and Armbian forums): none for the power-loss
   setting on any CIX P1 board. Write-up with diagrams: `bench/RTC-AND-POWER-LOSS.md`.
 
+## 2026-11-28: the RTC in Linux on both tracks
+
+- CIX's rx8900 driver (7.3 `0059`, 6.18 `post/0014`, from cix-linux-main) alone gave no `rtc0`: the ACPI tables
+  list the chip (`\_SB.I2C3.RTC0`, `RX008900`, I2C address 0x32), but no I2C device was ever created for it, or for
+  any other ACPI device on the I2C buses. The cadence I2C driver gave the adapter only the platform device's
+  `of_node`, so in ACPI mode the adapter had no ACPI companion and `i2c_acpi_register_devices()` returned at once.
+  New patch 7.3 `0060` / 6.18 `post/0015`: `device_set_node()` with the platform device's fwnode.
+- With that, the other ACPI I2C devices appear too (`CIXH200D`, `CIXH3023`, `CIXH3024`), and CIX's RTS5453 USB-C PD
+  driver probed and oopsed in `cdns_role_stop()` (NULL) on its first role switch, which panicked the boot (GRUB fell
+  back to Armbian as designed). `TYPEC_RTS5453` is now off on both tracks; it never ran before.
+- Tested on the board, 7.3.5 and 6.18.64: `rtc-rx8900 i2c-RX008900:00: registered as rtc0`, IRQ supplied, the
+  system clock set from it at boot; `hwclock -r` matched the system clock to the second; after `hwclock -w` and a
+  reboot the clock was right again before NTP. Both network ports up, no oops. A power-cut hold-over test with the
+  driver is still to do.
+
 ## Open items
 
 - NPU: check classification against ImageNet ground truth; more hub models.
@@ -922,6 +937,6 @@ not compared):
 - Drop 0055 once a mainline SIS_UTIL fix lands; follow the upstream PRs and issues listed on 2026-11-25.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): report to CIX/Orange Pi; test longer cuts and
   cuts from the off state.
-- Linux can't read the RTC (`efi=noruntime`, RA8900CE not bound in ACPI): look at CIX's rx8900 driver patch and
-  the non-Plus ACPI tables.
+- RTC in Linux works with 0059/0060 (2026-11-28): a power-cut hold-over test with the driver; fix the RTS5453 PD
+  driver's role-switch oops so it can be turned back on.
 - Firmware 20261118: full-load crash result pending.
