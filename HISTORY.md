@@ -984,9 +984,8 @@ ports say what changed.
     HIDs our SCMI code doesn't use).
   - 0033 regulator rework: Sky1 has its own ACPI fixed-regulator support; the 6.18.65/7.3.6 guard part is needed
     only when we move to those releases.
-  - Needs a monitor to test, and conflicts with Sky1's own display changes: 0053 (HPD fast replug; Sky1 has its own
-    replug recovery) and 00101 + 1007 (CIX's 26Q2 linlon-dp update, which would replace Sky1's display stack). 1009
-    is a CIX-tree build-warning fix only.
+  - 0053 (HPD fast replug) is superseded by Sky1's own disconnect handling; see the next entry. 00101 + 1007 were
+    ported separately (next entry). 1009 is a CIX-tree build-warning fix only.
   - 0066 cix_dst (about 9,700 lines): CIX's crash "blackbox". Not applicable: it binds CIXH10F3/CIXH10F4, and
     neither exists on the Orange Pi 6 (not in the live ACPI device list on either kernel with firmware 20261118,
     nor in older DSDT/SSDT dumps). It would also rewrite `fs/pstore/ram.c`, which our crash capture uses.
@@ -1008,6 +1007,26 @@ ports say what changed.
   `opi6_bios_image_20261118` (kernel 7.3.5 with the RTC and CIX batch A patches; CPU at most 66 C, SSD at most 84 C).
   On 20261019 the same load failed 2 to 5 of every 5 runs. Details: `bench/CRASH-ANALYSIS.md` ("Firmware
   20261118"). An A-B-A firmware swap is still to do before the docs drop the caps.
+
+## 2026-11-29: CIX's display update ported to the 6.18 track
+
+James wants display covered too, so CIX's two remaining display patches were checked against Sky1's display stack.
+- 00101 + 1007 (CIX's 26Q2 linlon-dp/trilin-dptx update, about 30 vendor fixes): ported by hand as 6.18.64
+  `post/0045`. 164 of 193 hunks applied exactly or were already there; the other 29 were rewritten against Sky1's code. The port keeps
+  Sky1's own choices: no render node on the DPU, fbdev always on, the DP-to-HDMI bridge power GPIO across
+  suspend/resume/shutdown. What it brings: one DRM device per display cluster (DT or the CIXH50C0 ACPI device;
+  the standard Orange Pi 6 firmware has no CIXH50C0, so it keeps one card per DPU as before), KMS polling stopped
+  before DP teardown at suspend, the IRQ disabled before the HPD work is drained, a proper DP shutdown path, eDP
+  panel probe deferral instead of failure, DP-to-HDMI converters limited by their TMDS clock, the DDC bus on the DP
+  connector, and the SST source taken from the CRTC's pipeline. 1007's fixes for newer kernels are folded in.
+- 0053 (HPD fast replug link train) is not taken: it only runs when the DP is still marked enabled with active
+  streams after a disconnect, and Sky1's disconnect handling (its 0125/0126) clears both, so the new code could
+  never run. Its other change, a shallow core power-on, has no effect because Sky1's core power-on ignores it.
+- Kernel 7: not ported, because the CIX display drivers (DRM_CIX) still don't build there.
+- Full `Image` + `modules` build passes on 6.18 (clang, arm64, Sky1 config). Board test (headless, firmware 20261118): same six DRM cards
+  (panthor + five linlondp) and only panthor's render node, connectors unchanged, no new errors (DP-1's AUX and
+  link-training errors are on every earlier boot too), a clean warm reboot, and 5 of 5 uncapped crash-repro runs
+  passed on 6.18. Still to test: `poweroff`, and the display itself with a monitor.
 
 ## Open items
 
