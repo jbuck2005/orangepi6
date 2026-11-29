@@ -131,7 +131,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       logs its time; the initramfs rebind retry (FLR and HMB off on the second try, `rootdelay=180`) stays as a
       second line of defence. Board test in progress.
 
-## Boot fallback after a quick reboot (open, 2026-11-29)
+## Boot fallback after a quick reboot (fixed on main, 2026-11-29)
 - [x] Cause 1: `grub-editenv` writes a new grubenv and renames it over the old one. With ext4 `commit=120`, the
       rename can sit in the journal for up to 2 minutes, and GRUB (no journal replay) still reads the old block with
       `sky1_pending=1`, so it treats the confirmed boot as failed. Seen on 6.18.64 in the v2026.11.29 test (confirm
@@ -139,9 +139,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [x] Cause 2: Ubuntu's `grub-initrd-fallback.service` and `grub-common.service` also run `grub-editenv`, with no
       lock, at the same moment as the boot confirm. Failing boot: grub-initrd-fallback started 11:35:39.588,
       confirm started .666, confirm check failed .828, grub-initrd-fallback finished .834 (UTC).
-- [ ] Fix in PR #68 (`sky1-grubenv`: in-place block writes, fsync, direct read-back and a journal checkpoint;
-      confirm ordered after those services and retried): 6.18.64 5/5 at 30, 60 and 150 s uptime and 2/2 `reboot
-      -f`; 7.3.5 10/10 at 20 s uptime. Merge pending.
+- [x] Fix merged in PR #68 (`sky1-grubenv`: in-place block writes, fsync, direct read-back and a journal
+      checkpoint; confirm ordered after those services and retried): 6.18.64 5/5 at 30, 60 and 150 s uptime and 2/2
+      `reboot -f`; 7.3.5 10/10 at 20 s uptime.
+- [ ] Ship in the next release (v2026.11.29 does not have it).
 
 ## CIX fixes, display and RTC (2026-11-28/29, released in v2026.11.29)
 Details: HISTORY.md (2026-11-28 and 2026-11-29).

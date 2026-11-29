@@ -225,12 +225,13 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   SMART data (Armbian's kernel boots add none). About 2% of boots on both tracks then take 17-19 s for the drive to
   come ready, and some of those hang on the host memory buffer command. Fix (shut the drive down cleanly before the
   reset, plus an initramfs retry) in PR #71, board test in progress; not yet released.
-- **A reboot soon after a boot can make GRUB fall back to Armbian's kernel next time (both tracks):** the boot
-  confirm clears `sky1_pending` in grubenv, but `grub-editenv` replaces the file by a rename that ext4
+- **A reboot soon after a boot can make GRUB fall back to Armbian's kernel next time (v2026.11.29 and earlier, both
+  tracks; fixed on main):** the boot confirm clears `sky1_pending` in grubenv, but `grub-editenv` replaces the file by a rename that ext4
   (`commit=120`) may not write to its final place for up to 2 minutes, and GRUB reads the old copy. Ubuntu's own
   `grub-initrd-fallback` service also edits grubenv at the same moment, and the two can collide. `install.sh
-  default` sets the sky1 default again. Fix (in-place grubenv writes plus a journal checkpoint) in PR #68, not yet
-  released.
+  default` sets the sky1 default again. Fixed on main (PR #68: `sky1-grubenv` writes grubenv in place, flushes it
+  and checkpoints the journal, and the confirm runs after Ubuntu's services); it ships in the next release, or now
+  in a build from main (`setup.sh` stage and install).
 - **No USB on 7.3.5 kernels before v2026.11.29:** their USB glue never set up the controller roles, so no USB host
   came up on any port. Fixed in v2026.11.29 (7.3 `0061`); upgrade.
 - **Kernel 7 (7.3.5) is the default but has less time on the board than 6.18.64.** Its proving run on the release
@@ -242,7 +243,8 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
     releases have no display output;
   - two debug patches (`0050`, `0051`) are still in the series: they add a few log lines on each reboot and a
     register dump if an AER line is ever cut off;
-  - a reboot soon after a boot can fall back to Armbian next time (see the grubenv item above).
+  - on v2026.11.29 and earlier, a reboot soon after a boot can fall back to Armbian next time (see the grubenv item
+    above; fixed on main).
 
 ## Debug serial console
 The **2x2 "DEBUG" header** just below the left network jack is UART2: 3.3 V, **115200 8N1**. The row nearest the
