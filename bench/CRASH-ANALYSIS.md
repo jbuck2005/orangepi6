@@ -389,27 +389,11 @@ heap corruption, no Oops. A full `make` at the 2.2 GHz cap repaired it, and thos
 
 ## What 20261118 changed (firmware diff, 2026-11-29)
 
-Both `bios_v1.0.bin` images compared section by section.
-
-Unchanged:
-- the CPU rail table (`DPM_PWR_RAIL_CFG` at 0x3fc036): big and mid A720 boot voltage 790 mV with a +30 mV guard
-  band, A520 815 +25, DSU 815 +15 (the same values a Radxa O6N owner decoded from Radxa firmware 1.3.3);
-- the CPU OPP tables (2200-2500 MHz at 850 mV, 2600-2800 MHz at 920 mV);
-- BL2, BL31, OP-TEE, the secure enclave firmware, ACPI, the device tree and the UEFI drivers (build strings only).
-
-Changed:
-1. The power-management firmware (Xtensa, `comp2` at 0x1dae00) was rebuilt from a branch named
-   `cix_trunk_xcp_fix_pwr_bind` (build `G251223140533cix_trunk64709ae53a19` became
-   `G261111091759cix_trunk_xcp_fix_pwr_bindf2dc748f5729`). It adds a message `VR retry: rail-%c on i2c#%d for %d mV,
-   last read %d mV` next to the existing `VR WARN: read-back ... delta > 10mV`, so it now retries a voltage-regulator
-   setting whose read-back is off.
-2. The SPT power and thermal limiter in the PMCF block (0x3fcd1f) went from disabled (0xff) to enabled: 32 W fast,
-   28 W slow, 90 C die limit.
-3. The fan tables changed.
-
-Two explanations fit: the regulator retry fixes a big-core rail that sometimes didn't reach its voltage, or the new
-limiter throttles the big cores under this load, which would hide the fault the same way the frequency caps do. The
-next test measures the big cores' delivered clock under the reproducer on 20261118.
+The CPU rail table, OPP tables, BL2, BL31, OP-TEE, ACPI, DT and UEFI drivers are unchanged. The power-management
+firmware was rebuilt from a `cix_trunk_xcp_fix_pwr_bind` branch and now retries a voltage-regulator setting whose
+read-back is off, and a 32 W / 28 W, 90 C power and thermal limiter was enabled; the fan tables changed. Either the
+retry is the fix or the limiter throttles the big cores; the next test measures their delivered clock under load.
+Offsets, strings and what each explanation implies: [FIRMWARE-20261118-DIFF.md](FIRMWARE-20261118-DIFF.md).
 
 ## Other boards (2026-11-29)
 

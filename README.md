@@ -220,7 +220,15 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 - **NVMe missing after a warm reboot (rare, 7.3.5):** about 1 in 40 warm reboots on 7.3.5 failed to bring up the NVMe
   SSD (`nvme ... I/O QID 0 timeout, disable controller`, probe error -4). The boot fallback then started Armbian's
   kernel, which found the SSD, so the board came back by itself; `install.sh default` sets the sky1 default again.
-  Being investigated.
+  Cause: the Kingston NV3 sometimes never answers the command that enables its host memory buffer after a warm
+  reset (a drive firmware hang, not a lost interrupt). A retry in the initramfs (driver rebind, then a function
+  reset with the host memory buffer off) is in PR #71, not yet released. Not yet seen or ruled out on 6.18.64.
+- **A reboot soon after a boot can make GRUB fall back to Armbian's kernel next time (both tracks):** the boot
+  confirm clears `sky1_pending` in grubenv, but `grub-editenv` replaces the file by a rename that ext4
+  (`commit=120`) may not write to its final place for up to 2 minutes, and GRUB reads the old copy. Ubuntu's own
+  `grub-initrd-fallback` service also edits grubenv at the same moment, and the two can collide. `install.sh
+  default` sets the sky1 default again. Fix (in-place grubenv writes plus a journal checkpoint) in PR #68, not yet
+  released.
 - **No USB on 7.3.5 kernels before v2026.11.29:** their USB glue never set up the controller roles, so no USB host
   came up on any port. Fixed in v2026.11.29 (7.3 `0061`); upgrade.
 - **Kernel 7 (7.3.5) is the default but has less time on the board than 6.18.64.** Its proving run on the release
@@ -232,8 +240,7 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
     releases have no display output;
   - two debug patches (`0050`, `0051`) are still in the series: they add a few log lines on each reboot and a
     register dump if an AER line is ever cut off;
-  - a reboot less than about 40 s after a boot can make GRUB fall back to Armbian next time, because the boot had
-    not been confirmed yet; `install.sh default` sets the default again.
+  - a reboot soon after a boot can fall back to Armbian next time (see the grubenv item above).
 
 ## Debug serial console
 The **2x2 "DEBUG" header** just below the left network jack is UART2: 3.3 V, **115200 8N1**. The row nearest the

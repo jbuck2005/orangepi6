@@ -111,14 +111,32 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       rail table as our 20261019, so whatever 20261118 changed is likely not the voltage guard bands.
 - [x] Firmware diff 20261019 -> 20261118: CPU rail table, OPP tables, BL2/BL31/OP-TEE/ACPI unchanged; the PM firmware
       gained a voltage-regulator retry, and a 32/28 W, 90 C power/thermal limiter was enabled
-      (`bench/CRASH-ANALYSIS.md`). Open question: real fix (VR retry) or throttling (limiter).
+      (`bench/FIRMWARE-20261118-DIFF.md`). Open question: real fix (VR retry) or throttling (limiter).
 - [ ] Measure the big cores' delivered clock under the reproducer on 20261118.
 - [ ] Run that `llama-bench` load on 20261118.
 
 ## NVMe probe timeout after a warm reboot (open, 2026-11-29)
 - [x] Seen on 7.3.5 (v2026.11.29 kernel): about 1 in 40 warm reboots, `I/O QID 0 timeout, disable controller`, NVMe
       probe error -4. The boot fallback recovered to Armbian's kernel, which found the SSD.
-- [ ] Cause and fix; whether 6.18.64 shows it too.
+- [x] Cause: the Kingston NV3 never completes the Set Features (Host Memory Buffer) command sent right after
+      `allocated 64 MiB host memory buffer`; the 60 s admin timeout fires with CSTS=0x1 and the probe fails. The
+      completion queue was polled, so it is not a lost interrupt; most likely a drive firmware hang on HMB enable
+      after a warm reset.
+- [ ] Mitigation in PR #71 (initramfs rebind retry with FLR and HMB off on the second try, `rootdelay=180`,
+      writable `nvme.max_host_mem_size_mb` on both tracks): board test pending.
+- [ ] Whether 6.18.64 shows it too.
+
+## Boot fallback after a quick reboot (open, 2026-11-29)
+- [x] Cause 1: `grub-editenv` writes a new grubenv and renames it over the old one. With ext4 `commit=120`, the
+      rename can sit in the journal for up to 2 minutes, and GRUB (no journal replay) still reads the old block with
+      `sky1_pending=1`, so it treats the confirmed boot as failed. Seen on 6.18.64 in the v2026.11.29 test (confirm
+      at boot + 17 s, reboot about 90 s later) and on 7.3.5 on 2026-11-24.
+- [x] Cause 2: Ubuntu's `grub-initrd-fallback.service` and `grub-common.service` also run `grub-editenv`, with no
+      lock, at the same moment as the boot confirm. Failing boot: grub-initrd-fallback started 11:35:39.588,
+      confirm started .666, confirm check failed .828, grub-initrd-fallback finished .834 (UTC).
+- [ ] Fix in PR #68 (`sky1-grubenv`: in-place block writes, fsync, direct read-back and a journal checkpoint;
+      confirm ordered after those services and retried): 6.18.64 5/5 at 30, 60 and 150 s uptime and 2/2 `reboot
+      -f`; 7.3.5 10/10 at 20 s uptime. Merge pending.
 
 ## CIX fixes, display and RTC (2026-11-28/29, released in v2026.11.29)
 Details: HISTORY.md (2026-11-28 and 2026-11-29).
