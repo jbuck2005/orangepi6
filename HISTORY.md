@@ -1147,6 +1147,11 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
 - For users: once a kernel is installed, `setup.sh` steps other than `check` and `npu` need `KERNEL_TRACK=...` again,
   and a tree made before this change is remade once (it has no stamp).
 
+## 2026-11-29: INSTALL: re-running setup.sh after the build hardening
+
+- INSTALL step 4 now says what a re-run skips (only steps done for the same inputs) and that a board with a sky1
+  kernel installed needs `KERNEL_TRACK` named for every step except `check` and `npu` (PR #67).
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
