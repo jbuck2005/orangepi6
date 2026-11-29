@@ -1333,6 +1333,12 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   flat again with it on. Shutdown 20-288 ms. Confirmed as the fix on 7.3.5; 6.18.64, the 50-reboot cycles and the
   forced retry are next. README and STATUS updated.
 
+## 2026-11-29: NVMe link drop: shared reset suspected
+
+- The PHY probe itself writes no hardware register, but binding the PHY lets the NIC ports probe, and their bring-up
+  asserts PERST#, pulses the controller reset and resets the PHY. Leading suspect for the SSD link dropping into
+  recovery: a reset or power bit shared with those ports. Diagnostic markers queued for the board. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
