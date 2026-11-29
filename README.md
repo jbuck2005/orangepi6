@@ -10,7 +10,8 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
 | CPU, memory, NVMe, both 2.5 GbE ports | working | sky1 kernel, mainline `r8169` for the NICs |
 | GPU (Mali-G720) | working, open | mainline `panthor` + Mesa (panvk Vulkan 1.4, Panfrost GLES 3.1) |
 | NPU (Zhouyi X2, 3 cores) | working, open | CIX's 6.2.0 driver + Arm China's `libaipudrv` 4.1.0, installed with `setup.sh npu` |
-| Display output | not tested | the board runs headless; on kernel 7 the CIX display drivers are off |
+| USB | working | on 7.3.5 only when built from `main` (the v2026.11.25 7.3.5 kernel has no USB, see [Known issues](#known-issues)) |
+| Display output (HDMI) | working on 6.18, from `main` | CIX display drivers; tested with a 1080p monitor on HDMI (5 of 5 replugs). The USB-C DP output is untested. On kernel 7 the CIX display drivers are off (port in progress) |
 
 - **Base OS:** stock Armbian generic **UEFI arm64** image (Ubuntu 26.04 "resolute" userspace) on an NVMe SSD.
 - **Kernel (default):** Linux **7.3.5** from kernel.org with this repo's forward port of the
@@ -28,14 +29,18 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
   See [docs/npu.md](docs/npu.md).
 - **Safe by default:** Armbian's own kernel stays installed as GRUB entry 0 and as an automatic fallback.
 - **Releases:** see [below](#releases); `setup.sh --prebuilt` installs the latest one.
+- **Newer than the latest release:** `main` has CIX's fixes from cixtech/cix-linux-main on both tracks (USB host on
+  kernel 7, the RTC in Linux, watchdog, SCMI timeout, suspend, thermal, and the display update with HDMI tested on
+  6.18). They are in a source build (`scripts/setup.sh` without `--prebuilt`), not yet in a release. See
+  [HISTORY.md](HISTORY.md) (2026-11-28 and 2026-11-29).
 
 This repo is for the **standard Orange Pi 6 only**. Don't use the Plus device tree (`sky1-orangepi-6-plus.dtb`) on it.
 
 ## Quick start
 The full guide, with every firmware step, is [INSTALL.md](INSTALL.md). In short:
 
-1. **Update the board firmware** to `opi6_bios_image_20261019` (or newer) if it shipped with V0.8.
-   See [Firmware and BIOS](#firmware-and-bios).
+1. **Update the board firmware** to `opi6_bios_image_20261118` (the newest; `20261019` is the minimum) if it
+   shipped with V0.8 or 20261019. See [Firmware and BIOS](#firmware-and-bios).
 2. **Install Armbian** (generic UEFI arm64, Ubuntu 26.04) on the NVMe, boot it and get on the wired network.
 3. **Run the setup script** from Armbian:
    ```bash
@@ -116,19 +121,23 @@ on any Linux machine with `dpkg-deb`. What the packages do when installed: [docs
 Firmware setup opens with **Esc** (or **F2**) at power-on. Check the installed version there or from Linux with
 `cat /sys/class/dmi/id/bios_version`.
 
-- **Use firmware `opi6_bios_image_20261019`** (`bios_v1.0.bin`, from orangepi.org > Orange Pi 6 > Download > BIOS),
-  flashed with `FlashUpdate.efi` from the UEFI Shell ([INSTALL.md step 1](INSTALL.md#1-update-the-board-firmware-if-it-shipped-with-v08)).
-  The shipped **V0.8** firmware (April 2026) was unstable at its default 6400 MT/s: 1,227 corrected and 1
-  uncorrectable DDR ECC errors in 3 minutes of stress, and resets under load.
+- **Use firmware `opi6_bios_image_20261118`** (`bios_v1.0.bin`, version `v1.0_for_opi6_linux-W47M261118`, from
+  orangepi.org > Orange Pi 6 > Download > BIOS), flashed with `FlashUpdate.efi` from the UEFI Shell
+  ([INSTALL.md step 1](INSTALL.md#1-update-the-board-firmware-if-it-shipped-with-v08)). On our board it passed
+  **28 of 28** runs of the full-load crash reproducer with every core at full speed, on both kernel tracks (23 on
+  7.3.5, 5 on 6.18.64), where `20261019` failed 2 to 5 of every 5 runs. It appears to fix the
+  [full-load crash](#known-issues); not yet proven by a swap back to 20261019 and forward again (A-B-A), so the
+  frequency caps stay documented for 20261019. Memory still trains at 6000 MT/s (`Auto`). Details:
+  [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md#firmware-20261118-2026-112829).
+- `opi6_bios_image_20261019` is the minimum. The shipped **V0.8** firmware (April 2026) was unstable at its default
+  6400 MT/s: 1,227 corrected and 1 uncorrectable DDR ECC errors in 3 minutes of stress, and resets under load.
 - **Memory speed:** Esc > **CIX System Manager** > **Soc Configuration** > **Memory Configuration** >
   **Memory Data Rate**. On the 2026-10-19 firmware, `Auto` (6000 MT/s) and `6400` both passed 1 h of combined
   build + `stress-ng` load on 6.18.64 with 0 ECC errors and 0 resets (and an earlier 4 h CPU+RAM+GPU soak at 6400).
   We measured no speed difference for CPU, GPU or LLM work. If you're stuck on V0.8, use 5500.
 - Then **Save & Exit** (F10, then Y) and let the board boot. Don't cut the power right after changing a setting:
   without an RTC battery (below), a power cut loses it.
-- Firmware `opi6_bios_image_20261118` is out. On our board it passed 23 of 23 runs of the full-load crash reproducer
-  with every core at full speed, where 20261019 failed most runs (still being confirmed,
-  [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md)). Its "Restore AC Power Loss" setting has no effect ([bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md)).
+- On both firmware versions the "Restore AC Power Loss" setting has no effect ([bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md)).
 
 ## RTC battery and power loss
 The board ships **without an RTC battery**, so every AC power loss resets the time and the firmware settings
@@ -137,8 +146,9 @@ The board ships **without an RTC battery**, so every AC power loss resets the ti
 The board has a 2-pin **1.0 mm JRTC1** header on the front edge (left of the corner hole by the power key) with no
 battery holder, and the circuit does **not** charge the cell (it's diode-fed). Fit a plain **CR2032** with an
 **SH1.0** (JST 1.0 mm) 2-pin lead: with the front edge toward you, **+ is the left pin** (heatsink side). Don't use a
-rechargeable cell. With a battery the time and settings survive a power cut; set the clock once in the UEFI shell
-(`date`, `time`), since Linux can't see the RTC on our kernels.
+rechargeable cell. With a battery the time and settings survive a power cut. Set the clock once in the UEFI shell
+(`date`, `time`). A kernel built from `main` also has the RTC in Linux (`rtc0`, `hwclock`, set from it at boot,
+both tracks); the v2026.11.25 release kernels don't.
 
 **The board does not power itself on when power returns**, even with "Restore AC Power Loss = Power On" set and
 kept (firmware 20261019 and 20261118): press the power button. So a smart-plug power cycle can't restart a hung
@@ -157,6 +167,8 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
 - **Cool the NVMe SSD.** The M.2 slot gets no airflow on a bare board. The controller of a heatsink-less SSD reached
   97-100 C during full kernel builds on our board, and that is when we saw a hang and a panic. With a small fan on the
   SSD, an 8.4 h run of 15 full builds and 14 `stress-ng` rounds at 6000 MT/s passed. Fit an M.2 heatsink or airflow.
+  Fan speed matters: with a heatsink and a small fan at 5 V the controller still reached 80-84 C under the crash
+  reproducer; at 7.5 V it idles around 61 C.
 - **NPU:** Arm China Zhouyi X2 (architecture v3), ACPI device `CIXH4000`, 3 cores behind the SMMU, `/dev/aipu`.
 - **Power draw at the wall** (including the supply): ~1 W off, ~17 W idle, 30-36 W under build or stress load.
 - **Power supply:** the official 20 V USB-C PD supply (the BIOS manual recommends 100 W).
@@ -181,7 +193,9 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   sky1 kernel made the firmware fail PCIe link training for both RTL8125s (`ip -br link` shows only `lo`, even on
   Armbian) until a 30 s power cut. The sky1 kernel now uses `r8169`, which doesn't do this. If you still see it
   (for example after an `r8125` build), a second warm reboot or a power cut recovers.
-- **Heavy full-chip load can corrupt memory.** Rebuilding every module of a large kernel tree (each post-processed
+- **Heavy full-chip load can corrupt memory (firmware 20261019; appears fixed by 20261118).** On firmware
+  `20261118` this load passed 28 of 28 runs at full speed on both kernels, so update the firmware first
+  ([Firmware and BIOS](#firmware-and-bios)); the caps below are the fallback for 20261019. Rebuilding every module of a large kernel tree (each post-processed
   by `pahole`) on all 12 cores at full speed makes build tools crash, and sometimes the kernel, within minutes (2 to 5
   of 5 runs failed, on both kernels and on Armbian's stock kernel). On our board it comes from one big A720 pair, cpu10-11
   (rated 2.5 GHz), which lacks margin under this load: capped at 2.4 GHz with every other core at full speed
@@ -199,12 +213,16 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 - **NPU models:** only precompiled graphs from CIX's model hub run without the closed x86 compiler, and the hub has
   no YOLO graphs. Classification has been checked for consistency (same top 5 on both kernels), not yet against
   ImageNet ground truth. CIX's closed `libnoe` and ONNX Runtime provider are not used or shipped.
+- **No USB on the released 7.3.5 kernel (v2026.11.25 and earlier):** its USB glue never set up the controller roles,
+  so no USB host comes up on any port. Fixed on `main` (7.3 `0061`); until the next release, build 7.3.5 from source
+  or use 6.18.64 (`KERNEL_TRACK=6.18`), which is not affected.
 - **Kernel 7 (7.3.5) is the default but has less time on the board than 6.18.64.** Its proving run on the release
   build: 10 of 10 warm reboots and 3 of 3 cold boots clean, and 8 hours of full kernel builds and `stress-ng --verify`
   with all 16 stress rounds passing and 15 of 16 builds passing. One build failed after 49 s; its log was lost and
   no kernel or memory error was logged, so the cause is not known (logs are now kept per cycle). For the most proven
   kernel, use 6.18.64 (`KERNEL_TRACK=6.18`). Also:
-  - the CIX display drivers do not build on 7.x and are off (the board runs headless; the GPU is unaffected);
+  - the CIX display drivers do not build on 7.x and are off, so there is no display output on 7.3.5 (the GPU is
+    unaffected); a port is in progress. For a monitor, use 6.18.64 built from `main`;
   - two debug patches (`0050`, `0051`) are still in the series: they add a few log lines on each reboot and a
     register dump if an AER line is ever cut off;
   - a reboot less than about 40 s after a boot can make GRUB fall back to Armbian next time, because the boot had
@@ -230,8 +248,11 @@ pre-flight checks, per-run records and status reports.
   see [docs/npu.md](docs/npu.md). Released in v2026.11.22.1, v2026.11.23 and v2026.11.25 (6.18.64) and v2026.11.24 and v2026.11.25 (7.3.5).
 - **Kernel 7:** 7.3.5 merged as an optional track on 2026-11-22 (pre-release v2026.11.22), proven on the board and
   made the default on 2026-11-24 in v2026.11.24 (CPU gap fixed, NPU driver 6.2.0). 6.18.64 LTS stays available.
-- **Open:** NPU classification checked against ImageNet labels and more hub models; CIX display drivers on 7.x; reading
-  the RTC from Linux; auto power-on after a power cut (firmware). The full list is at the end of [HISTORY.md](HISTORY.md#open-items).
+- **CIX fixes and display (2026-11-29, on `main`):** every applicable patch from cixtech/cix-linux-main on both
+  tracks; HDMI tested on 6.18.64; RTC in Linux on both tracks.
+- **Open:** a release with the CIX fixes; NPU classification checked against ImageNet labels and more hub models;
+  CIX display drivers on 7.x (in progress); the USB-C DP output; confirming firmware 20261118 (A-B-A); auto power-on
+  after a power cut (firmware). The full list is at the end of [HISTORY.md](HISTORY.md#open-items).
 - Ruled out: the CIX/Canonical vendor kernel and closed Mali stack, NCZ-OS, and the original Orange Pi vendor image
   (it didn't boot on this board). See [HISTORY.md](HISTORY.md).
 

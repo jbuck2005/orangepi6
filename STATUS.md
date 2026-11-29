@@ -78,7 +78,9 @@
 - [x] Released as **v2026.11.24** and made the default; 6.18.64 LTS stays available with `KERNEL_TRACK=6.18`.
 - [x] A 10 h run with per-cycle logs (2026-11-24): 20/20 builds, 19/19 stress rounds, no errors; the 49 s build
       failure did not recur.
-- [ ] CIX display drivers (`DRM_CIX`) port to the 7.x DRM APIs (off for now; headless board).
+- [x] USB host on 7.x (`0061`; 0 USB buses on every 7.3.5 boot before it) and CIX's USB, watchdog and SCMI fixes
+      (`0062`-`0069`), then the rest of CIX's fixes (`0070`-`0090`). On `main`, not yet in a release.
+- [ ] CIX display drivers (`DRM_CIX`) port to the 7.x DRM APIs (in progress; off for now, so no display on 7.x).
 - [ ] Drop the debug patches `0050`, `0051` once the reboot and AER work is closed.
 
 ## Full-load crash (open, since 2026-11-24)
@@ -98,7 +100,25 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - Separate firmware defect: "Restore AC Power Loss = Power On" has no effect, so the board stays off after a power
   cut. Reported as [cixtech/bios#9](https://github.com/cixtech/bios/issues/9) (2026-11-29); see
   `bench/RTC-AND-POWER-LOSS.md`.
-- [ ] A firmware fix from CIX; decide whether to ship the cap as a boot setting.
+- [x] Firmware `opi6_bios_image_20261118` (2026-11-28/29): 28 of 28 uncapped reproducer runs clean (23 on 7.3.5,
+      5 on 6.18.64), CPU at most 66 C, SSD at most 84 C (SSD fan at 5 V then; now 7.5 V). Appears to fix the fault.
+      README and INSTALL now recommend 20261118 and keep the caps as the fallback for 20261019.
+- [ ] A-B-A firmware swap (20261019, then 20261118 again) to confirm; then update cixtech/bios#7 and decide
+      whether any cap is still needed.
+
+## CIX fixes, display and RTC (2026-11-28/29, on `main`, not yet released)
+Details: HISTORY.md (2026-11-28 and 2026-11-29).
+- [x] RTC in Linux on both tracks: CIX's rx8900 driver plus the cadence I2C ACPI enumeration fix (7.3 `0059`/`0060`,
+      6.18 `post/0014`/`0015`); `fake-hwclock` only moves the clock forward. Board-tested on both kernels.
+- [x] Every applicable patch from cixtech/cix-linux-main on both tracks (batches A, B, C): USB, watchdog, SCMI
+      timeout, suspend/resume, thermal IPA, power domains, display fixes. Builds pass; `poweroff` clean on 6.18.
+- [x] Display on 6.18.64 (CIX's 26Q2 display update, `post/0045`): HDMI with a 1080p monitor, EDID read, link
+      trained, 5 of 5 replugs. DP ports with HPD but no sink on AUX now report disconnected (`post/0046`), so the
+      console lands on HDMI.
+- [ ] Batch A on the board: USB-C data and a watchdog reset are untested.
+- [ ] The USB-C DisplayPort output (no monitor with a DP-capable USB-C input yet).
+- [ ] TPM: the firmware has an MSFT0101 device but no TPM2 table (firmware ask).
+- [ ] A release with these fixes.
 
 ## Phase 2: NPU (working, 2026-11-22)
 Details: [docs/npu.md](docs/npu.md).

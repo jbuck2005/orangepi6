@@ -16,7 +16,7 @@ was also seen earlier on `opi6_bios_image_20261019`.
 | What is lost at a power cut without one? | The time and every firmware setting (memory rate, power-loss behavior). |
 | Does a CR2032 on `JRTC1` fix that? | Yes. A 65 s cut kept the time within ~3 s, and the settings survived. |
 | Does the board power on by itself when power returns? | **No.** "Restore AC Power Loss = Power On" is saved but has no effect (2 of 2 cuts with the battery fitted, and never on 20261019 without one). Press the power button. |
-| Can Linux read or set the RTC? | Not on this project's kernels (no `/sys/class/rtc`). Set the clock in the UEFI shell. See [Linux and the RTC](#linux-and-the-rtc). |
+| Can Linux read or set the RTC? | Yes, with a kernel built from `main` (both tracks, since 2026-11-28): `rtc0`, `hwclock`. Not with the v2026.11.25 release kernels. See [Linux and the RTC](#linux-and-the-rtc). |
 
 ## Fitting the battery
 
@@ -108,7 +108,15 @@ What this means:
 
 ## Linux and the RTC
 
-Linux on this project's kernels has **no RTC device** (`/sys/class/rtc` is empty, `hwclock` finds nothing):
+**Fixed on `main` (2026-11-28), both tracks:** CIX's rx8900 driver with an ACPI match (7.3 `0059`, 6.18
+`post/0014`) and a cadence I2C fix so ACPI devices on the I2C buses are created at all (7.3 `0060`, 6.18
+`post/0015`). The board logs `rtc-rx8900 i2c-RX008900:00: registered as rtc0`, the system clock is set from it at
+boot, and `hwclock -r`/`-w` work. Armbian's `fake-hwclock` is set to move the clock forward only, so it no longer
+sets the RTC's time back. The non-Plus board's ACPI tables describe the chip as `\_SB.I2C3.RTC0` (`RX008900`,
+I2C address 0x32). Kernels from release v2026.11.25 and earlier don't have this; for them, the rest of this section
+still applies.
+
+Before that fix, Linux on this project's kernels had **no RTC device** (`/sys/class/rtc` is empty, `hwclock` finds nothing):
 
 - The boot entries pass `efi=noruntime` (to make warm reboots go through PSCI, see
   [docs/KERNEL-7.md](../docs/KERNEL-7.md)). That turns off the EFI runtime services, so `rtc-efi` does not load.
@@ -119,9 +127,8 @@ Linux on this project's kernels has **no RTC device** (`/sys/class/rtc` is empty
   We have not checked whether the non-Plus board's ACPI tables describe the chip the same way, and we have not
   tried that patch.
 
-So Linux takes its time from the network (systemd-timesyncd/NTP), and the battery-backed time is only used by the
-firmware. A board that boots without network starts with whatever time systemd last saved. Reading the RTC from
-Linux is an open item; the `efi=noruntime` trade-off and the CIX driver patch are the two leads.
+So on those kernels Linux takes its time from the network (systemd-timesyncd/NTP), and the battery-backed time is
+only used by the firmware. A board that boots without network starts with whatever time systemd last saved.
 
 ## Other reports
 
@@ -148,6 +155,7 @@ forum and docs, the Orange Pi and Armbian forums, and general web search.
 
 ## 20261118 firmware and the full-load crash
 
-**Pending.** The full-load crash reproducer (see [CRASH-ANALYSIS.md](CRASH-ANALYSIS.md)) is running on firmware
-20261118 now. This page makes no claim either way about whether the new firmware changes the crash. Until that
-result is in, the documented firmware stays `opi6_bios_image_20261019` and the cpu10-11 2.4 GHz cap stays.
+On firmware 20261118 the full-load crash reproducer passed 28 of 28 runs with every core at full speed, on both
+kernel tracks ([CRASH-ANALYSIS.md](CRASH-ANALYSIS.md#firmware-20261118-2026-112829)), so it appears to fix the
+crash; an A-B-A swap is still to do. The README and INSTALL now recommend 20261118 and keep the cpu10-11 2.4 GHz cap
+as the fallback for 20261019. The power-loss defect on this page is the same on both versions.

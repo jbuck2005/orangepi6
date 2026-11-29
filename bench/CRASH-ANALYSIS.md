@@ -1,6 +1,8 @@
 # Failure analysis: corruption crashes under full-chip load (2026-11-24)
 
-Status: **open**. Reproducible in about 1 to 3 minutes. Avoided by capping one big A720 pair, cpu10-11
+Status: **appears fixed by firmware `opi6_bios_image_20261118`** (28 of 28 uncapped runs clean on both kernels,
+[below](#firmware-20261118-2026-112829)); an A-B-A firmware swap is still to do. On firmware 20261019:
+reproducible in about 1 to 3 minutes. Avoided by capping one big A720 pair, cpu10-11
 (policy10, rated 2.5 GHz), at 2.4 GHz with every other core at full speed:
 `echo 2400000 | sudo tee /sys/devices/system/cpu/cpu{10,11}/cpufreq/scaling_max_freq` (until the next boot; same on
 both kernel tracks). See [Weak-core hunt](#weak-core-hunt-and-clock-steps-2026-11-27-evening). Earlier workarounds:
@@ -371,11 +373,15 @@ same reproducer and tree as every set above, run under `bench/TEST-PROCESS.md` (
 |---|---|---|---|
 | uncapped, 7.3.5 + RTC (2026-11-29 00:52-01:09 UTC) | 3 | 0 | paused for the batch A test; run 3's build finished clean but is not in `results.csv` |
 | uncapped, 7.3.5 + RTC + batch A (01:27-03:21 UTC) | 20 | **0** | 5.7 min per run, CPU at most 66 C, SSD at most 84 C |
+| uncapped, 6.18.64 + CIX batches A-C (2026-11-29) | 5 | **0** | run after the batch C board test |
 
-**23 clean runs at full speed**, where on 20261019 the same load at full speed failed 2 to 5 of every 5 runs (and
+**28 clean runs at full speed on both kernel tracks**, where on 20261019 the same load at full speed failed 2 to 5 of every 5 runs (and
 cpu10-11 still failed about one run in 65 at 2.4 GHz). The new firmware appears to fix the fault. Not yet proven: an
 A-B-A (back to 20261019 to see the failures return, then 20261118 again) would rule out a coincidence with the kernel
 changes, though none of them touches the CPUs, memory or clocks. Until then the caps stay documented for 20261019.
+
+The SSD fan ran at 5 V for every set up to 2026-11-29 05:07 UTC, which explains the SSD's 80-84 C peaks here; it has
+run at 7.5 V since (SSD idle about 61 C, CPU 43 C). The crash did not follow SSD temperature in any earlier set.
 
 (Earlier the same night an uncapped set failed 16 of 16 runs within 35 s with `pahole`/BTF errors. That was the build
 tree, broken by builds killed mid-run and a single-module `make` that rewrote `modules.order`, not the board: no tool
