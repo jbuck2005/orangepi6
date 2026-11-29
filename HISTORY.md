@@ -1321,6 +1321,11 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   intermittent synchronous external abort on a NIC port once and is being removed. Not yet a fix: waiting on the
   clean-reboot Unsafe Shutdowns counts. STATUS updated.
 
+## 2026-11-29: cixtech/bios#7 follow-up
+
+- Posted the 20261118 `llama-bench` result on cixtech/bios#7 and asked CIX to confirm the VR retry is the fix and
+  whether O6/O6N firmware gets it. STATUS upstream section updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
