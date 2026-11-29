@@ -201,8 +201,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       Fixed: the 0047 patch (its commit body had a line starting with "From ") was reworded and pushed to the PR,
       with a comment explaining it.
 - [x] Board test of the #11597 build (`6.18.65-current-cix-p1`) on firmware 20261118: **the kernel is not at
-      fault.** It locked up at about 49 s (hard LOCKUP on cpu 0 just after userspace starts) only because our hand-made
-      test GRUB entry dropped everything after `loglevel=3`, including `clk_ignore_unused`. Armbian's
+      fault.** It locked up at about 49 s (hard LOCKUP on cpu 0 just after userspace starts) only because our test GRUB entry
+      inherited the generic image's `/etc/default/grub`, which lacks `clk_ignore_unused` (the generic
+      6.18.45-current-arm64 kernel doesn't need it). Confirmed 2026-11-29 22:45 UTC: with Armbian's full cix-p1
+      command line, 6.18.65 boots to login. The test kernel has since been removed from the board. Armbian's
       `cix-p1.conf` already passes `clk_ignore_unused` (with `efi=noruntime nowatchdog` and others). Without it,
       `clk_disable_unused` gates the SCMI clocks, which have no ACPI consumers, including the live DDR, CI-700, DSU
       and CPU PLL clocks. That fragility is real on both tracks; a cleaner fix (mark ACPI SCMI clocks

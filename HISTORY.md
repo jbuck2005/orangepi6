@@ -1397,6 +1397,12 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   (ids 51-58 usbdp, 59-60 usb3). Likely a side effect of the shared reset register. The PR #71 hand-off keeps the
   SSD safe regardless. STATUS updated.
 
+## 2026-11-29: armbian/build #11597 kernel boots to login
+
+- Confirmed: with Armbian's full cix-p1 command line, `6.18.65-current-cix-p1` boots to login on the board. The
+  lockup was only from our test entry inheriting the generic image's `/etc/default/grub` (no `clk_ignore_unused`).
+  Test kernel removed afterwards. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
