@@ -1193,14 +1193,52 @@ warm reboots made about 90 s after a confirmed boot fell back to Armbian (and tw
   The only fallbacks were 2 boots where the NVMe SSD failed to probe (a separate bug), and the fallback handled
   them as designed.
 
+## 2026-11-29: INSTALL: re-running setup.sh after the build hardening
+
+- INSTALL step 4 now says what a re-run skips (only steps done for the same inputs) and that a board with a sky1
+  kernel installed needs `KERNEL_TRACK` named for every step except `check` and `npu` (PR #67).
+
+## 2026-11-29: NVMe probe timeout after a warm reboot; the crash on a Radxa O6N
+
+- On 7.3.5 (v2026.11.29), about 1 in 40 warm reboots failed the NVMe probe (`I/O QID 0 timeout, disable controller`,
+  error -4); the boot fallback recovered to Armbian's kernel. README known issue and STATUS item added; under
+  investigation.
+- cixtech/bios#7: a Radxa Orion O6N owner reproduced the full-load crash with an int8 `llama-bench` on the A720 cores
+  at 2.3 GHz and above, on Radxa firmware 1.3.3, whose CPU rail table matches our 20261019. So the fault is not
+  specific to this board, and 20261118's fix is probably not in the guard bands. `bench/CRASH-ANALYSIS.md` and
+  STATUS updated; the same load on 20261118 is next.
+
+## 2026-11-29: what firmware 20261118 changed
+
+- Diff of the two `bios_v1.0.bin` images: the CPU rail table, the OPP tables, BL2, BL31, OP-TEE, ACPI, DT and the
+  UEFI drivers are unchanged. The PM firmware was rebuilt from a `fix_pwr_bind` branch and adds a voltage-regulator
+  retry on a bad read-back; the SPT power/thermal limiter is now enabled (32 W fast, 28 W slow, 90 C); the fan
+  tables changed. Either the retry is the fix or the limiter throttles the big cores; the next test measures their
+  clock under load. Details: `bench/CRASH-ANALYSIS.md`.
+
+## 2026-11-29: findings write-up: firmware diff, boot fallback, NVMe hang
+
+- New `bench/FIRMWARE-20261118-DIFF.md`: offsets and strings of the 20261019 vs 20261118 comparison (PM firmware
+  `fix_pwr_bind` rebuild with a VR retry; SPT limiter 32/28 W, 90 C enabled; rail and OPP tables unchanged), the two
+  explanations, the Radxa O6N reproduction and the pending tests. `CRASH-ANALYSIS.md` now summarises and links it.
+- Boot fallback root cause documented (README known issue, STATUS): `grub-editenv`'s rename not yet on disk under
+  ext4 `commit=120` when GRUB reads grubenv, plus an unlocked race with `grub-initrd-fallback.service` (timings from
+  the failing boot). Seen on both tracks. Fix pending in PR #68.
+- NVMe warm-reboot timeout analysis (README, STATUS): the NV3 never completes Set Features (HMB) after a warm reset;
+  admin timeout with CSTS=0x1, CQ polled. Mitigation pending in PR #71.
+- NPU numbers (7.3.5 655-692 runs/s, 6.18.64 555-590 runs/s, 500-run benches) were already in README and
+  `docs/npu.md` (PR #65); unchanged.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
+- NVMe probe timeout on about 1 in 40 warm reboots on 7.3.5 (2026-11-29): drive hangs on HMB enable; retry in
+  PR #71 needs its board test; check 6.18.64.
+- Quick-reboot boot fallback (grubenv rename under `commit=120` plus the grub-initrd-fallback race): fix in PR #68.
+- Firmware 20261118 against the int8 `llama-bench` load that crashes a Radxa O6N (cixtech/bios#7).
 - NPU: check classification against ImageNet ground truth; more hub models.
-- Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); the
-  quick-reboot fallback (`sky1_pending` still set after a confirmed boot) is fixed by `sky1-grubenv`, needs a board
-  test (warm reboots at 30, 60 and 150 s after boot on both tracks); drop the debug
+- Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); drop the debug
   patches `0050`/`0051`.
 - Corruption crashes under full-chip load (`bench/CRASH-ANALYSIS.md`): appear fixed by firmware 20261118 (28 of 28
   uncapped runs on both kernels); on 20261019: not the external supply (A-B-A test); it
