@@ -18,6 +18,11 @@ temperatures on the serial console, pre-flight before every set and after every 
 never overwritten, logs copied off the board while the test runs, a record per run, and a status at most 15 minutes
 apart.
 
+## Build scripts
+Changes to `kernel.conf`, `scripts/` or `packaging/` need a passing CI run (shellcheck and `tests/run.sh`, see
+`.github/workflows/ci.yml`); run `tests/run.sh` locally first. A new way for a build to go wrong gets a guard in
+`scripts/lib-guard.sh` that fails hard, and a test. Releases follow [docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md).
+
 ## Other rules
 - Commits are authored and committed by jbuck2005. No `Co-Authored-By` or other attribution trailers, in commits,
   pull requests or docs.

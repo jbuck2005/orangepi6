@@ -93,10 +93,11 @@ with the same GPU and NPU support (see `docs/KERNEL-7.md` for how they compare).
 ```bash
 KERNEL_TRACK=6.18 scripts/setup.sh --prebuilt  # or KERNEL_TRACK=6.18 scripts/setup.sh to build it
 sudo reboot
-scripts/setup.sh check                         # remembers the track; no prefix needed
+scripts/setup.sh check                         # uses the installed track; no prefix needed
 ```
-Only one sky1 kernel is installed at a time; Armbian's kernel stays entry 0 either way. A board that was set up on
-6.18.64 stays on it. To switch an installed board between the tracks, boot Armbian's kernel, then run
+Only one sky1 kernel is installed at a time; Armbian's kernel stays entry 0 either way. Once a kernel is installed,
+every `setup.sh` step except `check` and `npu` needs the track named again (`KERNEL_TRACK=7` or `KERNEL_TRACK=6.18`);
+without it the script stops rather than guess, so a board set up on 6.18.64 is never switched by surprise. To switch an installed board between the tracks, boot Armbian's kernel, then run
 `FORCE=1 KERNEL_TRACK=7 scripts/setup.sh --prebuilt` (or `KERNEL_TRACK=6.18` to go back), reboot, and run
 `scripts/setup.sh check`. On 7.3.5 the CIX display drivers build from patches `0091`-`0093` (HDMI tested
 with a monitor, kernels built from `main`; the v2026.11.25 release kernel has them off and no display).

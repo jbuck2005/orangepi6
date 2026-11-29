@@ -17,10 +17,14 @@
 #   scripts/setup.sh --prebuilt   skips steps 3-4: downloads the release kernel (same build process),
 #                                 checks its SHA-256 against the release's SHA256SUMS, then steps 5-6.
 #
-# Re-running is safe: finished steps are skipped (state in $WORK/.setup-*). `setup.sh <step>` runs one step.
+# Re-running is safe: a step is skipped only when it is done for exactly the current inputs. source and build
+# are redone when the patches, kernel.conf or DTS changed (the tree's stamp, scripts/lib-guard.sh); stage and
+# default are redone when the kernel changed. `setup.sh <step>` runs one step; FORCE=1 redoes it anyway.
 #
 # Kernel track (kernel.conf): 7.3.5 by default. `KERNEL_TRACK=6.18 scripts/setup.sh [--prebuilt]` installs
-# 6.18.64 LTS instead. To switch an installed board between tracks, boot Armbian's kernel and run
+# 6.18.64 LTS instead. Once a kernel is installed, every step that builds, fetches or installs one needs the track
+# named again (KERNEL_TRACK=7 or 6.18): the track remembered in $WORK is only used by `check` and `npu`.
+# To switch an installed board between tracks, boot Armbian's kernel and run
 # `FORCE=1 KERNEL_TRACK=<track> scripts/setup.sh [--prebuilt]`.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -28,6 +32,10 @@ WORK=${WORK:-$HOME/sky1-build}
 export WORK
 # shellcheck disable=SC1091
 . "$REPO/kernel.conf"
+# shellcheck disable=SC1091
+. "$REPO/scripts/lib-guard.sh"
+# the scripts this one runs must resolve the same track, never their own
+export KERNEL_TRACK
 RELEASE_TAG=${RELEASE_TAG:-$RELEASE_TAG_DEFAULT}
 RELEASE_URL=${RELEASE_URL:-https://github.com/jbuck2005/orangepi6/releases/download/$RELEASE_TAG}
 STEPS="preflight packages source build stage default"
@@ -41,8 +49,25 @@ warn() { echo "  WARNING: $*"; }
 die()  { echo "  FAIL: $*" >&2; exit 1; }
 # The 6.18 track keeps the original marker names; other tracks add their kernel version.
 MARK=$WORK/.setup; [ "$KERNEL_TRACK" = 6.18 ] || MARK=$WORK/.setup-$KV
-done_mark() { touch "$MARK-$1"; }
-is_done()   { [ -f "$MARK-$1" ]; }
+TREE=$WORK/linux-$KV
+image_sha() { sha256sum < "$TREE/arch/arm64/boot/Image" 2>/dev/null | cut -d' ' -f1; }
+# A step's marker holds what it was done for; stage and default record the kernel Image they installed.
+done_mark() {
+  case "$1" in stage|default) image_sha > "$MARK-$1" ;; *) touch "$MARK-$1" ;; esac
+}
+# Done means done for the current inputs, not "ran once": the tree's stamp decides for source, build and fetch,
+# so a checkout with new patches rebuilds and a different kernel is staged again. Prints why when not done.
+is_done() {
+  case "$1" in
+    preflight|packages) [ -f "$MARK-$1" ] ;;
+    source) ( guard_check_tree "$TREE" source ) 2>/dev/null ;;
+    build)  ( guard_check_tree "$TREE" built ) 2>/dev/null ;;
+    fetch)  [ "$(stamp_get "$TREE/$STAMP_NAME" origin)" = prebuilt ] && [ "$(stamp_get "$TREE/$STAMP_NAME" tag)" = "$RELEASE_TAG" ] \
+              && ( guard_check_tree "$TREE" install ) 2>/dev/null ;;
+    stage|default) [ -f "$MARK-$1" ] && [ -n "$(image_sha)" ] && [ "$(cat "$MARK-$1")" = "$(image_sha)" ] ;;
+    *) return 1 ;;
+  esac
+}
 
 preflight() {
   say "preflight"
@@ -99,7 +124,12 @@ fetch() {
   rm -rf "$WORK/linux-$KV"
   tar -C "$WORK" -xJf "$d/$name"
   [ "$(cat "$WORK/linux-$KV/include/config/kernel.release")" = "$KV-sky1" ] || die "unexpected kernel release in tarball"
+  local bt; bt=$(sed -n 's/^track: //p' "$WORK/linux-$KV/BUILDINFO")
+  [ -z "$bt" ] || [ "$bt" = "$KERNEL_TRACK" ] || die "the tarball's BUILDINFO says track $bt, not $KERNEL_TRACK"
   sed 's/^/  | /' "$WORK/linux-$KV/BUILDINFO"
+  printf 'origin=prebuilt\ntrack=%s\nkv=%s\ntag=%s\nimage_sha256=%s\n' "$KERNEL_TRACK" "$KV" "$RELEASE_TAG" "$(image_sha)" \
+    > "$WORK/linux-$KV/$STAMP_NAME"
+  guard_check_tree "$WORK/linux-$KV" install
   ok "kernel unpacked to $WORK/linux-$KV"
 }
 
@@ -110,9 +140,9 @@ source_() {
 
 build() {
   say "build (-j${JOBS:-6}, 20-60 min)"
-  "$REPO/scripts/03-build.sh" > "$WORK/build.log.tail" 2>&1 || { tail -30 "$WORK/build.log"; die "build failed (see $WORK/build.log)"; }
-  [ -f "$WORK/linux-$KV/arch/arm64/boot/Image" ] || die "no Image after build"
-  ok "kernel built (03-build.sh synced it to disk)"
+  "$REPO/scripts/03-build.sh" > "$WORK/build.log.tail" 2>&1 || { tail -30 "$WORK/build.log.tail"; die "build failed (see $WORK/build.log.tail and $WORK/build-$KV.log)"; }
+  guard_check_tree "$TREE" built
+  ok "kernel $KV-sky1 built for track $KERNEL_TRACK (03-build.sh checked and synced it)"
 }
 
 stage() {
@@ -120,6 +150,12 @@ stage() {
   # stage reads the NICs' real MAC addresses through Armbian's r8169 driver (sky1 can't, see install.sh)
   [ "$(uname -r)" != "$KV-sky1" ] || die "running $KV-sky1: boot Armbian's kernel for this step
          (sudo grub-reboot \"\$(grep -m1 -oP \"menuentry '\\KArmbian[^']*\" /boot/grub/grub.cfg)\" && sudo reboot)"
+  # only a tree made for this track (built here or unpacked from a release) is installed
+  guard_check_tree "$TREE" install
+  local was; was=$(cat "$WORK/.kernel-track" 2>/dev/null || true)
+  if [ -n "$was" ] && [ "$was" != "$KERNEL_TRACK" ] && [ "${FORCE:-0}" != 1 ]; then
+    die "track $was is installed from $WORK; switching to $KERNEL_TRACK needs FORCE=1 (see the top of this script)"
+  fi
   sudo WORK="$WORK" KERNEL_TRACK="$KERNEL_TRACK" bash "$REPO/scripts/install.sh" stage
   echo "$KERNEL_TRACK" > "$WORK/.kernel-track"
   sync
@@ -127,6 +163,7 @@ stage() {
 
 default_() {
   say "make sky1 the default boot"
+  guard_check_tree "$TREE" install
   sudo WORK="$WORK" KERNEL_TRACK="$KERNEL_TRACK" bash "$REPO/scripts/install.sh" default
   echo
   echo "Done. Reboot now:  sudo reboot"
@@ -177,10 +214,15 @@ npu() {
 
 run() {  # $1 = step
   local fn=$1; [ "$1" = source ] && fn=source_; [ "$1" = default ] && fn=default_
-  if [ "${FORCE:-0}" != 1 ] && is_done "$1"; then echo "== $1: already done (FORCE=1 to redo)"; return; fi
+  if [ "${FORCE:-0}" != 1 ] && is_done "$1"; then echo "== $1: already done for track $KERNEL_TRACK ($KV), current inputs (FORCE=1 to redo)"; return; fi
   "$fn"; [ "$1" = preflight ] || done_mark "$1"
 }
 
+# Every step that makes or installs a kernel needs the track named once a track is remembered in $WORK.
+case "${1:-all}" in
+  all|fetch|source|build|stage|default) guard_track_explicit "setup.sh ${1:-all}"
+    echo "== kernel track $KERNEL_TRACK (Linux $KV, $KERNEL_TRACK_FROM), WORK=$WORK" ;;
+esac
 mkdir -p "$WORK"
 case "${1:-all}" in
   all) for s in $STEPS; do run "$s"; done ;;

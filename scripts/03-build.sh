@@ -3,11 +3,26 @@
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 # shellcheck disable=SC1091
-. "$REPO/kernel.conf"
-WORK=${WORK:-$HOME/sky1-build}; cd "$WORK/linux-$KV"
+. "$REPO/kernel.conf"; . "$REPO/scripts/lib-guard.sh"
+WORK=${WORK:-$HOME/sky1-build}
+guard_track_explicit "building the kernel"
+# the tree must be the one 02-fetch-patch.sh made for this track from this checkout's patches
+guard_check_tree "$WORK/linux-$KV" source
+cd "$WORK/linux-$KV"
+echo "== kernel track $KERNEL_TRACK: building Linux $KV in $WORK/linux-$KV"
 # shellcheck disable=SC1091
 . "$WORK/env.sh"
-make HOSTCC="$HOSTCC" CC="$CC" -j"${JOBS:-6}" Image modules dtbs 2>&1 | tee "$WORK/build.log"
+make HOSTCC="$HOSTCC" CC="$CC" -j"${JOBS:-6}" Image modules dtbs 2>&1 | tee "$WORK/build-$KV.log"
 # a reset soon after a build once left every .ko zero-length (ext4 delayed allocation): flush now
 sync
 ls -la arch/arm64/boot/Image arch/arm64/boot/dts/cix/sky1-orangepi-6.dtb
+# the Image must be the kernel this track asks for, and the modules must carry the same release
+KREL=$(cat include/config/kernel.release)
+[ "$KREL" = "$KV-sky1" ] || guard_die "built kernel.release is $KREL, expected $KV-sky1"
+[ "$(guard_image_release arch/arm64/boot/Image)" = "$KREL" ] || guard_die "the Image's version string is not $KREL"
+m=$(sed -n '1{s/\.o$/.ko/;p}' modules.order)
+if [ -z "$m" ] || ! LC_ALL=C grep -aq "vermagic=$KREL " "$m"; then guard_die "module ${m:-?} is not built for $KREL"; fi
+guard_record_build "$WORK/linux-$KV"
+guard_check_tree "$WORK/linux-$KV" built
+sync
+echo "== built $KREL (track $KERNEL_TRACK)"

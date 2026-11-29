@@ -62,9 +62,10 @@ from the hub and try it, for example `npu-run bench mobilenet_v2.cix 200`; the c
 [docs/npu.md](docs/npu.md#running-a-model).
 
 For the 6.18.64 LTS kernel instead, put `KERNEL_TRACK=6.18` in front of the setup command
-(`KERNEL_TRACK=6.18 scripts/setup.sh --prebuilt`, or without `--prebuilt` to build it). The choice is remembered, so
-`scripts/setup.sh check` needs no prefix, and a board already set up on 6.18 stays on it. To switch an installed
-board between 7 and 6.18, boot Armbian's kernel and run `FORCE=1 KERNEL_TRACK=<7|6.18> scripts/setup.sh --prebuilt`.
+(`KERNEL_TRACK=6.18 scripts/setup.sh --prebuilt`, or without `--prebuilt` to build it). `scripts/setup.sh check`
+needs no prefix: it uses the installed track. Every other step needs the track named again once a kernel is installed
+(`KERNEL_TRACK=7` or `6.18`); without it, `setup.sh` stops instead of guessing. To switch an installed board between
+7 and 6.18, boot Armbian's kernel and run `FORCE=1 KERNEL_TRACK=<7|6.18> scripts/setup.sh --prebuilt`.
 Only one sky1 kernel is installed at a time.
 
 ## Releases
@@ -81,19 +82,22 @@ library as .deb packages (`sudo apt install ./orangepi6-kernel-7_*_arm64.deb`, s
 | v2026.11.19.1, v2026.11.19 | 6.18.64, 6.18.14 | old driver | superseded |
 
 ## Building for distribution
-Every release asset is made on the board from a normal build, with these commands (nothing else goes into them):
+Every release asset is made on the board from a normal build, per track, from one clean commit. The full procedure
+and every check it makes are in [docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md); in short:
 
 ```bash
-# 1. build the kernel from source (kernel.org signature checked, strict patching), as in the quick start
+# 1. per track, in its own folder: build from source (kernel.org signature checked, strict patching) and package
+export KERNEL_TRACK=7 WORK=~/sky1-build-7      # then the same with KERNEL_TRACK=6.18 WORK=~/sky1-build-6.18
 scripts/setup.sh preflight && scripts/setup.sh packages && scripts/setup.sh source && scripts/setup.sh build
-#    for the 6.18 LTS kernel instead: KERNEL_TRACK=6.18 in front of each command
-
-# 2. package it: the prebuilt tarball, the patched source, the .deb packages and SHA256SUMS, into ~/sky1-build/release/
-scripts/package-release.sh v2026.11.25         # the release tag; NPU_DEB=0 skips the NPU package
+scripts/package-release.sh v2026.11.29         # into $WORK/release-<track>/; NPU_DEB=0 for the 6.18 track
+# 2. combine both tracks and check every asset before upload; after publishing, check the published release
+scripts/assemble-release.sh v2026.11.29 ~/release-v2026.11.29 ~/sky1-build-7/release-7 ~/sky1-build-6.18/release-6.18
+scripts/verify-release.sh --download v2026.11.29
 ```
 
-`package-release.sh` checks that the shipped source is the one that was built, then calls `scripts/package-deb.sh`,
-which writes:
+`package-release.sh` refuses to package unless the track is named, the tree was built for it by `setup.sh` from the
+current patches, and the checkout is clean and at the commit the tree was made from. It checks that the shipped
+source is the one that was built, then calls `scripts/package-deb.sh`, which writes:
 
 | File | What |
 |---|---|
@@ -106,7 +110,7 @@ which writes:
 The packages can also be made on their own:
 
 ```bash
-scripts/package-deb.sh from-release v2026.11.25          # kernel-7 package from a published release tarball
+KERNEL_TRACK=7 scripts/package-deb.sh from-release v2026.11.25   # kernel-7 package from a published release tarball
 KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.11.25
 scripts/package-deb.sh npu v2026.11.25                    # NPU package (on the board, arm64)
 sha256sum ~/sky1-build/release/*.deb
@@ -268,7 +272,9 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `scripts/install.sh` | `stage`, `verify`, `default`/`undefault`, one-time test boots (`arm acpi\|dt`, `disarm`), `bootlog`, `prune` |
 | `scripts/boot-report.sh` | confirms the default boot (clears GRUB's fallback mark); network fallback for test boots |
 | `scripts/gpu-test.sh` | vulkaninfo, glmark2 and vkmark, results to `/var/log/sky1-gpu-test.txt` |
-| `scripts/package-release.sh` | builds the release tarballs, the .deb packages and `SHA256SUMS` |
+| `scripts/package-release.sh` | builds one track's release tarballs, .deb packages and `SHA256SUMS` |
+| `scripts/assemble-release.sh`, `verify-release.sh` | combine the tracks into the upload folder; check every asset before upload and after publishing ([docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md)) |
+| `scripts/lib-guard.sh`, `tests/` | build guardrails (explicit track, tree stamps, version and commit checks) and their tests (`tests/run.sh`, run by CI) |
 | `scripts/package-deb.sh`, `packaging/` | the .deb packages: kernel per track and the NPU library ([docs/packages.md](docs/packages.md)) |
 | `kernel.conf` | the two kernel tracks (`KERNEL_TRACK=7`, the default, or `6.18`): version and patch set used by every script |
 | `patches/6.18.64/` | rebased Sky1 patches; `post/` holds our fixes (syscore API, r8125 netpoll, AER storm, NPU driver 6.2.0) |
