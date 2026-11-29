@@ -109,6 +109,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [x] Reproduced on another CIX P1 board (2026-11-29): a Radxa Orion O6N owner on cixtech/bios#7 hits it with an int8
       `llama-bench` on the A720 cores at 2.3 GHz and above. That board's firmware (Radxa 1.3.3) has the same CPU
       rail table as our 20261019, so whatever 20261118 changed is likely not the voltage guard bands.
+- [x] Firmware diff 20261019 -> 20261118: CPU rail table, OPP tables, BL2/BL31/OP-TEE/ACPI unchanged; the PM firmware
+      gained a voltage-regulator retry, and a 32/28 W, 90 C power/thermal limiter was enabled
+      (`bench/CRASH-ANALYSIS.md`). Open question: real fix (VR retry) or throttling (limiter).
+- [ ] Measure the big cores' delivered clock under the reproducer on 20261118.
 - [ ] Run that `llama-bench` load on 20261118.
 
 ## NVMe probe timeout after a warm reboot (open, 2026-11-29)
