@@ -1187,6 +1187,11 @@ warm reboots made about 90 s after a confirmed boot fell back to Armbian (and tw
   comes up only about 40 s after boot on kernel 7, too late for a 30 s test from outside). Every boot and reboot is
   logged to `/var/log/sky1-reboot-cycle.log` with the kernel, the confirm's state and the marks as Linux and GRUB see
   them; a fallback stops the cycle. Shipped in the kernel .debs under `/usr/share/orangepi6/tools/`.
+- **Kernel 7 board run at `ac7f5d9`** with `tools/reboot-cycle.sh`: 10 of 10 reboots at 20 s, 9 at 30 s (4, then 5 of
+  5 on a rerun), 5 of 5 at 150 s and 3 of 3 forced (`reboot -f`) at 30 s came back on sky1. `sky1-boot-confirm` never
+  failed and never needed a retry, and every reboot logged `sky1_pending=0` both through Linux and on the raw disk.
+  The only fallbacks were 2 boots where the NVMe SSD failed to probe (a separate bug), and the fallback handled
+  them as designed.
 
 ## Open items
 
