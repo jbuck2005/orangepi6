@@ -85,6 +85,12 @@ So:
 - Delivered clocks (CPPC feedback counters): 2.599 / 2.277 / 2.159 / 2.500 GHz on cpu0 / cpu6 / cpu8 / cpu10.
 - The O6N resets within about 15 s on this load.
 
+## Other firmware images
+
+A community Orange Pi 6 build from HeyMeco (Armbian's CIX maintainer) carries the 20261019 PM firmware, so it does
+not have the VR retry. Testing it waits for an external 1.8 V programmer, because the flash has one copy and no
+recovery mode ([SPI-FLASH-RECOVERY.md](SPI-FLASH-RECOVERY.md)).
+
 ## Status
 
 | Question | State |

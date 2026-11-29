@@ -1282,6 +1282,17 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - STATUS's upstream section notes the PR #78 review fixes (on main, build-tested, not yet board-tested) and that the
   Armbian push waits on James; open item added for their boot test.
 
+## 2026-11-29: NVMe fix v2 finding; SPI flash recovery note
+
+- PR #71 v2 (renumbered 7.3 `0097`-`0099`, 6.18 `post/0050`-`0052`) boots, but the NVMe port's link (pcie.2) is
+  already down (LTSSM 0, DETECT_QUIET, PERST# released) by the time the driver probes, while the NIC ports stay in
+  L0; something earlier in our boot drops it, so the clean hand-off can't run. Unsafe Shutdowns still +1 per sky1
+  boot. STATUS updated; an instrumented build is next.
+- New `bench/SPI-FLASH-RECOVERY.md`: the firmware flash (1.8 V W25Q64JW-family SOIC-8, `JSPI1`, one copy, no recovery
+  mode) and how to reprogram it with a CH341A plus a 1.8 V adapter (not yet tried). The test of HeyMeco's community
+  firmware image (old 20261019 PM firmware) waits for that programmer. Read-only baseline on 20261118 recorded: no
+  TPM2 table, MSFT0101 present with no driver.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
@@ -1289,7 +1300,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
   HDMI) on the next board build.
 - NVMe probe timeout after a warm reboot (2026-11-29): caused by the sky1 probe resetting the drive without a
-  shutdown; the first fix attempt (PR #71) panicked 7.3.5 at probe and is being reworked.
+  shutdown; PR #71 v2 boots but finds the link already down at probe; find what drops it.
 - Firmware 20261118: an A-B-A swap (20261019 control on both reproducers) would confirm the fix.
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); drop the debug
