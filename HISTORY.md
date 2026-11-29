@@ -1183,12 +1183,20 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
 - NPU numbers (7.3.5 655-692 runs/s, 6.18.64 555-590 runs/s, 500-run benches) were already in README and
   `docs/npu.md` (PR #65); unchanged.
 
+## 2026-11-29: NVMe warm-reboot hang: root cause
+
+- Confirmed: the sky1 PCIe probe asserts PERST# on the NVMe controller the firmware left running, with no NVMe
+  shutdown first, so every sky1 boot adds 1 to the drive's SMART Unsafe Shutdowns (Armbian kernel boots add 0;
+  446 in total). About 2% of boots on both tracks then take 17-19 s to come ready, and some hang on Set Features
+  (HMB): 3 of about 60 warm reboots on 7.3.5. README known issue and STATUS updated; the fix (clean shutdown before
+  the reset, plus the initramfs retry) is in PR #71, board test in progress.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
-- NVMe probe timeout on about 1 in 40 warm reboots on 7.3.5 (2026-11-29): drive hangs on HMB enable; retry in
-  PR #71 needs its board test; check 6.18.64.
+- NVMe probe timeout after a warm reboot (2026-11-29): caused by the sky1 probe resetting the drive without a
+  shutdown; fix in PR #71 needs its board test.
 - Quick-reboot boot fallback (grubenv rename under `commit=120` plus the grub-initrd-fallback race): fix in PR #68.
 - Firmware 20261118 against the int8 `llama-bench` load that crashes a Radxa O6N (cixtech/bios#7).
 - NPU: check classification against ImageNet ground truth; more hub models.
