@@ -1099,11 +1099,18 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
   reports disconnected, no link-training failures or oops). Open items: kernel 7 display closed; the USB-C DP output
   stays open on both tracks.
 
+## 2026-11-29: release v2026.11.29
+
+- Both tracks from `main` `312b72b` (7.3.5 with patches up to `0093`, 6.18.64 with `post/` up to `0046`): CIX's fixes
+  from cixtech/cix-linux-main, USB on 7.3.5 (`0061`), the RTC in Linux, the watchdog and SCMI fixes, and the CIX
+  display drivers with HDMI on both kernels. Assets: both kernel tarballs and sources, the two kernel .debs, the NPU
+  .deb and `SHA256SUMS`. `kernel.conf` makes it the `--prebuilt` default on both tracks.
+- Board test on firmware 20261118: see the release notes.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
-- A release with the CIX fixes, the RTC and the kernel 7 USB fix (v2026.11.25's 7.3.5 has no USB).
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); the
   quick-reboot fallback (`sky1_pending` still set after a confirmed boot); drop the debug

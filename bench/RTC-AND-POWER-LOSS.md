@@ -16,7 +16,7 @@ was also seen earlier on `opi6_bios_image_20261019`.
 | What is lost at a power cut without one? | The time and every firmware setting (memory rate, power-loss behavior). |
 | Does a CR2032 on `JRTC1` fix that? | Yes. A 65 s cut kept the time within ~3 s, and the settings survived. |
 | Does the board power on by itself when power returns? | **No.** "Restore AC Power Loss = Power On" is saved but has no effect (2 of 2 cuts with the battery fitted, and never on 20261019 without one). Press the power button. |
-| Can Linux read or set the RTC? | Yes, with a kernel built from `main` (both tracks, since 2026-11-28): `rtc0`, `hwclock`. Not with the v2026.11.25 release kernels. See [Linux and the RTC](#linux-and-the-rtc). |
+| Can Linux read or set the RTC? | Yes, since release v2026.11.29 (both tracks): `rtc0`, `hwclock`. Not with v2026.11.25 and earlier. See [Linux and the RTC](#linux-and-the-rtc). |
 
 ## Fitting the battery
 
@@ -108,7 +108,7 @@ What this means:
 
 ## Linux and the RTC
 
-**Fixed on `main` (2026-11-28), both tracks:** CIX's rx8900 driver with an ACPI match (7.3 `0059`, 6.18
+**Fixed in v2026.11.29 (on `main` since 2026-11-28), both tracks:** CIX's rx8900 driver with an ACPI match (7.3 `0059`, 6.18
 `post/0014`) and a cadence I2C fix so ACPI devices on the I2C buses are created at all (7.3 `0060`, 6.18
 `post/0015`). The board logs `rtc-rx8900 i2c-RX008900:00: registered as rtc0`, the system clock is set from it at
 boot, and `hwclock -r`/`-w` work. Armbian's `fake-hwclock` is set to move the clock forward only, so it no longer
