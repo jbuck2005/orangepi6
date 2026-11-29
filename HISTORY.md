@@ -983,9 +983,16 @@ ports say what changed.
   - Needs a monitor to test, and conflicts with Sky1's own display changes: 0053 (HPD fast replug; Sky1 has its own
     replug recovery) and 00101 + 1007 (CIX's 26Q2 linlon-dp update, which would replace Sky1's display stack). 1009
     is a CIX-tree build-warning fix only.
-  - 0066 cix_dst (about 9,700 lines): CIX's crash "blackbox". It rewrites `fs/pstore/ram.c`, which our crash
-    capture uses, and binds CIXH10F3/CIXH10F4. Revisit once the board's ACPI dump shows whether the firmware has
-    those devices.
+  - 0066 cix_dst (about 9,700 lines): CIX's crash "blackbox". Not applicable: it binds CIXH10F3/CIXH10F4, and
+    neither exists on the Orange Pi 6 (not in the live ACPI device list on either kernel with firmware 20261118,
+    nor in older DSDT/SSDT dumps). It would also rewrite `fs/pstore/ram.c`, which our crash capture uses.
+- ACPI check (board dump, kernel 7 + the USB fix, 280 devices): every CIX device that has a driver in CIX's tree
+  now has one in ours too. The present devices left without a driver have none in CIX's tree either: the camera/ISP
+  blocks (CIXH3020-CIXH302B), CIXH4010, CIXH5001, CIXH5050, CIXH6060, CIXHA000, CIXHA012, CIXHA013, CIXHA023 and
+  CIXHA026. CIXHA004/CIXHA005 are SCMI shared-memory regions, used through the SCMI transport, not bound on their
+  own. Display (CIXH5010, CIXH502F, CIXH5040) is unbound on kernel 7 only, as expected. Two config items, not CIX
+  patches: the TPM (MSFT0101) is present but unbound, and `TCG_CRB` is off in the Sky1 config; the RTL5682 entry
+  matches no mainline driver (rt5682 knows only 10EC5682).
 - Full `Image` + `modules` builds pass on both tracks (clang, arm64, Sky1 configs, built-in firmware blobs left out); board test pending.
 
 ## Open items
