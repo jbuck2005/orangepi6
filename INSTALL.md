@@ -1,7 +1,7 @@
 # Installing the open GPU stack on an Orange Pi 6
 
 This guide is for the **Orange Pi 6 (non-Plus)**: a 90x90 mm board with a CIX P1 (CD8180), a Mali-G720 and 2x RTL8125.
-The end result runs Armbian userspace on a mainline-based 6.18 kernel, with the **panthor** GPU driver and Mesa
+The end result runs Armbian userspace on a mainline-based kernel (7.3.5 by default, or 6.18.64 LTS), with the **panthor** GPU driver and Mesa
 (**panvk** Vulkan 1.4, **Panfrost** GLES 3.1). It uses no vendor kernel and no closed Mali blobs. Armbian's own
 kernel stays installed as an automatic fallback.
 
@@ -13,6 +13,10 @@ Time needed: about 15 minutes of hands-on work, plus 20-60 minutes of unattended
 - Wired network
 
 ## 1. Update the board firmware (if it shipped with V0.8)
+Use **`opi6_bios_image_20261118`**, the newest. The steps are the same for any version, and also apply to a board
+already on 20261019: on our board 20261118 passed 28 of 28 runs of a full-load test that made 20261019 crash in most
+runs (see [Known issues](#known-issues)).
+
 Check the version: in firmware setup (press **Esc** or **F2** at power-on) or under Linux, `cat /sys/class/dmi/id/bios_version`.
 
 If it says `OPI6BiosV0.8...` (April 2026), update it. With that firmware's default memory speed (6400 MT/s), our
@@ -20,7 +24,7 @@ board logged **1,227 corrected and 1 uncorrectable DDR ECC errors in 3 minutes**
 reset itself under load. With the 2026-10-19 firmware, the same board ran a **4-hour combined CPU+RAM+GPU stress at
 6400 with zero errors** (see `bench/MEMORY-AB-REPORT.md`).
 
-1. Download `opi6_bios_image_20261019.img` (or newer) from orangepi.org → Orange Pi 6 → Download → **BIOS**.
+1. Download `opi6_bios_image_20261118.img` (`20261019` at the least) from orangepi.org → Orange Pi 6 → Download → **BIOS**.
    If Google Drive says "quota exceeded", use "Make a copy" and download the copy.
 2. The `.img` holds a FAT32 partition with `bios_flash/FlashUpdate.efi` and `bios_flash/bios_v1.0.bin` (the Linux
    build). Copy those two files to any FAT32 USB stick, or to the EFI partition of an installed system
@@ -33,6 +37,7 @@ reset itself under load. With the 2026-10-19 firmware, the same board ran a **4-
 ## 2. Firmware settings
 In setup (**Esc**): CIX System Manager → Soc Configuration → **Memory Configuration** → **Memory Data Rate**.
 - On the 2026-10-19 firmware, `Auto` (6000 MT/s) or `6400` are both fine. We measured no speed difference for CPU, GPU or LLM work.
+  On 20261118 we have only tested `Auto` (6000 MT/s).
 - If you're stuck on V0.8, set **5500 MT/s**. That was error-free on our board.
 
 Save & Exit with **F10**, then **Y**, and let the board boot.
@@ -40,7 +45,8 @@ Save & Exit with **F10**, then **Y**, and let the board boot.
 **No RTC battery?** The board ships without one. Then every power loss resets the time and these settings (memory
 speed goes back to `Auto`, 6000). The board has a 2-pin 1.0 mm **JRTC1** header on the front edge with no holder,
 and it doesn't charge the cell: fit a plain **CR2032** with an SH1.0 (JST 1.0 mm) 2-pin lead, **+ on the left pin**
-(front edge toward you). Then set the clock once in the UEFI shell (`date MM/DD/YYYY`, `time HH:MM:SS`, UTC).
+(front edge toward you). Then set the clock once in the UEFI shell (`date MM/DD/YYYY`, `time HH:MM:SS`, UTC). A kernel built from
+`main` also reads and sets the RTC from Linux (`hwclock`); the v2026.11.25 release kernels don't.
 Until a battery is fitted, don't cut the power right after saving a setting.
 
 **After a power cut the board stays off** until you press the power button, even with "Restore AC Power Loss" set
@@ -92,8 +98,9 @@ scripts/setup.sh check                         # remembers the track; no prefix 
 Only one sky1 kernel is installed at a time; Armbian's kernel stays entry 0 either way. A board that was set up on
 6.18.64 stays on it. To switch an installed board between the tracks, boot Armbian's kernel, then run
 `FORCE=1 KERNEL_TRACK=7 scripts/setup.sh --prebuilt` (or `KERNEL_TRACK=6.18` to go back), reboot, and run
-`scripts/setup.sh check`. On 7.3.5 the CIX display drivers build and probe from patch `0091` (kernels built from
-this repo; the v2026.11.25 release kernel still has them off); the monitor test is still pending.
+`scripts/setup.sh check`. On 7.3.5 the CIX display drivers build from patches `0091`-`0093` (HDMI tested
+with a monitor, kernels built from `main`; the v2026.11.25 release kernel has them off and no display).
+The v2026.11.25 7.3.5 kernel also has no USB; a 7.3.5 build from `main` has it.
 
 ### Optional: the NPU
 Kernels built from this repo carry CIX's 6.2.0 NPU driver. On the sky1 boot, `scripts/setup.sh npu` builds and
@@ -129,7 +136,9 @@ pre-release v2026.11.22, have the older driver, which the library does not work 
   stays off after the plug comes back on, even with an RTC battery and "Restore AC Power Loss = Power On", so
   someone has to press the power button ([bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md)). (`scripts/nic-power.sh`, which switches the NIC rails
   through GPIO038/039, is experimental: it froze the board under Armbian.)
-- **Heavy full-chip load can corrupt memory.** Rebuilding every module of a large kernel tree (each post-processed
+- **Heavy full-chip load can corrupt memory (firmware 20261019; appears fixed by 20261118).** On firmware
+  `20261118` this load passed 28 of 28 runs at full speed on both kernels (a swap back to 20261019 to confirm is
+  still to do), so update the firmware first; the caps below are the fallback for 20261019. Rebuilding every module of a large kernel tree (each post-processed
   by `pahole`) on all 12 cores at full speed makes build tools crash, and sometimes the kernel, within minutes (2 to 5
   of 5 runs failed, on both kernels and on Armbian's stock kernel). On our board it comes from one big A720 pair, cpu10-11
   (rated 2.5 GHz), which lacks margin under this load: capped at 2.4 GHz with every other core at full speed
@@ -144,7 +153,8 @@ pre-release v2026.11.22, have the older driver, which the library does not work 
 - **Cool the NVMe SSD.** On a bare board the M.2 slot gets no airflow. Under heavy disk load (a full kernel build)
   the controller of a heatsink-less SSD reached 97-100 C on our board, and we saw a hang and a kernel panic during
   such builds. With a small fan blowing across the SSD it stayed around 50 C and an 8-hour build-and-memory-stress
-  run passed. `nvme smart-log /dev/nvme0` shows the sensors; the composite value can look fine while "Sensor 1"
+  run passed. Fan speed matters: at 5 V (with a heatsink) the controller still reached 80-84 C under the heaviest
+  load; at 7.5 V it idles around 61 C. `nvme smart-log /dev/nvme0` shows the sensors; the composite value can look fine while "Sensor 1"
   (the controller) is far hotter. Fit an M.2 heatsink or give the SSD some airflow.
 - **LLMs on the GPU:** llama.cpp's Vulkan backend on panvk generates text at only ~1.7 tok/s, and prompt processing
   fails with `ErrorOutOfDeviceMemory`. Use the CPU for now: Qwen2.5-1.5B Q4 runs at ~124 tok/s for prompts and ~37 tok/s

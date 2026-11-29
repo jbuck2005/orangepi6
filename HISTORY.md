@@ -39,6 +39,7 @@ Kernel lines:
 | Public evidence page for a return claim on the cpu10-11 fault | [2026-11-28](#2026-11-28-evidence-page-for-the-cpu10-11-fault) |
 | Power supply notes: the 65 W supply was used only in the A-B-A check | [2026-11-28](#2026-11-28-power-supply-used-in-the-crash-tests) |
 | RTC battery fitted and holds time; "Restore AC Power Loss" has no effect | [2026-11-28](#2026-11-28-rtc-battery-fitted-restore-ac-power-loss-has-no-effect) |
+| Firmware 20261118 passes the full-load reproducer (28 of 28, both kernels); now the recommended firmware | [2026-11-29](#2026-11-29-docs-firmware-20261118-recommended-fixes-on-main-listed) |
 
 ---
 
@@ -1051,6 +1052,27 @@ James wants display covered too, so CIX's two remaining display patches were che
   console on HDMI from boot, link-training failures 33 -> 0, no oops. Kernel 7 has no CIX display drivers, so there
   is nothing to change there.
 
+## 2026-11-29: docs: firmware 20261118 recommended, fixes on `main` listed
+
+Docs brought up to date with the 2026-11-28/29 work (no code changes):
+- README, INSTALL: firmware `opi6_bios_image_20261118` is now the recommended version (20261019 the minimum), with
+  the full-load result (28 of 28 uncapped runs clean: 23 on 7.3.5, 5 on 6.18.64) and the caveat that no A-B-A swap
+  has been done. The cpu10-11 2.4 GHz cap and the 2.2 GHz all-big-core cap stay, as the fallback for 20261019.
+- README, INSTALL: the v2026.11.25 7.3.5 kernel has no USB (fixed on `main` by 7.3 `0061`); the CIX fixes, the RTC
+  in Linux and HDMI on 6.18 are on `main` but not yet in a release; display rows and kernel 7 notes updated (CIX
+  display port to 7.x in progress, USB-C DP untested).
+- SSD temperatures: the SSD fan ran at 5 V for every set up to 2026-11-29 05:07 UTC, which explains the 80-84 C SSD
+  peaks in the 20261118 sets; it runs at 7.5 V now (SSD idle about 61 C).
+- STATUS: new section for the CIX fixes, display and RTC; the 20261118 result in the crash section.
+- `bench/CRASH-ANALYSIS.md`: status line and the 6.18 set added; `bench/RTC-AND-POWER-LOSS.md`: the RTC works in
+  Linux on `main`, and the 20261118 result.
+
+## 2026-11-29: evidence page notes firmware 20261118
+
+- `bench/RMA-EVIDENCE.md` now opens with the firmware 20261118 result (28 of 28 uncapped runs clean on both kernels,
+  A-B-A not yet done) and says the evidence below it was recorded on 20261019, the latest firmware at the time. The
+  evidence itself is unchanged.
+
 ## 2026-11-29: CIX display drivers on kernel 7 (7.3 `0091`-`0093`)
 
 - New 7.3 patch `0091` moves the CIX display drivers to the 7.3 DRM API. `drm_atomic_private_obj_init()` no longer
@@ -1062,7 +1084,7 @@ James wants display covered too, so CIX's two remaining display patches were che
   `DRM_LINLONDP` as a module) instead of off.
 - Board test on 7.3.5: the full kernel builds with no warnings in `drivers/gpu/drm/cix`, boots, and creates the same
   DRM devices as 6.18 (panthor `card0` plus five linlondp cards, one render node, DP-1 and DP-5 connected, fbcon on
-  `fb0`). Still to test: the display with a monitor.
+  `fb0`); the monitor test is below.
 - 7.3 `0092`: CIX's 26Q2 display update (6.18 `post/0045`) ported to 7.3: 10 hunks rewritten for the 7.3 code and
   DRM API (`drm_atomic_commit`, `BIT(DRM_OUTPUT_COLOR_FORMAT_*)`, `drm_dbg_*`), one dropped (7.3 had already removed
   that unused local); it compiles with 0 errors (7 warnings, 6 of them in the code before the update).
@@ -1073,12 +1095,16 @@ James wants display covered too, so CIX's two remaining display patches were che
 
 ## Open items
 
-- Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
+- Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only); the CIX
+  display drivers on kernel 7 (port in progress).
+- CIX batch A on the board: USB-C data and a watchdog reset are untested.
+- A release with the CIX fixes, the RTC and the kernel 7 USB fix (v2026.11.25's 7.3.5 has no USB).
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); the
   quick-reboot fallback (`sky1_pending` still set after a confirmed boot); drop the debug
-  patches `0050`/`0051`; the display test with a monitor on 7.3.5.
-- Corruption crashes under full-chip load (`bench/CRASH-ANALYSIS.md`): not the external supply (A-B-A test); it
+  patches `0050`/`0051`.
+- Corruption crashes under full-chip load (`bench/CRASH-ANALYSIS.md`): appear fixed by firmware 20261118 (28 of 28
+  uncapped runs on both kernels); on 20261019: not the external supply (A-B-A test); it
   comes from the cpu10-11 pair above 2.4 GHz (workaround: cap that pair at 2.4 GHz); a confidence run with the cap on
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
@@ -1086,7 +1112,6 @@ James wants display covered too, so CIX's two remaining display patches were che
 - Drop 0055 once a mainline SIS_UTIL fix lands; follow the upstream PRs and issues listed on 2026-11-25.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
   cuts from the off state.
-- RTC in Linux works with 0059/0060 (2026-11-28): fix the RTS5453 PD driver's role-switch oops so it can be turned
-  back on.
-- Firmware 20261118: 23 of 23 uncapped reproducer runs clean (2026-11-29); A-B-A swap to confirm, then update the
-  README/INSTALL advice and cixtech/bios#7.
+- Firmware 20261118: 28 of 28 uncapped reproducer runs clean on both kernels (2026-11-29); README/INSTALL now
+  recommend it. A-B-A swap to confirm, then update cixtech/bios#7.
+- TPM: the firmware has an MSFT0101 device but no TPM2 table; ask CIX/Orange Pi.
