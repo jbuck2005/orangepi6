@@ -59,7 +59,9 @@ check "a default boot is confirmed (sky1_pending=0)" [ "$(ge get sky1_pending)" 
 check "  in place" [ "$(ino)" = "$i0" ]
 check "  and logged" grep -q 'boot confirmed' "$T/confirm.log"
 check "confirm again is a no-op that succeeds" ge confirm
-check "rawget says '?' where it cannot read the raw disk (tmpfs)" [ "$(ge rawget sky1_pending)" = '?' ]
+# $T is tmpfs on most machines ('?': no raw disk to read) but ext4 on CI runners (run as root there: the real value)
+r=$(ge rawget sky1_pending)
+check "rawget gives the flushed value, or '?' where it cannot read a raw disk (was '$r')" bash -c "[ '$r' = '?' ] || [ '$r' = 0 ]"
 
 echo "-- confirm racing another grubenv writer (what grub-common/grub-initrd-fallback do: read, modify, rename)"
 block $'sky1_pending=1\nrecordfail=1\n' > "$T/stale"
