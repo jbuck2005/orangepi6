@@ -68,7 +68,11 @@ scripts/setup.sh
 7.3.5 (the version in `kernel.conf`) from kernel.org (and checks Greg Kroah-Hartman's signature), applies this repo's port of the Sky1
 patches and its non-Plus device tree, and builds the kernel (`-j6`, 20 minutes to an hour). It then installs the kernel into `/boot/sky1/`
 and makes it the GRUB default. Every step is checked, and the script stops with a clear message on the first failure.
-Re-running it skips steps that are already done.
+Re-running it skips a step only when it is done for the same inputs: `source` and `build` run again if the patches,
+`kernel.conf` or the device tree changed, and `stage` and `default` if the kernel changed (`FORCE=1` redoes a step
+anyway). On a board that already has a sky1 kernel installed, name the track when re-running
+(`KERNEL_TRACK=7 scripts/setup.sh`, or `KERNEL_TRACK=6.18`); without it the script stops rather than guess. Only
+`setup.sh check` and `setup.sh npu` work without it.
 
 **No time to build?** `scripts/setup.sh --prebuilt` downloads the ready-to-run kernel from this repo's GitHub
 Releases instead. It's built by exactly this process, and its SHA-256 is checked against the release's `SHA256SUMS`.
