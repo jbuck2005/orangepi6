@@ -29,11 +29,12 @@ cp "../linux-sky1/config/$SKY1_CONFIG" .config
 # with the I2C ACPI enumeration fix, 7.3/0060, 6.18.64/post/0015). TYPEC_RTS5453 (USB-C PD controller, CIXH200D on
 # I2C) is on again: its oops in cdns_role_stop() came from 7.3's USB glue never setting up the controller roles,
 # fixed by 7.3/0061 (on 6.18 the core does it).
+# TCG_CRB: driver for the TPM (ACPI MSFT0101) when firmware uses the CRB interface; the Sky1 config leaves it off.
 ./scripts/config --set-str LOCALVERSION "-sky1" --disable DEBUG_INFO_BTF --disable DEBUG_INFO \
   --enable DEBUG_INFO_NONE --disable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT --disable DEBUG_INFO_DWARF5 \
   --enable PSTORE_RAM --enable PSTORE_CONSOLE --enable PSTORE_PMSG \
   --enable NETCONSOLE --enable NETCONSOLE_DYNAMIC --enable NETPOLL --enable CONFIGFS_FS --enable NVME_HWMON \
-  --enable RTC_DRV_RX8900 --enable TYPEC_RTS5453
+  --enable RTC_DRV_RX8900 --enable TYPEC_RTS5453 --module TCG_CRB
 # NIC driver for the two RTL8125B ports: mainline r8169 (default) or Realtek's r8125 (NIC_DRIVER=r8125).
 # r8169 needs rtl_nic/rtl8125b-2.fw from linux-firmware in the root filesystem (Armbian has it). With
 # r8125, every warm reboot loses both NICs until a power cut (state r8125 leaves in the chip at probe
