@@ -106,6 +106,15 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       README and INSTALL now recommend 20261118 and keep the caps as the fallback for 20261019.
 - [ ] A-B-A firmware swap (20261019, then 20261118 again) to confirm; then update cixtech/bios#7 and decide
       whether any cap is still needed.
+- [x] Reproduced on another CIX P1 board (2026-11-29): a Radxa Orion O6N owner on cixtech/bios#7 hits it with an int8
+      `llama-bench` on the A720 cores at 2.3 GHz and above. That board's firmware (Radxa 1.3.3) has the same CPU
+      rail table as our 20261019, so whatever 20261118 changed is likely not the voltage guard bands.
+- [ ] Run that `llama-bench` load on 20261118.
+
+## NVMe probe timeout after a warm reboot (open, 2026-11-29)
+- [x] Seen on 7.3.5 (v2026.11.29 kernel): about 1 in 40 warm reboots, `I/O QID 0 timeout, disable controller`, NVMe
+      probe error -4. The boot fallback recovered to Armbian's kernel, which found the SSD.
+- [ ] Cause and fix; whether 6.18.64 shows it too.
 
 ## CIX fixes, display and RTC (2026-11-28/29, released in v2026.11.29)
 Details: HISTORY.md (2026-11-28 and 2026-11-29).

@@ -1152,10 +1152,22 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
 - INSTALL step 4 now says what a re-run skips (only steps done for the same inputs) and that a board with a sky1
   kernel installed needs `KERNEL_TRACK` named for every step except `check` and `npu` (PR #67).
 
+## 2026-11-29: NVMe probe timeout after a warm reboot; the crash on a Radxa O6N
+
+- On 7.3.5 (v2026.11.29), about 1 in 40 warm reboots failed the NVMe probe (`I/O QID 0 timeout, disable controller`,
+  error -4); the boot fallback recovered to Armbian's kernel. README known issue and STATUS item added; under
+  investigation.
+- cixtech/bios#7: a Radxa Orion O6N owner reproduced the full-load crash with an int8 `llama-bench` on the A720 cores
+  at 2.3 GHz and above, on Radxa firmware 1.3.3, whose CPU rail table matches our 20261019. So the fault is not
+  specific to this board, and 20261118's fix is probably not in the guard bands. `bench/CRASH-ANALYSIS.md` and
+  STATUS updated; the same load on 20261118 is next.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
+- NVMe probe timeout on about 1 in 40 warm reboots on 7.3.5 (2026-11-29): cause and fix.
+- Firmware 20261118 against the int8 `llama-bench` load that crashes a Radxa O6N (cixtech/bios#7).
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); the
   quick-reboot fallback (`sky1_pending` still set after a confirmed boot); drop the debug
