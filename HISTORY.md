@@ -927,6 +927,10 @@ not compared):
   reboot the clock was right again before NTP. Both network ports up, no oops. Power-cut hold-over on 6.18.64: RTC
   00:31:51 against the system's 00:31:52 before the outlet went off for 64 s; at the next boot the driver set the
   system clock from it before NTP, and it read 00:35:37 against 00:35:38 on the reference clock.
+- Armbian's `fake-hwclock load` (default `FORCE=false`) always sets the clock to the time it saved at the last
+  shutdown, so it set the clock back by a minute or more after the RTC driver had set it right (seen on 7.3.5).
+  `install.sh stage` (and so the .deb) now adds a drop-in that runs it with `force`, which only moves the clock
+  forward; tested: at boot it logged "saved clock information is in the past" and left the RTC time alone.
 - The "Restore AC Power Loss" defect is reported as [cixtech/bios#9](https://github.com/cixtech/bios/issues/9).
 
 ## Open items
