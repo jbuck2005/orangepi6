@@ -1093,10 +1093,15 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
   disconnected", the console on HDMI (`fb0` on `CIXH5010:04`) from boot, link-training failures 0, both NICs, 16 USB
   buses, no oops.
 
+## 2026-11-29: docs: kernel 7 HDMI works
+
+- `docs/KERNEL-7.md`: the 7.3.5 monitor test passed with `0091`-`0093` (console on HDMI from boot, DP-1 with no sink
+  reports disconnected, no link-training failures or oops). Open items: kernel 7 display closed; the USB-C DP output
+  stays open on both tracks.
+
 ## Open items
 
-- Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only); the CIX
-  display drivers on kernel 7 (port in progress).
+- Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
 - A release with the CIX fixes, the RTC and the kernel 7 USB fix (v2026.11.25's 7.3.5 has no USB).
 - NPU: check classification against ImageNet ground truth; more hub models.
