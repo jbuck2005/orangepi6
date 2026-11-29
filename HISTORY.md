@@ -1239,13 +1239,17 @@ warm reboots made about 90 s after a confirmed boot fell back to Armbian (and tw
   (HMB): 3 of about 60 warm reboots on 7.3.5. README known issue and STATUS updated; the fix (clean shutdown before
   the reset, plus the initramfs retry) is in PR #71, board test in progress.
 
+## 2026-11-29: quick-reboot fallback fixed on main
+
+- PR #68 merged: README known issue now says fixed on main (v2026.11.29 and earlier still affected) and STATUS marks
+  the fix done; it ships in the next release.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
 - NVMe probe timeout after a warm reboot (2026-11-29): caused by the sky1 probe resetting the drive without a
   shutdown; fix in PR #71 needs its board test.
-- Quick-reboot boot fallback (grubenv rename under `commit=120` plus the grub-initrd-fallback race): fix in PR #68.
 - Firmware 20261118 against the int8 `llama-bench` load that crashes a Radxa O6N (cixtech/bios#7).
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); drop the debug
