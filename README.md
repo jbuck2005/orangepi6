@@ -84,13 +84,20 @@ library as .deb packages (`sudo apt install ./orangepi6-kernel-7_*_arm64.deb`, s
 Every release asset is made on the board from a normal build, with these commands (nothing else goes into them):
 
 ```bash
-# 1. build the kernel from source (kernel.org signature checked, strict patching), as in the quick start
+# 1. build the kernel from source (kernel.org signature checked, strict patching), as in the quick start.
+#    Name the track on every command and use one build folder per track (see below).
+export KERNEL_TRACK=7 WORK=~/sky1-build-7          # or KERNEL_TRACK=6.18 WORK=~/sky1-build-6.18
 scripts/setup.sh preflight && scripts/setup.sh packages && scripts/setup.sh source && scripts/setup.sh build
-#    for the 6.18 LTS kernel instead: KERNEL_TRACK=6.18 in front of each command
 
 # 2. package it: the prebuilt tarball, the patched source, the .deb packages and SHA256SUMS, into ~/sky1-build/release/
 scripts/package-release.sh v2026.11.25         # the release tag; NPU_DEB=0 skips the NPU package
 ```
+
+**Always set `KERNEL_TRACK` for builds.** Without it, the scripts use the track remembered in `$WORK` from the
+last install there, so a "kernel 7" build in a folder last used for 6.18 builds 6.18. They now print a NOTE when
+that happens. A separate `$WORK` per track also keeps each track's step markers and `release/` folder apart
+(`package-release.sh` empties `$WORK/release/` on every run). In a reused folder, `FORCE=1` redoes `source` and
+`build`, which `setup.sh` otherwise skips as done.
 
 `package-release.sh` checks that the shipped source is the one that was built, then calls `scripts/package-deb.sh`,
 which writes:

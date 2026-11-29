@@ -1099,6 +1099,15 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
   reports disconnected, no link-training failures or oops). Open items: kernel 7 display closed; the USB-C DP output
   stays open on both tracks.
 
+## 2026-11-29: builds name their kernel track
+
+- A release build run as "kernel 7" without `KERNEL_TRACK`, in a build folder last installed with 6.18, built
+  6.18.64: `kernel.conf` takes the track remembered in `$WORK/.kernel-track` when none is given (meant for
+  `setup.sh check` and re-runs on an installed board). Now `kernel.conf` records where the track came from, and
+  `setup.sh` (`all`, `fetch`, `source`, `build`, `stage`, `default`) and `package-release.sh` print a NOTE when it
+  was remembered rather than given. README "Building for distribution": set `KERNEL_TRACK` on every build and use
+  one `$WORK` per track. Behaviour is otherwise unchanged.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).

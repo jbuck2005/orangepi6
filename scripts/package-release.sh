@@ -12,6 +12,7 @@ WORK=${WORK:-$HOME/sky1-build}
 # shellcheck disable=SC1091
 . "$REPO/kernel.conf"; . "$REPO/scripts/lib-patch.sh"
 TAG=${1:?release tag}
+track_notice
 SRC=$WORK/linux-$KV
 KREL=$(cat "$SRC/include/config/kernel.release")
 [ "$KREL" = "$KV-sky1" ] || { echo "unexpected release $KREL"; exit 1; }

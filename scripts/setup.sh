@@ -182,6 +182,7 @@ run() {  # $1 = step
 }
 
 mkdir -p "$WORK"
+case "${1:-all}" in all|fetch|source|build|stage|default) track_notice ;; esac
 case "${1:-all}" in
   all) for s in $STEPS; do run "$s"; done ;;
   preflight|packages|fetch|source|build|stage|default) run "$1" ;;
