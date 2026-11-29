@@ -5,18 +5,23 @@ set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 WORK=${WORK:-$HOME/sky1-build}
 # shellcheck disable=SC1091
-. "$REPO/kernel.conf"; . "$REPO/scripts/lib-patch.sh"; KM=${KV%%.*}
+. "$REPO/kernel.conf"; . "$REPO/scripts/lib-patch.sh"; . "$REPO/scripts/lib-guard.sh"; KM=${KV%%.*}
+guard_track_explicit "making the kernel source"
+echo "== kernel track $KERNEL_TRACK: Linux $KV into $WORK/linux-$KV"
 cd "$WORK"
 [ -d linux-sky1 ] || git clone https://github.com/Sky1-Linux/linux-sky1.git
-git -C linux-sky1 checkout -q $SKY1_COMMIT
-[ -f linux-$KV.tar.xz ] || curl -fsSLO https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.xz
-curl -fsSLO https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.sign
+git -C linux-sky1 checkout -q "$SKY1_COMMIT"
+# a checkout with local edits would carry them into the patch series
+[ -z "$(git -C linux-sky1 status --porcelain)" ] || guard_die "$WORK/linux-sky1 has local changes (git -C $WORK/linux-sky1 status)"
+case "$(git -C linux-sky1 rev-parse HEAD)" in "$SKY1_COMMIT"*) ;; *) guard_die "linux-sky1 is not at $SKY1_COMMIT" ;; esac
+[ -f "linux-$KV.tar.xz" ] || curl -fsSLO "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.xz"
+curl -fsSLO "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.sign"
 export GNUPGHOME=$WORK/gnupg; mkdir -p "$GNUPGHOME"; chmod 700 "$GNUPGHOME"
 gpg -q --auto-key-locate wkd --locate-keys gregkh@kernel.org >/dev/null
 SIG=$(xz -dc linux-$KV.tar.xz | gpg --verify linux-$KV.tar.sign - 2>&1) || { echo "$SIG"; echo "BAD SIGNATURE"; exit 1; }
 grep -q 'Good signature from "Greg Kroah-Hartman' <<<"$SIG" || { echo "$SIG"; echo "unexpected signer"; exit 1; }
 rm -rf linux-$KV && tar xf linux-$KV.tar.xz && cd linux-$KV
-apply_sky1_patches ../linux-sky1 "$WORK/patch.log"
+apply_sky1_patches ../linux-sky1 "$WORK/patch-$KV.log"
 cp "$REPO/dts/sky1-orangepi-6.dts" arch/arm64/boot/dts/cix/
 if ! grep -q sky1-orangepi-6.dtb arch/arm64/boot/dts/cix/Makefile; then
   # shellcheck disable=SC2016  # literal make syntax
@@ -50,4 +55,9 @@ esac
 make HOSTCC="$HOSTCC" CC="$CC" olddefconfig >/dev/null
 KREL=$(make -s kernelrelease)
 [ "$KREL" = "$KV-sky1" ] || { echo "unexpected kernel release $KREL (is $WORK inside a git repo?)"; exit 1; }
-echo "Source ready in $WORK/linux-$KV ($KREL)"
+# the kernel.org Makefile must be the version this track asks for
+MKV=$(make -s kernelversion)
+[ "$MKV" = "$KV" ] || guard_die "the source tree is Linux $MKV, kernel.conf's $KERNEL_TRACK track is $KV"
+guard_write_source_stamp "$WORK/linux-$KV" "$WORK/linux-sky1"
+guard_check_tree "$WORK/linux-$KV" source
+echo "Source ready in $WORK/linux-$KV ($KREL, track $KERNEL_TRACK, $(sed -n 's/^commit=//p' "$WORK/linux-$KV/$STAMP_NAME" | cut -c1-12))"

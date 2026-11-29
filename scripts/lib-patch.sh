@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # apply_sky1_patches <linux-sky1 dir> <log>: run inside the kernel tree. Needs REPO and kernel.conf.
 #   6.18 track: <linux-sky1>/$SKY1_PATCHES, where a file in $REPO/$SKY1_REFRESHED replaces the upstream patch of
 #               the same name, then $REPO/$SKY1_REFRESHED/post/*.patch.
