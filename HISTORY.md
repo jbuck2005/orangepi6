@@ -1170,15 +1170,29 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
   tables changed. Either the retry is the fix or the limiter throttles the big cores; the next test measures their
   clock under load. Details: `bench/CRASH-ANALYSIS.md`.
 
+## 2026-11-29: findings write-up: firmware diff, boot fallback, NVMe hang
+
+- New `bench/FIRMWARE-20261118-DIFF.md`: offsets and strings of the 20261019 vs 20261118 comparison (PM firmware
+  `fix_pwr_bind` rebuild with a VR retry; SPT limiter 32/28 W, 90 C enabled; rail and OPP tables unchanged), the two
+  explanations, the Radxa O6N reproduction and the pending tests. `CRASH-ANALYSIS.md` now summarises and links it.
+- Boot fallback root cause documented (README known issue, STATUS): `grub-editenv`'s rename not yet on disk under
+  ext4 `commit=120` when GRUB reads grubenv, plus an unlocked race with `grub-initrd-fallback.service` (timings from
+  the failing boot). Seen on both tracks. Fix pending in PR #68.
+- NVMe warm-reboot timeout analysis (README, STATUS): the NV3 never completes Set Features (HMB) after a warm reset;
+  admin timeout with CSTS=0x1, CQ polled. Mitigation pending in PR #71.
+- NPU numbers (7.3.5 655-692 runs/s, 6.18.64 555-590 runs/s, 500-run benches) were already in README and
+  `docs/npu.md` (PR #65); unchanged.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
-- NVMe probe timeout on about 1 in 40 warm reboots on 7.3.5 (2026-11-29): cause and fix.
+- NVMe probe timeout on about 1 in 40 warm reboots on 7.3.5 (2026-11-29): drive hangs on HMB enable; retry in
+  PR #71 needs its board test; check 6.18.64.
+- Quick-reboot boot fallback (grubenv rename under `commit=120` plus the grub-initrd-fallback race): fix in PR #68.
 - Firmware 20261118 against the int8 `llama-bench` load that crashes a Radxa O6N (cixtech/bios#7).
 - NPU: check classification against ImageNet ground truth; more hub models.
-- Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); the
-  quick-reboot fallback (`sky1_pending` still set after a confirmed boot); drop the debug
+- Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); drop the debug
   patches `0050`/`0051`.
 - Corruption crashes under full-chip load (`bench/CRASH-ANALYSIS.md`): appear fixed by firmware 20261118 (28 of 28
   uncapped runs on both kernels); on 20261019: not the external supply (A-B-A test); it
