@@ -920,8 +920,10 @@ not compared):
   back to Armbian as designed). `TYPEC_RTS5453` is now off on both tracks; it never ran before.
 - Tested on the board, 7.3.5 and 6.18.64: `rtc-rx8900 i2c-RX008900:00: registered as rtc0`, IRQ supplied, the
   system clock set from it at boot; `hwclock -r` matched the system clock to the second; after `hwclock -w` and a
-  reboot the clock was right again before NTP. Both network ports up, no oops. A power-cut hold-over test with the
-  driver is still to do.
+  reboot the clock was right again before NTP. Both network ports up, no oops. Power-cut hold-over on 6.18.64: RTC
+  00:31:51 against the system's 00:31:52 before the outlet went off for 64 s; at the next boot the driver set the
+  system clock from it before NTP, and it read 00:35:37 against 00:35:38 on the reference clock.
+- The "Restore AC Power Loss" defect is reported as [cixtech/bios#9](https://github.com/cixtech/bios/issues/9).
 
 ## Open items
 
@@ -935,8 +937,8 @@ not compared):
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
 - Next 7.3.y kernel update: add the fixed-regulator ACPI fix (7.3.6 regression above) before moving past 7.3.5.
 - Drop 0055 once a mainline SIS_UTIL fix lands; follow the upstream PRs and issues listed on 2026-11-25.
-- Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): report to CIX/Orange Pi; test longer cuts and
+- Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
   cuts from the off state.
-- RTC in Linux works with 0059/0060 (2026-11-28): a power-cut hold-over test with the driver; fix the RTS5453 PD
-  driver's role-switch oops so it can be turned back on.
+- RTC in Linux works with 0059/0060 (2026-11-28): fix the RTS5453 PD driver's role-switch oops so it can be turned
+  back on.
 - Firmware 20261118: full-load crash result pending.
