@@ -79,7 +79,7 @@
 - [x] A 10 h run with per-cycle logs (2026-11-24): 20/20 builds, 19/19 stress rounds, no errors; the 49 s build
       failure did not recur.
 - [x] USB host on 7.x (`0061`; 0 USB buses on every 7.3.5 boot before it) and CIX's USB, watchdog and SCMI fixes
-      (`0062`-`0069`), then the rest of CIX's fixes (`0070`-`0090`). On `main`, not yet in a release.
+      (`0062`-`0069`), then the rest of CIX's fixes (`0070`-`0090`). Released in v2026.11.29.
 - [x] CIX display drivers (`DRM_CIX`) ported to the 7.3 DRM APIs (`0091`), CIX's 26Q2 display update (`0092`)
       and the no-sink DP fix (`0093`), 2026-11-29: HDMI tested with a monitor on 7.3.5. On `main`.
 - [ ] Drop the debug patches `0050`, `0051` once the reboot and AER work is closed.
@@ -107,7 +107,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [ ] A-B-A firmware swap (20261019, then 20261118 again) to confirm; then update cixtech/bios#7 and decide
       whether any cap is still needed.
 
-## CIX fixes, display and RTC (2026-11-28/29, on `main`, not yet released)
+## CIX fixes, display and RTC (2026-11-28/29, released in v2026.11.29)
 Details: HISTORY.md (2026-11-28 and 2026-11-29).
 - [x] RTC in Linux on both tracks: CIX's rx8900 driver plus the cadence I2C ACPI enumeration fix (7.3 `0059`/`0060`,
       6.18 `post/0014`/`0015`); `fake-hwclock` only moves the clock forward. Board-tested on both kernels.
@@ -119,7 +119,7 @@ Details: HISTORY.md (2026-11-28 and 2026-11-29).
 - [ ] Batch A on the board: USB-C data and a watchdog reset are untested.
 - [ ] The USB-C DisplayPort output (no monitor with a DP-capable USB-C input yet).
 - [ ] TPM: the firmware has an MSFT0101 device but no TPM2 table (firmware ask).
-- [ ] A release with these fixes.
+- [x] Released as v2026.11.29 (both tracks).
 
 ## Phase 2: NPU (working, 2026-11-22)
 Details: [docs/npu.md](docs/npu.md).

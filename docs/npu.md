@@ -1,7 +1,7 @@
 # NPU (Arm China Zhouyi X2) on the Orange Pi 6
 
 Status: **working** (2026-11-22) on 6.18.64 and 7.3.5 (full builds from `main`, the driver loads at boot).
-Released in **v2026.11.25** (both tracks), **v2026.11.24** (7.3.5) and **v2026.11.22.1** and **v2026.11.23** (6.18.64). The 7.3.5
+Released in **v2026.11.29** and **v2026.11.25** (both tracks), **v2026.11.24** (7.3.5) and **v2026.11.22.1** and **v2026.11.23** (6.18.64). The 7.3.5
 pre-release v2026.11.22 and earlier releases have the old driver.
 
 ## What the NPU is
@@ -84,6 +84,13 @@ Memory at 6000 MT/s, CIX's MobileNetV2 graph (s8 input 1x3x224x224, s8 output 10
 | Throughput | **631 runs/s** | 542 runs/s |
 | `classify`, 3 of the 5 sample images | 1.42-1.71 ms | 1.65-1.81 ms |
 | Driver/library errors | none | none (after the free fix) |
+
+**v2026.11.29, 7.3.5-sky1** (release .deb, firmware 20261118, schedutil, NPU devfreq at 72 MHz reported): six
+alternating 500-run `npu-run bench` runs gave **655-692 runs/s** (1.44-1.53 ms per run), up from 542-562/s on earlier
+7.3.5 builds. The `orangepi6-npu` package's `libaipudrv` and one built with `setup.sh npu` are byte-identical (same
+sha256) and score the same within run-to-run spread. 200-run benches varied by about 15% (556 and 644/s on the same
+setup), so compare with 500 runs or more. On 6.18.64-sky1 the same release gave 555-590 runs/s over 500-run benches
+(the 631/s in the table below was a single 200-run bench).
 
 `classify` gives the same top 5 on both kernels, each in one family: snakes (61, 62, 54, 60, 66), birds (91, 15,
 16, 133, 95), dogs (173, 172, 166, 169, 161).
