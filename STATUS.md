@@ -112,8 +112,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [x] Firmware diff 20261019 -> 20261118: CPU rail table, OPP tables, BL2/BL31/OP-TEE/ACPI unchanged; the PM firmware
       gained a voltage-regulator retry, and a 32/28 W, 90 C power/thermal limiter was enabled
       (`bench/FIRMWARE-20261118-DIFF.md`). Open question: real fix (VR retry) or throttling (limiter).
-- [ ] Measure the big cores' delivered clock under the reproducer on 20261118.
-- [ ] Run that `llama-bench` load on 20261118.
+- [x] Delivered clocks under load on 20261118: 98-100% of max on every cluster (CPPC counters), so the limiter is
+      not throttling; the VR retry is the likely fix.
+- [x] That `llama-bench` load on 20261118, uncapped, 7.3.5: 3 of 3 clean over about 17 minutes, pp512 47.2-47.3
+      t/s, CPU peak 64 °C (`bench/FIRMWARE-20261118-DIFF.md`).
+- [ ] The same load on 20261019 as a control (A-B-A firmware swap).
 
 ## NVMe probe timeout after a warm reboot (open, 2026-11-29)
 - [x] Seen on 7.3.5 (v2026.11.29 kernel): 3 of about 60 warm reboots, `I/O QID 0 timeout, disable controller`, NVMe
