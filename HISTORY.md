@@ -1051,7 +1051,7 @@ James wants display covered too, so CIX's two remaining display patches were che
   console on HDMI from boot, link-training failures 33 -> 0, no oops. Kernel 7 has no CIX display drivers, so there
   is nothing to change there.
 
-## 2026-11-29: CIX display drivers on kernel 7 (7.3 `0091`)
+## 2026-11-29: CIX display drivers on kernel 7 (7.3 `0091`-`0093`)
 
 - New 7.3 patch `0091` moves the CIX display drivers to the 7.3 DRM API. `drm_atomic_private_obj_init()` no longer
   takes an initial state, so each linlon-dp private object type (layer, scaler, compiz, splitter, merger, improc,
@@ -1063,6 +1063,13 @@ James wants display covered too, so CIX's two remaining display patches were che
 - Board test on 7.3.5: the full kernel builds with no warnings in `drivers/gpu/drm/cix`, boots, and creates the same
   DRM devices as 6.18 (panthor `card0` plus five linlondp cards, one render node, DP-1 and DP-5 connected, fbcon on
   `fb0`). Still to test: the display with a monitor.
+- 7.3 `0092`: CIX's 26Q2 display update (6.18 `post/0045`) ported to 7.3: 10 hunks rewritten for the 7.3 code and
+  DRM API (`drm_atomic_commit`, `BIT(DRM_OUTPUT_COLOR_FORMAT_*)`, `drm_dbg_*`), one dropped (7.3 had already removed
+  that unused local); it compiles with 0 errors (7 warnings, 6 of them in the code before the update).
+- 7.3 `0093`: the no-sink DP fix (6.18 `post/0046`). Board test, 7.3.5 with 0091-0093 (firmware 20261118, monitor on
+  HDMI with its power-only USB-C cable in the board): DP-1 "HPD high but no sink on AUX (-5), reporting
+  disconnected", the console on HDMI (`fb0` on `CIXH5010:04`) from boot, link-training failures 0, both NICs, 16 USB
+  buses, no oops.
 
 ## Open items
 
