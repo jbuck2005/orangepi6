@@ -1277,10 +1277,17 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - Both tracks apply strictly; the touched objects build with no warnings (clang, arm64, Sky1 configs). No board test:
   timekeeping and the model name are unchanged on this board, which has I2C built in and the RTC IRQ wired.
 
+## 2026-11-29: STATUS: review fixes from armbian/build #11597
+
+- STATUS's upstream section notes the PR #78 review fixes (on main, build-tested, not yet board-tested) and that the
+  Armbian push waits on James; open item added for their boot test.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
+- Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
+  HDMI) on the next board build.
 - NVMe probe timeout after a warm reboot (2026-11-29): caused by the sky1 probe resetting the drive without a
   shutdown; the first fix attempt (PR #71) panicked 7.3.5 at probe and is being reworked.
 - Firmware 20261118: an A-B-A swap (20261019 control on both reproducers) would confirm the fix.
