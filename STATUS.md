@@ -195,10 +195,13 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       fixed on main for both tracks (PR #78: 6.18 `post/0047`-`0049`, 7.3 `0094`-`0096`), build-tested, no board
       test yet. Pushing the same fixes to the Armbian PR waits on James. Also found: Armbian's patch splitter reads a
       body line starting with "From " as an mbox separator, which breaks `cix-6.18/0047-drm-cix-fix-hdmi-str.patch`;
-      a fix for that patch (its commit body had a line starting with "From ") is ready to push.
-- [ ] Board test of the #11597 build (`6.18.65-current-cix-p1`) on firmware 20261118: it **hangs at boot** right
-      after `CPU features: detected: Branch Target Identification` (0.007 s). Stock Armbian 6.18.45 and our 6.18.64
-      boot fine on the same board. Under investigation. Side effect to know when testing Armbian kernels:
+      Fixed: the 0047 patch (its commit body had a line starting with "From ") was reworded and pushed to the PR,
+      with a comment explaining it.
+- [ ] Board test of the #11597 build (`6.18.65-current-cix-p1`) on firmware 20261118: it **locks up after boot**.
+      The apparent stop at 0.007 s (`CPU features: detected: Branch Target Identification`) was only the console
+      handover; with debug console options it runs through all initcalls to `Freeing unused kernel memory` (40.2 s),
+      then hits a hard LOCKUP on cpu 0 at 49 s, just after userspace starts. Stock Armbian 6.18.45 and our 6.18.64
+      boot fine on the same board. Backtrace pending. Side effect to know when testing Armbian kernels:
       `update-grub` put 6.18.65 at GRUB entry 0, which is the slot the sky1 boot falls back to, so a failed sky1 boot
       would land on the hanging kernel.
 - [x] armbian/build#11552 (merged): the AER storm guard and the scheduler stop-gap for Armbian's `cix-7.3` set.
