@@ -4,8 +4,11 @@
 #   sky1-grubenv get <name>              print a variable (empty if unset)
 #   sky1-grubenv set <name>=<value>...   set variables, in place, then flush
 #   sky1-grubenv unset <name>...         remove variables, in place, then flush
-#   sky1-grubenv confirm                 on a sky1test=default boot: sky1_pending=0, then flush
+#   sky1-grubenv confirm                 on a sky1test=default boot: sky1_pending=0, flush, and check it the way GRUB
+#                                        will read it (retries if something else rewrote grubenv meanwhile)
 #   sky1-grubenv flush                   write grubenv and the filesystem journal to their final place on disk
+#   sky1-grubenv rawget <name>           a variable as GRUB will see it: read from the raw disk with debugfs -D,
+#                                        no page cache, no journal replay ("?" if that can't be done here)
 #
 # Why not plain `grub-editenv - set`: GRUB reads /boot/grub/grubenv with its own ext4 driver, which does not replay
 # the journal, and its save_env writes straight into the file's existing blocks. grub-editenv writes a new file and
@@ -16,6 +19,10 @@
 # So: write the same 1024-byte block in place (same inode, same blocks GRUB writes), fsync it, and then force a
 # journal checkpoint (EXT4_IOC_CHECKPOINT), which puts every pending metadata change, including any earlier
 # grub-editenv rename, where GRUB reads it.
+# Other writers: Ubuntu's grub-common.service and grub-initrd-fallback.service run grub-editenv (read, modify,
+# rename) at every boot, without our lock. If one reads grubenv before our confirm and renames after it, our 0 is
+# replaced by its stale copy (2026-11-29, kernel 7: "sky1_pending is still not 0"). The confirm unit is ordered after
+# them, and confirm re-checks and retries.
 set -uo pipefail
 ENVF=${SKY1_GRUBENV:-/boot/grub/grubenv}
 CMDLINE=${SKY1_CMDLINE:-/proc/cmdline}
@@ -107,21 +114,50 @@ flush() {
   return 0
 }
 
+# rawget <name>: the variable as GRUB will read it, from the raw disk (debugfs -D: O_DIRECT, no journal replay)
+rawget() {
+  local n=${1:?usage: rawget <name>} path tgt dev rel out
+  valid_name "$n" || die "bad variable name: $n"
+  [ -f "$ENVF" ] && command -v debugfs >/dev/null && command -v findmnt >/dev/null || { echo '?'; return 0; }
+  path=$(readlink -f "$ENVF"); read -r tgt dev < <(findmnt -n -o TARGET,SOURCE --target "$path")
+  [ -b "${dev:-}" ] && [ "$(stat -f -c %T "$path")" = ext2/ext3 ] || { echo '?'; return 0; }
+  rel=${path#"$tgt"}; [ "$tgt" = / ] && rel=$path
+  out=$(debugfs -D -R "cat \"$rel\"" "$dev" 2>/dev/null) && [ "${out%%$'\n'*}" = "$HEADER" ] || { echo '?'; return 0; }
+  printf '%s\n' "$out" | sed -n "s/^$n=//p" | tail -1
+}
+
 confirm() {
   grep -qw 'sky1test=default' "$CMDLINE" || { note "not a sky1test=default boot; nothing to confirm"; return 0; }
-  if [ "$(get sky1_pending)" != 0 ]; then do_set sky1_pending=0 || return 1; fi
-  flush
-  [ "$(get sky1_pending)" = 0 ] || die "sky1_pending is still not 0"
-  echo "== $(date -Is) boot confirmed (sky1_pending=0, written in place and flushed)" > "$CONFIRM_LOG" 2>/dev/null || true
+  local try lin raw ino0 ino1 tries=${SKY1_CONFIRM_TRIES:-5}
+  for try in $(seq 1 "$tries"); do
+    ino0=$(stat -c %i "$ENVF" 2>/dev/null)
+    # in a subshell: a failed write (die/exit) must not end the retries
+    if [ "$(get sky1_pending)" != 0 ]; then ( do_set sky1_pending=0 ) || note "attempt $try: write failed"; fi
+    # tests only: stands in for another program rewriting grubenv right after our write
+    [ -z "${SKY1_TEST_AFTER_WRITE:-}" ] || "$SKY1_TEST_AFTER_WRITE" "$try"
+    flush
+    lin=$(get sky1_pending); raw=$(rawget sky1_pending); ino1=$(stat -c %i "$ENVF" 2>/dev/null)
+    if [ "$lin" = 0 ] && { [ "$raw" = 0 ] || [ "$raw" = '?' ]; }; then
+      echo "== $(date -Is) boot confirmed (sky1_pending=0 in place and flushed; disk view: $raw; attempt $try)" \
+        > "$CONFIRM_LOG" 2>/dev/null || true
+      [ "$try" = 1 ] || note "confirmed on attempt $try"
+      return 0
+    fi
+    note "attempt $try: sky1_pending reads '$lin' (disk view '$raw') after the write; inode $ino0 -> $ino1$( [ "$ino0" = "$ino1" ] || echo ' (another program replaced grubenv)')"
+    sleep "${SKY1_CONFIRM_RETRY_DELAY:-1}"
+  done
+  echo "== $(date -Is) boot confirm FAILED after $tries attempts (sky1_pending '$lin', disk view '$raw')" > "$CONFIRM_LOG" 2>/dev/null || true
+  die "sky1_pending is still not 0 after $tries attempts"
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] || return 0   # allow sourcing for tests
 cmd=${1:-}; shift || true
 case "$cmd" in
   get) get "$@" ;;
+  rawget) rawget "$@" ;;
   set) [ $# -gt 0 ] || die "usage: set <name>=<value>..."; with_lock do_set "$@" && flush ;;
   unset) [ $# -gt 0 ] || die "usage: unset <name>..."; with_lock do_unset "$@" && flush ;;
   confirm) with_lock confirm ;;
   flush) flush ;;
-  *) echo "usage: $0 get <name> | set <name>=<value>... | unset <name>... | confirm | flush" >&2; exit 2 ;;
+  *) echo "usage: $0 get <name> | rawget <name> | set <name>=<value>... | unset <name>... | confirm | flush" >&2; exit 2 ;;
 esac

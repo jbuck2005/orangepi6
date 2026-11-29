@@ -1,0 +1,13 @@
+[Unit]
+Description=Sky1 reboot cycle (board test of the GRUB fallback mark; tools/reboot-cycle.sh)
+# Only enabled while a cycle runs (reboot-cycle.sh start ... / stop). Starts early, in parallel with the boot
+# confirm, so it can reboot at a chosen uptime; it logs the confirm's state and the marks before each reboot.
+After=local-fs.target
+ConditionPathExists=/var/lib/sky1/reboot-cycle.conf
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/sky1-reboot-cycle run
+
+[Install]
+WantedBy=multi-user.target

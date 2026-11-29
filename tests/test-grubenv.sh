@@ -59,6 +59,51 @@ check "a default boot is confirmed (sky1_pending=0)" [ "$(ge get sky1_pending)" 
 check "  in place" [ "$(ino)" = "$i0" ]
 check "  and logged" grep -q 'boot confirmed' "$T/confirm.log"
 check "confirm again is a no-op that succeeds" ge confirm
+check "rawget says '?' where it cannot read the raw disk (tmpfs)" [ "$(ge rawget sky1_pending)" = '?' ]
+
+echo "-- confirm racing another grubenv writer (what grub-common/grub-initrd-fallback do: read, modify, rename)"
+block $'sky1_pending=1\nrecordfail=1\n' > "$T/stale"
+cat > "$T/rewrite-once" <<'HOOK'
+#!/bin/bash
+# on the first attempt only: a stale copy (read before our write) renamed over grubenv
+[ "$1" = 1 ] || exit 0
+cp "$STALE" "$ENVF.new" && mv "$ENVF.new" "$ENVF"
+HOOK
+cp "$T/rewrite-once" "$T/rewrite-always"; sed -i '/^\[ "\$1" = 1 \]/d' "$T/rewrite-always"; chmod +x "$T"/rewrite-*
+block $'sky1_pending=1\n' > "$ENVF"
+STALE=$T/stale ENVF=$ENVF SKY1_TEST_AFTER_WRITE=$T/rewrite-once SKY1_CONFIRM_RETRY_DELAY=0 ge confirm > "$T/out" 2>&1; rc=$?
+check "a stale copy renamed over our write is caught and rewritten (confirm succeeds)" [ "$rc" = 0 ]
+check "  sky1_pending=0 in the end" [ "$(ge get sky1_pending)" = 0 ]
+check "  the other program's change is kept" [ "$(ge get recordfail)" = 1 ]
+check "  and the retry says why" grep -q 'another program replaced grubenv' "$T/out"
+check "  confirmed on attempt 2" grep -q 'confirmed on attempt 2' "$T/out"
+block $'sky1_pending=1\n' > "$ENVF"
+STALE=$T/stale ENVF=$ENVF SKY1_TEST_AFTER_WRITE=$T/rewrite-always SKY1_CONFIRM_TRIES=3 SKY1_CONFIRM_RETRY_DELAY=0 ge confirm > "$T/out" 2>&1; rc=$?
+check "a writer that always wins makes confirm fail, after the set number of tries" \
+  bash -c "[ $rc != 0 ] && grep -q 'still not 0 after 3 attempts' '$T/out'"
+check "  and the failure is logged" grep -q 'boot confirm FAILED after 3 attempts' "$T/confirm.log"
+
+echo "-- reboot-cycle (board test helper), with systemctl and uname stubbed"
+C=$SRC_REPO/tools/reboot-cycle.sh; mkdir -p "$T/bin"
+printf '#!/bin/bash\ncase "$1" in is-active) echo active;; reboot) echo "reboot $*" >> "%s";; esac\nexit 0\n' "$T/sysctl.calls" > "$T/bin/systemctl"
+printf '#!/bin/bash\necho "${FAKE_UNAME:-7.3.5-sky1}"\n' > "$T/bin/uname"; chmod +x "$T/bin/"*
+cyc() { PATH=$T/bin:$PATH SKY1_CYCLE_STATE=$T/cycle.conf SKY1_CYCLE_LOG=$T/cycle.log bash "$C" "$@"; }
+cstate() { printf 'TOTAL=%s\nLEFT=%s\nDELAY=5\nHOW=%s\nWAIT_CONFIRM=1\n' "$1" "$2" "${3:-clean}" > "$T/cycle.conf"; }
+rm -f "$T/cycle.log" "$T/sysctl.calls"; cstate 3 2
+cyc run >/dev/null 2>&1
+check "a sky1 boot is logged as ok" grep -q 'BOOT 1/3 ok: 7.3.5-sky1' "$T/cycle.log"
+check "  then it reboots (clean) and counts down" bash -c "grep -q 'reboot reboot' '$T/sysctl.calls' && grep -q '^LEFT=1' '$T/cycle.conf' && grep -q 'REBOOT 2/3 (clean) at uptime' '$T/cycle.log'"
+rm -f "$T/sysctl.calls"; cstate 3 1 force; cyc run >/dev/null 2>&1
+check "force uses reboot --force" grep -q 'reboot reboot --force$' "$T/sysctl.calls"
+rm -f "$T/sysctl.calls"; cstate 3 1 hard; cyc run >/dev/null 2>&1
+check "hard uses reboot --force --force" grep -q 'reboot reboot --force --force' "$T/sysctl.calls"
+rm -f "$T/sysctl.calls"; cstate 3 1; FAKE_UNAME=6.18.45-current-arm64 cyc run >/dev/null 2>&1
+check "a fallback to Armbian is logged and stops the cycle" \
+  bash -c "grep -q 'FALLBACK after reboot 2/3: running 6.18.45-current-arm64' '$T/cycle.log' && [ ! -f '$T/cycle.conf' ] && [ ! -f '$T/sysctl.calls' ]"
+cstate 3 0; cyc run >/dev/null 2>&1
+check "the last boot ends the cycle (DONE, no reboot)" bash -c "grep -q 'DONE: 3 of 3' '$T/cycle.log' && [ ! -f '$T/cycle.conf' ] && [ ! -f '$T/sysctl.calls' ]"
+check "no cycle: run does nothing" bash -c "PATH=$T/bin:\$PATH SKY1_CYCLE_STATE=$T/none bash $C run && [ ! -f '$T/sysctl.calls' ]"
+check "the deb ships the helper, disabled" bash -c "grep -q 'tools/reboot-cycle.sh' '$SRC_REPO/scripts/package-deb.sh' && grep -q 'ConditionPathExists=/var/lib/sky1/reboot-cycle.conf' '$SRC_REPO/systemd/sky1-reboot-cycle.service'"
 
 echo "-- wiring (boot report, units, installer, package)"
 check "nothing writes the fallback mark with plain grub-editenv any more" \
@@ -68,8 +113,9 @@ U=$SRC_REPO/systemd/sky1-boot-confirm.service
 check "confirm unit: default boots only" grep -qx 'ConditionKernelCommandLine=sky1test=default' "$U"
 check "confirm unit: after local-fs (so stopped before / is remounted read-only)" grep -qE '^After=.*local-fs.target' "$U"
 check "confirm unit: before the boot report and shutdown" grep -qE '^Before=.*sky1-boot-report.service.*shutdown.target' "$U"
-check "confirm unit: ExecStart confirm, ExecStop flush, RemainAfterExit" \
-  bash -c "grep -qx 'ExecStart=/usr/local/sbin/sky1-grubenv confirm' '$U' && grep -qx 'ExecStop=/usr/local/sbin/sky1-grubenv flush' '$U' && grep -qx 'RemainAfterExit=yes' '$U'"
+check "confirm unit: ExecStart confirm, ExecStop confirm again, RemainAfterExit" \
+  bash -c "grep -qx 'ExecStart=/usr/local/sbin/sky1-grubenv confirm' '$U' && grep -qx 'ExecStop=/usr/local/sbin/sky1-grubenv confirm' '$U' && grep -qx 'RemainAfterExit=yes' '$U'"
+check "confirm unit: after Ubuntu's boot-time grubenv writers" grep -qx 'After=grub-common.service grub-initrd-fallback.service' "$U"
 I=$SRC_REPO/scripts/install.sh
 check "stage installs sky1-grubenv and the confirm unit" \
   bash -c "grep -q 'scripts/grubenv.sh\" /usr/local/sbin/sky1-grubenv' '$I' && grep -q 'enable -q sky1-boot-report.service sky1-boot-confirm.service' '$I'"
@@ -107,6 +153,11 @@ else
     echo "ro sky1test=default" > "$T/cmdline"; ge confirm >/dev/null 2>&1
     check "new confirm: GRUB sees sky1_pending=0 immediately" [ "$(grubview)" = 0 ]
     check "  same inode GRUB writes into" [ "$(ino)" = "$i0" ]
+    check "rawget reads the raw disk the way GRUB does" [ "$(ge rawget sky1_pending)" = "$(grubview)" ]
+    # a stale rename right after our write: confirm must catch it and end with 0 where GRUB reads
+    block $'sky1_pending=1\n' > "$T/stale"
+    STALE=$T/stale ENVF=$ENVF SKY1_TEST_AFTER_WRITE=$T/rewrite-once SKY1_CONFIRM_RETRY_DELAY=0 ge confirm >/dev/null 2>&1
+    check "confirm racing a stale rename: GRUB sees 0" [ "$(grubview)" = 0 ]
     # GRUB marks the next boot pending in place; the confirm after it must again land where GRUB reads
     printf '1' | dd of="$ENVF" bs=1 seek=$((25 + 13)) conv=notrunc status=none; sync
     echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true

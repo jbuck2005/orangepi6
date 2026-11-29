@@ -1172,8 +1172,19 @@ warm reboots made about 90 s after a confirmed boot fell back to Armbian (and tw
 - **Board, 6.18.64 deb:** 5 of 5 warm reboots each at 30, 60 and 150 s after boot stayed on sky1, and 2 of 2
   `reboot -f` at 30 s. The negative check passed too: with `sky1-boot-confirm` and `sky1-boot-report`
   disabled, the boot came up with `sky1_pending=1` left set and the next one fell back to Armbian with
-  `sky1_failed=1`. (`systemctl mask` cannot be used: the units are files in `/etc/systemd/system`.) Kernel 7 is
-  still running.
+  `sky1_failed=1`. (`systemctl mask` cannot be used: the units are files in `/etc/systemd/system`.)
+- **Kernel 7, first run:** 1 of 8 boots logged "sky1_pending is still not 0" from the confirm (the boot report's
+  later confirm cleared it, and the next reboot stayed on sky1). Cause: Ubuntu's `grub-common.service` and
+  `grub-initrd-fallback.service` run `grub-editenv` (read, modify, rename, no lock) at every boot. One that reads
+  grubenv before our write and renames after it puts its stale `sky1_pending=1` back. Fix: the confirm unit runs
+  after those two; `confirm` re-checks after each write, both through Linux and on the raw disk the way GRUB reads
+  it (`sky1-grubenv rawget`, `debugfs -D`), and retries up to 5 times, logging when the inode changed under it;
+  `ExecStop` runs `confirm` again at reboot. Tests reproduce the race with a stale rename after the write.
+- **Board helper `tools/reboot-cycle.sh`** (`sky1-reboot-cycle.service`, enabled only while a cycle runs):
+  `sudo tools/reboot-cycle.sh start <N> <uptime-s> [clean|force|hard]` reboots N times, each at that uptime (SSH
+  comes up only about 40 s after boot on kernel 7, too late for a 30 s test from outside). Every boot and reboot is
+  logged to `/var/log/sky1-reboot-cycle.log` with the kernel, the confirm's state and the marks as Linux and GRUB see
+  them; a fallback stops the cycle. Shipped in the kernel .debs under `/usr/share/orangepi6/tools/`.
 
 ## Open items
 

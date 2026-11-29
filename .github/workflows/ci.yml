@@ -15,7 +15,7 @@ jobs:
       - name: shellcheck (scripts, kernel.conf, tests at warning level; bench at error level)
         run: |
           shellcheck --version
-          shellcheck -x -S warning kernel.conf scripts/*.sh tests/*.sh packaging/kernel/orangepi6-check
+          shellcheck -x -S warning kernel.conf scripts/*.sh tests/*.sh tools/reboot-cycle.sh packaging/kernel/orangepi6-check
           shellcheck -x -S error bench/*.sh
   tests:
     runs-on: ubuntu-24.04

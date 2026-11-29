@@ -92,6 +92,9 @@ kernel() {  # $1 = tree, $2 = tag, $3 = outdir
   for f in "$REPO"/initramfs/*; do install -D -m755 "$f" "$S/initramfs/${f##*/}"; done
   install -D -m644 "$REPO/systemd/sky1-boot-report.service" "$S/systemd/sky1-boot-report.service"
   install -D -m644 "$REPO/systemd/sky1-boot-confirm.service" "$S/systemd/sky1-boot-confirm.service"
+  # board test helper (not enabled; /usr/share/orangepi6/tools/reboot-cycle.sh start ...)
+  install -D -m755 "$REPO/tools/reboot-cycle.sh" "$S/tools/reboot-cycle.sh"
+  install -D -m644 "$REPO/systemd/sky1-reboot-cycle.service" "$S/systemd/sky1-reboot-cycle.service"
   install -D -m644 "$REPO/systemd/fake-hwclock-load-forward-only.conf" "$S/systemd/fake-hwclock-load-forward-only.conf"
   install -D -m755 "$REPO/packaging/kernel/orangepi6-check" "$R/usr/sbin/orangepi6-check"
   local D=$R/usr/share/doc/$P; mkdir -p "$D"
