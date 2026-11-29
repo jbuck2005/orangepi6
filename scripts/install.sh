@@ -21,6 +21,8 @@ set -euo pipefail
 die()  { echo "FAIL: $*" >&2; exit 1; }
 ok()   { echo "  ok: $*"; }
 need_root() { [ "$(id -u)" -eq 0 ] || die "run with sudo"; }
+# grubenv edits: in place and flushed past the ext4 journal, so GRUB sees them even after a quick reboot
+genv() { bash "$(dirname "${BASH_SOURCE[0]}")/grubenv.sh" "$@" || die "grubenv $1 failed"; }
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 # shellcheck disable=SC1091
@@ -222,14 +224,15 @@ stage() {
   env -u LD_LIBRARY_PATH -u CC -u HOSTCC PATH=/usr/sbin:/usr/bin:/sbin:/bin \
     mkinitramfs -d "$CONFDIR" -o "$BOOTDIR/initrd.img" "$KREL" 2> >(grep -v 'Kernel configuration /boot/config-' >&2)
   install -m755 "$REPO/scripts/boot-report.sh" /usr/local/sbin/sky1-boot-report
-  install -m644 "$REPO/systemd/sky1-boot-report.service" /etc/systemd/system/
+  install -m755 "$REPO/scripts/grubenv.sh" /usr/local/sbin/sky1-grubenv
+  install -m644 "$REPO/systemd/sky1-boot-report.service" "$REPO/systemd/sky1-boot-confirm.service" /etc/systemd/system/
   # Armbian's fake-hwclock would set the clock back to its last-shutdown time after the RTC driver set it
   # (systemd/fake-hwclock-load-forward-only.conf). Our own drop-in file; Armbian's files stay as they are.
   if [ -f /lib/systemd/system/fake-hwclock-load.service ] || [ -f /usr/lib/systemd/system/fake-hwclock-load.service ]; then
     install -D -m644 "$REPO/systemd/fake-hwclock-load-forward-only.conf"       /etc/systemd/system/fake-hwclock-load.service.d/orangepi6-forward-only.conf
     ok "fake-hwclock only moves the clock forward (the RTC sets it at boot)"
   fi
-  systemctl daemon-reload; systemctl enable -q sky1-boot-report.service
+  systemctl daemon-reload; systemctl enable -q sky1-boot-report.service sky1-boot-confirm.service
   sync   # modules, /boot/sky1 and the initrd must be on disk before anyone reboots
   verify
 }
@@ -269,8 +272,8 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
 }
 
 # ---- Sky1 as the default boot, with automatic fallback to Armbian ----
-# GRUB sets sky1_pending=1 when it boots the default entry; sky1-boot-report clears it once
-# userspace is up. If GRUB finds it still set, that boot never came up (hang, panic, power
+# GRUB sets sky1_pending=1 when it boots the default entry; sky1-boot-confirm clears it once
+# userspace is up (in place and flushed past the ext4 journal: scripts/grubenv.sh says why). If GRUB finds it still set, that boot never came up (hang, panic, power
 # loss): it boots Armbian instead and sets sky1_failed=1, which keeps Armbian the default
 # until "install.sh default" is run again. One-shot test boots (grub-reboot) are untouched.
 DEFAULT_SNIPPET=/etc/grub.d/44_sky1_default
@@ -321,15 +324,15 @@ make_default() {
   need_root; load_build
   # the package postinst runs stage (which ends with verify) right before this; don't run every check twice
   [ "${SKY1_VERIFIED:-0}" = 1 ] || verify
-  systemctl is-enabled -q sky1-boot-report.service || die "sky1-boot-report.service not enabled (it confirms boots)"
-  grep -q 'sky1_pending=0' /usr/local/sbin/sky1-boot-report || die "installed boot report cannot confirm boots; run stage"
+  systemctl is-enabled -q sky1-boot-confirm.service || die "sky1-boot-confirm.service not enabled (it confirms boots); run stage"
+  grep -q 'sky1_pending=0' /usr/local/sbin/sky1-grubenv || die "installed sky1-grubenv cannot confirm boots; run stage"
   local tmpcfg; tmpcfg=$(mktemp)
   write_default_snippet "$DEFAULT_SNIPPET"
   grub-mkconfig -o "$tmpcfg" 2>/dev/null || { rm -f "$DEFAULT_SNIPPET" "$tmpcfg"; die "grub-mkconfig failed"; }
   ( check_default_cfg "$tmpcfg" ) || { rm -f "$DEFAULT_SNIPPET" "$tmpcfg"; die "generated grub.cfg rejected; nothing installed"; }
   install -m644 "$tmpcfg" /boot/grub/grub.cfg; rm -f "$tmpcfg"
   check_default_cfg /boot/grub/grub.cfg
-  grub-editenv - unset sky1_failed sky1_pending
+  genv unset sky1_failed sky1_pending
   ! grub-editenv list | grep -qE '^sky1_(failed|pending)=' || die "fallback state not cleared"
   ok "sky1 is the default boot; Armbian takes over automatically if a sky1 boot never comes up"
 }
@@ -340,7 +343,7 @@ unmake_default() {
   update-grub 2>/dev/null
   grub-script-check /boot/grub/grub.cfg || die "grub-script-check failed"
   ! grep -q "$DEFAULT_ENTRY" /boot/grub/grub.cfg || die "default entry still in grub.cfg"
-  grub-editenv - unset sky1_failed sky1_pending
+  genv unset sky1_failed sky1_pending
   ok "Armbian is the default again"
 }
 
@@ -415,8 +418,8 @@ arm() {  # $1 = mode
   ( check_grub_cfg "$tmpcfg" "$mode" ) || { rm -f "$GRUB_SNIPPET" "$tmpcfg"; die "generated grub.cfg rejected; nothing installed"; }
   install -m644 "$tmpcfg" /boot/grub/grub.cfg; rm -f "$tmpcfg"
   check_grub_cfg /boot/grub/grub.cfg "$mode"
-  grub-editenv - unset sky1_picked sky1_stage
-  grub-reboot "$ENTRY_PREFIX ($mode)"
+  genv unset sky1_picked sky1_stage
+  genv set "next_entry=$ENTRY_PREFIX ($mode)"   # what grub-reboot does, but in place and flushed
   local E; E=$(grub-editenv list)
   grep -qx "next_entry=$ENTRY_PREFIX ($mode)" <<<"$E" || die "next_entry not set"
   ! grep -qE '^sky1_(picked|stage)=' <<<"$E" || die "sky1_picked/sky1_stage markers not cleared"
@@ -444,7 +447,7 @@ disarm() {
   rm -rf "/lib/modules/6.18.14-sky1+"
   update-grub 2>/dev/null
   check_disarmed /boot/grub/grub.cfg
-  grub-editenv - unset next_entry
+  genv unset next_entry
   local E; E=$(grub-editenv list)
   ! grep -q '^next_entry=.' <<<"$E" || die "next_entry still set"
   ok "disarmed; GRUB default is Armbian"

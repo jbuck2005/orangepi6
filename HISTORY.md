@@ -1099,6 +1099,30 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
   reports disconnected, no link-training failures or oops). Open items: kernel 7 display closed; the USB-C DP output
   stays open on both tracks.
 
+## 2026-11-29: the boot confirm survives a quick reboot (`sky1-grubenv`)
+
+Fixes the open item "`sky1_pending` still set after a confirmed boot". In the v2026.11.29 6.18 release test, two
+warm reboots made about 90 s after a confirmed boot fell back to Armbian (and two made about 30 s after boot on
+2026-11-24, on kernel 7): GRUB still saw `sky1_pending=1`.
+- **Cause:** the boot report confirmed with `grub-editenv - set sky1_pending=0`, which writes a new file and renames
+  it over the old one, with no sync. Root is ext4 mounted `commit=120`, so the new inode and directory entry stay in
+  memory and the journal for up to two minutes. GRUB reads grubenv with its own ext4 driver, which does not replay
+  the journal, so until then it sees the old file, with its own `sky1_pending=1` still in it. Reproduced on a
+  loop-mounted ext4 image (`commit=120`) by reading the file the way GRUB does (`debugfs -D`, raw disk, no journal
+  replay): after the old confirm Linux reads 0 and the disk still says 1.
+- **Fix:** new `scripts/grubenv.sh`, installed as `/usr/local/sbin/sky1-grubenv`. It rewrites the 1024-byte block
+  in place (same inode and blocks that GRUB's `save_env` writes), fsyncs it, checks it by reading the disk past the
+  page cache, and forces an ext4 journal checkpoint (`EXT4_IOC_CHECKPOINT`), which also lands any earlier
+  `grub-editenv` rename. On the image, GRUB's view shows 0 straight after the new confirm.
+- **New `sky1-boot-confirm.service`** (default boots only) confirms the boot, no longer behind the boot report's
+  180 s network wait, and flushes grubenv again when it is stopped at reboot or poweroff (it is ordered after
+  `local-fs.target`, so this happens before `/` is remounted read-only). The boot report and `nic-power.sh` confirm
+  through `sky1-grubenv` too; `install.sh` (`default`, `undefault`, `arm`, `disarm`) edits grubenv only through it
+  (`arm` sets `next_entry` itself instead of `grub-reboot`). Both tracks and both kernel .debs ship it; purge
+  removes it.
+- **Tests:** `tests/test-grubenv.sh` (format, in-place edits, refusals, confirm by boot mode, wiring, and the ext4
+  reproduction when run as root). Board test pending.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
@@ -1106,7 +1130,8 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
 - A release with the CIX fixes, the RTC and the kernel 7 USB fix (v2026.11.25's 7.3.5 has no USB).
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); the
-  quick-reboot fallback (`sky1_pending` still set after a confirmed boot); drop the debug
+  quick-reboot fallback (`sky1_pending` still set after a confirmed boot) is fixed by `sky1-grubenv`, needs a board
+  test (warm reboots at 30, 60 and 150 s after boot on both tracks); drop the debug
   patches `0050`/`0051`.
 - Corruption crashes under full-chip load (`bench/CRASH-ANALYSIS.md`): appear fixed by firmware 20261118 (28 of 28
   uncapped runs on both kernels); on 20261019: not the external supply (A-B-A test); it

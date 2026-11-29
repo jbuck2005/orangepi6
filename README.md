@@ -266,7 +266,8 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `scripts/setup.sh` | one-command install from stock Armbian (preflight, packages, source, build, stage, default, check); `--prebuilt` uses the release |
 | `scripts/02-fetch-patch.sh`, `03-build.sh` | kernel source (signature checked), Sky1 patches, our DTS, config; build at `-j6` |
 | `scripts/install.sh` | `stage`, `verify`, `default`/`undefault`, one-time test boots (`arm acpi\|dt`, `disarm`), `bootlog`, `prune` |
-| `scripts/boot-report.sh` | confirms the default boot (clears GRUB's fallback mark); network fallback for test boots |
+| `scripts/boot-report.sh` | boot report: GPU/NIC state, GRUB's fallback mark; network fallback for test boots |
+| `scripts/grubenv.sh` | `sky1-grubenv`: confirms the default boot (`sky1-boot-confirm.service`) and makes every grubenv edit in place and flushed, so GRUB sees it after a quick reboot |
 | `scripts/gpu-test.sh` | vulkaninfo, glmark2 and vkmark, results to `/var/log/sky1-gpu-test.txt` |
 | `scripts/package-release.sh` | builds the release tarballs, the .deb packages and `SHA256SUMS` |
 | `scripts/package-deb.sh`, `packaging/` | the .deb packages: kernel per track and the NPU library ([docs/packages.md](docs/packages.md)) |
@@ -282,7 +283,8 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `scripts/01-toolchain.sh` | unprivileged toolchain from Ubuntu debs (only needed without root; `setup.sh` uses apt instead) |
 
 ## How the fallback works
-GRUB marks every sky1 boot as pending, and `sky1-boot-report.service` clears the mark once userspace is up. If the
+GRUB marks every sky1 boot as pending, and `sky1-boot-confirm.service` clears the mark once userspace is up (written
+in place and flushed past the ext4 journal, so a reboot right after boot keeps it). If the
 mark is still set at the next boot (a hang, panic or power loss), GRUB boots **Armbian** instead and keeps it as the
 default until you run `scripts/install.sh default` again. `scripts/install.sh undefault` makes Armbian the default
 for good. GRUB changes are generated into a temp file and checked (`grub-script-check`, Armbian is still entry 0)

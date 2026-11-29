@@ -1,0 +1,21 @@
+[Unit]
+Description=Sky1 boot confirm (clears GRUB's fallback mark on a default boot, durably)
+# Only the everyday boot (sky1test=default). One-shot test boots (sky1test=acpi|dt) have no mark to clear.
+ConditionKernelCommandLine=sky1test=default
+# The same point as before (userspace up with the local filesystems mounted), but no longer behind the boot
+# report's 180 s network wait. Being After=local-fs.target also means systemd stops this unit (ExecStop) before it
+# unmounts or remounts / read-only at reboot or poweroff.
+After=local-fs.target network.target
+Before=sky1-boot-report.service shutdown.target reboot.target poweroff.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# writes sky1_pending=0 in place in /boot/grub/grubenv, fsyncs it and checkpoints the ext4 journal
+ExecStart=/usr/local/sbin/sky1-grubenv confirm
+# at reboot/poweroff: flush grubenv and the journal once more, in case anything rewrote grubenv since
+ExecStop=/usr/local/sbin/sky1-grubenv flush
+TimeoutSec=60
+
+[Install]
+WantedBy=multi-user.target

@@ -306,7 +306,8 @@ recover() {
   echo $((tries + 1)) > "$STATE/attempts"; sync
   # A sky1 default boot that reached userspace counts as up: clear GRUB's pending mark so the
   # recovery reboot doesn't fall back to Armbian. (Test boots, sky1test=acpi|dt, are skipped by the unit.)
-  grep -q 'sky1test=default' /proc/cmdline && command -v grub-editenv >/dev/null && grub-editenv - set sky1_pending=0
+  if [ -x /usr/local/sbin/sky1-grubenv ]; then /usr/local/sbin/sky1-grubenv confirm
+  else grep -q 'sky1test=default' /proc/cmdline && command -v grub-editenv >/dev/null && grub-editenv - set sky1_pending=0 && sync; fi
   arm_fallback 180
   log "rebooting (the shutdown hook power-cycles the NICs just before reset)"
   systemctl reboot

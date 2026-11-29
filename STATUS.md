@@ -140,7 +140,7 @@ Details: [docs/npu.md](docs/npu.md).
 ## Default boot (2026-11-18)
 - `sudo WORK=... scripts/install.sh default` installs `/etc/grub.d/44_sky1_default`, which makes
   the "Sky1 (acpi)" entry the default; Armbian stays entry 0 as the fallback. `undefault` reverts.
-- Fallback: GRUB sets `sky1_pending=1` when it boots that entry, and `sky1-boot-report` clears it
+- Fallback: GRUB sets `sky1_pending=1` when it boots that entry, and `sky1-boot-confirm` clears it
   once userspace is up. If GRUB still finds it set (a hang, panic or power loss before userspace),
   it boots Armbian and sets `sky1_failed=1`, so Armbian stays the default until `default` is run
   again. One-shot test boots (`arm`) are unaffected. Both paths were tested on the board.
