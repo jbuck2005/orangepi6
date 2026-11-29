@@ -1378,6 +1378,12 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - The reworded 0047 patch (no body line starting with "From ") was pushed to #11597 with an explanatory comment.
   STATUS updated.
 
+## 2026-11-29: armbian/build #11597 lockup: clk_disable_unused
+
+- Root cause of the 6.18.65 lockup at about 49 s: with `scmi-clocks` bound under ACPI and no clock consumers,
+  `clk_disable_unused` gates live DDR, CI-700, DSU and CPU PLL clocks. `clk_ignore_unused` boots to login; our
+  kernels always pass it (`scripts/install.sh`). Fix proposal for #11597 being drafted. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).

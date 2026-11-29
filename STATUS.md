@@ -201,7 +201,12 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       The apparent stop at 0.007 s (`CPU features: detected: Branch Target Identification`) was only the console
       handover; with debug console options it runs through all initcalls to `Freeing unused kernel memory` (40.2 s),
       then hits a hard LOCKUP on cpu 0 at 49 s, just after userspace starts. Stock Armbian 6.18.45 and our 6.18.64
-      boot fine on the same board. Backtrace pending. Side effect to know when testing Armbian kernels:
+      boot fine on the same board.
+- [x] Root cause: `clk_disable_unused`. That kernel binds `scmi-clocks` under ACPI, where nothing claims the clocks,
+      so the late cleanup gates clocks that are in use (DDR, the CI-700 interconnect, the DSU and the CPU PLLs) and
+      cpu 0 locks up. With `clk_ignore_unused` on the command line it boots to a login prompt. Our kernels always
+      pass `clk_ignore_unused` (`scripts/install.sh`), which is why we never saw it. A fix proposal for #11597 is
+      being drafted; until then, anyone testing that kernel should add `clk_ignore_unused`. Side effect to know when testing Armbian kernels:
       `update-grub` put 6.18.65 at GRUB entry 0, which is the slot the sky1 boot falls back to, so a failed sky1 boot
       would land on the hanging kernel.
 - [x] armbian/build#11552 (merged): the AER storm guard and the scheduler stop-gap for Armbian's `cix-7.3` set.
