@@ -1363,6 +1363,14 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   investigation. Installing it made `update-grub` put it at entry 0, the sky1 fallback slot. The `From ` line fix
   for 0047 is ready to push. STATUS updated.
 
+## 2026-11-29: correction: the VR retry is not the crash fix on its own
+
+- On cixtech/bios#7 the O6N owner showed that Radxa firmware 1.3.3 (a May 2026 `cix_trunk` build) already has the
+  `VR retry` string, and the O6N still resets. So the earlier "VR retry is the likely fix" no longer holds. Still
+  true: 20261019 lacks it, 20261118 has it and runs clean; the SPT limiter is enabled on 20261118 but not
+  throttling. What in 20261118 fixes the fault is open again. Firmware diff doc, `CRASH-ANALYSIS.md` and STATUS
+  corrected.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).

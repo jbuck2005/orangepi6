@@ -35,7 +35,8 @@ bands did not change.
    ```
 
    So 20261118 re-sends a voltage-regulator setting over I2C when the read-back voltage is off, where 20261019 only
-   warned.
+   warned. **Correction (2026-11-29):** Radxa firmware 1.3.3 (a May 2026 `cix_trunk` build) already has this
+   string, and the O6N still resets on it, so the VR retry alone is not the fix (see "What it implies").
 2. **Power and thermal limiter enabled.** The SPT limiter byte in the PMCF block (0x3fcd1f) went from 0xff
    (disabled) to enabled, with a FAST limit of 32 W, a SLOW limit of 28 W and a 90 °C die limit. Whether it engages under the crash load is not yet measured.
 3. **Fan tables changed.**
@@ -54,9 +55,14 @@ slower under load and the fault is still there.
 
 **Result (2026-11-29): the limiter is not throttling.** Under the O6N's `llama-bench` load on 20261118 (below), the
 delivered clocks read from the CPPC feedback counters were cpu0 2.599, cpu6 2.277, cpu8 2.159 and cpu10 2.500 GHz,
-98-100% of each cluster's maximum. So the cores run at full clock and stay clean, which makes the VR-retry change
-in the PM firmware the likely fix. Not proven: there is no 20261019 control on this load (that needs an A-B-A
-firmware swap).
+98-100% of each cluster's maximum. So the cores run at full clock and stay clean.
+
+**Correction (2026-11-29): the VR retry alone is not the fix either.** The O6N owner showed that Radxa firmware
+1.3.3, a May 2026 `cix_trunk` build, already contains the `VR retry` string, and the O6N still resets on this load
+with it. What still holds: 20261019 lacks the string, 20261118 has it, and 20261118 is clean here; the SPT limiter
+byte at 0x3fcd1f is 0xff (disabled) on 20261019 and enabled on 20261118, but does not throttle. So the cause of the
+fix is **open again**: it is some other change in 20261118 (or a combination), not yet identified. Also still
+missing: a 20261019 control on this load (A-B-A firmware swap).
 
 ## Other boards: Radxa Orion O6N
 
@@ -87,8 +93,8 @@ So:
 
 ## Other firmware images
 
-A community Orange Pi 6 build from HeyMeco (Armbian's CIX maintainer) carries the 20261019 PM firmware, so it does
-not have the VR retry. Testing it waits for an external 1.8 V programmer, because the flash has one copy and no
+A community Orange Pi 6 build from HeyMeco (Armbian's CIX maintainer) carries the 20261019 PM firmware (without the VR retry
+string). Testing it waits for an external 1.8 V programmer, because the flash has one copy and no
 recovery mode ([SPI-FLASH-RECOVERY.md](SPI-FLASH-RECOVERY.md)).
 
 ## Status
