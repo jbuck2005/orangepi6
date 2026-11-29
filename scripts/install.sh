@@ -223,6 +223,12 @@ stage() {
     mkinitramfs -d "$CONFDIR" -o "$BOOTDIR/initrd.img" "$KREL" 2> >(grep -v 'Kernel configuration /boot/config-' >&2)
   install -m755 "$REPO/scripts/boot-report.sh" /usr/local/sbin/sky1-boot-report
   install -m644 "$REPO/systemd/sky1-boot-report.service" /etc/systemd/system/
+  # Armbian's fake-hwclock would set the clock back to its last-shutdown time after the RTC driver set it
+  # (systemd/fake-hwclock-load-forward-only.conf). Our own drop-in file; Armbian's files stay as they are.
+  if [ -f /lib/systemd/system/fake-hwclock-load.service ] || [ -f /usr/lib/systemd/system/fake-hwclock-load.service ]; then
+    install -D -m644 "$REPO/systemd/fake-hwclock-load-forward-only.conf"       /etc/systemd/system/fake-hwclock-load.service.d/orangepi6-forward-only.conf
+    ok "fake-hwclock only moves the clock forward (the RTC sets it at boot)"
+  fi
   systemctl daemon-reload; systemctl enable -q sky1-boot-report.service
   sync   # modules, /boot/sky1 and the initrd must be on disk before anyone reboots
   verify
