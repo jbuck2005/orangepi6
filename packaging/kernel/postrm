@@ -15,6 +15,8 @@ if [ "$1" = purge ] && [ ! -f /boot/sky1/kernel.release ]; then
   rm -f /etc/systemd/system/sky1-boot-report.service /usr/local/sbin/sky1-boot-report /usr/sbin/sky1-bootlog \
     /etc/sky1-bootlog.conf /var/lib/sky1/bootlog.bin
   rm -rf /etc/sky1/initramfs-tools
+  rm -f /etc/systemd/system/fake-hwclock-load.service.d/orangepi6-forward-only.conf
+  rmdir /etc/systemd/system/fake-hwclock-load.service.d 2>/dev/null || true
   rmdir /etc/sky1 /var/lib/sky1 2>/dev/null || true
   systemctl daemon-reload 2>/dev/null || true
 fi
