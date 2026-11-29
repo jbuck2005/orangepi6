@@ -217,12 +217,14 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 - **NPU models:** only precompiled graphs from CIX's model hub run without the closed x86 compiler, and the hub has
   no YOLO graphs. Classification has been checked for consistency (same top 5 on both kernels), not yet against
   ImageNet ground truth. CIX's closed `libnoe` and ONNX Runtime provider are not used or shipped.
-- **NVMe missing after a warm reboot (rare, 7.3.5):** about 1 in 40 warm reboots on 7.3.5 failed to bring up the NVMe
-  SSD (`nvme ... I/O QID 0 timeout, disable controller`, probe error -4). The boot fallback then started Armbian's
+- **NVMe missing after a warm reboot (rare):** 3 of about 60 warm reboots on 7.3.5 failed to bring up the NVMe SSD
+  (`nvme ... I/O QID 0 timeout, disable controller`, probe error -4). The boot fallback then started Armbian's
   kernel, which found the SSD, so the board came back by itself; `install.sh default` sets the sky1 default again.
-  Cause: the Kingston NV3 sometimes never answers the command that enables its host memory buffer after a warm
-  reset (a drive firmware hang, not a lost interrupt). A retry in the initramfs (driver rebind, then a function
-  reset with the host memory buffer off) is in PR #71, not yet released. Not yet seen or ruled out on 6.18.64.
+  Cause: the firmware boots from the SSD and leaves it running, and the sky1 PCIe driver resets it (PERST#) at
+  probe without shutting it down first. Every sky1 boot so far has counted as an unsafe shutdown in the drive's
+  SMART data (Armbian's kernel boots add none). About 2% of boots on both tracks then take 17-19 s for the drive to
+  come ready, and some of those hang on the host memory buffer command. Fix (shut the drive down cleanly before the
+  reset, plus an initramfs retry) in PR #71, board test in progress; not yet released.
 - **A reboot soon after a boot can make GRUB fall back to Armbian's kernel next time (both tracks):** the boot
   confirm clears `sky1_pending` in grubenv, but `grub-editenv` replaces the file by a rename that ext4
   (`commit=120`) may not write to its final place for up to 2 minutes, and GRUB reads the old copy. Ubuntu's own

@@ -116,15 +116,20 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [ ] Run that `llama-bench` load on 20261118.
 
 ## NVMe probe timeout after a warm reboot (open, 2026-11-29)
-- [x] Seen on 7.3.5 (v2026.11.29 kernel): about 1 in 40 warm reboots, `I/O QID 0 timeout, disable controller`, NVMe
+- [x] Seen on 7.3.5 (v2026.11.29 kernel): 3 of about 60 warm reboots, `I/O QID 0 timeout, disable controller`, NVMe
       probe error -4. The boot fallback recovered to Armbian's kernel, which found the SSD.
-- [x] Cause: the Kingston NV3 never completes the Set Features (Host Memory Buffer) command sent right after
+- [x] Symptom: the Kingston NV3 never completes the Set Features (Host Memory Buffer) command sent right after
       `allocated 64 MiB host memory buffer`; the 60 s admin timeout fires with CSTS=0x1 and the probe fails. The
-      completion queue was polled, so it is not a lost interrupt; most likely a drive firmware hang on HMB enable
-      after a warm reset.
-- [ ] Mitigation in PR #71 (initramfs rebind retry with FLR and HMB off on the second try, `rootdelay=180`,
-      writable `nvme.max_host_mem_size_mb` on both tracks): board test pending.
-- [ ] Whether 6.18.64 shows it too.
+      completion queue was polled, so it is not a lost interrupt. Every failure followed a 17-19 s slow start
+      (enable to ready), which about 2% of boots show on both 6.18.64 and 7.3.5.
+- [x] Root cause (confirmed 2026-11-29): the firmware boots from the drive and leaves its controller enabled; the
+      sky1 PCIe probe asserts PERST# and resets the controller and PHY without an NVMe shutdown first. Every sky1
+      boot adds 1 to the drive's SMART Unsafe Shutdowns (Armbian kernel boots add 0; total 446 on this drive). The
+      kernel's own reboot path already shuts the drive down cleanly.
+- [ ] Fix in PR #71 (both tracks): the sky1 probe takes PERST# as the firmware left it and, if the link is up with
+      an enabled NVMe controller behind it, requests a normal shutdown (CC.SHN) before resetting; `nvme_shutdown()`
+      logs its time; the initramfs rebind retry (FLR and HMB off on the second try, `rootdelay=180`) stays as a
+      second line of defence. Board test in progress.
 
 ## Boot fallback after a quick reboot (open, 2026-11-29)
 - [x] Cause 1: `grub-editenv` writes a new grubenv and renames it over the old one. With ext4 `commit=120`, the
