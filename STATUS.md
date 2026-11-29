@@ -163,7 +163,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       (reset controller register 0x408, bits 0-9) are asserted in pairs, and pcie.2 leaves L0 2.5 ms later. They are
       USB PHY resets, not PCIe: ids 51-58 belong to `cix-usbdp` (`CIXH2033`), which resets PHY0-3 at probe, and
       ids 59-60 to `cix-usb3` (`CIXH2034`), at the end of its probe. Working theory: a reference clock or PLL shared
-      with the NVMe port's PHY. Next: an A/B test with each USB PHY driver blacklisted. Unsafe Shutdowns
+      with the NVMe port's PHY. Blacklist A/B (step 1g): either USB PHY driver alone triggers the drop,
+      about 2.3 ms after it asserts its resets in the reset controller's register 0x408 (51-58 for usbdp, 59-60 for
+      the usb3 PHY). Likely a side effect of the shared reset register. The scan-time hand-off keeps the SSD safe
+      either way (Unsafe Shutdowns flat). Unsafe Shutdowns
       stays flat (459) throughout, thanks to the scan-time hand-off.
 
 ## Boot fallback after a quick reboot (fixed on main, 2026-11-29)
