@@ -903,6 +903,10 @@ not compared):
 - **Defect:** Platform Configuration > "Restore AC Power Loss" = `Power On` is saved and kept, but the board stayed
   off after power returned in 2 of 2 one-minute cuts (power button needed), as it always did on 20261019 without a
   battery. So a smart-plug cycle cannot restart a hung board; INSTALL, README, STATUS and TEST-PROCESS now say so.
+  2026-11-29: reported to CIX as [cixtech/bios#9](https://github.com/cixtech/bios/issues/9). CIX's edk2-platforms
+  source (`1a48c65`) applies the setting only through an IT5570 EC command, and that hook is commented out for boards
+  without an EC; the Orange Pi 6 has none (power key straight to the SoC's `PWRBTN_L`). Linked from
+  `bench/RTC-AND-POWER-LOSS.md` (likely cause and workarounds) and STATUS.
 - Linux has no RTC device: `efi=noruntime` stops `rtc-efi`, and the RA8900CE isn't bound in ACPI mode (the same
   missing binding is cixtech/cix-linux-main#39 on the Orange Pi 6 Plus, where CIX's tree carries a driver patch).
 - Searched for earlier reports (cixtech, Sky1-Linux, Radxa, Orange Pi and Armbian forums): none for the power-loss

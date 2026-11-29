@@ -141,7 +141,7 @@ rechargeable cell. With a battery the time and settings survive a power cut; set
 
 **The board does not power itself on when power returns**, even with "Restore AC Power Loss = Power On" set and
 kept (firmware 20261019 and 20261118): press the power button. So a smart-plug power cycle can't restart a hung
-board on its own. Details, diagrams and the hold-over test: [bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md).
+board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/issues/9)). Details, diagrams and the hold-over test: [bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md).
 
 ## Hardware notes
 - **Network:** both RTL8125B 2.5 GbE ports use the mainline `r8169` driver, built into the sky1 kernel (as in
