@@ -1067,6 +1067,12 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
 - `bench/CRASH-ANALYSIS.md`: status line and the 6.18 set added; `bench/RTC-AND-POWER-LOSS.md`: the RTC works in
   Linux on `main`, and the 20261118 result.
 
+## 2026-11-29: evidence page notes firmware 20261118
+
+- `bench/RMA-EVIDENCE.md` now opens with the firmware 20261118 result (28 of 28 uncapped runs clean on both kernels,
+  A-B-A not yet done) and says the evidence below it was recorded on 20261019, the latest firmware at the time. The
+  evidence itself is unchanged.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only); the CIX
