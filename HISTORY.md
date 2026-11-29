@@ -1306,6 +1306,14 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   (7.3 `0101`, 6.18 `post/0054`, in PR #71) will show whether the link is lost before Linux's ACPI scan (firmware)
   or during boot. STATUS updated.
 
+## 2026-11-29: NVMe link drop follows the PCIe PHY bind
+
+- Link poll on the board (PR #71 build): the firmware hands over a live link (pcie.2 in L0 at the ACPI scan, 0.156 s,
+  and still up later), so the firmware is ruled out. The link drops to LTSSM 11 (RECOVERY_RCVRLOCK) about 4 ms
+  after `cix-pcie-phy` binds `CIXH2023:00` (5.163 s). The PHY probe writes no register, so the suspect is what the
+  bind brings with it (power domain or ACPI power, clocks, reset). Corrects the "timing only" note above. STATUS
+  updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
@@ -1313,7 +1321,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
   HDMI) on the next board build.
 - NVMe probe timeout after a warm reboot (2026-11-29): caused by the sky1 probe resetting the drive without a
-  shutdown; PR #71 v2 boots but the link is already down at probe; link-poll patch to find whether firmware or our boot drops it.
+  shutdown; PR #71 v2 boots but the link is already down at probe; it drops right after the PCIe PHY binds (power domain, clocks or reset suspected).
 - Firmware 20261118: an A-B-A swap (20261019 control on both reproducers) would confirm the fix.
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); drop the debug
