@@ -993,6 +993,8 @@ ports say what changed.
   own. Display (CIXH5010, CIXH502F, CIXH5040) is unbound on kernel 7 only, as expected. Two config items, not CIX
   patches: the TPM (MSFT0101) is present but unbound, and `TCG_CRB` is off in the Sky1 config; the RTL5682 entry
   matches no mainline driver (rt5682 knows only 10EC5682).
+- TPM: `TCG_CRB` is now built (as a module) on both tracks, so the firmware TPM (MSFT0101) can bind. Board check:
+  `ls /dev/tpm*`.
 - Full `Image` + `modules` builds pass on both tracks (clang, arm64, Sky1 configs, built-in firmware blobs left out); board test pending.
 
 ## Open items
