@@ -992,8 +992,9 @@ ports say what changed.
   own. Display (CIXH5010, CIXH502F, CIXH5040) is unbound on kernel 7 only, as expected. Two config items, not CIX
   patches: the TPM (MSFT0101) is present but unbound, and `TCG_CRB` is off in the Sky1 config; the RTL5682 entry
   matches no mainline driver (rt5682 knows only 10EC5682).
-- TPM: `TCG_CRB` is now built (as a module) on both tracks, so the firmware TPM (MSFT0101) can bind. Board check:
-  `ls /dev/tpm*`.
+- TPM: `TCG_CRB` is now built (as a module) on both tracks. Board result (kernel 7, firmware 20261118): tpm_crb
+  loads but finds no TPM, because the firmware has an MSFT0101 device but no TPM2 ACPI table to describe it. That is
+  a firmware gap, not a kernel one; the module stays, as it is harmless, and the ask is on the firmware list.
 - Full `Image` + `modules` builds pass on both tracks (clang, arm64, Sky1 configs, built-in firmware blobs left out); board test pending.
 
 ## 2026-11-29: CIX's display update ported to the 6.18 track
