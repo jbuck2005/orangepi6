@@ -387,6 +387,14 @@ run at 7.5 V since (SSD idle about 61 C, CPU 43 C). The crash did not follow SSD
 tree, broken by builds killed mid-run and a single-module `make` that rewrote `modules.order`, not the board: no tool
 heap corruption, no Oops. A full `make` at the 2.2 GHz cap repaired it, and those runs are not counted.)
 
+## Other boards (2026-11-29)
+
+A Radxa Orion O6N owner (same CIX P1 SoC) reproduced the fault on cixtech/bios#7 with a different load: an int8
+`llama-bench` on the A720 cores, failing at 2.3 GHz and above. Their firmware (Radxa 1.3.3) has the same CPU rail
+table as our 20261019, so the fault is not specific to this unit or to Orange Pi's firmware, and the change in
+20261118 that appears to fix it is probably not in the voltage guard bands. Next: the same `llama-bench` load on
+20261118 on our board.
+
 ## Earlier events that may be the same thing
 
 - The silent hangs and the kernel panic during full kernel builds (2026-11-21), put down to NVMe heat. The fan fixed

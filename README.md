@@ -217,6 +217,10 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 - **NPU models:** only precompiled graphs from CIX's model hub run without the closed x86 compiler, and the hub has
   no YOLO graphs. Classification has been checked for consistency (same top 5 on both kernels), not yet against
   ImageNet ground truth. CIX's closed `libnoe` and ONNX Runtime provider are not used or shipped.
+- **NVMe missing after a warm reboot (rare, 7.3.5):** about 1 in 40 warm reboots on 7.3.5 failed to bring up the NVMe
+  SSD (`nvme ... I/O QID 0 timeout, disable controller`, probe error -4). The boot fallback then started Armbian's
+  kernel, which found the SSD, so the board came back by itself; `install.sh default` sets the sky1 default again.
+  Being investigated.
 - **No USB on 7.3.5 kernels before v2026.11.29:** their USB glue never set up the controller roles, so no USB host
   came up on any port. Fixed in v2026.11.29 (7.3 `0061`); upgrade.
 - **Kernel 7 (7.3.5) is the default but has less time on the board than 6.18.64.** Its proving run on the release
