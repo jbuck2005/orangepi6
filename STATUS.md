@@ -137,9 +137,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       (pcie.2) is already down (LTSSM 0, DETECT_QUIET, PERST# released) while the NIC ports (pcie.3, pcie.4) stay
       in L0. So something earlier in our boot drops the drive's link, and the hand-off has nothing to shut down.
       Unsafe Shutdowns still goes up by 1 per sky1 boot. An instrumented build shows pcie.2 (the NVMe x4 port) is
-      already at LTSSM 0 (DETECT_QUIET) when `sky1_pcie_probe` starts, with no probe deferral. The prime suspect is
-      the `cix-pcie-phy` probe of `CIXH2023:00` (about 3.52 s into boot) resetting the lanes. Next: a trace at PHY
-      probe entry.
+      already at LTSSM 0 (DETECT_QUIET) when `sky1_pcie_probe` starts, with no probe deferral. The `cix-pcie-phy` probe of `CIXH2023:00`
+      (about 3.52 s) is a suspect by timing only: in the source it writes no PHY register (that sequence runs at
+      `phy_power_on`, 3.68 s, after the hand-off point). Next: a read-only link-poll patch (7.3 `0101`, 6.18
+      `post/0054`) to show whether the link is already lost before Linux's ACPI scan (pointing at the firmware) or
+      drops during boot. Not booted yet.
 
 ## Boot fallback after a quick reboot (fixed on main, 2026-11-29)
 - [x] Cause 1: `grub-editenv` writes a new grubenv and renames it over the old one. With ext4 `commit=120`, the
