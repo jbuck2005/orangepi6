@@ -9,7 +9,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 BL=$SRC_REPO/initramfs/sky1-bootlog
 SH=$(command -v dash || command -v sh)
 TIB=$((1024 * 1024 * 1024 * 1024))
-mkdir -p "$T/bin" "$T/klibc" "$T/none"
+mkdir -p "$T/bin" "$T/klibc" "$T/none" "$T/gnu"
 
 # a busybox stand-in: "busybox dd ..." and "busybox blockdev ..." run the host tools; with $FAKE_UPTIME set,
 # its dd also moves the clock 90 s on, as a slow writer would
@@ -28,6 +28,8 @@ echo ran >> "${KLIBC_LOG:?}"; exit 0
 EOF
 chmod +x "$T/bin/busybox" "$T/klibc/dd"
 for c in cat cut grep printf sync sleep; do ln -sf "$(command -v $c)" "$T/klibc/$c"; ln -sf "$(command -v $c)" "$T/none/$c"; done
+# GNU dd and the basics, without any busybox the host may have (CI runners do)
+for c in cat cut grep printf sync sleep dd; do ln -sf "$(command -v $c)" "$T/gnu/$c"; done
 
 # area <offset>: a sparse disk with a 64 KiB area at <offset>, and its conf
 area() {
@@ -47,8 +49,8 @@ nothing_before() {
 
 echo "-- GNU dd (the Armbian side: install.sh self-test, sky1-bootlog dump)"
 area $TIB
-check "writer is GNU dd" [ "$(bl x SKY1_BUSYBOX=/nonexistent "$SH" "$BL" writer)" = dd ]
-s=$(date +%s); bl gnu SKY1_BUSYBOX=/nonexistent "$SH" "$BL" dump 2>/dev/null
+check "writer is GNU dd" [ "$(BPATH=$T/gnu bl x SKY1_BUSYBOX=/nonexistent "$SH" "$BL" writer)" = dd ]
+s=$(date +%s); BPATH=$T/gnu bl gnu SKY1_BUSYBOX=/nonexistent "$SH" "$BL" dump 2>/dev/null
 check "a dump 1 TiB into the disk lands in the area" at_area bootlog-test-gnu
 check "  within 10 s (dd seeks)" [ $(($(date +%s) - s)) -le 10 ]
 check "  and nothing is written before the area" nothing_before
