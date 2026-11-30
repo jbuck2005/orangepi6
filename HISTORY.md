@@ -26,7 +26,7 @@ Kernel lines:
 | Kernel 7 warm reboot hangs at the watchdog | [2026-11-19](#2026-11-19-kernel-7-track-735) |
 | Kernel 7 AER storm: an unacked LTSSM-transition bit; CPU gap is thread placement | [2026-11-21](#2026-11-21-kernel-7-aer-fix-cpu-placement-warm-reboots-into-armbian) |
 | Kernel 7 CPU gap: wakeup scan cut short by SIS_UTIL; fixed by `0055` | [2026-11-22](#2026-11-22-kernel-7-cpu-gap-fixed) |
-| `0055` stop-gap replaced by Chen Yu's upstream SIS_UTIL fix | [2026-11-30](#2026-11-30-0055-replaced-by-the-upstream-sis_util-fix) |
+| `0055` stop-gap replaced by Chen Yu's upstream SIS_UTIL fix (board check passed) | [2026-11-30](#2026-11-30-0055-replaced-by-the-upstream-sis_util-fix) |
 | Kernel 7.3.5 merged as an optional track; v2026.11.22 pre-release | [2026-11-22](#2026-11-22-kernel-7-merged-into-main-as-an-optional-track-release-v20261122) |
 | Smart-plug workaround for lost NICs merged (needs RTC battery) | [2026-11-21](#2026-11-21-smart-plug-workaround-for-lost-nics-merged) |
 | Board draws ~17 W idle and 30-36 W under load at the wall | [2026-11-20](#2026-11-20-power-draw) |
@@ -1451,7 +1451,15 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   domain; the patch would only change `select_idle_cpu()`, which this board doesn't use for wakeups.
 - Not yet in tip/sched/core or mainline. Drop `0055` at the first 7.3.y that carries it. Armbian's `cix-7.3` set
   and cixtech/cix-linux-main#105 still carry the stop-gap (as 4017); they can switch to this patch.
-- Board check due on the next 7.3.5 build: `bench/cpu-diag.sh` base should stay about 121.7/35.7.
+- Board check due on the next 7.3.5 build: `bench/cpu-diag.sh` base should stay about 121.7/35.7 (passed, see
+  below).
+
+## 2026-11-30: board check of the upstream SIS_UTIL fix (PR #102)
+
+- 7.3.5 built with the new `0055` (Chen Yu's fix as posted on 2026-11-30) passed on the board. `bench/cpu-diag.sh`
+  llama-bench pp512/tg128 in tok/s: base 121.99/35.59, matching the 121.7/35.7 baseline; nollc 121.64/35.72, noeas
+  121.63/35.83, perf 124.83/36.53, pin-big 121.72/35.64.
+- `docs/KERNEL-7.md` and `docs/kernel7-cpu-scheduling.md` updated with the result.
 
 ## Open items
 
