@@ -26,6 +26,7 @@ Kernel lines:
 | Kernel 7 warm reboot hangs at the watchdog | [2026-11-19](#2026-11-19-kernel-7-track-735) |
 | Kernel 7 AER storm: an unacked LTSSM-transition bit; CPU gap is thread placement | [2026-11-21](#2026-11-21-kernel-7-aer-fix-cpu-placement-warm-reboots-into-armbian) |
 | Kernel 7 CPU gap: wakeup scan cut short by SIS_UTIL; fixed by `0055` | [2026-11-22](#2026-11-22-kernel-7-cpu-gap-fixed) |
+| `0055` stop-gap replaced by Chen Yu's upstream SIS_UTIL fix | [2026-11-30](#2026-11-30-0055-replaced-by-the-upstream-sis_util-fix) |
 | Kernel 7.3.5 merged as an optional track; v2026.11.22 pre-release | [2026-11-22](#2026-11-22-kernel-7-merged-into-main-as-an-optional-track-release-v20261122) |
 | Smart-plug workaround for lost NICs merged (needs RTC battery) | [2026-11-21](#2026-11-21-smart-plug-workaround-for-lost-nics-merged) |
 | Board draws ~17 W idle and 30-36 W under load at the wall | [2026-11-20](#2026-11-20-power-draw) |
@@ -749,7 +750,7 @@ not compared):
 | syscore API | `post/0001` | in `0044` | same (each track's own kernel API) |
 | SCMI hwmon sensor id | not needed | `0047` | the bug is in code added in 7.x; 6.18's driver has no sensor-config call |
 | CPPC skip redundant requests | in the LTS series | `0048` | same (`0048` restores the LTS patch on 7.x) |
-| Wakeup scan (SIS_UTIL) | not needed | `0055` | 7.2+ regression; 6.18 has no limit in `select_idle_capacity()` |
+| Wakeup scan (SIS_UTIL) | not needed | `0055` | 7.2+ regression; 6.18 has no limit in `select_idle_capacity()` (since 2026-11-30 `0055` is the upstream fix) |
 | `SD_PREFER_SIBLING` rule | 6.18 behaviour | `0054` | same (`0054` restores the 6.18 rule) |
 | Reboot-path debug log | none | `0050` (DEBUG) | debug only, not ported; due to be dropped |
 | PERST# kept released on warm reboot | `post/0005` | not carried | **dropped from 6.18** (see below) |
@@ -1432,8 +1433,25 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 
 - Chen Yu's final scheduler fix for the SIS_UTIL regression (small LLCs scanned as if they had 32 CPUs; Fixes
   61ea17a63719) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and Christian Loehle,
-  and fixes the regression on the Orange Pi 6 and Radxa O6. Our stop-gap is being replaced with it on both tracks.
-  STATUS updated.
+  and fixes the regression on the Orange Pi 6 and Radxa O6. It replaces our stop-gap on the 7.3 track (below); 6.18
+  doesn't need it. STATUS updated.
+
+## 2026-11-30: 0055 replaced by the upstream SIS_UTIL fix
+
+- `patches/7.3/0055-sched-fair-scan-the-whole-asym-capacity-domain-on-wakeup.patch` (our stop-gap, which removed the
+  SIS_UTIL limit from `select_idle_capacity()`) is replaced by Chen Yu's
+  `0055-sched-fair-Expand-SIS_UTIL-scan-depth-for-small-LLC-system.patch`, taken as posted on 2026-11-30
+  (https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/) with his authorship and trailers. It
+  keeps the limit but scales `nr_idle_scan` as if the LLC had at least 32 CPUs, capped at the LLC size; on this
+  board's 12-CPU LLC the scan covers the whole domain up to about 65% utilization. It applies unchanged to v7.3.5.
+- Measured with the 2026-11-27 posting on 7.3.5 without the stop-gap (llama-bench pp512/tg128): 121.7/35.8 tok/s, 121.8/35.7 with SIS_UTIL off;
+  stop-gap 121.7/35.7; stock 7.3.5 109.2/30.0; 6.18 123.5/36.5. Chen Yu's idle-CPU-floor follow-up made no further
+  difference here (121.6/35.8) and is not carried.
+- 6.18 track: not added. 6.18 doesn't have `61ea17a63719`, so `select_idle_capacity()` already scans the whole
+  domain; the patch would only change `select_idle_cpu()`, which this board doesn't use for wakeups.
+- Not yet in tip/sched/core or mainline. Drop `0055` at the first 7.3.y that carries it. Armbian's `cix-7.3` set
+  and cixtech/cix-linux-main#105 still carry the stop-gap (as 4017); they can switch to this patch.
+- Board check due on the next 7.3.5 build: `bench/cpu-diag.sh` base should stay about 121.7/35.7.
 
 ## Open items
 
@@ -1453,7 +1471,8 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
 - Next 7.3.y kernel update: add the fixed-regulator ACPI fix (7.3.6 regression above) before moving past 7.3.5.
-- Drop 0055 once a mainline SIS_UTIL fix lands; follow the upstream PRs and issues listed on 2026-11-25.
+- Drop 0055 (now Chen Yu's SIS_UTIL fix) once it reaches a 7.3.y release; switch Armbian `cix-7.3` and
+  cixtech/cix-linux-main#105 from the 4017 stop-gap to it.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
   cuts from the off state.
 - Firmware 20261118: 28 of 28 uncapped reproducer runs clean on both kernels (2026-11-29); README/INSTALL now

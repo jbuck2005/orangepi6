@@ -69,7 +69,7 @@
       yet seen on a boot that would have stormed.
 - [x] 1 h load test at 6000 MT/s passed; warm reboot test passed.
 - [x] CPU scheduling gap (12-20% slower, threads on the little cores) found and fixed: `0055` (wakeup scan cut short by
-      SIS_UTIL). As booted now equals pinned and is within about 2% of 6.18.64. See `docs/kernel7-cpu-scheduling.md`.
+      SIS_UTIL; since 2026-11-30 `0055` is Chen Yu's upstream fix in place of our stop-gap). As booted now equals pinned and is within about 2% of 6.18.64. See `docs/kernel7-cpu-scheduling.md`.
 - [x] Mainline `r8169` for the NICs (same as 6.18 on `main`); real MACs on the first 7.3.5 boot with it.
 - [x] Released as v2026.11.22 (pre-release).
 - [x] `0053` confirmed on a boot where the storm would have happened (the bit was latched, cleared, no storm).
@@ -231,8 +231,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       fix): closed.
 - [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
       32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
-      Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. Our stop-gap (7.3 `0055`, Armbian
-      4017) is being replaced with it on both tracks.
+      Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. It replaces our stop-gap as 7.3 `0055`
+      (https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/; not yet in tip or mainline). 6.18
+      doesn't need it (no SIS_UTIL limit in `select_idle_capacity()` there). Armbian `cix-7.3` and
+      cixtech/cix-linux-main#105 still carry the stop-gap (4017).
 - [ ] Sky1-Linux/linux-sky1: PR #47 (AER storm fix), issue #48 (r8125 warm reboot), comment on #27 (7.3.5 port).
 - [ ] cixtech/cix_opensource__npu_driver issue #2 and PR #3; Arm-China/Compass_NPU_Driver issue #5.
 - [ ] cixtech/bios#7 (full-load crash; a Radxa O6N owner reproduced it). Follow-up posted 2026-11-29 with the
