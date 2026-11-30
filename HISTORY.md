@@ -1435,6 +1435,20 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   and fixes the regression on the Orange Pi 6 and Radxa O6. Our stop-gap is being replaced with it on both tracks.
   STATUS updated.
 
+## 2026-11-30: boot logger stalled boots for minutes (klibc dd does not seek)
+
+- Boots on v2026.11.29 (and `main`) could stall for minutes in the initramfs. The boot logger wrote its raw area
+  with the initramfs `dd`, which is klibc's, and klibc `dd` implements `seek=`/`skip=` by reading through the disk.
+  The installer had put the area about 909 GiB into a 1 TB NVMe, so the final dump took 3.8 s to 238 s and the
+  start dump never finished. GNU `dd`, or a small `skip=`, takes 0.04 s.
+- Fix: the initramfs hook now ships a busybox whose `dd` seeks (at `/usr/lib/sky1/busybox`, clear of the
+  initramfs-tools one), and the logger uses it (or GNU `dd` on Armbian). With only klibc `dd` it writes nothing
+  and says so in the kernel log instead of stalling. A dump that takes over 5 s logs a warning with its time, and
+  a slow writer stops the 2 s loop. `busybox` added to the package dependencies and to `setup.sh`.
+- `install.sh verify` checks the initrd carries that busybox and times a self-test write 1 TiB into a sparse
+  file (20 s limit). New `tests/test-bootlog.sh` covers GNU dd, busybox dd, klibc-only and the slow-dump warning.
+  STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).

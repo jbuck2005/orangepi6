@@ -103,7 +103,7 @@ packages() {
   sudo apt-get update -q
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
     build-essential flex bison bc cpio kmod xz-utils zstd libssl-dev libelf-dev patch \
-    git curl gnupg ca-certificates device-tree-compiler dosfstools \
+    git curl gnupg ca-certificates device-tree-compiler dosfstools busybox \
     mesa-vulkan-drivers mesa-utils vulkan-tools
   ls /lib/firmware/arm/mali/arch12.8/mali_csffw.bin >/dev/null || die "Mali CSF firmware missing (linux-firmware)"
   ok "build tools, Mesa, Mali firmware"

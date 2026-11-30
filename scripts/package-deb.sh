@@ -108,7 +108,7 @@ Version: $VER
 Architecture: arm64
 Maintainer: $MAINT
 Installed-Size: $(du -sk --exclude=DEBIAN "$R" | cut -f1)
-Depends: bash, kmod, initramfs-tools, grub-common, grub2-common, device-tree-compiler, e2fsprogs, util-linux, udev, systemd
+Depends: bash, kmod, initramfs-tools, grub-common, grub2-common, device-tree-compiler, e2fsprogs, util-linux, busybox, udev, systemd
 Recommends: mesa-vulkan-drivers, mesa-utils, vulkan-tools
 Suggests: orangepi6-npu
 Provides: orangepi6-kernel

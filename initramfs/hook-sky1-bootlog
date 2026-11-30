@@ -17,4 +17,16 @@ mkdir -p "$DESTDIR/etc"
 cp "$R/etc/sky1-bootlog.conf" "$DESTDIR/etc/sky1-bootlog.conf"
 if [ -f "$R/etc/sky1-netconsole.conf" ]; then cp "$R/etc/sky1-netconsole.conf" "$DESTDIR/etc/sky1-netconsole.conf"; fi
 copy_exec "$R/usr/sbin/sky1-bootlog" /bin/sky1-bootlog
+# The initramfs dd is klibc's, which reads through the disk for seek=/skip= (minutes for an area
+# near the end of a large disk). Ship a busybox whose dd seeks, at a private path so it never
+# clashes with the busybox initramfs-tools installs. The logger refuses to write without one.
+bb=""
+for b in "$R/usr/bin/busybox" "$R/bin/busybox" "$R/usr/lib/initramfs-tools/bin/busybox"; do
+  [ -x "$b" ] && "$b" dd if=/dev/null of=/dev/null count=0 2>/dev/null && { bb=$b; break; }
+done
+if [ -n "$bb" ]; then
+  copy_exec "$bb" /usr/lib/sky1/busybox
+else
+  echo "sky1-bootlog: no busybox with dd found (install the busybox package); the boot logger will not write" >&2
+fi
 exit 0

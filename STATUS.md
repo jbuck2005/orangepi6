@@ -36,7 +36,8 @@
 ### What it took (all checked by `install.sh verify`)
 - The initramfs must be built with a clean environment. The toolchain's `LD_LIBRARY_PATH` made
   `copy_exec` pack libcrypto under the build tree, so modprobe/udevd failed and init exited.
-- The initramfs `dd` is klibc's: no `conv=fsync`. The boot logger flushes explicitly instead.
+- The initramfs `dd` is klibc's: no `conv=fsync`, and `seek=` reads through the disk (minutes for an area near
+  the end of a 1 TB drive). The boot logger uses its own busybox `dd`, which seeks, and flushes explicitly.
 - The NICs (RTL8125B, rev 05) now use mainline r8169, which reads the real MACs. With an r8125 build
   (`NIC_DRIVER=r8125`), that driver can't read them in ACPI mode, so `stage` pins them with `.link` files
   (match `Driver=r8125` + PCI path).
