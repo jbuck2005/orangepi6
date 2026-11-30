@@ -223,6 +223,7 @@ All results in one place (pp512/tg128, tok/s):
 | 7.3.5 + 0055 pinned | 121.3/35.9 | −2% / −2% |
 | 7.3.5 + Chen Yu's fix (new `0055`), stop-gap removed | 121.7/35.8 | −1.5% / −2% |
 | same, SIS_UTIL off at runtime | 121.8/35.7 | −1.5% / −2% |
+| 7.3.5 + Chen Yu's fix as posted 2026-11-30 (PR #102 board build) | 121.99/35.59 | −1% / −2.5% |
 
 ### Leftover little-core samples
 
