@@ -354,6 +354,12 @@ Orion O6 / Sky1 XCP boards.
   124.22/36.64. As booted now equals pinned (+0.3% pp, -0.5% tg) and is within about 2% of 6.18.64.
   One thread still often shows on cpu2/3 in a sample, at no measurable cost. The CPU gap is
   closed and `taskset` is no longer needed.
+- 2026-11-30, `0055` replaced by the upstream fix: Chen Yu's "sched/fair: Expand SIS_UTIL scan depth for small
+  LLC system" (`Fixes: 61ea17a63719`,
+  https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/), which scales `nr_idle_scan` up
+  for LLCs under 32 CPUs instead of removing the limit. On 7.3.5 without the stop-gap: 121.7/35.8 tok/s,
+  121.8/35.7 with SIS_UTIL off, the same as the stop-gap. Same file number, so the series order is unchanged.
+  The numbers are from the version posted on 2026-11-27; a board build of the posted patch is still due.
   Full write-up of the cause, the method, all numbers and how to reproduce: `docs/kernel7-cpu-scheduling.md`.
 - 2026-11-21, warm reboots: every warm reboot from a sky1 kernel (6.18.64 or 7.3.5) into Armbian
   that night failed NIC link training (Root Port 2/3, LTSSM 0x40C80), and SysRq over serial

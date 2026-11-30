@@ -1,5 +1,17 @@
 # Kernel 7 CPU scheduling fix (patch 0055)
 
+> **2026-11-30: `0055` is now the upstream fix.** Our stop-gap (scan the whole asymmetric-capacity domain, file
+> `0055-sched-fair-scan-the-whole-asym-capacity-domain-on-wakeup.patch`) was replaced by Chen Yu's
+> `0055-sched-fair-Expand-SIS_UTIL-scan-depth-for-small-LLC-system.patch`, posted to LKML as
+> [https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/](https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/)
+> (`Fixes: 61ea17a63719`; reviewed by Vincent Guittot and Christian Loehle). It keeps the `SIS_UTIL` limit but
+> treats an LLC with fewer than 32 CPUs as if it had 32 when `update_idle_cpu_scan()` sets `nr_idle_scan`, capped
+> at the LLC size. On this board's 12-CPU LLC the hint stays at 12 (the whole domain) up to about 65% utilization,
+> instead of dropping to about 6 at 8 busy CPUs. Tested (2026-11-27 posting) on 7.3.5 without the stop-gap: 121.7/35.8 tok/s with
+> `SIS_UTIL` on and 121.8/35.7 off, the same as the stop-gap (121.7/35.7). Not yet in tip or mainline when taken;
+> drop it at the first 7.3.y that carries it. The 6.18 track doesn't need it: 6.18 has no `SIS_UTIL` limit in
+> `select_idle_capacity()`. The rest of this page describes the stop-gap as it was found and measured.
+
 Kernel 7.3.5 on the Orange Pi 6 ran CPU-bound multi-threaded work about 12% slower than 6.18.64. For llama.cpp
 token generation it was about 18% slower. Patch `patches/7.3/0055-sched-fair-scan-the-whole-asym-capacity-domain-on-wakeup.patch`
 on the `kernel-7` branch fixes it. With the patch, 7.3.5 as booted is as fast as 7.3.5 pinned to the big cores, and
@@ -209,6 +221,8 @@ All results in one place (pp512/tg128, tok/s):
 | 7.3.5 with SIS_UTIL off at runtime | 122.1/35.9 | −1% / −2% |
 | 7.3.5 + 0055 as booted | 121.7/35.7 | −1.5% / −2% |
 | 7.3.5 + 0055 pinned | 121.3/35.9 | −2% / −2% |
+| 7.3.5 + Chen Yu's fix (new `0055`), stop-gap removed | 121.7/35.8 | −1.5% / −2% |
+| same, SIS_UTIL off at runtime | 121.8/35.7 | −1.5% / −2% |
 
 ### Leftover little-core samples
 
@@ -266,7 +280,8 @@ On the board, with llama.cpp and the model built by `bench/bench-build.sh` under
    sample. The log is `~/bench/util-probe-<kernel>-<mode>.log`.
 
 4. To confirm the code path on any kernel source, look at `select_idle_capacity()` in `kernel/sched/fair.c`. If it
-   reads `sd->shared->nr_idle_scan` and has a `--nr <= 0` exit in its loop, the kernel has the limit. `0055` removes
-   both.
+   reads `sd->shared->nr_idle_scan` and has a `--nr <= 0` exit in its loop, the kernel has the limit. The old
+   `0055` removed both; the current `0055` (Chen Yu's fix) keeps them and changes `update_idle_cpu_scan()`
+   instead: look for `max(llc_weight, 32)` there.
 
 The scripts work with the uutils `sort` that Ubuntu 26.04 ships (they do not use `sort -t=`).
