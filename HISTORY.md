@@ -1428,6 +1428,13 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   Next: cycles with PR #71's early-boot switches off, then with `arm_smmu_v3.disable_msipolling=1`. PR #71 on hold.
   README and STATUS updated.
 
+## 2026-11-30: upstream SIS_UTIL fix
+
+- Chen Yu's final scheduler fix for the SIS_UTIL regression (small LLCs scanned as if they had 32 CPUs; Fixes
+  61ea17a63719) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and Christian Loehle,
+  and fixes the regression on the Orange Pi 6 and Radxa O6. Our stop-gap is being replaced with it on both tracks.
+  STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).

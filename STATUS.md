@@ -229,8 +229,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       Each one is to be dropped from Armbian once it is upstream.
 - [ ] cixtech/cix-linux-main#103 (AER storm guard) and #105 (scheduler stop-gap): open. #104 (7.3.6 fixed-regulator
       fix): closed.
-- [ ] LKML: the SIS_UTIL idle-scan report; the maintainer's candidate fix is still an RFC (Tested-by sent). Our
-      stop-gap (7.3 `0055`) stays until a fix is merged.
+- [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
+      32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
+      Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. Our stop-gap (7.3 `0055`, Armbian
+      4017) is being replaced with it on both tracks.
 - [ ] Sky1-Linux/linux-sky1: PR #47 (AER storm fix), issue #48 (r8125 warm reboot), comment on #27 (7.3.5 port).
 - [ ] cixtech/cix_opensource__npu_driver issue #2 and PR #3; Arm-China/Compass_NPU_Driver issue #5.
 - [ ] cixtech/bios#7 (full-load crash; a Radxa O6N owner reproduced it). Follow-up posted 2026-11-29 with the
