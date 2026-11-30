@@ -1409,6 +1409,13 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   out the whole `rootdelay=180` because Ubuntu's wait-for-root runs before `local-block`; `b0cdda8` starts a
   background watcher from `local-top` instead. 50-reboot cycles running. STATUS updated.
 
+## 2026-11-30: rare SMMU wedge during the 6.18.64 reboot cycles
+
+- Reboot 6 of 50 on 6.18.64 (PR #71 build): SMMU `CMD_SYNC` timeouts from 1.56 s on the stream table setup for the
+  Ethernet slot (0000:60:00.0), then the NVMe probe failed and the boot fell back to Armbian. Likely pre-existing
+  and not from the hand-off; first time in about 66 MB of serial history. Suspected trigger (unproven): the
+  USB-PHY-induced link drop plus CIX's ATS override. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
