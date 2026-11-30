@@ -159,7 +159,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [x] 6.18.64: default boot clean (Unsafe Shutdowns flat at 461) and the forced retry passed. The forced retry had
       first waited the full `rootdelay=180`, because Ubuntu's wait-for-root runs before `local-block`; fixed in
       `b0cdda8` with a background watcher started from `local-top`.
-- [ ] 50-reboot cycles (started 2026-11-29 23:41 UTC); then merge PR #71. Separate link-stability question (the hand-off no longer depends on it):
+- [ ] 50-reboot cycles (started 2026-11-29 23:41 UTC); then merge PR #71.
+- [ ] New, rare (6.18.64, reboot 6 of 50): an SMMU wedge. `CMD_SYNC` timeouts from 1.56 s while setting up the
+      stream table entry for 0000:60:00.0 (the Ethernet slot); the NVMe probe failed as a consequence and the boot
+      fell back to Armbian. Judged likely pre-existing, not caused by the hand-off; not seen before in about 66 MB of
+      serial logs. Suspected (unproven) trigger: the USB-PHY-induced link drop together with CIX's ATS override. Separate link-stability question (the hand-off no longer depends on it):
       binding the PHY lets the NIC ports' drivers probe, and their bring-up asserts PERST#, pulses the controller
       reset and resets and restarts the PHY. Leading suspect: a reset or power bit the SSD's port shares with the
       NIC ports. Diagnostic build #12: right after the PHY probes, reset lines 51-60
