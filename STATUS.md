@@ -159,7 +159,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [x] 6.18.64: default boot clean (Unsafe Shutdowns flat at 461) and the forced retry passed. The forced retry had
       first waited the full `rootdelay=180`, because Ubuntu's wait-for-root runs before `local-block`; fixed in
       `b0cdda8` with a background watcher started from `local-top`.
-- [ ] 50-reboot cycles (started 2026-11-29 23:41 UTC); then merge PR #71.
+- [ ] 50-reboot cycles (started 2026-11-29 23:41 UTC); then merge PR #71. The 6.18.64 run found a use-after-free
+      in the diagnostic link-poll kthread (a panic about 1 boot in 25; the fallback at reboot 19). Fixed in
+      `382ae75` (7.3 `0103`, 6.18 `post/0056`); the full gate is being re-run on both tracks.
 - [ ] New, rare (6.18.64, reboot 6 of 50): an SMMU wedge. `CMD_SYNC` timeouts from 1.56 s while setting up the
       stream table entry for 0000:60:00.0 (the Ethernet slot); the NVMe probe failed as a consequence and the boot
       fell back to Armbian. Judged likely pre-existing, not caused by the hand-off; not seen before in about 66 MB of
