@@ -164,8 +164,12 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       `382ae75` (7.3 `0103`, 6.18 `post/0056`); the full gate is being re-run on both tracks.
 - [ ] New, rare (6.18.64, reboot 6 of 50): an SMMU wedge. `CMD_SYNC` timeouts from 1.56 s while setting up the
       stream table entry for 0000:60:00.0 (the Ethernet slot); the NVMe probe failed as a consequence and the boot
-      fell back to Armbian. Judged likely pre-existing, not caused by the hand-off; not seen before in about 66 MB of
-      serial logs. Suspected (unproven) trigger: the USB-PHY-induced link drop together with CIX's ATS override. Separate link-stability question (the hand-off no longer depends on it):
+      fell back to Armbian. Update 2026-11-30: **specific to PR #71 on 6.18.64**: 3 stalls in about 85 PR #71 boots on 6.18.64,
+      against 0 in 118 earlier 6.18.64 boots and 0 in 190 7.3.5 boots (so the earlier "pre-existing" guess was
+      wrong). The command-queue dump shows the SMMU waiting on the `CMD_SYNC` right after `CFGI_CD` for the first PCI
+      device (the NIC, SID 0x3000), with MSI-poll completion and no error flagged. Next: a 70-boot cycle with PR
+      #71's early-boot switches off, then one with `arm_smmu_v3.disable_msipolling=1`. **PR #71 is on hold** until
+      this is resolved. Separate link-stability question (the hand-off no longer depends on it):
       binding the PHY lets the NIC ports' drivers probe, and their bring-up asserts PERST#, pulses the controller
       reset and resets and restarts the PHY. Leading suspect: a reset or power bit the SSD's port shares with the
       NIC ports. Diagnostic build #12: right after the PHY probes, reset lines 51-60

@@ -1421,6 +1421,13 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - PR #71's diagnostic link-poll kthread had a use-after-free (panic about 1 in 25 boots; fallback at reboot 19 of
   the 6.18.64 cycle). Fixed in `382ae75` (7.3 `0103`, 6.18 `post/0056`); full re-gate on the board. STATUS updated.
 
+## 2026-11-30: SMMU stall is specific to PR #71 on 6.18.64; PR on hold
+
+- 3 SMMU stalls in about 85 PR #71 boots on 6.18.64, none in 118 earlier 6.18.64 boots or 190 7.3.5 boots. The
+  command-queue dump: waiting on `CMD_SYNC` after `CFGI_CD` for the NIC (SID 0x3000), MSI-poll completion, no error.
+  Next: cycles with PR #71's early-boot switches off, then with `arm_smmu_v3.disable_msipolling=1`. PR #71 on hold.
+  README and STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
