@@ -1474,6 +1474,9 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - `install.sh verify` checks the initrd carries that busybox and times a self-test write 1 TiB into a sparse
   file (20 s limit). New `tests/test-bootlog.sh` covers GNU dd, busybox dd, klibc-only and the slow-dump warning.
   STATUS updated.
+- Board check (2026-11-30, PR #103 build): `install.sh verify`'s 1 TiB self-test passed, and the boot finished its
+  initramfs in 2.85 s with a fresh boot log, against about 4 minutes per boot before. Merged as `f9d22d6`; ships in
+  the next release. README known issue added.
 
 ## Open items
 

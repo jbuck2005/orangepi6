@@ -234,6 +234,12 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   default` sets the sky1 default again. Fixed on main (PR #68: `sky1-grubenv` writes grubenv in place, flushes it
   and checkpoints the journal, and the confirm runs after Ubuntu's services); it ships in the next release, or now
   in a build from main (`setup.sh` stage and install).
+- **Boots can stall for minutes in the initramfs (v2026.11.29 and earlier, both tracks; fixed on main):** the early
+  boot logger wrote its raw log area with klibc's `dd`, which reads through the disk to reach `seek=`. With the area
+  near the end of a large drive (about 909 GiB into a 1 TB NVMe on our board) that took about 4 minutes per boot.
+  Fixed on main (PR #103: the logger uses a busybox `dd` that seeks, and `install.sh verify` times a 1 TiB
+  self-test write). On the board the initramfs now finishes in 2.85 s with a fresh log. It ships in the next
+  release, or now in a build from main (`setup.sh` stage and install).
 - **No USB on 7.3.5 kernels before v2026.11.29:** their USB glue never set up the controller roles, so no USB host
   came up on any port. Fixed in v2026.11.29 (7.3 `0061`); upgrade.
 - **Kernel 7 (7.3.5) is the default but has less time on the board than 6.18.64.** Its proving run on the release
