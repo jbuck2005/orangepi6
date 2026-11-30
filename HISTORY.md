@@ -1416,6 +1416,11 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   and not from the hand-off; first time in about 66 MB of serial history. Suspected trigger (unproven): the
   USB-PHY-induced link drop plus CIX's ATS override. STATUS updated.
 
+## 2026-11-30: link-poll use-after-free found in the 6.18.64 gate
+
+- PR #71's diagnostic link-poll kthread had a use-after-free (panic about 1 in 25 boots; fallback at reboot 19 of
+  the 6.18.64 cycle). Fixed in `382ae75` (7.3 `0103`, 6.18 `post/0056`); full re-gate on the board. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
