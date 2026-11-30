@@ -4,6 +4,7 @@
 #           boot-time target did not come up
 #   final : one last dump, stop the loop
 #   dump  : one dump (also used by the self-test on Armbian)
+#   writer: print the dd command a dump would use ("none" if no seeking dd is available)
 # The raw area is a zero-filled file on the root fs whose physical location was proven at
 # install time by writing through the filesystem and reading the raw device (see install.sh).
 CONF=${SKY1_BOOTLOG_CONF:-/etc/sky1-bootlog.conf}
@@ -15,16 +16,41 @@ DMESG=${SKY1_DMESG:-dmesg}
 . "$CONF"   # DEV OFFSET SIZE
 : "${DEV:?}" "${OFFSET:?}" "${SIZE:?}"
 
+# Pick a dd that seeks. klibc dd (the initramfs default) implements skip= and seek= by reading
+# through the device, so with the area ~900 GiB into the disk one dump took minutes and stalled
+# the boot. busybox dd and GNU dd lseek(). The hook copies a busybox with dd to $BB.
+BB=${SKY1_BUSYBOX:-/usr/lib/sky1/busybox}
+writer() {
+  if [ -x "$BB" ] && "$BB" dd if=/dev/null of=/dev/null count=0 2>/dev/null; then echo "$BB dd"; return; fi
+  if command -v busybox >/dev/null 2>&1 && busybox dd if=/dev/null of=/dev/null count=0 2>/dev/null; then echo "busybox dd"; return; fi
+  if dd --version 2>/dev/null | grep -q coreutils; then echo dd; return; fi
+  echo none
+}
+DD=$(writer)
+case "$DD" in *" dd") BLOCKDEV="${DD% dd} blockdev" ;; *) BLOCKDEV=blockdev ;; esac
+KMSG=${SKY1_KMSG:-/dev/kmsg}
+UPTIME=${SKY1_UPTIME:-/proc/uptime}
+SLOW_CS=${SKY1_SLOW_CS:-500}   # warn when a dump takes longer than this (centiseconds)
+say() { echo "<4>sky1-bootlog: $*" > "$KMSG" 2>/dev/null; echo "sky1-bootlog: $*" >&2; }
+now_cs() { u=$(cut -d' ' -f1 "$UPTIME" 2>/dev/null); u=${u:-0.00}; echo $(( ${u%.*} * 100 + 1${u#*.} - 100 )); }
+
 dump() {
   [ -b "$DEV" ] || [ -f "$DEV" ] || return 1
+  if [ "$DD" = none ]; then say "no seeking dd (only klibc dd?); boot log not written"; return 1; fi
+  t0=$(now_cs)
   t=${SKY1_TMP:-/run/sky1-bootlog.tmp}
-  { echo "SKY1BOOTLOG $1 uptime=$(cut -d' ' -f1 /proc/uptime)"; cat /proc/cmdline; $DMESG 2>&1; echo "SKY1BOOTLOG-END"; } > "$t"
-  # truncate to SIZE, pad with zeros to whole 4 KiB blocks
-  # The initramfs dd is klibc's, which rejects conv=fsync ("bad conversion") and then writes
-  # nothing. So: plain notrunc,sync, then flush the device's buffers explicitly.
-  dd if="$t" of="$DEV" bs=4096 count=$((SIZE / 4096)) seek=$((OFFSET / 4096)) conv=notrunc,sync 2>/dev/null || return 1
-  if [ -b "$DEV" ]; then blockdev --flushbufs "$DEV" 2>/dev/null; fi
+  { echo "SKY1BOOTLOG $1 uptime=$(cut -d' ' -f1 "$UPTIME")"; cat /proc/cmdline; $DMESG 2>&1; echo "SKY1BOOTLOG-END"; } > "$t"
+  # truncate to SIZE, pad with zeros to whole 4 KiB blocks. Plain notrunc,sync (klibc dd once
+  # rejected conv=fsync), then flush the device's buffers explicitly.
+  $DD if="$t" of="$DEV" bs=4096 count=$((SIZE / 4096)) seek=$((OFFSET / 4096)) conv=notrunc,sync 2>/dev/null || return 1
+  if [ -b "$DEV" ]; then $BLOCKDEV --flushbufs "$DEV" 2>/dev/null; fi
   sync
+  dt=$(( $(now_cs) - t0 ))
+  if [ "$dt" -gt "$SLOW_CS" ]; then
+    say "$1 dump took $((dt / 100)).$(printf %02d $((dt % 100))) s with '$DD' (area at $DEV+$OFFSET)"
+    return 2
+  fi
+  return 0
 }
 
 netcon() {
@@ -53,12 +79,14 @@ netcon() {
 
 case "${1:-}" in
   dump) dump manual ;;
+  writer) echo "$DD" ;;
   start)
     echo $$ > "$PIDF"
     k=0; while [ ! -b "$DEV" ] && [ $k -lt 60 ]; do sleep 1; k=$((k+1)); done
     dump start
     netcon &
-    while :; do sleep 2; dump loop; done ;;
+    # a slow writer must not keep the disk busy for the rest of the boot: stop the loop
+    while :; do sleep 2; dump loop; [ $? -eq 2 ] && { say "stopping the 2 s loop"; break; }; done ;;
   final)
     [ -f "$PIDF" ] && kill "$(cat "$PIDF")" 2>/dev/null
     dump final ;;

@@ -145,6 +145,7 @@ verify() {
   grep -qx 'usr/bin/sky1-bootlog' <<<"$L" || die "initrd lacks the boot logger"
   grep -qx 'etc/sky1-bootlog.conf' <<<"$L" || die "initrd lacks the boot-log config"
   grep -qx 'scripts/init-top/sky1-bootlog' <<<"$L" || die "initrd lacks init-top/sky1-bootlog"
+  grep -qx 'usr/lib/sky1/busybox' <<<"$L" || die "initrd lacks the boot logger's busybox (install busybox, rebuild the initrd)"
   local T; T=$(mktemp -d)
   unmkinitramfs "$BOOTDIR/initrd.img" "$T"
   local IR=$T; [ -d "$T/main" ] && IR=$T/main
@@ -161,19 +162,32 @@ verify() {
   done
   [ -z "$missing" ] || { rm -rf "$T"; die "initrd programs cannot run inside the initrd:$missing"; }
   ok "initrd programs (modprobe, udevd, udevadm) run inside the initrd, nothing from /home"
-  # Run the initrd's own logger with the initrd's own tools (klibc dd etc.) against a scratch
+  # Run the initrd's own logger with the initrd's own tools (its busybox dd etc.) against a scratch
   # file, so a tool incompatibility shows up here and not as an empty log after a test boot.
   local S; S=$(mktemp -d)
   head -c 65536 /dev/zero > "$S/area"
   printf 'DEV=%s\nOFFSET=8192\nSIZE=16384\n' "$S/area" > "$S/conf"
   env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$S/conf" SKY1_TMP="$S/tmp" \
+    SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" SKY1_KMSG=/dev/null \
     SKY1_DMESG="echo sky1-selftest-dmesg" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" dump
   if ! dd if="$S/area" bs=4096 skip=2 count=4 status=none | tr -d '\000' | grep -q 'sky1-selftest-dmesg'; then
     rm -rf "$S" "$T"; die "initrd's boot logger, run with the initrd's own tools, wrote nothing"
   fi
   [ "$(head -c 8192 "$S/area" | tr -d '\000' | wc -c)" -eq 0 ] || { rm -rf "$S" "$T"; die "initrd's boot logger wrote outside its area"; }
+  # The writer must seek: klibc dd reads through the disk up to the area, which stalled boots
+  # for minutes with the area ~900 GiB in. Check the choice, then time a write 1 TiB into a sparse file.
+  local W; W=$(env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$S/conf" \
+    SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" writer)
+  case "$W" in "$IR/usr/lib/sky1/busybox dd") ;; *) rm -rf "$S" "$T"; die "initrd's boot logger has no seeking dd (writer: '$W'); install busybox and rebuild the initrd";; esac
+  rm -f "$S/area"; truncate -s $((1024 * 1024 * 1024 * 1024 + 65536)) "$S/area"
+  printf 'DEV=%s\nOFFSET=%s\nSIZE=16384\n' "$S/area" $((1024 * 1024 * 1024 * 1024)) > "$S/conf"
+  if ! timeout 20 env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$S/conf" SKY1_TMP="$S/tmp" \
+      SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" SKY1_KMSG=/dev/null SKY1_DMESG="echo sky1-selftest-far" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" dump \
+    || ! tail -c 65536 "$S/area" | tr -d '\000' | grep -q 'sky1-selftest-far'; then
+    rm -rf "$S" "$T"; die "initrd's boot logger cannot write 1 TiB into a disk within 20 s (dd does not seek)"
+  fi
   rm -rf "$S"
-  ok "initrd's boot logger works with the initrd's own dd (self-test)"
+  ok "initrd's boot logger works with the initrd's own seeking dd (self-test, near and 1 TiB in)"
   ( verify_links "$IR" ) || { rm -rf "$T"; die "NIC MAC pin check failed"; }
   rm -rf "$T"
   ok "initrd has modules for $KREL and the boot logger wired into init-top/init-bottom"
