@@ -15,8 +15,8 @@ fix is.
 | BL2, BL31 (`Beta_2.1.5_release`), OP-TEE, secure enclave firmware | | build strings only |
 | ACPI tables, device tree, UEFI drivers | | build strings only |
 
-The rail table is the same one a Radxa Orion O6N owner decoded from Radxa firmware 1.3.3 (see below), so the guard
-bands did not change.
+The rail table is the same one a Radxa Orion O6N owner decoded from Radxa firmware 1.3.3 (see below), and 20261118
+leaves it unchanged, so the guard bands did not change.
 
 ## Changed
 
@@ -35,8 +35,9 @@ bands did not change.
    ```
 
    So 20261118 re-sends a voltage-regulator setting over I2C when the read-back voltage is off, where 20261019 only
-   warned. **Correction (2026-11-29):** Radxa firmware 1.3.3 (a May 2026 `cix_trunk` build) already has this
-   string, and the O6N still resets on it, so the VR retry alone is not the fix (see "What it implies").
+   warned. Radxa firmware 1.3.3 (a May 2026 `cix_trunk` build) already has this string. A 2026-11-29 correction
+   that this ruled the retry out is **withdrawn (2026-12-01)**: the O6N resets it rested on were a power supply
+   problem (see "Other boards").
 2. **Power and thermal limiter enabled.** The SPT limiter byte in the PMCF block (0x3fcd1f) went from 0xff
    (disabled) to enabled, with a FAST limit of 32 W, a SLOW limit of 28 W and a 90 °C die limit. Whether it engages under the crash load is not yet measured.
 3. **Fan tables changed.**
@@ -57,23 +58,28 @@ slower under load and the fault is still there.
 delivered clocks read from the CPPC feedback counters were cpu0 2.599, cpu6 2.277, cpu8 2.159 and cpu10 2.500 GHz,
 98-100% of each cluster's maximum. So the cores run at full clock and stay clean.
 
-**Correction (2026-11-29): the VR retry alone is not the fix either.** The O6N owner showed that Radxa firmware
-1.3.3, a May 2026 `cix_trunk` build, already contains the `VR retry` string, and the O6N still resets on this load
-with it. What still holds: 20261019 lacks the string, 20261118 has it, and 20261118 is clean here; the SPT limiter
-byte at 0x3fcd1f is 0xff (disabled) on 20261019 and enabled on 20261118, but does not throttle. So the cause of the
-fix is **open again**: it is some other change in 20261118 (or a combination), not yet identified. Also still
-missing: a 20261019 control on this load (A-B-A firmware swap).
+**2026-11-29 correction withdrawn (2026-12-01).** On 2026-11-29 the VR retry was ruled out because Radxa firmware
+1.3.3 has the `VR retry` string and the O6N still reset. The O6N's resets turned out to be its power supply, so that
+argument no longer holds. What stands: 20261019 lacks the string, 20261118 has it, and 20261118 is clean here; the
+SPT limiter byte at 0x3fcd1f is 0xff (disabled) on 20261019 and enabled on 20261118, and does not throttle the
+clocks. The limiter also appears disabled in Radxa 1.3.3: its PMCF block is at 0x404000 with the layout shifted
+about 0x24 earlier than ours, and the slot that matches our enable mask is `ff ff ff ff`, with only `ff` after it
+(`00404cf0: 00 00 00 01 00 00 00 01 00 00 00 ff ff ff ff ff`). **Both the VR retry and the limiter remain candidate
+fixes.** The A-B-A firmware swap with a 20261019 control run is the next test.
 
 ## Other boards: Radxa Orion O6N
 
-On cixtech/bios#7 a Radxa Orion O6N (same CIX P1) owner reproduced the crash with an int8 `llama-bench` on the A720
-cores at 2.3 GHz and above, on Radxa firmware 1.3.3. That firmware's CPU rail table matches our 20261019 exactly.
-So:
+On cixtech/bios#7 a Radxa Orion O6N (same CIX P1) owner reported resets with an int8 `llama-bench` on the A720
+cores at 2.3 GHz and above, on Radxa firmware 1.3.3, whose CPU rail table matches our 20261019 exactly.
 
-- the fault is in the SoC or CIX's shared firmware, not specific to this board or its power supply;
-- whatever 20261118 fixes is probably not the guard bands (unchanged), which points at the PM firmware change or
-  the limiter above;
-- the same `llama-bench` load is a second reproducer, now run on 20261118.
+**Update 2026-12-01: the O6N resets were its power supply**, one 30 W port of a multi-port USB-C charger through a
+12 V trigger cable. On Radxa's official 12 V adapter the O6N runs uncapped at stock clocks with no resets:
+Qwen3-4B (`-t 8 -p 512 -r 30`) 30 runs clean at 51.6 t/s (it used to reset within 15 s), gemma-4-26B-A4B IQ4_XS
+(`-p 512 -n 128 -r 10`) clean (it used to reset within 40-85 s), and 9+ hours of uptime. So:
+
+- it is not a second reproduction of this board's fault. This board failed on 100 W and 65 W supplies and showed
+  Oopses, which points at a different problem;
+- the run below is a clean data point on 20261118, not a reproducer: this load was never run on 20261019 here.
 
 ### The O6N load on 20261118 (2026-11-29)
 
@@ -89,7 +95,7 @@ So:
 - Results: pp512 47.24, 47.29 and 47.25 tokens/s; every run exited 0; no reset, no Oops or SError, nothing on the
   serial console. Peaks: CPU 64 °C, SSD 62 °C.
 - Delivered clocks (CPPC feedback counters): 2.599 / 2.277 / 2.159 / 2.500 GHz on cpu0 / cpu6 / cpu8 / cpu10.
-- The O6N resets within about 15 s on this load.
+- The O6N reset within about 15 s on this load, on its bad power supply (see above).
 
 ## Other firmware images
 
@@ -104,7 +110,8 @@ recovery mode ([SPI-FLASH-RECOVERY.md](SPI-FLASH-RECOVERY.md)).
 | 20261118 clean under the compile-load reproducer | 28/28 uncapped (both kernels) |
 | A-B-A (20261019 -> 20261118 -> 20261019) | not done |
 | Delivered big-core clock under load on 20261118 | 98-100% of max (limiter not throttling) |
-| O6N `llama-bench` load on 20261118 | 3/3 clean, about 17 min, pp512 47.2-47.3 t/s |
+| O6N `llama-bench` load on 20261118 | 3/3 clean, about 17 min, pp512 47.2-47.3 t/s (O6N's own resets were its PSU) |
+| What in 20261118 fixes it | open: VR retry or limiter (Radxa 1.3.3 has the retry, limiter appears disabled) |
 | Same load on 20261019 (control) | not done (needs an A-B-A swap) |
 
 Until these are done, the cpu10-11 cap at 2.4 GHz (or 2.2 GHz on all four big cores) remains the fallback for

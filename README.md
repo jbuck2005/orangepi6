@@ -73,7 +73,8 @@ library as .deb packages (`sudo apt install ./orangepi6-kernel-7_*_arm64.deb`, s
 
 | Release | Kernel | NPU | State |
 |---|---|---|---|
-| [v2026.11.29](../../releases/tag/v2026.11.29) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | **Latest**: CIX's fixes, USB on 7.3.5, RTC in Linux, HDMI on both kernels; what `setup.sh --prebuilt` installs; also as .deb packages |
+| [v2026.12.01](../../releases/tag/v2026.12.01) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | **Latest**: NVMe warm-reboot fix, boot fallback fix after a quick reboot, boot logger stall fix, upstream SIS_UTIL fix on 7.3.5; what `setup.sh --prebuilt` installs; also as .deb packages |
+| [v2026.11.29](../../releases/tag/v2026.11.29) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | superseded by v2026.12.01: CIX's fixes, USB on 7.3.5, RTC in Linux, HDMI on both kernels; also as .deb packages |
 | [v2026.11.25](../../releases/tag/v2026.11.25) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | superseded by v2026.11.29 (its 7.3.5 has no USB and no display) |
 | [v2026.11.24](../../releases/tag/v2026.11.24) | 7.3.5 | 6.2.0 driver | superseded by v2026.11.25 |
 | [v2026.11.23](../../releases/tag/v2026.11.23) | 6.18.64 LTS | 6.2.0 driver | superseded by v2026.11.25 |
@@ -89,10 +90,10 @@ and every check it makes are in [docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.m
 # 1. per track, in its own folder: build from source (kernel.org signature checked, strict patching) and package
 export KERNEL_TRACK=7 WORK=~/sky1-build-7      # then the same with KERNEL_TRACK=6.18 WORK=~/sky1-build-6.18
 scripts/setup.sh preflight && scripts/setup.sh packages && scripts/setup.sh source && scripts/setup.sh build
-scripts/package-release.sh v2026.11.29         # into $WORK/release-<track>/; NPU_DEB=0 for the 6.18 track
+scripts/package-release.sh v2026.12.01         # into $WORK/release-<track>/; NPU_DEB=0 for the 6.18 track
 # 2. combine both tracks and check every asset before upload; after publishing, check the published release
-scripts/assemble-release.sh v2026.11.29 ~/release-v2026.11.29 ~/sky1-build-7/release-7 ~/sky1-build-6.18/release-6.18
-scripts/verify-release.sh --download v2026.11.29
+scripts/assemble-release.sh v2026.12.01 ~/release-v2026.12.01 ~/sky1-build-7/release-7 ~/sky1-build-6.18/release-6.18
+scripts/verify-release.sh --download v2026.12.01
 ```
 
 `package-release.sh` refuses to package unless the track is named, the tree was built for it by `setup.sh` from the
@@ -110,9 +111,9 @@ source is the one that was built, then calls `scripts/package-deb.sh`, which wri
 The packages can also be made on their own:
 
 ```bash
-KERNEL_TRACK=7 scripts/package-deb.sh from-release v2026.11.29   # kernel-7 package from a published release tarball
-KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.11.29
-scripts/package-deb.sh npu v2026.11.29                    # NPU package (on the board, arm64)
+KERNEL_TRACK=7 scripts/package-deb.sh from-release v2026.12.01   # kernel-7 package from a published release tarball
+KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.12.01
+scripts/package-deb.sh npu v2026.12.01                    # NPU package (on the board, arm64)
 sha256sum ~/sky1-build/release/*.deb
 ```
 
@@ -173,7 +174,11 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
   97-100 C during full kernel builds on our board, and that is when we saw a hang and a panic. With a small fan on the
   SSD, an 8.4 h run of 15 full builds and 14 `stress-ng` rounds at 6000 MT/s passed. Fit an M.2 heatsink or airflow.
   Fan speed matters: with a heatsink and a small fan at 5 V the controller still reached 80-84 C under the crash
-  reproducer; at 7.5 V it idles around 61 C.
+  reproducer; at 7.5 V it idles around 61 C. A closed metal case with no fan gave 81-82 C, so a case needs a fan too.
+- **Blue LED only, will not start:** once (2026-12-01) our board stopped powering on after a warm reboot: standby
+  LED only, no output on the debug UART, the button and a 1-minute drain did nothing. It came back after about 9 hours
+  unplugged with the firmware intact, so leave the board unplugged for several hours before treating it as dead. See
+  [bench/NO-POWER-ON.md](bench/NO-POWER-ON.md).
 - **NPU:** Arm China Zhouyi X2 (architecture v3), ACPI device `CIXH4000`, 3 cores behind the SMMU, `/dev/aipu`.
 - **Power draw at the wall** (including the supply): ~1 W off, ~17 W idle, 30-36 W under build or stress load.
 - **Power supply:** the official 20 V USB-C PD supply (the BIOS manual recommends 100 W).
@@ -218,7 +223,7 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 - **NPU models:** only precompiled graphs from CIX's model hub run without the closed x86 compiler, and the hub has
   no YOLO graphs. Classification has been checked for consistency (same top 5 on both kernels), not yet against
   ImageNet ground truth. CIX's closed `libnoe` and ONNX Runtime provider are not used or shipped.
-- **NVMe missing after a warm reboot (rare; v2026.11.29 and earlier; fixed on main):** 3 of about 60 warm reboots on 7.3.5 failed to bring up the NVMe SSD
+- **NVMe missing after a warm reboot (rare; v2026.11.29 and earlier; fixed in v2026.12.01):** 3 of about 60 warm reboots on 7.3.5 failed to bring up the NVMe SSD
   (`nvme ... I/O QID 0 timeout, disable controller`, probe error -4). The boot fallback then started Armbian's
   kernel, which found the SSD, so the board came back by itself; `install.sh default` sets the sky1 default again.
   Cause: the firmware boots from the SSD and leaves it running, and the sky1 PCIe driver resets it (PERST#) at
@@ -228,20 +233,18 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   scan time, before the reset, plus an initramfs retry): passed its final board gate on both kernels on
   2026-12-01: 50 of 50 warm reboots each, the forced retry recovering in about 1 s, and Unsafe Shutdowns flat (an
   early 6.18.64 SMMU stall was fixed by fully quiescing the drive after the hand-off; 135 of 135 clean since). Merged to
-  main (`421df9f`); it ships in the next release, or now in a build from main (`setup.sh` stage and install).
+  main (`421df9f`) and released in v2026.12.01; upgrade.
 - **A reboot soon after a boot can make GRUB fall back to Armbian's kernel next time (v2026.11.29 and earlier, both
-  tracks; fixed on main):** the boot confirm clears `sky1_pending` in grubenv, but `grub-editenv` replaces the file by a rename that ext4
+  tracks; fixed in v2026.12.01):** the boot confirm clears `sky1_pending` in grubenv, but `grub-editenv` replaces the file by a rename that ext4
   (`commit=120`) may not write to its final place for up to 2 minutes, and GRUB reads the old copy. Ubuntu's own
   `grub-initrd-fallback` service also edits grubenv at the same moment, and the two can collide. `install.sh
   default` sets the sky1 default again. Fixed on main (PR #68: `sky1-grubenv` writes grubenv in place, flushes it
-  and checkpoints the journal, and the confirm runs after Ubuntu's services); it ships in the next release, or now
-  in a build from main (`setup.sh` stage and install).
-- **Boots can stall for minutes in the initramfs (v2026.11.29 and earlier, both tracks; fixed on main):** the early
+  and checkpoints the journal, and the confirm runs after Ubuntu's services); released in v2026.12.01.
+- **Boots can stall for minutes in the initramfs (v2026.11.29 and earlier, both tracks; fixed in v2026.12.01):** the early
   boot logger wrote its raw log area with klibc's `dd`, which reads through the disk to reach `seek=`. With the area
   near the end of a large drive (about 909 GiB into a 1 TB NVMe on our board) that took about 4 minutes per boot.
   Fixed on main (PR #103: the logger uses a busybox `dd` that seeks, and `install.sh verify` times a 1 TiB
-  self-test write). On the board the initramfs now finishes in 2.85 s with a fresh log. It ships in the next
-  release, or now in a build from main (`setup.sh` stage and install).
+  self-test write). On the board the initramfs now finishes in 2.85 s with a fresh log. Released in v2026.12.01.
 - **No USB on 7.3.5 kernels before v2026.11.29:** their USB glue never set up the controller roles, so no USB host
   came up on any port. Fixed in v2026.11.29 (7.3 `0061`); upgrade.
 - **Kernel 7 (7.3.5) is the default but has less time on the board than 6.18.64.** Its proving run on the release
@@ -253,8 +256,10 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
     releases have no display output;
   - two debug patches (`0050`, `0051`) are still in the series: they add a few log lines on each reboot and a
     register dump if an AER line is ever cut off;
+  - the NVMe hand-off's link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`, both
+    tracks) log a few `link trace`/`link poll` warnings at each boot; they are harmless and will be dropped later;
   - on v2026.11.29 and earlier, a reboot soon after a boot can fall back to Armbian next time (see the grubenv item
-    above; fixed on main).
+    above; fixed in v2026.12.01).
 
 ## Debug serial console
 The **2x2 "DEBUG" header** just below the left network jack is UART2: 3.3 V, **115200 8N1**. The row nearest the
@@ -273,7 +278,7 @@ pre-flight checks, per-run records and status reports.
 ## Roadmap
 - **Phase 1, GPU:** done (2026-11-18), released as v2026.11.19 and v2026.11.19.1.
 - **Phase 2, NPU:** done (2026-11-22) on an open stack (CIX's 6.2.0 driver, Arm China's open `libaipudrv` 4.1.0),
-  see [docs/npu.md](docs/npu.md). Released in v2026.11.22.1, v2026.11.23, v2026.11.25 and v2026.11.29 (6.18.64) and v2026.11.24, v2026.11.25 and v2026.11.29 (7.3.5).
+  see [docs/npu.md](docs/npu.md). Released in v2026.11.22.1, v2026.11.23, v2026.11.25, v2026.11.29 and v2026.12.01 (6.18.64) and v2026.11.24, v2026.11.25, v2026.11.29 and v2026.12.01 (7.3.5).
 - **Kernel 7:** 7.3.5 merged as an optional track on 2026-11-22 (pre-release v2026.11.22), proven on the board and
   made the default on 2026-11-24 in v2026.11.24 (CPU gap fixed, NPU driver 6.2.0). 6.18.64 LTS stays available.
 - **CIX fixes and display (2026-11-29, released in v2026.11.29):** every applicable patch from cixtech/cix-linux-main on both

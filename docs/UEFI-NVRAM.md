@@ -6,7 +6,8 @@ leaves the board unable to boot until the chip is reflashed with a 1.8 V program
 UEFI variables, and routine testing should not add needless firmware boots or interrupt the firmware.
 
 This is an audit of the repo (2026-12-01), done while the board was down after a hang in the firmware's boot manager
-(`[UEFI] E550 BmAfterConsole`) during a quick reboot test. Whether the flash is actually corrupted is not known yet.
+(`[UEFI] E550 BmAfterConsole`) during a quick reboot test. The flash turned out to be intact: the board booted normally with its firmware unchanged
+after hours unplugged (see [bench/NO-POWER-ON.md](../bench/NO-POWER-ON.md)). The audit still stands.
 
 ## What this repo writes: no UEFI variables
 

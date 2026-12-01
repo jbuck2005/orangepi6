@@ -1576,10 +1576,69 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   (https://github.com/cixtech/cix-linux-main/pull/106). The same day it went to Armbian as armbian/build#11628 and to
   Sky1-Linux as Sky1-Linux/linux-sky1#49. STATUS updated.
 
+## 2026-12-01: release v2026.12.01 prepared
+
+- Release v2026.12.01 is built from main `c13f345` (kernel inputs as `421df9f`, the PR #71 merge), both tracks,
+  7.3.5 and 6.18.64; no kernel.org bump. It carries everything merged since v2026.11.29 (`4f970b3`): the NVMe
+  warm-reboot fix (PR #71: scan-time hand-off, quiesce, initramfs retry; both tracks), the boot fallback fix after a
+  quick reboot (PR #68), the boot logger stall fix (PR #103), Chen Yu's upstream SIS_UTIL fix in place of the 7.3
+  `0055` stop-gap (PR #102; 6.18 does not need it), the review fixes for the CIX rx8900 RTC, cpuinfo model name and
+  DP-HDMI bridge GPIO (PR #78, both tracks), and the build guardrails (PR #67).
+- The NVMe link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`) stay in for this
+  release. The later hand-off patches are written on top of them (`0103` fixes the poll thread itself), `0100` also
+  keeps the slot powered across a deferred probe, and every board gate of PR #71 ran with them in, so dropping them
+  now would ship an untested series. They are listed as a known issue (a few warning lines at boot) and go in a
+  later release, together with the upstream single-patch form of the hand-off once it has its own gate.
+- This change points `RELEASE_TAG_DEFAULT` at v2026.12.01 for both tracks and updates README, INSTALL, STATUS and
+  the NPU and package docs. Merge it only after the release is published (before that `--prebuilt` would 404).
+- `scripts/assemble-release.sh` was committed without its executable bit (mode 644), so step 3 of the release
+  process failed as written on the board; it is executable now. At the release commit run it with `bash`.
+- **Published 2026-12-01 22:23 UTC and marked latest**, 8 assets. `verify-release.sh --download v2026.12.01`:
+  VERIFIED, 7 assets, tracks 7 and 6.18, commit `c13f345`, SHA256SUMS
+  `c7226c551019a615bc9d37ca2ba185ef3a495eb6086142d878b10f9ed806a1b4`.
+- Release board test, both kernels passed. 6.18.64 final: crash reproducer 3 of 3 passed (CPU max 63 C, NVMe
+  controller max 65 C with the fan), 3 of 3 quick reboots, and Unsafe Shutdowns flat at 600.
+
+## 2026-12-01: docs audit after the NVMe merge
+
+- STATUS: the superseded probe-time NVMe fix and the scan-time approach are ticked (merged as `421df9f`), and the
+  re-run gate marked passed. `docs/nvme-warm-reboot-board-test.md` no longer says PR #68 may be unmerged. Open
+  items: the NVMe item also tracks the three upstream PRs.
+
+## 2026-12-01: the O6N resets were its power supply; VR retry back in the running
+
+- On cixtech/bios#7 the Radxa Orion O6N owner found his resets came from his power supply (one 30 W port of a
+  multi-port USB-C charger through a 12 V trigger cable). On Radxa's 12 V adapter the O6N runs uncapped at stock clocks
+  with no resets (Qwen3-4B 30 runs at 51.6 t/s, gemma-4-26B-A4B clean, 9+ hours up). It is not a second reproduction
+  of this board's fault, which failed on 100 W and 65 W supplies and showed Oopses.
+- He also found the limiter appears disabled in Radxa 1.3.3 (PMCF at 0x404000, layout shifted about 0x24; the slot
+  matching our enable mask is `ff ff ff ff`). His objection to the VR retry is withdrawn, so both the VR retry and the
+  limiter remain candidate fixes in 20261118; the A-B-A run on 20261019 is the next test (needs a 1.8 V programmer).
+- James replied on cixtech/bios#7 (https://github.com/cixtech/bios/issues/7#issuecomment-7309734333): agreed it is a
+  different fault; the A-B-A run on 20261019 waits for a 1.8 V programmer.
+- `bench/FIRMWARE-20261118-DIFF.md`, `bench/CRASH-ANALYSIS.md` and STATUS corrected.
+
+## 2026-12-01: board would not power on; recovered after hours unplugged
+
+- After a warm reboot from 6.18.64 the firmware stopped at the UEFI boot-manager stage, and from then on the board
+  showed only the blue standby LED with no UART output. The button, outlet cuts, another charger, a 1-minute drain
+  with the RTC battery out, and running out of the case with nothing attached did not help.
+- After about 9 hours unplugged it booted normally, firmware intact, so SPI flash corruption is ruled out. Likely a
+  board-side protection latch (power controller, PMIC or regulator); heat is plausible (NV3 controller 81-82 C in a
+  closed aluminium case that morning). New `bench/NO-POWER-ON.md` with a troubleshooting note and case cooling
+  advice; README hardware notes updated.
+
+## 2026-12-01: NVMe fix merged in Armbian; another SIS_UTIL Tested-by
+
+- armbian/build#11628 (the NVMe warm-reboot hand-off fix for Armbian's CIX kernels) was approved by igorpecovnik and
+  merged into Armbian main. cixtech/cix-linux-main#106 and Sky1-Linux/linux-sky1#49 are still open.
+- LKML: Li kunyu tested Chen Yu's SIS_UTIL small-LLC fix on a 384-core Hygon server and gave a Tested-by. Results
+  were mostly good, with some hackbench regression on that machine; Chen Yu asked about its LLC size. STATUS updated.
+
 ## 2026-12-01: audit of UEFI variable (NVRAM) writes
 
-- The board hung in the firmware's boot manager (`BmAfterConsole`) during a quick reboot test and may have a
-  corrupted SPI flash (not confirmed). Audit of the repo: nothing here writes UEFI variables. Every sky1 entry boots
+- The board hung in the firmware's boot manager (`BmAfterConsole`) during a quick reboot test. SPI flash corruption
+  was suspected at first and later ruled out (see the no-power-on entry above), but the audit stands. Audit of the repo: nothing here writes UEFI variables. Every sky1 entry boots
   with `efi=noruntime` (the kernel logs "EFI runtime services will be disabled."), the boot confirm and one-shot
   entries use grubenv on the root disk, and pstore is ramoops in RAM. What can still write the flash: the firmware at
   every boot, Armbian's fallback kernel (runtime services on), GRUB package upgrades (`grub-install`), firmware setup.
@@ -1613,6 +1672,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - Firmware 20261118: 28 of 28 uncapped reproducer runs clean on both kernels (2026-11-29); README/INSTALL now
   recommend it. A-B-A swap to confirm, then update cixtech/bios#7.
 - TPM: the firmware has an MSFT0101 device but no TPM2 table; ask CIX/Orange Pi.
-- NVMe: about 1 in 40 warm reboots the NV3 hung at HMB enable (2026-11-29), after an unclean stop at every sky1 boot.
-  PR #71 (scan-time hand-off with quiesce, initramfs retry) passed its board gates on both kernels (2026-12-01);
-  closes on merge.
+- NVMe: drop the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`), or replace
+  the hand-off series with its upstream single-patch form, after a board gate on both kernels. The hang itself is
+  fixed by PR #71, released in v2026.12.01.
+- NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
