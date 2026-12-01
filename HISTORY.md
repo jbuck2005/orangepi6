@@ -1623,6 +1623,13 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   closed aluminium case that morning). New `bench/NO-POWER-ON.md` with a troubleshooting note and case cooling
   advice; README hardware notes updated.
 
+## 2026-12-01: NVMe fix merged in Armbian; another SIS_UTIL Tested-by
+
+- armbian/build#11628 (the NVMe warm-reboot hand-off fix for Armbian's CIX kernels) was approved by igorpecovnik and
+  merged into Armbian main. cixtech/cix-linux-main#106 and Sky1-Linux/linux-sky1#49 are still open.
+- LKML: Li kunyu tested Chen Yu's SIS_UTIL small-LLC fix on a 384-core Hygon server and gave a Tested-by. Results
+  were mostly good, with some hackbench regression on that machine; Chen Yu asked about its LLC size. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
