@@ -1478,6 +1478,14 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   initramfs in 2.85 s with a fresh boot log, against about 4 minutes per boot before. Merged as `f9d22d6`; ships in
   the next release. README known issue added.
 
+## 2026-12-01: PR #71 SMMU stall traced to the NVMe hand-off; quiesce fix
+
+- The rare 6.18.64 SMMU `CMD_SYNC` stall happens only with PR #71's NVMe start-up hand-off on: 0 stalls in 45 boots
+  with it off, 8 in about 280 with it on. Turning off ATS or the PERST# change made no difference.
+- Fix on PR #71 (branch at `82606a1`): fully quiesce the SSD after the hand-off (`quiesce=3`). 85 of 85 reboots clean
+  on 6.18.64; Unsafe Shutdowns rose by 1 over the run, not attributable to a boot.
+- Final gate in progress: 50 reboots on each kernel plus the forced-retry test. STATUS and README updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
