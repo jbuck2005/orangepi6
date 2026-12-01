@@ -393,18 +393,21 @@ The CPU rail table, OPP tables, BL2, BL31, OP-TEE, ACPI, DT and UEFI drivers are
 firmware was rebuilt from a `cix_trunk_xcp_fix_pwr_bind` branch and now retries a voltage-regulator setting whose
 read-back is off, and a 32 W / 28 W, 90 C power and thermal limiter was enabled; the fan tables changed. Either the
 retry is the fix or the limiter throttles the big cores. Under load the cores deliver 98-100% of their maximum clock
-on 20261118, so the limiter is not throttling. The VR retry is not the fix on its own either: Radxa firmware 1.3.3
-already has it and the O6N still crashes. What in 20261118 fixes the fault is open again.
+on 20261118, so the limiter is not throttling. Both the VR retry and the limiter remain candidates (an earlier note
+that Radxa firmware 1.3.3 ruled out the VR retry is withdrawn: the O6N resets it rested on were a power supply
+problem). The A-B-A run on 20261019 is the next test.
 Offsets, strings and what each explanation implies: [FIRMWARE-20261118-DIFF.md](FIRMWARE-20261118-DIFF.md).
 
 ## Other boards (2026-11-29)
 
-A Radxa Orion O6N owner (same CIX P1 SoC) reproduced the fault on cixtech/bios#7 with a different load: an int8
-`llama-bench` on the A720 cores, failing at 2.3 GHz and above. Their firmware (Radxa 1.3.3) has the same CPU rail
-table as our 20261019, so the fault is not specific to this unit or to Orange Pi's firmware. 20261118 leaves that rail table unchanged
-(above), so its fix is elsewhere. The same `llama-bench` load on 20261118 on our board, uncapped, ran clean 3 times
-in a row (about 17 minutes, where the O6N resets in about 15 s), at full delivered clocks. No 20261019 control run
-on this load yet.
+A Radxa Orion O6N owner (same CIX P1 SoC) reported resets on cixtech/bios#7 with a different load: an int8
+`llama-bench` on the A720 cores at 2.3 GHz and above. **Update 2026-12-01: those resets were his power supply** (one
+30 W port of a multi-port USB-C charger through a 12 V trigger cable). On Radxa's 12 V adapter the O6N runs uncapped
+at stock clocks with no resets (Qwen3-4B 30 runs clean at 51.6 t/s, gemma-4-26B-A4B clean, 9+ hours up). It is not
+a second reproduction: this board failed on 100 W and 65 W supplies and showed Oopses, so the fault here is a
+different problem. Their firmware (Radxa 1.3.3) has the same CPU rail table as our 20261019. The same `llama-bench`
+load on 20261118 on our board, uncapped, ran clean 3 times in a row (about 17 minutes) at full delivered clocks; it
+was never run on 20261019 here, so it is a clean data point, not a reproducer.
 
 ## Earlier events that may be the same thing
 

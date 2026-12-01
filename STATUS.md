@@ -107,16 +107,21 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       README and INSTALL now recommend 20261118 and keep the caps as the fallback for 20261019.
 - [ ] A-B-A firmware swap (20261019, then 20261118 again) to confirm; then update cixtech/bios#7 and decide
       whether any cap is still needed.
-- [x] Reproduced on another CIX P1 board (2026-11-29): a Radxa Orion O6N owner on cixtech/bios#7 hits it with an int8
-      `llama-bench` on the A720 cores at 2.3 GHz and above. That board's firmware (Radxa 1.3.3) has the same CPU
-      rail table as our 20261019, so whatever 20261118 changed is likely not the voltage guard bands.
+- [x] ~~Reproduced on another CIX P1 board~~ **Withdrawn 2026-12-01:** a Radxa Orion O6N owner on cixtech/bios#7
+      saw resets with an int8 `llama-bench` on the A720 cores at 2.3 GHz and above, but they turned out to be his power
+      supply (one 30 W port of a multi-port USB-C charger through a 12 V trigger cable). On Radxa's 12 V adapter the
+      O6N runs that load uncapped with no resets (30 runs, 51.6 t/s; 9+ hours up). Our board failed on 100 W and 65 W
+      adapters and showed Oopses, so ours is a different problem. The rail-table comparison (Radxa 1.3.3 = our
+      20261019) still holds.
 - [x] Firmware diff 20261019 -> 20261118: CPU rail table, OPP tables, BL2/BL31/OP-TEE/ACPI unchanged; the PM firmware
       gained a voltage-regulator retry, and a 32/28 W, 90 C power/thermal limiter was enabled
       (`bench/FIRMWARE-20261118-DIFF.md`). Open question: real fix (VR retry) or throttling (limiter).
 - [x] Delivered clocks under load on 20261118: 98-100% of max on every cluster (CPPC counters), so the limiter is
-      not throttling. The VR retry is not the fix on its own either: Radxa 1.3.3 (May 2026 `cix_trunk`) already
-      has it and the O6N still resets. Which 20261118 change fixes the fault is open again.
-- [ ] Identify what in 20261118 fixes the fault (not the rail table, not the limiter, not the VR retry alone).
+      not throttling. (A 2026-11-29 note that the VR retry could not be the fix, because Radxa 1.3.3 has it and the
+      O6N still reset, is withdrawn: the O6N resets were its power supply.) The limiter appears disabled in Radxa 1.3.3
+      (its PMCF at 0x404000, layout about 0x24 earlier than ours; the slot matching our enable mask is `ff ff ff ff`).
+- [ ] Identify what in 20261118 fixes the fault: not the rail table; the VR retry and the limiter are both still
+      candidates. The A-B-A run on 20261019 is the next test (on hold until a 1.8 V programmer is on hand).
 - [x] That `llama-bench` load on 20261118, uncapped, 7.3.5: 3 of 3 clean over about 17 minutes, pp512 47.2-47.3
       t/s, CPU peak 64 °C (`bench/FIRMWARE-20261118-DIFF.md`).
 - [ ] The same load on 20261019 as a control (A-B-A firmware swap).
@@ -248,7 +253,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       cixtech/cix-linux-main#105 still carry the stop-gap (4017).
 - [ ] Sky1-Linux/linux-sky1: PR #47 (AER storm fix), issue #48 (r8125 warm reboot), comment on #27 (7.3.5 port).
 - [ ] cixtech/cix_opensource__npu_driver issue #2 and PR #3; Arm-China/Compass_NPU_Driver issue #5.
-- [ ] cixtech/bios#7 (full-load crash; a Radxa O6N owner reproduced it). Follow-up posted 2026-11-29 with the
+- [ ] cixtech/bios#7 (full-load crash; a Radxa O6N owner's similar resets turned out to be his power supply, 2026-12-01). Follow-up posted 2026-11-29 with the
       20261118 result on the O6N `llama-bench` load (3/3 clean, 47.2 t/s, 98-100% of max clock), noting the A-B-A
       control is still pending, and asking CIX to confirm the PM firmware's VR retry is the fix and whether Radxa
       O6/O6N firmware gets it.
