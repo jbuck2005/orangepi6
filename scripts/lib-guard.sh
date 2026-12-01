@@ -81,7 +81,7 @@ guard_write_source_stamp() {  # $1 = tree, $2 = linux-sky1 dir
   } > "$s"
 }
 
-# The kernel version string compiled into an arm64 Image ("Linux version 7.3.5-sky1 (...)").
+# The kernel version string compiled into an arm64 Image ("Linux version 7.3.7-sky1 (...)").
 guard_image_release() {  # $1 = Image
   LC_ALL=C grep -aom1 'Linux version [^ ]*' "$1" 2>/dev/null | sed 's/^Linux version //'
 }

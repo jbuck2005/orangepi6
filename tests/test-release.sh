@@ -11,9 +11,9 @@ TAG=v2026.12.01
 mkpatch() {  # $1 = file to write, $2 = name: a patch that adds the file <name>.c
   printf -- 'diff --git a/%s.c b/%s.c\nnew file mode 100644\n--- /dev/null\n+++ b/%s.c\n@@ -0,0 +1 @@\n+int %s;\n' "$2" "$2" "$2" "$2" > "$1"
 }
-rm -rf "$R/patches/7.3" "$R/patches/6.18.64"; mkdir -p "$R/patches/7.3" "$R/patches/6.18.64/post"
+rm -rf "$R/patches/7.3" "$R/patches/6.18.66"; mkdir -p "$R/patches/7.3" "$R/patches/6.18.66/post"
 mkpatch "$R/patches/7.3/0001-seven.patch" seven
-mkpatch "$R/patches/6.18.64/post/0001-post.patch" post618
+mkpatch "$R/patches/6.18.66/post/0001-post.patch" post618
 commit_repo "stub patches"
 
 # stub make: only what package-release.sh calls (modules_install)

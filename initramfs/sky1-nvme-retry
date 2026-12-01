@@ -9,7 +9,7 @@
 # local-block hook stays as a fallback:
 #   attempt 1: plain re-probe (a fresh controller reset), admin timeout 15 s
 #   attempt 2: function-level reset if the drive has one, host memory buffer off for this boot (needs kernel
-#              patch 7.3/0097 or 6.18.64/post/0050, which makes nvme.max_host_mem_size_mb writable), 15 s
+#              patch 7.3/0097 or 6.18.66/post/0050, which makes nvme.max_host_mem_size_mb writable), 15 s
 # The admin timeout goes back to its old value after each attempt. Every step is logged to the kernel log with
 # the prefix "sky1-nvme-retry:", so the serial console, the raw boot log and the boot report all show it.
 #

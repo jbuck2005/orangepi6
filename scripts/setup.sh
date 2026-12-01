@@ -21,8 +21,8 @@
 # are redone when the patches, kernel.conf or DTS changed (the tree's stamp, scripts/lib-guard.sh); stage and
 # default are redone when the kernel changed. `setup.sh <step>` runs one step; FORCE=1 redoes it anyway.
 #
-# Kernel track (kernel.conf): 7.3.5 by default. `KERNEL_TRACK=6.18 scripts/setup.sh [--prebuilt]` installs
-# 6.18.64 LTS instead. Once a kernel is installed, every step that builds, fetches or installs one needs the track
+# Kernel track (kernel.conf): 7.3.7 by default. `KERNEL_TRACK=6.18 scripts/setup.sh [--prebuilt]` installs
+# 6.18.66 LTS instead. Once a kernel is installed, every step that builds, fetches or installs one needs the track
 # named again (KERNEL_TRACK=7 or 6.18): the track remembered in $WORK is only used by `check` and `npu`.
 # To switch an installed board between tracks, boot Armbian's kernel and run
 # `FORCE=1 KERNEL_TRACK=<track> scripts/setup.sh [--prebuilt]`.
@@ -201,7 +201,7 @@ npu() {
   [ -e /dev/aipu ] || die "no /dev/aipu (is the armchina_npu module loaded? sudo modprobe armchina_npu)"
   local kmd; kmd=$(sudo dmesg 2>/dev/null | sed -n 's/.*AIPU KMD (v\([0-9.]*\)).*/\1/p' | tail -1)
   [ "$kmd" = 6.2.0 ] || die "the NPU driver is ${kmd:-unknown}, not 6.2.0: this kernel predates the driver update
-         (patches/6.18.64/post/0012, patches/7.3/0056); build one from this repo"
+         (patches/6.18.66/post/0012, patches/7.3/0056); build one from this repo"
   ok "NPU driver 6.2.0"
   "$REPO/scripts/npu-umd.sh" install > "$WORK/npu-umd.log" 2>&1 || { tail -20 "$WORK/npu-umd.log"; die "libaipudrv build failed"; }
   ok "libaipudrv 4.1.0 in /usr/local/lib"

@@ -40,10 +40,10 @@ p=$(find "$R/patches/7.3" -name '*.patch' | sort | head -1)
 echo "# changed" >> "$p"; commit_repo "change a 7.3 patch"
 expect_fail "7: a changed 7.3 patch makes the 7 tree stale" "other kernel inputs" check 7 "$W" built
 expect_ok "6.18: a 7.3 patch change leaves the 6.18 tree current" check 6.18 "$W" built
-p=$(find "$R/patches/6.18.64" -name '*.patch' | sort | head -1)
+p=$(find "$R/patches/6.18.66" -name '*.patch' | sort | head -1)
 echo "# changed" >> "$p"
 expect_fail "6.18: an uncommitted 6.18 patch edit makes it stale" "other kernel inputs" check 6.18 "$W" built
-git -C "$R" checkout -q -- patches/6.18.64
+git -C "$R" checkout -q -- patches/6.18.66
 touch "$R/patches/7.3/9999-stray.patch"
 W5=$T/stray; mkdir -p "$W5"; make_tree "$W5" 7; rm "$R/patches/7.3/9999-stray.patch"
 expect_fail "7: a stray untracked patch counts as an input" "other kernel inputs" check 7 "$W5" built

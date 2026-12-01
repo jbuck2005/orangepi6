@@ -1594,6 +1594,31 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - `scripts/assemble-release.sh` was committed without its executable bit (mode 644), so step 3 of the release
   process failed as written on the board; it is executable now. At the release commit run it with `bash`.
 
+## 2026-12-01: kernels bumped to 7.3.7 and 6.18.66 (not yet built or board-tested)
+
+The newest stable kernels when this was prepared were 7.3.7 and 6.18.66, one past the planned 7.3.6/6.18.65.
+Every patch now applies exactly on both (7.3: 105 patches; 6.18: the 139 Sky1 patches, 7 of them rebased here, and
+51 `post/` patches); the files each fix touches were compiled for arm64 with the track's config, with no warnings. Not yet
+built in full or tested on the board.
+
+- Fixed regulators under ACPI (both tracks): stable 7.3.6 and 6.18.65 picked up "regulator: fixed: reject
+  incompatible platform devices" (upstream f7396c2dbbc1). It turns away any device without a DT node not named
+  `reg-fixed-voltage`, which is every Sky1 fixed regulator: they are ACPI PRP0001 devices. New patches 7.3 `0106` and
+  6.18 `post/0059` also accept devices with an ACPI companion, the same check Armbian's `cix-7.3` 0033 carries.
+- 7.3 `0018`: only its `fixed.c` context changed (the new `<linux/string.h>` include).
+- 7.3 `0047` (SCMI hwmon): 7.3.6 now enables each sensor by its id, which was half of our fix, but still drops a
+  sensor whose enable call fails. The Sky1 firmware fails it for every sensor, so `0047` now only keeps the sensor
+  (and its thermal zone) when the call fails.
+- 6.18 Sky1 `0007` (audio, DSP): 6.18.65 removed the rpmsg "sleepers" logic and keeps TX-complete callbacks on all
+  the time, so the CIX DSP quirk no longer needs to keep them on itself; the rebased patch only logs that the quirk
+  is active. The rest of its rpmsg changes are unchanged.
+- 6.18 `0056` (audio fixes) and Sky1 `0093` (PCIe, also the fwnode fixed regulator): context only.
+- `patches/6.18.64/` is now `patches/6.18.66/`; scripts, tests and comments follow.
+- Chen Yu's SIS_UTIL fix is not in 7.3.7, so 7.3 `0055` stays.
+- The open "add the fixed-regulator ACPI fix" item is done by this change.
+- Merge this only together with the release that ships these kernels: `setup.sh --prebuilt` looks for a tarball
+  named after `KV`, and v2026.12.01 has only 7.3.5 and 6.18.64.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
@@ -1609,7 +1634,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   comes from the cpu10-11 pair above 2.4 GHz (workaround: cap that pair at 2.4 GHz); a confidence run with the cap on
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
-- Next 7.3.y kernel update: add the fixed-regulator ACPI fix (7.3.6 regression above) before moving past 7.3.5.
+- Kernels 7.3.7 and 6.18.66 (with the fixed-regulator ACPI fix): full build and board test, then release.
 - Drop 0055 (now Chen Yu's SIS_UTIL fix) once it reaches a 7.3.y release; switch Armbian `cix-7.3` and
   cixtech/cix-linux-main#105 from the 4017 stop-gap to it.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and

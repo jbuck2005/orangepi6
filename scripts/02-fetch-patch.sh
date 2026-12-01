@@ -30,8 +30,8 @@ fi
 # shellcheck disable=SC1091
 . "$WORK/env.sh"
 cp "../linux-sky1/config/$SKY1_CONFIG" .config
-# RTC_DRV_RX8900: the board's RA8900CE clock in ACPI mode (patches 7.3/0059, 6.18.64/post/0014; it is only created
-# with the I2C ACPI enumeration fix, 7.3/0060, 6.18.64/post/0015). TYPEC_RTS5453 (USB-C PD controller, CIXH200D on
+# RTC_DRV_RX8900: the board's RA8900CE clock in ACPI mode (patches 7.3/0059, 6.18.66/post/0014; it is only created
+# with the I2C ACPI enumeration fix, 7.3/0060, 6.18.66/post/0015). TYPEC_RTS5453 (USB-C PD controller, CIXH200D on
 # I2C) is on again: its oops in cdns_role_stop() came from 7.3's USB glue never setting up the controller roles,
 # fixed by 7.3/0061 (on 6.18 the core does it).
 # TCG_CRB: driver for the TPM (ACPI MSFT0101) when firmware uses the CRB interface; the Sky1 config leaves it off.
