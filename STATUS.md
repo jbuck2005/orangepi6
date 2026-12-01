@@ -132,7 +132,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       sky1 PCIe probe asserts PERST# and resets the controller and PHY without an NVMe shutdown first. Every sky1
       boot adds 1 to the drive's SMART Unsafe Shutdowns (Armbian kernel boots add 0; total 446 on this drive). The
       kernel's own reboot path already shuts the drive down cleanly.
-- [ ] Fix (PR #71, both tracks): the sky1 probe takes PERST# as the firmware left it and, if the link is up with
+- [x] First fix attempt (PR #71, both tracks; superseded by the scan-time hand-off below): the sky1 probe takes PERST# as the firmware left it and, if the link is up with
       an enabled NVMe controller behind it, requests a normal shutdown (CC.SHN) before resetting, with an initramfs
       rebind retry (FLR and HMB off on the second try, `rootdelay=180`) as a second line of defence. The first
       version panicked 7.3.5 with an SError at probe. Version 2 (renumbered 7.3 `0097`-`0099`, 6.18
@@ -146,7 +146,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       LTSSM 11 (RECOVERY_RCVRLOCK). The PHY probe itself writes no PHY register, so the prime suspect is what the
       driver core does around that bind: a power domain or ACPI power resource, clocks, or a reset. The firmware
       hand-over is ruled out.
-- [ ] Current approach (PR #71, not final): do the NVMe hand-off at ACPI scan time (7.3 `0102`, 6.18 `post/0055`),
+- [x] Final approach (PR #71, merged as `421df9f`): do the NVMe hand-off at ACPI scan time (7.3 `0102`, 6.18 `post/0055`),
       while the firmware's link is still in L0. On the board it works: the firmware's controller shuts down in
       20-48 ms at about 0.22 s, and NVMe enable to HMB drops from about 0.4-0.5 s to 8 ms. (The firmware's BAR0 is
       at 0x60000000, inside the root complex's plain 1 MB `_CRS` range.) One boot hit an intermittent synchronous
@@ -165,7 +165,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       Oops or fallback, and Unsafe Shutdowns flat over each run (597, later 599). PR #71 merged to main as `421df9f`; released in v2026.12.01.
       The link-poll and link-trace diagnostics can be dropped later. Earlier runs: The 6.18.64 run found a use-after-free
       in the diagnostic link-poll kthread (a panic about 1 boot in 25; the fallback at reboot 19). Fixed in
-      `382ae75` (7.3 `0103`, 6.18 `post/0056`); the full gate is being re-run on both tracks.
+      `382ae75` (7.3 `0103`, 6.18 `post/0056`); the full gate was re-run on both tracks and passed (above).
 - [x] New, rare (6.18.64, reboot 6 of 50): an SMMU wedge (fixed by `quiesce=3`; 135 of 135 clean on 6.18.64). `CMD_SYNC` timeouts from 1.56 s while setting up the
       stream table entry for 0000:60:00.0 (the Ethernet slot); the NVMe probe failed as a consequence and the boot
       fell back to Armbian. Update 2026-11-30: **specific to PR #71 on 6.18.64**: 3 stalls in about 85 PR #71 boots on 6.18.64,

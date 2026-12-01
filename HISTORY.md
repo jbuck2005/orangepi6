@@ -1594,6 +1594,12 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - `scripts/assemble-release.sh` was committed without its executable bit (mode 644), so step 3 of the release
   process failed as written on the board; it is executable now. At the release commit run it with `bash`.
 
+## 2026-12-01: docs audit after the NVMe merge
+
+- STATUS: the superseded probe-time NVMe fix and the scan-time approach are ticked (merged as `421df9f`), and the
+  re-run gate marked passed. `docs/nvme-warm-reboot-board-test.md` no longer says PR #68 may be unmerged. Open
+  items: the NVMe item also tracks the three upstream PRs.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
@@ -1620,3 +1626,4 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - NVMe: drop the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`), or replace
   the hand-off series with its upstream single-patch form, after a board gate on both kernels. The hang itself is
   fixed by PR #71, released in v2026.12.01.
+- NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
