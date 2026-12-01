@@ -1599,6 +1599,42 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - Release board test, both kernels passed. 6.18.64 final: crash reproducer 3 of 3 passed (CPU max 63 C, NVMe
   controller max 65 C with the fan), 3 of 3 quick reboots, and Unsafe Shutdowns flat at 600.
 
+## 2026-12-01: docs audit after the NVMe merge
+
+- STATUS: the superseded probe-time NVMe fix and the scan-time approach are ticked (merged as `421df9f`), and the
+  re-run gate marked passed. `docs/nvme-warm-reboot-board-test.md` no longer says PR #68 may be unmerged. Open
+  items: the NVMe item also tracks the three upstream PRs.
+
+## 2026-12-01: the O6N resets were its power supply; VR retry back in the running
+
+- On cixtech/bios#7 the Radxa Orion O6N owner found his resets came from his power supply (one 30 W port of a
+  multi-port USB-C charger through a 12 V trigger cable). On Radxa's 12 V adapter the O6N runs uncapped at stock clocks
+  with no resets (Qwen3-4B 30 runs at 51.6 t/s, gemma-4-26B-A4B clean, 9+ hours up). It is not a second reproduction
+  of this board's fault, which failed on 100 W and 65 W supplies and showed Oopses.
+- He also found the limiter appears disabled in Radxa 1.3.3 (PMCF at 0x404000, layout shifted about 0x24; the slot
+  matching our enable mask is `ff ff ff ff`). His objection to the VR retry is withdrawn, so both the VR retry and the
+  limiter remain candidate fixes in 20261118; the A-B-A run on 20261019 is the next test (needs a 1.8 V programmer).
+- James replied on cixtech/bios#7 (https://github.com/cixtech/bios/issues/7#issuecomment-7309734333): agreed it is a
+  different fault; the A-B-A run on 20261019 waits for a 1.8 V programmer.
+- `bench/FIRMWARE-20261118-DIFF.md`, `bench/CRASH-ANALYSIS.md` and STATUS corrected.
+
+## 2026-12-01: board would not power on; recovered after hours unplugged
+
+- After a warm reboot from 6.18.64 the firmware stopped at the UEFI boot-manager stage, and from then on the board
+  showed only the blue standby LED with no UART output. The button, outlet cuts, another charger, a 1-minute drain
+  with the RTC battery out, and running out of the case with nothing attached did not help.
+- After about 9 hours unplugged it booted normally, firmware intact, so SPI flash corruption is ruled out. Likely a
+  board-side protection latch (power controller, PMIC or regulator); heat is plausible (NV3 controller 81-82 C in a
+  closed aluminium case that morning). New `bench/NO-POWER-ON.md` with a troubleshooting note and case cooling
+  advice; README hardware notes updated.
+
+## 2026-12-01: NVMe fix merged in Armbian; another SIS_UTIL Tested-by
+
+- armbian/build#11628 (the NVMe warm-reboot hand-off fix for Armbian's CIX kernels) was approved by igorpecovnik and
+  merged into Armbian main. cixtech/cix-linux-main#106 and Sky1-Linux/linux-sky1#49 are still open.
+- LKML: Li kunyu tested Chen Yu's SIS_UTIL small-LLC fix on a 384-core Hygon server and gave a Tested-by. Results
+  were mostly good, with some hackbench regression on that machine; Chen Yu asked about its LLC size. STATUS updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
@@ -1625,3 +1661,4 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - NVMe: drop the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`), or replace
   the hand-off series with its upstream single-patch form, after a board gate on both kernels. The hang itself is
   fixed by PR #71, released in v2026.12.01.
+- NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.

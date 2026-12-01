@@ -174,7 +174,11 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
   97-100 C during full kernel builds on our board, and that is when we saw a hang and a panic. With a small fan on the
   SSD, an 8.4 h run of 15 full builds and 14 `stress-ng` rounds at 6000 MT/s passed. Fit an M.2 heatsink or airflow.
   Fan speed matters: with a heatsink and a small fan at 5 V the controller still reached 80-84 C under the crash
-  reproducer; at 7.5 V it idles around 61 C.
+  reproducer; at 7.5 V it idles around 61 C. A closed metal case with no fan gave 81-82 C, so a case needs a fan too.
+- **Blue LED only, will not start:** once (2026-12-01) our board stopped powering on after a warm reboot: standby
+  LED only, no output on the debug UART, the button and a 1-minute drain did nothing. It came back after about 9 hours
+  unplugged with the firmware intact, so leave the board unplugged for several hours before treating it as dead. See
+  [bench/NO-POWER-ON.md](bench/NO-POWER-ON.md).
 - **NPU:** Arm China Zhouyi X2 (architecture v3), ACPI device `CIXH4000`, 3 cores behind the SMMU, `/dev/aipu`.
 - **Power draw at the wall** (including the supply): ~1 W off, ~17 W idle, 30-36 W under build or stress load.
 - **Power supply:** the official 20 V USB-C PD supply (the BIOS manual recommends 100 W).
