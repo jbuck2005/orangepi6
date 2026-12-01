@@ -1609,6 +1609,8 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - He also found the limiter appears disabled in Radxa 1.3.3 (PMCF at 0x404000, layout shifted about 0x24; the slot
   matching our enable mask is `ff ff ff ff`). His objection to the VR retry is withdrawn, so both the VR retry and the
   limiter remain candidate fixes in 20261118; the A-B-A run on 20261019 is the next test (needs a 1.8 V programmer).
+- James replied on cixtech/bios#7 (https://github.com/cixtech/bios/issues/7#issuecomment-7309734333): agreed it is a
+  different fault; the A-B-A run on 20261019 waits for a 1.8 V programmer.
 - `bench/FIRMWARE-20261118-DIFF.md`, `bench/CRASH-ANALYSIS.md` and STATUS corrected.
 
 ## Open items

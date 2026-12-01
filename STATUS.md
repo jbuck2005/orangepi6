@@ -253,7 +253,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       cixtech/cix-linux-main#105 still carry the stop-gap (4017).
 - [ ] Sky1-Linux/linux-sky1: PR #47 (AER storm fix), issue #48 (r8125 warm reboot), comment on #27 (7.3.5 port).
 - [ ] cixtech/cix_opensource__npu_driver issue #2 and PR #3; Arm-China/Compass_NPU_Driver issue #5.
-- [ ] cixtech/bios#7 (full-load crash; a Radxa O6N owner's similar resets turned out to be his power supply, 2026-12-01). Follow-up posted 2026-11-29 with the
+- [ ] cixtech/bios#7 (full-load crash; a Radxa O6N owner's similar resets turned out to be his power supply, 2026-12-01;
+      James replied agreeing it is a different fault and that the 20261019 A-B-A run waits for a 1.8 V programmer:
+      https://github.com/cixtech/bios/issues/7#issuecomment-7309734333). Follow-up posted 2026-11-29 with the
       20261118 result on the O6N `llama-bench` load (3/3 clean, 47.2 t/s, 98-100% of max clock), noting the A-B-A
       control is still pending, and asking CIX to confirm the PM firmware's VR retry is the fix and whether Radxa
       O6/O6N firmware gets it.
