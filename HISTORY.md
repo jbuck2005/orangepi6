@@ -1278,6 +1278,54 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - Both tracks apply strictly; the touched objects build with no warnings (clang, arm64, Sky1 configs). No board test:
   timekeeping and the model name are unchanged on this board, which has I2C built in and the RTC IRQ wired.
 
+## 2026-11-29: NVMe missing after about 1 in 40 warm reboots: retry in the initramfs (both tracks)
+
+- Seen on 7.3.5 (v2026.11.29): the Kingston NV3 never answered the Set Features (Host Memory Buffer) command at probe,
+  the 60 s admin timeout disabled it (CSTS=0x1, shutdown not finished), probe failed with -4, and the boot fell back to
+  Armbian. A second one the same day (2 of about 70 warm reboots, both 7.3.5) took 17 s from "enabling device" to
+  the HMB, a sign the drive (SNV3S1000G, fw P3IR3A27) was recovering from an unclean stop. Analysis:
+  `docs/nvme-warm-reboot.md`, test plan `docs/nvme-warm-reboot-board-test.md`. 6.18 not yet known.
+- Mitigation, not a root-cause fix: `initramfs/sky1-nvme-retry` (local-block) binds the driver again after a failed
+  probe, at most twice, admin timeout 15 s per attempt; the second attempt adds an FLR (if the drive has one) and
+  turns the HMB off for that boot. `rootdelay=180` on the sky1 command line keeps the initramfs waiting long enough.
+  Kernel patch 7.3 `0097` / 6.18.64 `post/0050` makes `nvme.max_host_mem_size_mb` writable for that. `install.sh
+  verify` checks the retry is in the initrd; new test `tests/test-nvme-retry.sh`; CI shellchecks `initramfs/`.
+- Root cause (confirmed by the counter): every sky1 boot stops the drive uncleanly. SMART "Unsafe Shutdowns" +1 on each
+  of 10 sky1 -> sky1 reboots and on Armbian -> sky1, unchanged on sky1 -> Armbian and Armbian -> Armbian. The firmware leaves the NVMe controller enabled and the sky1 probe asserts PERST# and resets the
+  PCIe controller without shutting it down. Fix: 7.3 `0099` / 6.18.64 `post/0052` shut that controller down (CC.SHN)
+  before the probe resets it (ACPI only, `sky1_pcie_nvme_handoff=0` to turn off); 7.3 `0098` / 6.18.64 `post/0051` log
+  the result of `nvme_shutdown()` at every reboot. Both compile (clang, W=1) on both trees.
+  The first version panicked at boot (SError reading the registers of a controller the firmware left in reset); the
+  hand-off now runs in `sky1_pcie_really_probe()`. The second (`5880a81`) booted but skipped silently (counter still
+  +1); the gate is now the RCSU LTSSM alone (L0-L1) and every decision is logged at warning level. `install.sh`
+  one-shot test entries now log to the debug UART too (`console=ttyAMA2,115200`, earlycon).
+- Third version (`cfa3e5d`): the NVMe port's link was already down (LTSSM 0) when the hand-off ran, the reboot-side
+  shutdown is clean (220 ms), and a sky1 boot adds 2 SMART power cycles and 1 unsafe shutdown (Armbian: 1 and 0). Under
+  ACPI the driver has no regulators; the platform core powers the root complex node off (ACPI D3) on every failed or
+  deferred probe. 7.3 `0100` / 6.18.64 `post/0053` keep the firmware's power across a failed probe under ACPI
+  (`sky1_pcie_keep_power=0` to turn off) and log a "link trace" (PERST#, RCSU status and LTSSM, ACPI power state) at
+  each probe step (`sky1_pcie_link_trace=0` to turn off).
+- Board result for `d95bb8c`: no deferral, node not ACPI power-manageable, and pcie.2 is already at LTSSM 0 at the first
+  line of `sky1_pcie_probe()`; the x4 PHY (`CIXH2023:00`) probed 0.16 s before. 7.3 `0101` / 6.18.64 `post/0054` poll
+  the RCSU LTSSM from the ACPI scan to each controller's probe and log every change (`sky1_pcie_link_poll=0` to turn
+  off), with markers from the PHY driver.
+- Board result for `01cd055`: the firmware hands over the NVMe link in L0; it drops at 5.167 s, 4 ms after the
+  cix-pcie-phy devices bind and before the sky1 probe. 7.3 `0102` / 6.18.64 `post/0055` do the NVMe hand-off at the
+  ACPI scan (subsys_initcall_sync), while the link is still up; the probe-time one stays as a fallback.
+  First board run (`0be859f`): skipped, "BAR 0x60000000 outside the bridge windows"; the windows are now all `_CRS`
+  memory address-space descriptors (not only producer-marked ones), and the `_CRS` is logged.
+  Second run (`3fe7201`): the firmware's BAR0 is at 0x60000000, in the 1 MB `_CRS` range below the windows; the scan
+  hand-off now accepts that range, after checking the NVMe version register.
+  Third run (`666b7f9`): the scan hand-off shut the NVMe down (48 ms, then 20 ms); the probe-time pass aborted once on a
+  NIC port (synchronous external abort, panic) and is removed.
+- Board result for `215ffb1` (k7): passes. unsafe_shutdowns flat over 6 boots (458), +1 with the hand-off off;
+  shutdowns 20-288 ms. 6.18 boot, 50-reboot cycles and the forced retry still to run.
+- 6.18 gate: the hand-off passed; the forced retry worked but only after the 180 s root delay, because Ubuntu's
+  initramfs waits in `wait-for-root` before it runs local-block scripts. The retry now also runs as a background
+  watcher started from local-top (`sky1-nvme-retry watch`, lock shared with the local-block fallback); new tests.
+- Board test still pending: 6.18 boot, warm-reboot cycles on both kernels, the forced retry with
+  `sky1_nvme_retry=test`.
+
 ## 2026-11-29: STATUS: review fixes from armbian/build #11597
 
 - STATUS's upstream section notes the PR #78 review fixes (on main, build-tested, not yet board-tested) and that the
@@ -1417,6 +1465,26 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   and not from the hand-off; first time in about 66 MB of serial history. Suspected trigger (unproven): the
   USB-PHY-induced link drop plus CIX's ATS override. STATUS updated.
 
+## 2026-11-29: NVMe 6.18 reboot cycle: one fallback from a stuck SMMU command queue
+
+- Boot 6 of the 6.18 50-reboot cycle (PR #71) fell back to Armbian. The scan hand-off worked (drive shut down in
+  16 ms at 0.64 s), but from 1.56 s `arm-smmu-v3.0` stopped consuming commands (`CMD_SYNC timeout`, hwcons stuck at
+  7, every second until the reboot); no translation entry could be installed, so the NVMe's DMA went to unmapped
+  addresses, its probe failed and both retries failed too. Not seen in any earlier serial log. Assessed as not
+  caused by the hand-off (it runs before the SMMU probe and sends it nothing; the first stuck sync came while
+  attaching pcie.3's root port, about 7 ms before pcie.2 re-trained after the USB PHY reset). The retry only ran
+  attempt 1 because the old local-block path waited for the 180 s root delay; the watcher in `b0cdda8` would run both
+  attempts, but an SMMU in this state needs a reboot. Diagnostic patch on branch `diag/smmu-cmdq-dump` (7.3 `0199`,
+  6.18.64 `post/0199`, not for merge) dumps the stuck queue entries and error registers on the next occurrence.
+
+## 2026-11-29: NVMe 6.18 reboot cycle: link-poll use-after-free fixed
+
+- Boot 19 of the restarted 6.18 cycle fell back to Armbian with a panic: the link-poll kthread (7.3 `0101`,
+  6.18.64 `post/0054`) returns by itself once every port has probed, and the later `kthread_stop()` at
+  late_initcall_sync then ran on a reaped, freed task (`refcount_t: addition on 0; use-after-free`, Oops in
+  `kthread_stop`). About 1 boot in 25. New 7.3 `0103` / 6.18.64 `post/0056`: the thread now holds a task reference
+  from creation until after `kthread_stop()`, and waits for `kthread_should_stop()` instead of returning.
+
 ## 2026-11-30: link-poll use-after-free found in the 6.18.64 gate
 
 - PR #71's diagnostic link-poll kthread had a use-after-free (panic about 1 in 25 boots; fallback at reboot 19 of
@@ -1499,8 +1567,6 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
   HDMI) on the next board build.
-- NVMe probe timeout after a warm reboot (2026-11-29): caused by the sky1 probe resetting the drive without a
-  shutdown; PR #71 v2 boots but the link is already down at probe; the scan-time hand-off in PR #71 is confirmed on 7.3.5; 6.18.64, 50-reboot cycles and forced retry next.
 - Firmware 20261118: an A-B-A swap (20261019 control on both reproducers) would confirm the fix.
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); drop the debug
@@ -1518,3 +1584,6 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - Firmware 20261118: 28 of 28 uncapped reproducer runs clean on both kernels (2026-11-29); README/INSTALL now
   recommend it. A-B-A swap to confirm, then update cixtech/bios#7.
 - TPM: the firmware has an MSFT0101 device but no TPM2 table; ask CIX/Orange Pi.
+- NVMe: about 1 in 40 warm reboots the NV3 hung at HMB enable (2026-11-29), after an unclean stop at every sky1 boot.
+  PR #71 (scan-time hand-off with quiesce, initramfs retry) passed its board gates on both kernels (2026-12-01);
+  closes on merge.

@@ -146,11 +146,14 @@ verify() {
   grep -qx 'etc/sky1-bootlog.conf' <<<"$L" || die "initrd lacks the boot-log config"
   grep -qx 'scripts/init-top/sky1-bootlog' <<<"$L" || die "initrd lacks init-top/sky1-bootlog"
   grep -qx 'usr/lib/sky1/busybox' <<<"$L" || die "initrd lacks the boot logger's busybox (install busybox, rebuild the initrd)"
+  grep -qx 'usr/bin/sky1-nvme-retry' <<<"$L" || die "initrd lacks the NVMe probe retry"
+  grep -qx 'scripts/local-block/sky1-nvme-retry' <<<"$L" || die "initrd lacks local-block/sky1-nvme-retry"
   local T; T=$(mktemp -d)
   unmkinitramfs "$BOOTDIR/initrd.img" "$T"
   local IR=$T; [ -d "$T/main" ] && IR=$T/main
   grep -q '^/scripts/init-top/sky1-bootlog ' "$IR/scripts/init-top/ORDER" || { rm -rf "$T"; die "init-top ORDER does not run sky1-bootlog"; }
   grep -q '^/scripts/init-bottom/sky1-bootlog ' "$IR/scripts/init-bottom/ORDER" || { rm -rf "$T"; die "init-bottom ORDER does not run sky1-bootlog"; }
+  grep -q '^/scripts/local-block/sky1-nvme-retry ' "$IR/scripts/local-block/ORDER" || { rm -rf "$T"; die "local-block ORDER does not run sky1-nvme-retry"; }
   cmp -s "$IR/etc/sky1-bootlog.conf" "$BOOTLOG_CONF" || { rm -rf "$T"; die "initrd boot-log config differs from $BOOTLOG_CONF"; }
   # Nothing in the initrd may come from the build tree, and every dynamic program must find
   # all its libraries inside the initrd (checked with the initrd's own loader, chrooted).
@@ -232,6 +235,10 @@ stage() {
   install -D -m755 "$REPO/initramfs/hook-sky1-bootlog" "$CONFDIR/hooks/sky1-bootlog"
   install -D -m755 "$REPO/initramfs/init-top-sky1-bootlog" "$CONFDIR/scripts/init-top/sky1-bootlog"
   install -D -m755 "$REPO/initramfs/init-bottom-sky1-bootlog" "$CONFDIR/scripts/init-bottom/sky1-bootlog"
+  # NVMe probe retry while the initramfs waits for the root disk (initramfs/sky1-nvme-retry)
+  install -m755 "$REPO/initramfs/sky1-nvme-retry" /usr/sbin/sky1-nvme-retry
+  install -D -m755 "$REPO/initramfs/local-block-sky1-nvme-retry" "$CONFDIR/scripts/local-block/sky1-nvme-retry"
+  install -D -m755 "$REPO/initramfs/local-top-sky1-nvme-retry" "$CONFDIR/scripts/local-top/sky1-nvme-retry"
   # Clean environment: env.sh exports LD_LIBRARY_PATH=<toolchain>/rtlib, and copy_exec follows
   # it, which put libcrypto.so.3 under /home/.../tc/rtlib in the initrd (modprobe and udevd
   # then fail at boot). mkinitramfs must resolve libraries exactly as the booted system will.
@@ -260,11 +267,15 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   # board's DEBUG header; the firmware has no SPCR table, so a bare "earlycon" prints nothing in
   # ACPI mode). efi=debug makes the EFI stub report each step. Stop on panic, keep the text.
   if [ "${SERIAL:-0}" = 1 ]; then panic=0; early=" earlycon=pl011,mmio32,0x040d0000 keep_bootcon efi=debug"; fi
+  # One-shot test boots without SERIAL/SCREEN get the debug-UART early console too (as the default entry has).
+  [ -n "$early" ] || early=" earlycon=pl011,mmio32,0x040d0000"
   local tag=$mode dbg=" ignore_loglevel printk.devkmsg=on"
   # DEFAULT=1: the everyday boot entry. Normal log level, panic reboots (so GRUB's fallback can
   # act), early console on the debug UART, sky1test=default (boot-report confirms, never reboots).
   if [ "${DEFAULT:-0}" = 1 ]; then panic=10; early=" earlycon=pl011,mmio32,0x040d0000"; tag=default; dbg=""; fi
-  c="root=UUID=$uuid ro rootwait panic=$panic sky1test=$tag$dbg clk_ignore_unused efi=noruntime$early"
+  # rootdelay=180: initramfs-tools waits up to 180 s (default 30) for the root disk, so a failed NVMe probe at about
+  # 86 s still gets its retry (initramfs/sky1-nvme-retry). Only a boot whose root disk never comes falls back later.
+  c="root=UUID=$uuid ro rootwait rootdelay=180 panic=$panic sky1test=$tag$dbg clk_ignore_unused efi=noruntime$early"
   if [ -f "$NETCON_CONF" ]; then
     # shellcheck disable=SC1090
     . "$NETCON_CONF"
@@ -280,9 +291,10 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   esac
   # The last console= becomes /dev/console, which gets the initramfs and init messages.
   # With SERIAL=1 that is the debug UART (ttyAMA2), so they reach the serial log.
+  # Every other entry (the default and one-shot test boots) also logs to the debug UART, so a test boot that fails
+  # still leaves its kernel messages in the serial log; tty1 stays /dev/console for the initramfs and init.
   if [ "${SERIAL:-0}" = 1 ]; then echo "$c$nc console=tty1 console=ttyAMA2,115200"
-  elif [ "${DEFAULT:-0}" = 1 ]; then echo "$c$nc console=ttyAMA2,115200 console=tty1"
-  else echo "$c$nc console=tty1"; fi
+  else echo "$c$nc console=ttyAMA2,115200 console=tty1"; fi
 }
 
 # ---- Sky1 as the default boot, with automatic fallback to Armbian ----

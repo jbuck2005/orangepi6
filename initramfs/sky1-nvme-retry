@@ -1,0 +1,129 @@
+#!/bin/sh
+# Second chance for the NVMe root disk, in the Sky1 initramfs. POSIX sh (busybox/klibc).
+#
+# About 1 in 40 warm reboots the Kingston NV3 never answers the "enable host memory buffer" command that the
+# nvme driver sends at probe: the 60 s admin timeout fires, probe fails ("probe with driver nvme failed with
+# error -4") and there is no root disk. This script binds the driver again. It runs from local-top as a
+# background watcher (once a second, while no NVMe disk exists), because on Ubuntu initramfs-tools first waits
+# in wait-for-root for the whole root delay (180 s on Sky1) and only runs local-block scripts after that; the
+# local-block hook stays as a fallback:
+#   attempt 1: plain re-probe (a fresh controller reset), admin timeout 15 s
+#   attempt 2: function-level reset if the drive has one, host memory buffer off for this boot (needs kernel
+#              patch 7.3/0097 or 6.18.64/post/0050, which makes nvme.max_host_mem_size_mb writable), 15 s
+# The admin timeout goes back to its old value after each attempt. Every step is logged to the kernel log with
+# the prefix "sky1-nvme-retry:", so the serial console, the raw boot log and the boot report all show it.
+#
+#   block     (local-block) recover an NVMe function whose probe failed
+#   watch     (local-top, in the background) run "block" once a second until an NVMe disk exists or 175 s pass
+#   test      (local-top) only with sky1_nvme_retry=test on the command line: wait for the root disk, then unbind
+#             the nvme driver once (nothing is mounted yet), so that "block" has to recover it. A one-shot test.
+# SKY1_* variables are test hooks (tests/test-nvme-retry.sh runs this on a stub sysfs)
+DRV=${SKY1_NVME_DRV:-/sys/bus/pci/drivers/nvme}
+AT=${SKY1_NVME_ADMIN_TIMEOUT:-/sys/module/nvme_core/parameters/admin_timeout}
+HMB=${SKY1_NVME_HMB:-/sys/module/nvme/parameters/max_host_mem_size_mb}
+KMSG=${SKY1_KMSG:-/dev/kmsg}
+CMDLINE=${SKY1_CMDLINE:-/proc/cmdline}
+ST=${SKY1_NVME_RETRY_STATE:-/run/sky1-nvme-retry}
+PCI=${SKY1_PCI_DEVICES:-/sys/bus/pci/devices}
+DMESG=${SKY1_DMESG:-dmesg}
+TMO=${SKY1_NVME_RETRY_TIMEOUT:-15}
+BLK=${SKY1_SYS_BLOCK:-/sys/block}
+WLIM=${SKY1_NVME_WATCH_LIMIT:-175}
+WSLEEP=${SKY1_NVME_WATCH_SLEEP:-1}
+MAX=2
+
+log() { echo "<4>sky1-nvme-retry: $*" 2>/dev/null >> "$KMSG" || echo "sky1-nvme-retry: $*" >&2; }
+
+# NVMe functions (class 0x010802), one PCI address per line
+nvme_funcs() {
+  for d in "$PCI"/*; do
+    [ "$(cat "$d/class" 2>/dev/null)" = 0x010802 ] && echo "${d##*/}"
+  done
+}
+
+# probe of $1 failed (kernel log), or the test mode unbound it
+probe_failed() {
+  [ -f "$ST/test-$1" ] && return 0
+  $DMESG 2>/dev/null | grep -q "$1: probe with driver nvme failed"
+}
+
+attempt() {  # $1 = PCI address, $2 = attempt number
+  bdf=$1 n=$2 d=$PCI/$1 old=""
+  old=$(cat "$AT" 2>/dev/null)
+  if [ -n "$old" ] && echo "$TMO" 2>/dev/null > "$AT"; then :; else old=""; fi
+  if [ "$n" -ge 2 ]; then
+    if echo 0 2>/dev/null > "$HMB"; then log "attempt $n: host memory buffer off for this boot"
+    else log "attempt $n: cannot turn the host memory buffer off (kernel without the writable parameter)"; fi
+    if grep -qw flr "$d/reset_method" 2>/dev/null; then
+      if echo flr 2>/dev/null > "$d/reset_method" && echo 1 2>/dev/null > "$d/reset"; then log "attempt $n: function-level reset of $bdf done"
+      else log "attempt $n: function-level reset of $bdf failed"; fi
+    fi
+  fi
+  log "attempt $n of $MAX: binding $bdf to nvme again (admin timeout ${TMO:-?} s)"
+  if echo "$bdf" 2>/dev/null > "$DRV/bind"; then r=0; log "attempt $n: $bdf recovered"
+  else r=1; log "attempt $n: probe of $bdf failed again"; fi
+  [ -z "$old" ] || echo "$old" 2>/dev/null > "$AT"
+  return $r
+}
+
+block() {
+  [ -d "$DRV" ] || return 0
+  mkdir -p "$ST"
+  mkdir "$ST/lock" 2>/dev/null || return 0         # the watcher and local-block never retry at the same time
+  block_locked
+  rmdir "$ST/lock" 2>/dev/null
+  return 0
+}
+
+block_locked() {
+  for bdf in $(nvme_funcs); do
+    [ -e "$PCI/$bdf/driver" ] && continue          # bound, or its probe is still running
+    probe_failed "$bdf" || continue
+    n=$(cat "$ST/n-$bdf" 2>/dev/null || echo 0)
+    [ "$n" -lt "$MAX" ] || continue
+    n=$((n + 1)); echo "$n" > "$ST/n-$bdf"
+    [ "$n" -gt 1 ] || log "$bdf has no driver after a failed nvme probe; root device missing, retrying"
+    attempt "$bdf" "$n" || [ "$n" -lt "$MAX" ] || log "giving up on $bdf after $MAX attempts"
+  done
+}
+
+has_nvme_disk() {
+  for b in "$BLK"/nvme*; do [ -e "$b" ] && return 0; done
+  return 1
+}
+
+# local-top, in the background: an NVMe disk appears within a second or two on a good boot (then this ends at
+# once); after a failed probe (~60 s) it retries without waiting for the end of the root delay
+watch() {
+  t=0
+  while [ "$t" -lt "$WLIM" ]; do
+    has_nvme_disk && return 0
+    block
+    sleep "$WSLEEP"; t=$((t + 1))
+  done
+  return 0
+}
+
+test_unbind() {
+  grep -qw 'sky1_nvme_retry=test' "$CMDLINE" || return 0
+  mkdir -p "$ST"
+  k=0; while [ $k -lt 120 ]; do
+    has_nvme_disk && break
+    sleep 1; k=$((k + 1))
+  done
+  for bdf in $(nvme_funcs); do
+    [ -e "$PCI/$bdf/driver" ] || continue
+    log "TEST: unbinding $bdf from nvme so the retry has to bring it back"
+    : > "$ST/test-$bdf"
+    echo "$bdf" 2>/dev/null > "$DRV/unbind" || log "TEST: unbind of $bdf failed"
+  done
+  return 0
+}
+
+case "${1:-}" in
+  block) block ;;
+  watch) watch ;;
+  test) test_unbind ;;
+  *) echo "usage: sky1-nvme-retry block|watch|test" >&2; exit 2 ;;
+esac
+exit 0
