@@ -1593,6 +1593,11 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   the NPU and package docs. Merge it only after the release is published (before that `--prebuilt` would 404).
 - `scripts/assemble-release.sh` was committed without its executable bit (mode 644), so step 3 of the release
   process failed as written on the board; it is executable now. At the release commit run it with `bash`.
+- **Published 2026-12-01 22:23 UTC and marked latest**, 8 assets. `verify-release.sh --download v2026.12.01`:
+  VERIFIED, 7 assets, tracks 7 and 6.18, commit `c13f345`, SHA256SUMS
+  `c7226c551019a615bc9d37ca2ba185ef3a495eb6086142d878b10f9ed806a1b4`.
+- Release board test, both kernels passed. 6.18.64 final: crash reproducer 3 of 3 passed (CPU max 63 C, NVMe
+  controller max 65 C with the fan), 3 of 3 quick reboots, and Unsafe Shutdowns flat at 600.
 
 ## Open items
 
