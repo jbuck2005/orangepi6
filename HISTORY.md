@@ -1591,6 +1591,8 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   later release, together with the upstream single-patch form of the hand-off once it has its own gate.
 - This change points `RELEASE_TAG_DEFAULT` at v2026.12.01 for both tracks and updates README, INSTALL, STATUS and
   the NPU and package docs. Merge it only after the release is published (before that `--prebuilt` would 404).
+- `scripts/assemble-release.sh` was committed without its executable bit (mode 644), so step 3 of the release
+  process failed as written on the board; it is executable now. At the release commit run it with `bash`.
 
 ## Open items
 
