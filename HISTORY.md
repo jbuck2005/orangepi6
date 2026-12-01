@@ -1576,6 +1576,29 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   (https://github.com/cixtech/cix-linux-main/pull/106). The same day it went to Armbian as armbian/build#11628 and to
   Sky1-Linux as Sky1-Linux/linux-sky1#49. STATUS updated.
 
+## 2026-12-01: release v2026.12.01 prepared
+
+- Release v2026.12.01 is built from main `c13f345` (kernel inputs as `421df9f`, the PR #71 merge), both tracks,
+  7.3.5 and 6.18.64; no kernel.org bump. It carries everything merged since v2026.11.29 (`4f970b3`): the NVMe
+  warm-reboot fix (PR #71: scan-time hand-off, quiesce, initramfs retry; both tracks), the boot fallback fix after a
+  quick reboot (PR #68), the boot logger stall fix (PR #103), Chen Yu's upstream SIS_UTIL fix in place of the 7.3
+  `0055` stop-gap (PR #102; 6.18 does not need it), the review fixes for the CIX rx8900 RTC, cpuinfo model name and
+  DP-HDMI bridge GPIO (PR #78, both tracks), and the build guardrails (PR #67).
+- The NVMe link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`) stay in for this
+  release. The later hand-off patches are written on top of them (`0103` fixes the poll thread itself), `0100` also
+  keeps the slot powered across a deferred probe, and every board gate of PR #71 ran with them in, so dropping them
+  now would ship an untested series. They are listed as a known issue (a few warning lines at boot) and go in a
+  later release, together with the upstream single-patch form of the hand-off once it has its own gate.
+- This change points `RELEASE_TAG_DEFAULT` at v2026.12.01 for both tracks and updates README, INSTALL, STATUS and
+  the NPU and package docs. Merge it only after the release is published (before that `--prebuilt` would 404).
+- `scripts/assemble-release.sh` was committed without its executable bit (mode 644), so step 3 of the release
+  process failed as written on the board; it is executable now. At the release commit run it with `bash`.
+- **Published 2026-12-01 22:23 UTC and marked latest**, 8 assets. `verify-release.sh --download v2026.12.01`:
+  VERIFIED, 7 assets, tracks 7 and 6.18, commit `c13f345`, SHA256SUMS
+  `c7226c551019a615bc9d37ca2ba185ef3a495eb6086142d878b10f9ed806a1b4`.
+- Release board test, both kernels passed. 6.18.64 final: crash reproducer 3 of 3 passed (CPU max 63 C, NVMe
+  controller max 65 C with the fan), 3 of 3 quick reboots, and Unsafe Shutdowns flat at 600.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
@@ -1599,6 +1622,6 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - Firmware 20261118: 28 of 28 uncapped reproducer runs clean on both kernels (2026-11-29); README/INSTALL now
   recommend it. A-B-A swap to confirm, then update cixtech/bios#7.
 - TPM: the firmware has an MSFT0101 device but no TPM2 table; ask CIX/Orange Pi.
-- NVMe: about 1 in 40 warm reboots the NV3 hung at HMB enable (2026-11-29), after an unclean stop at every sky1 boot.
-  PR #71 (scan-time hand-off with quiesce, initramfs retry) passed its board gates on both kernels (2026-12-01);
-  closes on merge.
+- NVMe: drop the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`), or replace
+  the hand-off series with its upstream single-patch form, after a board gate on both kernels. The hang itself is
+  fixed by PR #71, released in v2026.12.01.
