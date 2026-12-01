@@ -1613,6 +1613,16 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   different fault; the A-B-A run on 20261019 waits for a 1.8 V programmer.
 - `bench/FIRMWARE-20261118-DIFF.md`, `bench/CRASH-ANALYSIS.md` and STATUS corrected.
 
+## 2026-12-01: board would not power on; recovered after hours unplugged
+
+- After a warm reboot from 6.18.64 the firmware stopped at the UEFI boot-manager stage, and from then on the board
+  showed only the blue standby LED with no UART output. The button, outlet cuts, another charger, a 1-minute drain
+  with the RTC battery out, and running out of the case with nothing attached did not help.
+- After about 9 hours unplugged it booted normally, firmware intact, so SPI flash corruption is ruled out. Likely a
+  board-side protection latch (power controller, PMIC or regulator); heat is plausible (NV3 controller 81-82 C in a
+  closed aluminium case that morning). New `bench/NO-POWER-ON.md` with a troubleshooting note and case cooling
+  advice; README hardware notes updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
