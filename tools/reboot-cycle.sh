@@ -4,11 +4,13 @@
 # boot confirm's state and sky1_pending/sky1_failed as Linux and as GRUB see them (raw disk view), and each reboot
 # logs the same just before it reboots. A boot that falls back to Armbian stops the cycle.
 #
-#   sudo tools/reboot-cycle.sh start <N> <uptime-s> [clean|force|hard] [--before-confirm]
+#   sudo tools/reboot-cycle.sh start <N> <uptime-s> [clean|force|hard] [--before-confirm] [--quick]
 #       N reboots, each at <uptime-s> seconds after boot (default method: clean = systemctl reboot;
 #       force = reboot -f, which skips stopping services; hard = reboot -ff, no unmount). The first reboot comes
 #       as soon as this boot has been up that long. By default a reboot waits for sky1-boot-confirm to finish
 #       if it hasn't by then (a reboot before the confirm is meant to fall back); --before-confirm doesn't wait.
+#       <uptime-s> is 120 or more unless --quick is given (then 5 or more). Quick cycles mean many firmware boots
+#       in a short time; they are for a specific test only, not routine checks (docs/UEFI-NVRAM.md).
 #   sudo tools/reboot-cycle.sh stop      end a cycle early (also at the next boot: it runs as a unit)
 #   tools/reboot-cycle.sh status         the log (/var/log/sky1-reboot-cycle.log)
 #   (run                                  what the unit runs at each boot)
@@ -62,11 +64,15 @@ run() {
 
 start() {
   [ "$(id -u)" = 0 ] || die "run with sudo"
-  local n=${1:-} d=${2:-} how=${3:-clean} wait=1 here; here=$(cd "$(dirname "$0")/.." && pwd)
-  [ "${4:-}" = --before-confirm ] || [ "${3:-}" = --before-confirm ] && wait=0
-  [ "$how" = --before-confirm ] && how=clean
+  local n=${1:-} d=${2:-} how=clean wait=1 quick=0 a here; here=$(cd "$(dirname "$0")/.." && pwd)
+  shift 2 2>/dev/null || shift $#
+  for a in "$@"; do
+    case "$a" in --before-confirm) wait=0 ;; --quick) quick=1 ;; *) how=$a ;; esac
+  done
   [[ $n =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le 100 ] || die "N must be 1-100"
   [[ $d =~ ^[0-9]+$ ]] && [ "$d" -ge 5 ] || die "uptime must be a whole number of seconds, 5 or more"
+  [ "$d" -ge 120 ] || [ "$quick" = 1 ] ||
+    die "uptime under 120 s needs --quick: quick cycles are for a specific test only (docs/UEFI-NVRAM.md)"
   case "$how" in clean|force|hard) ;; *) die "method must be clean, force or hard";; esac
   grep -qw 'sky1test=default' /proc/cmdline || die "start this from a sky1 default boot (sky1test=default)"
   [ -x "$GE" ] || die "$GE missing: run install.sh stage (or install the kernel package) first"
