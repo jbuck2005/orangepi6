@@ -160,10 +160,13 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [x] 6.18.64: default boot clean (Unsafe Shutdowns flat at 461) and the forced retry passed. The forced retry had
       first waited the full `rootdelay=180`, because Ubuntu's wait-for-root runs before `local-block`; fixed in
       `b0cdda8` with a background watcher started from `local-top`.
-- [ ] 50-reboot cycles (started 2026-11-29 23:41 UTC); then merge PR #71. The 6.18.64 run found a use-after-free
+- [x] 50-reboot cycles; then merge PR #71. **Final gate passed 2026-12-01 at `82606a1`** on both kernels: clean
+      default boot, forced retry recovered in about 1 s, 50 of 50 warm reboots each with no `CMD_SYNC` timeout, UAF,
+      Oops or fallback, and Unsafe Shutdowns flat over each run (597, later 599). PR #71 merged to main as `421df9f`; ships in the next release.
+      The link-poll and link-trace diagnostics can be dropped later. Earlier runs: The 6.18.64 run found a use-after-free
       in the diagnostic link-poll kthread (a panic about 1 boot in 25; the fallback at reboot 19). Fixed in
       `382ae75` (7.3 `0103`, 6.18 `post/0056`); the full gate is being re-run on both tracks.
-- [ ] New, rare (6.18.64, reboot 6 of 50): an SMMU wedge. `CMD_SYNC` timeouts from 1.56 s while setting up the
+- [x] New, rare (6.18.64, reboot 6 of 50): an SMMU wedge (fixed by `quiesce=3`; 135 of 135 clean on 6.18.64). `CMD_SYNC` timeouts from 1.56 s while setting up the
       stream table entry for 0000:60:00.0 (the Ethernet slot); the NVMe probe failed as a consequence and the boot
       fell back to Armbian. Update 2026-11-30: **specific to PR #71 on 6.18.64**: 3 stalls in about 85 PR #71 boots on 6.18.64,
       against 0 in 118 earlier 6.18.64 boots and 0 in 190 7.3.5 boots (so the earlier "pre-existing" guess was
@@ -173,8 +176,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       narrowed to the hand-off, fix found**: 0 stalls in 45 boots with the hand-off off, 8 in about 280 with it on;
       turning off ATS or the PERST# change made no difference. Fully quiescing the SSD after the hand-off
       (`quiesce=3`) ran 85 of 85 reboots clean on 6.18.64; Unsafe Shutdowns rose by 1 over the run, not tied to any
-      boot. PR #71 branch at `82606a1`. Final gate running: 50 reboots on each kernel plus the forced retry; PR #71
-      stays on hold until it passes. Separate link-stability question (the hand-off no longer depends on it):
+      boot. PR #71 branch at `82606a1`. The final gate passed on both kernels (above); 6.18.64 with
+      the quiesce now stands at 135 of 135 clean. Separate link-stability question (the hand-off no longer depends on it):
       binding the PHY lets the NIC ports' drivers probe, and their bring-up asserts PERST#, pulses the controller
       reset and resets and restarts the PHY. Leading suspect: a reset or power bit the SSD's port shares with the
       NIC ports. Diagnostic build #12: right after the PHY probes, reset lines 51-60
