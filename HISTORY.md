@@ -1576,8 +1576,22 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   (https://github.com/cixtech/cix-linux-main/pull/106). The same day it went to Armbian as armbian/build#11628 and to
   Sky1-Linux as Sky1-Linux/linux-sky1#49. STATUS updated.
 
+## 2026-12-01: audit of UEFI variable (NVRAM) writes
+
+- The board hung in the firmware's boot manager (`BmAfterConsole`) during a quick reboot test and may have a
+  corrupted SPI flash (not confirmed). Audit of the repo: nothing here writes UEFI variables. Every sky1 entry boots
+  with `efi=noruntime` (the kernel logs "EFI runtime services will be disabled."), the boot confirm and one-shot
+  entries use grubenv on the root disk, and pstore is ramoops in RAM. What can still write the flash: the firmware at
+  every boot, Armbian's fallback kernel (runtime services on), GRUB package upgrades (`grub-install`), firmware setup.
+  See docs/UEFI-NVRAM.md.
+- `tools/reboot-cycle.sh` refuses an uptime under 120 s unless `--quick` is given (routine checks no longer use quick
+  cycles); its help text no longer prints two lines of code. `tests/test-nvram.sh` keeps `efi=noruntime` on the sky1
+  command line and checks no script calls `efibootmgr`, `efivar` or `grub-install`.
+
 ## Open items
 
+- SPI flash: back it up once a 1.8 V programmer is here; on Armbian, decide on `grub2/update_nvram=false` and
+  `efi=noruntime` for its own entries; measure whether the firmware writes variables every boot (docs/UEFI-NVRAM.md).
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
