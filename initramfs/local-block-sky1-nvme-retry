@@ -1,0 +1,9 @@
+#!/bin/sh
+# Called by initramfs-tools about once a second while the root device is missing (Sky1 kernel only):
+# bind the nvme driver again after a failed probe (see /bin/sky1-nvme-retry).
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+[ -x /bin/sky1-nvme-retry ] || exit 0
+/bin/sky1-nvme-retry block
+exit 0

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Sky1 kernel only. Starts the NVMe retry watcher in the background (see /bin/sky1-nvme-retry): on Ubuntu the
+# initramfs waits for the whole root delay before it runs local-block scripts, so a failed NVMe probe would
+# otherwise only be retried after 180 s. With sky1_nvme_retry=test on the command line it first unbinds the
+# nvme driver once, as a one-shot test of the retry.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+[ -x /bin/sky1-nvme-retry ] || exit 0
+/bin/sky1-nvme-retry test
+/bin/sky1-nvme-retry watch </dev/null >/dev/null 2>&1 &
+exit 0

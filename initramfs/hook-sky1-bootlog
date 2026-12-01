@@ -29,4 +29,6 @@ if [ -n "$bb" ]; then
 else
   echo "sky1-bootlog: no busybox with dd found (install the busybox package); the boot logger will not write" >&2
 fi
+# NVMe probe retry (local-block/local-top scripts), see initramfs/sky1-nvme-retry
+[ ! -f "$R/usr/sbin/sky1-nvme-retry" ] || copy_exec "$R/usr/sbin/sky1-nvme-retry" /bin/sky1-nvme-retry
 exit 0
