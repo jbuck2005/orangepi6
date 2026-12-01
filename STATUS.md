@@ -162,7 +162,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       `b0cdda8` with a background watcher started from `local-top`.
 - [x] 50-reboot cycles; then merge PR #71. **Final gate passed 2026-12-01 at `82606a1`** on both kernels: clean
       default boot, forced retry recovered in about 1 s, 50 of 50 warm reboots each with no `CMD_SYNC` timeout, UAF,
-      Oops or fallback, and Unsafe Shutdowns flat over each run (597, later 599). PR #71 merged to main as `421df9f`; ships in the next release.
+      Oops or fallback, and Unsafe Shutdowns flat over each run (597, later 599). PR #71 merged to main as `421df9f`; released in v2026.12.01.
       The link-poll and link-trace diagnostics can be dropped later. Earlier runs: The 6.18.64 run found a use-after-free
       in the diagnostic link-poll kthread (a panic about 1 boot in 25; the fallback at reboot 19). Fixed in
       `382ae75` (7.3 `0103`, 6.18 `post/0056`); the full gate is being re-run on both tracks.
@@ -190,7 +190,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       either way (Unsafe Shutdowns flat). Unsafe Shutdowns
       stays flat (459) throughout, thanks to the scan-time hand-off.
 
-## Boot fallback after a quick reboot (fixed on main, 2026-11-29)
+## Boot fallback after a quick reboot (fixed 2026-11-29, released in v2026.12.01)
 - [x] Cause 1: `grub-editenv` writes a new grubenv and renames it over the old one. With ext4 `commit=120`, the
       rename can sit in the journal for up to 2 minutes, and GRUB (no journal replay) still reads the old block with
       `sky1_pending=1`, so it treats the confirmed boot as failed. Seen on 6.18.64 in the v2026.11.29 test (confirm
@@ -201,7 +201,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [x] Fix merged in PR #68 (`sky1-grubenv`: in-place block writes, fsync, direct read-back and a journal
       checkpoint; confirm ordered after those services and retried): 6.18.64 5/5 at 30, 60 and 150 s uptime and 2/2
       `reboot -f`; 7.3.5 10/10 at 20 s uptime.
-- [ ] Ship in the next release (v2026.11.29 does not have it).
+- [x] Released in v2026.12.01 (v2026.11.29 does not have it).
 
 ## Firmware flash and other firmware images (2026-11-29)
 - [x] The firmware is one copy in a 1.8 V W25Q64JW-family SPI NOR (208 mil SOIC-8, `JSPI1` on schematic page 31,
