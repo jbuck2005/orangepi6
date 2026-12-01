@@ -1486,6 +1486,13 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   on 6.18.64; Unsafe Shutdowns rose by 1 over the run, not attributable to a boot.
 - Final gate in progress: 50 reboots on each kernel plus the forced-retry test. STATUS and README updated.
 
+## 2026-12-01: SIS_UTIL fix tested on a large server
+
+- K Prateek Nayak (AMD) tested Chen Yu's SIS_UTIL small-LLC fix on a 2x128-core (256-thread) Zen4c server
+  (hackbench, tbench, stream, netperf, schbench) and gave a Tested-by. The stable results are neutral or better, and
+  the negative data points sit within run-to-run variation, so the larger-system side shows no regression. STATUS
+  updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
