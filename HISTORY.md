@@ -1570,6 +1570,12 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - Merged to main as `421df9f` (both tracks: scan-time hand-off, quiesce, initramfs retry); CI green. It ships in
   the next release. The link-poll and link-trace diagnostics can be dropped later. STATUS and README updated.
 
+## 2026-12-01: NVMe warm-reboot fix posted upstream
+
+- The NVMe hand-off fix (PR #71 here) is posted to CIX as cixtech/cix-linux-main#106
+  (https://github.com/cixtech/cix-linux-main/pull/106). Armbian and Sky1-Linux versions are to follow. STATUS
+  updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
