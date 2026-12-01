@@ -237,8 +237,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       Each one is to be dropped from Armbian once it is upstream.
 - [ ] cixtech/cix-linux-main#103 (AER storm guard) and #105 (scheduler stop-gap): open. #104 (7.3.6 fixed-regulator
       fix): closed.
-- [ ] cixtech/cix-linux-main#106 (NVMe warm-reboot fix: shut the firmware's NVMe down at the ACPI scan, then
-      quiesce): posted 2026-12-01, open. Armbian and Sky1-Linux versions to follow.
+- [ ] NVMe warm-reboot fix (shut the firmware's NVMe down at the ACPI scan, then quiesce), posted 2026-12-01, all
+      open: cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
       32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
       Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. K Prateek Nayak (AMD) added a

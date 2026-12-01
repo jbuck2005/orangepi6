@@ -1573,8 +1573,8 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 ## 2026-12-01: NVMe warm-reboot fix posted upstream
 
 - The NVMe hand-off fix (PR #71 here) is posted to CIX as cixtech/cix-linux-main#106
-  (https://github.com/cixtech/cix-linux-main/pull/106). Armbian and Sky1-Linux versions are to follow. STATUS
-  updated.
+  (https://github.com/cixtech/cix-linux-main/pull/106). The same day it went to Armbian as armbian/build#11628 and to
+  Sky1-Linux as Sky1-Linux/linux-sky1#49. STATUS updated.
 
 ## Open items
 
