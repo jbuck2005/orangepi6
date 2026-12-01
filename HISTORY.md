@@ -1561,6 +1561,15 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   the negative data points sit within run-to-run variation, so the larger-system side shows no regression. STATUS
   updated.
 
+## 2026-12-01: NVMe warm-reboot fix (PR #71) passes its final gate and is merged
+
+- Final gate at `82606a1`, on both 7.3.5 and 6.18.64: clean default boot and 50 of 50 warm reboots with no
+  `CMD_SYNC` timeout, UAF, Oops or fallback. Hand-off 52 ms on 6.18.64 and 20 ms on 7.3.5; the 6.18.64 forced retry
+  recovered in about 1.1 s; the 7.3.5 boot log's final uptime was 3.23 s. Unsafe Shutdowns stayed flat over each run (597, later
+  599). 6.18.64 with the quiesce (`quiesce=3`) stands at 135 of 135 clean boots.
+- Merged to main as `421df9f` (both tracks: scan-time hand-off, quiesce, initramfs retry); CI green. It ships in
+  the next release. The link-poll and link-trace diagnostics can be dropped later. STATUS and README updated.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).

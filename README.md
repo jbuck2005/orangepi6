@@ -218,16 +218,17 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 - **NPU models:** only precompiled graphs from CIX's model hub run without the closed x86 compiler, and the hub has
   no YOLO graphs. Classification has been checked for consistency (same top 5 on both kernels), not yet against
   ImageNet ground truth. CIX's closed `libnoe` and ONNX Runtime provider are not used or shipped.
-- **NVMe missing after a warm reboot (rare):** 3 of about 60 warm reboots on 7.3.5 failed to bring up the NVMe SSD
+- **NVMe missing after a warm reboot (rare; v2026.11.29 and earlier; fixed on main):** 3 of about 60 warm reboots on 7.3.5 failed to bring up the NVMe SSD
   (`nvme ... I/O QID 0 timeout, disable controller`, probe error -4). The boot fallback then started Armbian's
   kernel, which found the SSD, so the board came back by itself; `install.sh default` sets the sky1 default again.
   Cause: the firmware boots from the SSD and leaves it running, and the sky1 PCIe driver resets it (PERST#) at
   probe without shutting it down first. Every sky1 boot so far has counted as an unsafe shutdown in the drive's
   SMART data (Armbian's kernel boots add none). About 2% of boots on both tracks then take 17-19 s for the drive to
   come ready, and some of those hang on the host memory buffer command. Fix in PR #71 (shut the drive down cleanly at ACPI
-  scan time, before the reset, plus an initramfs retry): confirmed on 7.3.5 on the board; on 6.18.64 it
-  caused a rare SMMU stall at boot, which fully quiescing the drive after the hand-off fixes (85 of 85 reboots
-  clean); final reboot cycles on both kernels are running. Not merged or released yet.
+  scan time, before the reset, plus an initramfs retry): passed its final board gate on both kernels on
+  2026-12-01: 50 of 50 warm reboots each, the forced retry recovering in about 1 s, and Unsafe Shutdowns flat (an
+  early 6.18.64 SMMU stall was fixed by fully quiescing the drive after the hand-off; 135 of 135 clean since). Merged to
+  main (`421df9f`); it ships in the next release, or now in a build from main (`setup.sh` stage and install).
 - **A reboot soon after a boot can make GRUB fall back to Armbian's kernel next time (v2026.11.29 and earlier, both
   tracks; fixed on main):** the boot confirm clears `sky1_pending` in grubenv, but `grub-editenv` replaces the file by a rename that ext4
   (`commit=120`) may not write to its final place for up to 2 minutes, and GRUB reads the old copy. Ubuntu's own
