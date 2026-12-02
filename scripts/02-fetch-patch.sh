@@ -39,9 +39,14 @@ cp "../linux-sky1/config/$SKY1_CONFIG" .config
 # I2C) is on again: its oops in cdns_role_stop() came from 7.3's USB glue never setting up the controller roles,
 # fixed by 7.3/0061 (on 6.18 the core does it).
 # TCG_CRB: driver for the TPM (ACPI MSFT0101) when firmware uses the CRB interface; the Sky1 config leaves it off.
+# EFI_VARS_PSTORE, EFI_CAPSULE_LOADER off: both Sky1 configs build them in, and they are the kernel's own ways to
+# write the SPI flash (crash dumps into UEFI variables on a panic; firmware capsules through /dev/efi_capsule_loader).
+# efi=noruntime on the command line was the only thing in their way; a boot without it must not write NVRAM either
+# (docs/UEFI-NVRAM.md). Crash records stay in RAM (ramoops, PSTORE_RAM).
 ./scripts/config --set-str LOCALVERSION "-sky1" --disable DEBUG_INFO_BTF --disable DEBUG_INFO \
   --enable DEBUG_INFO_NONE --disable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT --disable DEBUG_INFO_DWARF5 \
   --enable PSTORE_RAM --enable PSTORE_CONSOLE --enable PSTORE_PMSG \
+  --disable EFI_VARS_PSTORE --disable EFI_CAPSULE_LOADER \
   --enable NETCONSOLE --enable NETCONSOLE_DYNAMIC --enable NETPOLL --enable CONFIGFS_FS --enable NVME_HWMON \
   --enable RTC_DRV_RX8900 --enable TYPEC_RTS5453 --module TCG_CRB
 # NIC driver for the two RTL8125B ports: mainline r8169 (default) or Realtek's r8125 (NIC_DRIVER=r8125).
@@ -57,6 +62,8 @@ esac
 # shellcheck disable=SC2086
 [ -z "${KCONFIG_EXTRA:-}" ] || ./scripts/config $KCONFIG_EXTRA
 make HOSTCC="$HOSTCC" CC="$CC" olddefconfig >/dev/null
+# olddefconfig must not have turned the NVRAM writers back on (a new `select` or default in a later kernel)
+! grep -qE '^CONFIG_(EFI_VARS_PSTORE|EFI_CAPSULE_LOADER)=' .config || guard_die "the config has EFI_VARS_PSTORE or EFI_CAPSULE_LOADER on (docs/UEFI-NVRAM.md)"
 KREL=$(make -s kernelrelease)
 [ "$KREL" = "$KV-sky1" ] || { echo "unexpected kernel release $KREL (is $WORK inside a git repo?)"; exit 1; }
 # the kernel.org Makefile must be the version this track asks for

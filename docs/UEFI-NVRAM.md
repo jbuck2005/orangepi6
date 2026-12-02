@@ -18,11 +18,19 @@ after hours unplugged (see [bench/NO-POWER-ON.md](../bench/NO-POWER-ON.md)). The
 | One-shot test boots (`install.sh arm`, `setup.sh`'s `grub-reboot` hint) | `next_entry` in grubenv (what `grub-reboot` does) | no |
 | `install.sh default`/`stage`, the kernel .deb's postinst/postrm | `/boot/sky1/`, `/etc/grub.d/` and `update-grub` (writes `grub.cfg` only) | no |
 | `tools/reboot-cycle.sh` | its state and log files; reboots with `systemctl reboot` / `reboot -f` | no (but each reboot is a full firmware boot, see below) |
-| Crash records (pstore) | ramoops in reserved RAM (`pstore: Registered ramoops as persistent store backend`). The Sky1 config also builds `efi_pstore`, which would write crash dumps into UEFI variables, but pstore takes one backend and ramoops registers first; with `efi=noruntime` it could not run anyway. | no |
+| Crash records (pstore) | ramoops in reserved RAM (`pstore: Registered ramoops as persistent store backend`). The Sky1 configs build `efi_pstore` in (`CONFIG_EFI_VARS_PSTORE=y`), which writes crash dumps into UEFI variables on a panic; `scripts/02-fetch-patch.sh` turns it off, so the kernel has no such backend at all. | no |
+| Firmware capsules | The Sky1 configs also have `CONFIG_EFI_CAPSULE_LOADER=y` (`/dev/efi_capsule_loader`, a write path to the firmware itself); `scripts/02-fetch-patch.sh` turns it off. Firmware updates are done from the firmware (`FlashUpdate.efi`). | no |
 | `efibootmgr`, `efivar`, `grub-install`, writes under `/sys/firmware/efi/efivars` | none anywhere in the repo | - |
 
-`tests/test-nvram.sh` checks that the sky1 command line keeps `efi=noruntime` and that no script calls `efibootmgr`,
-`efivar` or `grub-install` or writes efivarfs.
+Until v2026.12.01 `efi=noruntime` was the only thing between a panic and an NVRAM write: with the two options above
+built in, a boot without that parameter (an entry edited by hand, another boot loader) had `efi_pstore` ready. From
+the next release on they are not in the kernel, and `efi=noruntime` stays as the second guard. Check on a running
+kernel: `grep -E 'EFI_VARS_PSTORE|EFI_CAPSULE_LOADER' /boot/sky1/config` shows both "is not set". `efivarfs`
+(`CONFIG_EFIVAR_FS`) stays built in; with `efi=noruntime` it has no variables to offer.
+
+`tests/test-nvram.sh` checks that the sky1 command line keeps `efi=noruntime`, that `02-fetch-patch.sh` disables
+`EFI_VARS_PSTORE` and `EFI_CAPSULE_LOADER`, and that no script calls `efibootmgr`, `efivar` or `grub-install` or
+writes efivarfs.
 
 ## What can still write the flash (outside this repo)
 
@@ -45,7 +53,8 @@ firmware bug in reclaiming the variable store when it fills. A reboot from Linux
 
 ## What we do
 
-- Keep `efi=noruntime` on every sky1 entry (tested).
+- Keep `efi=noruntime` on every sky1 entry (tested), and keep `EFI_VARS_PSTORE` and `EFI_CAPSULE_LOADER` out of the
+  kernel config (tested).
 - No quick reboot cycles in routine checks. `tools/reboot-cycle.sh` now refuses an uptime under 120 s unless
   `--quick` is given; use quick cycles only for a test that needs them (the boot-confirm race), and keep them short.
 - Gates count reboots where the rare event needs them; release checks use a few reboots at normal uptime.
