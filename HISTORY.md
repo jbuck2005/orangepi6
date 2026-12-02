@@ -1753,6 +1753,12 @@ the fixed-regulator and DP checks; 6.18.66 also showed the HDA pool panic, fixed
   new check in `install.sh stage` refused, so `setup.sh` stopped at its own stage step. `setup.sh` and
   `01-toolchain.sh` now take the write bit off after writing, and `setup.sh` repairs an existing `env.sh` or
   `netconsole.conf` of the user's before it calls `install.sh`.
+- Found in the .deb board test: the new separate-/boot check asked `findmnt` about `/boot/sky1`, which does not
+  exist on a first install or after another kernel package's prerm removed it, so the package was left half
+  installed. It now asks about the nearest directory that exists; a separate /boot is still refused.
+- `install.sh disarm` run from a sky1 kernel (a package removal) stopped at "first entry is not the running Armbian
+  kernel" before it cleared `next_entry`. It now clears `next_entry` first, and from a sky1 kernel only requires
+  entry 0 to be an Armbian kernel. The prerm shows disarm's own message instead of hiding it.
 
 ## 2026-12-02: HDA audio pool sat on unreserved RAM; a 6.18.66 boot panicked on it (7.3 `0107`, 6.18 `post/0060`)
 

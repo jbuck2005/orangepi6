@@ -66,7 +66,11 @@ gen_cfg() { local log; log=$(grub-mkconfig -o "$1" 2>&1) || { echo "$log" >&2; r
 # partition that path does not exist there (the files are at /sky1/... of another filesystem), GRUB could load
 # nothing and a headless board would depend on the fallback at every boot. Refuse instead of installing that.
 check_boot_fs() {
-  local r b; r=$(findmnt -no UUID /) || true; b=$(findmnt -no UUID --target "$BOOTDIR") || true
+  # $BOOTDIR does not exist before the first install, or after another kernel package's prerm removed it:
+  # ask about the nearest directory that exists (findmnt --target fails on a missing path)
+  local r b t=$BOOTDIR
+  while [ ! -e "$t" ]; do t=$(dirname "$t"); done
+  r=$(findmnt -no UUID /) || true; b=$(findmnt -no UUID --target "$t") || true
   [ -n "$r" ] || die "no root UUID"
   [ "$b" = "$r" ] || die "$BOOTDIR is not on the root filesystem (a separate /boot partition?). The sky1 GRUB entries
        load $BOOTDIR/vmlinuz from the root filesystem, so they could not find the kernel. This layout is not
@@ -567,8 +571,14 @@ check_disarmed() {  # $1 = grub.cfg
   ! grep -q "$ENTRY_PREFIX" "$1" || die "test entry still in $1"
   ! grep -q "$KV-sky1" "$1" || die "sky1 kernel still referenced in $1"
   first=$(grep -m1 -E '^[[:space:]]*(menuentry|submenu) ' "$1")
-  grep -q "Armbian GNU/Linux, with Linux $(uname -r)'" <<<"$first" || die "first entry is not the running Armbian kernel: $first"
-  ok "grub.cfg: only Armbian entries, running kernel is entry 0"
+  case "$(uname -r)" in
+    *-sky1*)  # run from a sky1 kernel (a package removal): entry 0 cannot be the running kernel, it must be Armbian's
+      grep -q "Armbian GNU/Linux" <<<"$first" && ! grep -q -- "-sky1" <<<"$first" || die "first entry is not an Armbian kernel: $first"
+      ok "grub.cfg: only Armbian entries" ;;
+    *)
+      grep -q "Armbian GNU/Linux, with Linux $(uname -r)'" <<<"$first" || die "first entry is not the running Armbian kernel: $first"
+      ok "grub.cfg: only Armbian entries, running kernel is entry 0" ;;
+  esac
 }
 
 arm() {  # $1 = mode
@@ -609,8 +619,8 @@ disarm() {
   rm -f /boot/vmlinuz-6.18.14-sky1 /boot/initrd.img-6.18.14-sky1 /boot/config-6.18.14-sky1 /boot/sky1-orangepi-6.dtb
   rm -rf "/lib/modules/6.18.14-sky1+"
   regen_cfg
+  genv unset next_entry   # before the check: a grub.cfg the check dislikes must not leave a one-time boot armed
   check_disarmed /boot/grub/grub.cfg
-  genv unset next_entry
   local E; E=$(grub-editenv list)
   ! grep -q '^next_entry=.' <<<"$E" || die "next_entry still set"
   ok "disarmed; GRUB default is Armbian"

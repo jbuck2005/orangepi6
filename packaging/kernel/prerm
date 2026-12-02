@@ -20,8 +20,8 @@ case "$1" in
         echo "  error), then remove the package again. SKY1_FORCE_REMOVE=1 removes it anyway." >&2
         [ "${SKY1_FORCE_REMOVE:-0}" = 1 ] || exit 1
       fi
-      bash /usr/share/orangepi6/scripts/install.sh disarm >/dev/null 2>&1 ||
-        echo "orangepi6-kernel: could not remove the one-time test entry (sudo update-grub removes it)" >&2
+      bash /usr/share/orangepi6/scripts/install.sh disarm >/dev/null ||
+        echo "orangepi6-kernel: the one-time test entry could not be checked as removed (see the message above; sudo update-grub rebuilds the menu)" >&2
       rm -f /boot/sky1/vmlinuz /boot/sky1/initrd.img /boot/sky1/sky1-orangepi-6.dtb /boot/sky1/config /boot/sky1/kernel.release
       rmdir /boot/sky1 2>/dev/null || true
     fi ;;
