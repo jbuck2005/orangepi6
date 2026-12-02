@@ -395,7 +395,8 @@ read-back is off, and a 32 W / 28 W, 90 C power and thermal limiter was enabled;
 retry is the fix or the limiter throttles the big cores. Under load the cores deliver 98-100% of their maximum clock
 on 20261118, so the limiter is not throttling. Both the VR retry and the limiter remain candidates (an earlier note
 that Radxa firmware 1.3.3 ruled out the VR retry is withdrawn: the O6N resets it rested on were a power supply
-problem). The A-B-A run on 20261019 is the next test.
+problem). The A-B-A run on 20261019 that would separate them is dropped for good (2026-12-02): the flash is
+soldered and has no recovery path.
 Offsets, strings and what each explanation implies: [FIRMWARE-20261118-DIFF.md](FIRMWARE-20261118-DIFF.md).
 
 ## Other boards (2026-11-29)

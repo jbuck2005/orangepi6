@@ -1875,17 +1875,29 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
   VERIFIED, 7 assets, tracks 7 and 6.18, commit `2a519d4`, SHA256SUMS
   `428891a5ddc3d42d9fdc761b653b35ec008d23c44c60b02cb5eff9a1f3ba1816`.
 
+## 2026-12-02: decisions on debug patches, firmware tests and hands-on tests
+
+- Debug and diagnostic patches (the NVMe link-trace and link-poll diagnostics, 7.3 `0050`/`0051`) stay in the series
+  until the fixes are fully in mainline Linux. Builds keep following mainline releases; building from an -rc is a
+  possible later experiment.
+- All firmware rollback work is dropped for good, not just blocked: the A-B-A swap to 20261019, the control runs on
+  20261019, a 1.8 V programmer, and the HeyMeco community firmware test. The flash chip is soldered to the board,
+  a programmer clip does not fit its leads and desoldering it is not an option, so a bad flash could not be
+  recovered. Which 20261118 change fixes the full-load crash (VR retry or limiter) is left to CIX on cixtech/bios#7.
+- Hands-on board tests (suspend/resume, a real DP monitor or dock, HDMI audio, USB-C data, a watchdog reset) wait
+  until James is at the board.
+- STATUS, the open items, README's roadmap line and the firmware docs updated to match.
+
 ## Open items
 
-- SPI flash: back it up once a 1.8 V programmer is here; on Armbian, decide on `grub2/update_nvram=false` and
+- On Armbian, decide on `grub2/update_nvram=false` and
   `efi=noruntime` for its own entries; measure whether the firmware writes variables every boot (docs/UEFI-NVRAM.md).
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (cases A and B on both kernels, D on 6.18.66);
   case C needs a real DP monitor.
-- CIX batch A on the board: USB-C data and a watchdog reset are untested.
+- CIX batch A on the board: USB-C data and a watchdog reset are untested (wait until James is at the board).
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
   HDMI) on the next board build.
-- Firmware 20261118: an A-B-A swap (20261019 control on both reproducers) would confirm the fix.
 - NPU: check classification against ImageNet ground truth; more hub models.
 - Kernel 7: the cause of the one 49 s build failure (not seen again in 20 builds); drop the debug
   patches `0050`/`0051`.
@@ -1899,12 +1911,12 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
   cuts from the off state.
 - Firmware 20261118: 28 of 28 uncapped reproducer runs clean on both kernels (2026-11-29); README/INSTALL now
-  recommend it. A-B-A swap to confirm, then update cixtech/bios#7.
+  recommend it. (The A-B-A swap is dropped, 2026-12-02.)
 - TPM: the firmware has an MSFT0101 device but no TPM2 table; ask CIX/Orange Pi.
-- NVMe: drop the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`), or replace
-  the hand-off series with its upstream single-patch form, after a board gate on both kernels. The hang itself is
+- NVMe: the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`) stay until the
+  fixes are fully in mainline Linux (decision 2026-12-02); then drop them or switch to the upstream form. The hang itself is
   fixed by PR #71, released in v2026.12.01.
 - Review fixes of 2026-12-02 (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`) and the HDA pool fix (7.3 `0107`, 6.18
   `post/0060`): passed the board test for v2026.12.02; still untested: suspend/resume with GPU and NVMe, DP cold
-  plug and unplug with a real monitor and a dock, HDMI audio playback.
+  plug and unplug with a real monitor and a dock, HDMI audio playback (hands-on; wait until James is at the board).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.

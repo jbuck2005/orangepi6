@@ -298,7 +298,7 @@ pre-flight checks, per-run records and status reports.
 - **Kernel bump and review fixes (2026-12-02, released in v2026.12.02):** 7.3.7 and 6.18.66 LTS, the HDA boot panic
   fix, the quiet empty DisplayPort port and the review fixes for both patch sets and the scripts.
 - **Open:** NPU classification checked against ImageNet labels and more hub models;
-  the USB-C DP output; confirming firmware 20261118 (A-B-A); auto power-on
+  the USB-C DP output; auto power-on
   after a power cut (firmware). The full list is at the end of [HISTORY.md](HISTORY.md#open-items).
 - Ruled out: the CIX/Canonical vendor kernel and closed Mali stack, NCZ-OS, and the original Orange Pi vendor image
   (it didn't boot on this board). See [HISTORY.md](HISTORY.md).

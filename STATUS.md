@@ -90,7 +90,8 @@
       (`0062`-`0069`), then the rest of CIX's fixes (`0070`-`0090`). Released in v2026.11.29.
 - [x] CIX display drivers (`DRM_CIX`) ported to the 7.3 DRM APIs (`0091`), CIX's 26Q2 display update (`0092`)
       and the no-sink DP fix (`0093`), 2026-11-29: HDMI tested with a monitor on 7.3.5. On `main`.
-- [ ] Drop the debug patches `0050`, `0051` once the reboot and AER work is closed.
+- [ ] Drop the debug patches `0050`, `0051` only once the reboot and AER fixes are fully in mainline Linux (decision
+      2026-12-02); until then they stay in the series.
 
 ## Kernel 7.3.7 / 6.18.66, HDA fix and review fixes (2026-12-02, released in v2026.12.02)
 
@@ -116,7 +117,8 @@
       (664 under Ubuntu's 0002), so the new permission check stopped the repo install at `stage`.
 - [x] Found in the .deb test and fixed before the release (`e06856e`): switching from the kernel-7 package to the
       6.18 package failed in the 6.18 postinst (the new `/boot` check did not handle a missing `/boot/sky1`).
-- [ ] Not tested yet: suspend/resume, a real DP monitor or a dock, HDMI audio playback.
+- [ ] Not tested yet: suspend/resume, a real DP monitor or a dock, HDMI audio playback. These hands-on tests wait
+      until James is at the board (2026-12-02).
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 
@@ -140,8 +142,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [x] Firmware `opi6_bios_image_20261118` (2026-11-28/29): 28 of 28 uncapped reproducer runs clean (23 on 7.3.5,
       5 on 6.18.64), CPU at most 66 C, SSD at most 84 C (SSD fan at 5 V then; now 7.5 V). Appears to fix the fault.
       README and INSTALL now recommend 20261118 and keep the caps as the fallback for 20261019.
-- [ ] A-B-A firmware swap (20261019, then 20261118 again) to confirm; then update cixtech/bios#7 and decide
-      whether any cap is still needed.
+- [x] ~~A-B-A firmware swap (20261019, then 20261118 again)~~ **Dropped for good (2026-12-02):** no firmware
+      rollback or swap will be done. The flash chip is soldered to the board and a programmer clip does not fit its
+      leads, so a bad flash could not be recovered. 20261118 stays; the caps remain the fallback for boards on 20261019.
 - [x] ~~Reproduced on another CIX P1 board~~ **Withdrawn 2026-12-01:** a Radxa Orion O6N owner on cixtech/bios#7
       saw resets with an int8 `llama-bench` on the A720 cores at 2.3 GHz and above, but they turned out to be his power
       supply (one 30 W port of a multi-port USB-C charger through a 12 V trigger cable). On Radxa's 12 V adapter the
@@ -155,11 +158,12 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       not throttling. (A 2026-11-29 note that the VR retry could not be the fix, because Radxa 1.3.3 has it and the
       O6N still reset, is withdrawn: the O6N resets were its power supply.) The limiter appears disabled in Radxa 1.3.3
       (its PMCF at 0x404000, layout about 0x24 earlier than ours; the slot matching our enable mask is `ff ff ff ff`).
-- [ ] Identify what in 20261118 fixes the fault: not the rail table; the VR retry and the limiter are both still
-      candidates. The A-B-A run on 20261019 is the next test (on hold until a 1.8 V programmer is on hand).
+- [x] What in 20261118 fixes the fault: not the rail table; the VR retry and the limiter are both still candidates.
+      Not pursued further on this board: the A-B-A run that would separate them is dropped (above). Left to CIX on
+      cixtech/bios#7.
 - [x] That `llama-bench` load on 20261118, uncapped, 7.3.5: 3 of 3 clean over about 17 minutes, pp512 47.2-47.3
       t/s, CPU peak 64 °C (`bench/FIRMWARE-20261118-DIFF.md`).
-- [ ] The same load on 20261019 as a control (A-B-A firmware swap).
+- [x] ~~The same load on 20261019 as a control~~ Dropped with the A-B-A swap (2026-12-02).
 
 ## NVMe probe timeout after a warm reboot (fixed 2026-12-01, released in v2026.12.01)
 - [x] Seen on 7.3.5 (v2026.11.29 kernel): 3 of about 60 warm reboots, `I/O QID 0 timeout, disable controller`, NVMe
@@ -248,9 +252,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       top side above the SoC, in line with HDMI). No recovery mode: a bad flash needs an external programmer
       (CH341A plus a 1.8 V adapter). Procedure: `bench/SPI-FLASH-RECOVERY.md` (not yet tried).
 - [x] Read-only baseline on 20261118 recorded before any test of other images (ACPI table list, TPM state above).
-- [ ] Test of a community Orange Pi 6 firmware build from HeyMeco (Armbian's CIX maintainer): on hold until a 1.8 V
-      programmer is on hand. That image carries the old 20261019 PM firmware, without the VR retry string
-      (`bench/FIRMWARE-20261118-DIFF.md`).
+- [x] ~~Test of a community Orange Pi 6 firmware build from HeyMeco (Armbian's CIX maintainer)~~ **Dropped for good
+      (2026-12-02):** no unofficial or older firmware will be flashed. The chip is soldered, a clip does not fit, and
+      desoldering it is not an option, so there is no recovery path. (That image carries the old 20261019 PM
+      firmware, without the VR retry string; `bench/FIRMWARE-20261118-DIFF.md`.) `bench/SPI-FLASH-RECOVERY.md` stays
+      as reference only.
 
 ## Upstream submissions (state on 2026-12-02)
 - [ ] armbian/build#11597 (open): "cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink"; the 21
@@ -308,7 +314,7 @@ Details: HISTORY.md (2026-11-28 and 2026-11-29).
 - [x] Display on 6.18.64 (CIX's 26Q2 display update, `post/0045`): HDMI with a 1080p monitor, EDID read, link
       trained, 5 of 5 replugs. DP ports with HPD but no sink on AUX now report disconnected (`post/0046`), so the
       console lands on HDMI.
-- [ ] Batch A on the board: USB-C data and a watchdog reset are untested.
+- [ ] Batch A on the board: USB-C data and a watchdog reset are untested; they wait until James is at the board.
 - [ ] The USB-C DisplayPort output (no monitor with a DP-capable USB-C input yet).
 - [ ] TPM: the firmware has an MSFT0101 device but no TPM2 table (firmware ask). Confirmed in a read-only baseline on
       20261118 (2026-11-29): the ACPI table list has no TPM2, MSFT0101 is present, and no driver binds to it.

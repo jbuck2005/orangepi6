@@ -65,7 +65,8 @@ SPT limiter byte at 0x3fcd1f is 0xff (disabled) on 20261019 and enabled on 20261
 clocks. The limiter also appears disabled in Radxa 1.3.3: its PMCF block is at 0x404000 with the layout shifted
 about 0x24 earlier than ours, and the slot that matches our enable mask is `ff ff ff ff`, with only `ff` after it
 (`00404cf0: 00 00 00 01 00 00 00 01 00 00 00 ff ff ff ff ff`). **Both the VR retry and the limiter remain candidate
-fixes.** The A-B-A firmware swap with a 20261019 control run is the next test.
+fixes.** The A-B-A firmware swap that would separate them is dropped for good (2026-12-02): the flash is soldered and
+has no recovery path, so no older firmware will be flashed on this board.
 
 ## Other boards: Radxa Orion O6N
 
@@ -100,7 +101,7 @@ Qwen3-4B (`-t 8 -p 512 -r 30`) 30 runs clean at 51.6 t/s (it used to reset withi
 ## Other firmware images
 
 A community Orange Pi 6 build from HeyMeco (Armbian's CIX maintainer) carries the 20261019 PM firmware (without the VR retry
-string). Testing it waits for an external 1.8 V programmer, because the flash has one copy and no
+string). Testing it is dropped for good (2026-12-02): the flash has one copy, is soldered and has no
 recovery mode ([SPI-FLASH-RECOVERY.md](SPI-FLASH-RECOVERY.md)).
 
 ## Status
@@ -108,11 +109,11 @@ recovery mode ([SPI-FLASH-RECOVERY.md](SPI-FLASH-RECOVERY.md)).
 | Question | State |
 |----------|-------|
 | 20261118 clean under the compile-load reproducer | 28/28 uncapped (both kernels) |
-| A-B-A (20261019 -> 20261118 -> 20261019) | not done |
+| A-B-A (20261019 -> 20261118 -> 20261019) | dropped (2026-12-02): flash soldered, no recovery |
 | Delivered big-core clock under load on 20261118 | 98-100% of max (limiter not throttling) |
 | O6N `llama-bench` load on 20261118 | 3/3 clean, about 17 min, pp512 47.2-47.3 t/s (O6N's own resets were its PSU) |
 | What in 20261118 fixes it | open: VR retry or limiter (Radxa 1.3.3 has the retry, limiter appears disabled) |
-| Same load on 20261019 (control) | not done (needs an A-B-A swap) |
+| Same load on 20261019 (control) | dropped with the A-B-A swap |
 
 Until these are done, the cpu10-11 cap at 2.4 GHz (or 2.2 GHz on all four big cores) remains the fallback for
 boards on 20261019; see [CRASH-ANALYSIS.md](CRASH-ANALYSIS.md).
