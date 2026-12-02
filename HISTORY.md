@@ -1920,6 +1920,11 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
   new ceiling is the 32 W / 28 W, 90 C limiter, which has not throttled anything measured so far. Summary in
   `bench/FIRMWARE-20261118-DIFF.md`.
 
+## 2026-12-02: docs in the first person singular
+
+- Repo prose now says "my" and "I" instead of "our" and "we" (README, INSTALL, STATUS, HISTORY, bench and docs pages,
+  and the old-firmware warning in `setup.sh`). Quoted upstream text and patch files are unchanged.
+
 ## Open items
 
 - On Armbian: `grub2/update_nvram=false` and `efi=noruntime` on its own entries are approved (2026-12-02) and being
