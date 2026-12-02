@@ -34,7 +34,7 @@ SIZE=$((8 * 1024 * 1024))
 MAGIC=SKY1BOOTLOG-AREA
 BL=${SKY1_BOOTLOG:-$(dirname "${BASH_SOURCE[0]}")/../initramfs/sky1-bootlog}   # one implementation of disk ids and the boot-time check
 die() { echo "FAIL: $*" >&2; exit 1; }
-# The log is the full early dmesg with the kernel command line (root UUID, netconsole addresses, MAC addresses,
+# The log is the full early dmesg with the kernel command line (root UUID, MAC addresses,
 # serial numbers) and the conf names the disk's WWID: root and the adm group only, 0600 where there is no adm.
 private() { chmod 640 "$1"; chgrp adm "$1" 2>/dev/null || chmod 600 "$1"; }
 conf_get() { [ -f "$1" ] || return 0; sed -n "s/^$2=//p" "$1" | tail -1; }   # the conf is data, never sourced

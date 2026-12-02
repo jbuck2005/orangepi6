@@ -358,7 +358,7 @@ stage() {
   install -m755 "$REPO/scripts/netcon.sh" /usr/local/sbin/sky1-netcon
   install -m644 "$REPO/systemd/sky1-netcon.service" /etc/systemd/system/
   # Armbian's fake-hwclock would set the clock back to its last-shutdown time after the RTC driver set it
-  # (systemd/fake-hwclock-load-forward-only.conf). Our own drop-in file; Armbian's files stay as they are.
+  # (systemd/fake-hwclock-load-forward-only.conf). This repo's own drop-in file; Armbian's files stay as they are.
   if [ -f /lib/systemd/system/fake-hwclock-load.service ] || [ -f /usr/lib/systemd/system/fake-hwclock-load.service ]; then
     install -D -m644 "$REPO/systemd/fake-hwclock-load-forward-only.conf"       /etc/systemd/system/fake-hwclock-load.service.d/orangepi6-forward-only.conf
     ok "fake-hwclock only moves the clock forward (the RTC sets it at boot)"
@@ -376,7 +376,7 @@ stage() {
 }
 
 cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
-  local mode=$1 uuid=$2 c nc="" panic=10 early=""
+  local mode=$1 uuid=$2 c panic=10 early=""
   # SCREEN=1 (someone at the monitor): print from the very first instruction on the EFI
   # framebuffer and stop on a panic instead of rebooting, so the message stays on screen.
   if [ "${SCREEN:-0}" = 1 ]; then panic=0; early=" earlycon=efifb keep_bootcon"; fi
@@ -393,11 +393,8 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   # rootdelay=180: initramfs-tools waits up to 180 s (default 30) for the root disk, so a failed NVMe probe at about
   # 86 s still gets its retry (initramfs/sky1-nvme-retry). Only a boot whose root disk never comes falls back later.
   c="root=UUID=$uuid ro rootwait rootdelay=180 panic=$panic sky1test=$tag$dbg clk_ignore_unused efi=noruntime$early"
-  if [ -f "$NETCON_CONF" ]; then
-    local REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC
-    netcon_load "$NETCON_CONF"
-    nc=" netpoll.carrier_timeout=15 netconsole=+6665@$LOCAL_IP/$LOCAL_MAC,6666@$REMOTE_IP/$REMOTE_MAC"
-  fi
+  # No netconsole= here: on these kernels it starts before the NIC exists and gives up, and it would put the log
+  # host's and the board's addresses into grub.cfg and /proc/cmdline. sky1-netcon.service sets the target up instead.
   # EXTRA_CMDLINE: extra parameters for a one-shot debug boot (e.g. initcall_debug). Not used
   # by the default entry.
   if [ -n "${EXTRA_CMDLINE:-}" ] && [ "${DEFAULT:-0}" != 1 ]; then c="$c $EXTRA_CMDLINE"; fi
@@ -410,8 +407,8 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   # With SERIAL=1 that is the debug UART (ttyAMA2), so they reach the serial log.
   # Every other entry (the default and one-shot test boots) also logs to the debug UART, so a test boot that fails
   # still leaves its kernel messages in the serial log; tty1 stays /dev/console for the initramfs and init.
-  if [ "${SERIAL:-0}" = 1 ]; then echo "$c$nc console=tty1 console=ttyAMA2,115200"
-  else echo "$c$nc console=ttyAMA2,115200 console=tty1"; fi
+  if [ "${SERIAL:-0}" = 1 ]; then echo "$c console=tty1 console=ttyAMA2,115200"
+  else echo "$c console=ttyAMA2,115200 console=tty1"; fi
 }
 
 # ---- Sky1 as the default boot, with automatic fallback to Armbian ----

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Package a finished build (setup.sh source+build) as release assets in $WORK/release-<track>/:
 #   sky1-kernel-<KREL>-<tag>-arm64.tar.xz   ready-to-run: Image, non-Plus DTB, .config, modules
-#   linux-<KREL>-<tag>-source.tar.xz        the exact patched source (kernel.org + Sky1 patches + our DTS + .config)
+#   linux-<KREL>-<tag>-source.tar.xz        the exact patched source (kernel.org + Sky1 patches + this repo's DTS + .config)
 #   orangepi6-kernel-<track>_<KV>-<rel>_arm64.deb   the same kernel as a .deb (scripts/package-deb.sh)
 #   orangepi6-npu_4.1.0-<rel>_arm64.deb    the open NPU library and npu-run as a .deb (NPU_DEB=0 skips it)
 #   SHA256SUMS, MANIFEST (what scripts/assemble-release.sh needs to combine the tracks)

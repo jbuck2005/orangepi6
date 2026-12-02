@@ -362,8 +362,8 @@ that the initrd finds the real area by disk id and header), the NIC MAC pins, an
 and the optional `netconsole.conf`. It refuses either when it is not owned by root or by the user running `sudo`, or
 when its group or others can write it. `netconsole.conf` is read as four `KEY=value` addresses (`REMOTE_IP`,
 `REMOTE_MAC`, `LOCAL_IP`, `LOCAL_MAC`), checked, and never executed. With it, `sky1-netcon.service` sends the kernel log
-to that log host once the network is up (`scripts/netcon.sh`); the `netconsole=` command-line option alone does
-nothing on these kernels, because it starts before the NIC exists.
+to that log host once the network is up (`scripts/netcon.sh`). The addresses are not put on the kernel command line:
+the `netconsole=` option does nothing on these kernels, because it starts before the NIC exists.
 
 ## Device-tree route
 With the Sky1 patches, the GPU is powered through SCMI in ACPI mode, so the `acpi=off` + device-tree route

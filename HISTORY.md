@@ -2020,6 +2020,15 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   95% of its maximum below 90 C, cap or cooling changes; also `bench-flag:` in the kernel log). Docs:
   bench/TEST-PROCESS.md (log host setup, the governor caveat for limiter tests) and README.
 
+## 2026-12-02: netconsole addresses off the kernel command line; script comments in the first person
+
+- `install.sh` no longer writes `netpoll.carrier_timeout=15 netconsole=...` into the sky1 GRUB entries. The option did
+  nothing (it starts before the r8169 NIC exists) and put the log host's and the board's IP and MAC addresses into
+  `grub.cfg`, `/proc/cmdline` and the command line printed at the top of every boot log. `sky1-netcon.service` sets
+  up netconsole instead (the kernel still logs the target's addresses when it is enabled, readable by root and `adm`). The test now checks
+  the addresses stay off the command line; INSTALL, README, bench/TEST-PROCESS.md and `bootlog-area.sh` updated.
+- Script, unit and test comments say "my", "this script's" or "this repo's" instead of "our"/"we".
+
 ## Open items
 
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).

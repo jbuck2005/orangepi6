@@ -197,7 +197,7 @@ printf 'REMOTE_IP=192.0.2.10\nREMOTE_MAC="02:00:00:00:00:01"\nexport LOCAL_IP=19
 nl() { run "netcon_load '$1'; echo \"\$REMOTE_IP \$REMOTE_MAC \$LOCAL_IP \$LOCAL_MAC\""; }
 [ "$(nl "$T/nc.conf")" = "192.0.2.10 02:00:00:00:00:01 192.0.2.20 02:00:00:00:00:02" ] && pass "netcon_load reads the four addresses (quotes and export allowed)" || fail "netcon_load: $(nl "$T/nc.conf" 2>&1)"
 c=$(PATH=$T/bin:$PATH run "NETCON_CONF='$T/nc.conf'; DEFAULT=1 cmdline acpi 1111-root")
-grep -q ' netconsole=+6665@192.0.2.20/02:00:00:00:00:02,6666@192.0.2.10/02:00:00:00:00:01 ' <<<"$c" && pass "  and they reach the kernel command line" || fail "cmdline: $c"
+! grep -qE 'netconsole=|192\.0\.2\.|02:00:00:00:00:0' <<<"$c" && pass "  and none of them reach the kernel command line" || fail "cmdline: $c"
 printf 'REMOTE_IP=$(touch %s/pwned)\nREMOTE_MAC=02:00:00:00:00:01\nLOCAL_IP=192.0.2.20\nLOCAL_MAC=02:00:00:00:00:02\n' "$T" > "$T/evil.conf"
 expect_fail "a conf with a command in it is refused" "REMOTE_IP in .* is not an IP address" nl "$T/evil.conf"
 [ ! -e "$T/pwned" ] && pass "  and the command did not run" || fail "the conf's command ran"

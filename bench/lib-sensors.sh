@@ -31,7 +31,7 @@ _c() { local v; v=$(cat "$1" 2>/dev/null) && [ -n "$v" ] && echo $(( v / 1000 ))
 cpu_temp() { local m=na v; for z in "${_zones[@]}"; do v=$(_c "$z/temp"); [ "$v" != na ] && { [ "$m" = na ] || [ "$v" -gt "$m" ]; } && m=$v; done; echo "$m"; }
 # Hottest NVMe sensor. A sensor that reads exactly the controller's warning threshold (WCTEMP) is left out: the
 # Kingston NV3 reports its "Temperature Sensor 2" as a fixed 75 C, which is its WCTEMP, not a reading.
-# Kernels without CONFIG_NVME_HWMON (our 6.18.64 and 7.3.5 releases up to v2026.11.25) have no hwmon "nvme"; then
+# Kernels without CONFIG_NVME_HWMON (my 6.18.64 and 7.3.5 releases up to v2026.11.25) have no hwmon "nvme"; then
 # the SMART log is read with nvme-cli (as root, or with sudo -n), and "na" only if that fails too.
 nvme_temp() {
   local m=na v w=na f
