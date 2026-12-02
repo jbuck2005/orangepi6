@@ -16,7 +16,7 @@ pre-release v2026.11.22 and earlier releases have the old driver.
 
 | Layer | What | License |
 |---|---|---|
-| Kernel driver | `drivers/misc/armchina-npu`, CIX 6.2.0 (`patches/6.18.64/post/0012`, `patches/7.3/0056`) | GPL-2.0 |
+| Kernel driver | `drivers/misc/armchina-npu`, CIX 6.2.0 (`patches/6.18.66/post/0012`, `patches/7.3/0056`) | GPL-2.0 |
 | User library | Arm China `libaipudrv` 4.1.0 ([Compass_NPU_Driver](https://github.com/Arm-China/Compass_NPU_Driver) `f35bac0`), `scripts/npu-umd.sh` | Apache-2.0 |
 | Test tool | `tools/npu-run.cpp` (`info`, `bench`, `classify`) | this repo |
 | Models | compiled `.cix` graphs from CIX's model hub on ModelScope (`cix/ai_model_hub_26_Q2`) | per model |

@@ -19,7 +19,7 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
   [docs/KERNEL-7.md](docs/KERNEL-7.md)). It boots in the firmware's **ACPI** mode and matches 6.18.64 on the GPU,
   the CPU and the NPU. The version is set in [kernel.conf](kernel.conf).
 - **Kernel 6.18 LTS (alternative):** Linux **6.18.64** from kernel.org plus the Sky1-Linux patches (commit `57e018a`;
-  the 5 that needed rebasing for 6.18.64, and our own fixes, are in [patches/6.18.64/](patches/6.18.64/)). The
+  the 5 that needed rebasing for 6.18.64, and our own fixes, are in [patches/6.18.66/](patches/6.18.66/)). The
   longest-tested kernel; install it with `KERNEL_TRACK=6.18`.
 - **GPU:** mainline **panthor**, with Mesa from Ubuntu 26.04: **panvk** (Vulkan 1.4) and **Panfrost** (GLES 3.1).
   No CIX vendor kernel and no closed Mali (`mali_kbase` / `libmali`) stack.
@@ -304,7 +304,7 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `scripts/lib-guard.sh`, `tests/` | build guardrails (explicit track, tree stamps, version and commit checks) and their tests (`tests/run.sh`, run by CI) |
 | `scripts/package-deb.sh`, `packaging/` | the .deb packages: kernel per track and the NPU library ([docs/packages.md](docs/packages.md)) |
 | `kernel.conf` | the two kernel tracks (`KERNEL_TRACK=7`, the default, or `6.18`): version and patch set used by every script |
-| `patches/6.18.64/` | rebased Sky1 patches; `post/` holds our fixes (syscore API, r8125 netpoll, AER storm, NPU driver 6.2.0) |
+| `patches/6.18.66/` | rebased Sky1 patches; `post/` holds our fixes (syscore API, r8125 netpoll, AER storm, NPU driver 6.2.0) |
 | `patches/7.3/` | kernel 7 track: the Sky1 patches forward-ported to 7.3.5, plus our fixes (`0044`-`0054`) and backports (`0055` onward) |
 | `docs/` | kernel 7 notes and board results (`KERNEL-7.md`), the CPU scheduling fix, r8125 vs r8169, the NPU (`npu.md`) |
 | `initramfs/`, `scripts/bootlog-area.sh` | early-boot logger: writes the kernel log to a raw disk area before root is mounted |
