@@ -1946,12 +1946,6 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 - New INSTALL step "Recommended: stop GRUB writing UEFI variables" (with how to undo it); docs/UEFI-NVRAM.md moves
   it from "proposed" to done. Open items: a small 7.3.7 sensors bug (`bench-t` shows empty `mhz=`/`cap=`).
 
-## 2026-12-02: RMA evidence images removed; links fixed
-
-- `bench/rma-evidence/` (four log excerpts and their images) was removed from the repo, and the two RTC images in
-  `bench/rtc/` were replaced. `bench/RMA-EVIDENCE.md` and `bench/CRASH-ANALYSIS.md` no longer link to the removed
-  files; the written summary stays.
-
 ## 2026-12-02: setup.sh --prebuilt asks only for what it needs
 
 Script changes from the first-time-user walkthrough of the install guide (`scripts/setup.sh`, tests in
@@ -1967,6 +1961,12 @@ Script changes from the first-time-user walkthrough of the install guide (`scrip
 - Preflight warns (does not stop) on firmware other than 20261118, pointing at INSTALL step 1; the V0.8 warning now
   points at 20261118 too.
 - `setup.sh` can be loaded for tests without running a step (`SETUP_SH_LIB=1`).
+
+## 2026-12-02: RMA evidence images removed; links fixed
+
+- `bench/rma-evidence/` (four log excerpts and their images) was removed from the repo, and the two RTC images in
+  `bench/rtc/` were replaced. `bench/RMA-EVIDENCE.md` and `bench/CRASH-ANALYSIS.md` no longer link to the removed
+  files; the written summary stays.
 
 ## Open items
 
