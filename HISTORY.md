@@ -1637,6 +1637,27 @@ built in full or tested on the board.
 - Merge this only together with the release that ships these kernels: `setup.sh --prebuilt` looks for a tarball
   named after `KV`, and v2026.12.01 has only 7.3.5 and 6.18.64.
 
+## 2026-12-02: HDA audio pool sat on unreserved RAM; a 6.18.66 boot panicked on it (7.3 `0107`, 6.18 `post/0060`)
+
+- Board test of the 7.3.7/6.18.66 bump: 1 boot in about 9 on 6.18.66 panicked about 9.5 s in, "Unable to handle
+  kernel write to read-only memory at ffff000050700000" (level 2 permission fault) in memset from
+  `dma_alloc_from_dev_coherent()` under `cix_ipbloq_hda_probe_work()`. Logs: project files `bump/`.
+- Cause: under ACPI the HDA driver (Sky1 `0083`, our 7.3 `0014`) declares the firmware's RSVL region (0xd0700000,
+  7 MB) as its coherent DMA pool. The UEFI memory map lists that range as ordinary usable RAM and nothing reserves it,
+  so the "reserved" pool is just a linear-map view of pages the kernel also owns. The A720/A520 have no
+  BBML2_NOABORT, so with `rodata=full` the only block (level 2) mappings in the linear map are the read-only alias of
+  the kernel image: the EFI stub (physical KASLR) had loaded the kernel over the RSVL range.
+- Not a 6.18.65/6.18.66 change: nothing in arm64 mm, dma-direct's coherent pool or memremap between 6.18.64 and
+  6.18.66 explains it (the only dma-direct change is the `DMA_ATTR_NO_KERNEL_MAPPING` case, not this path), and the
+  EFI stub changes are cosmetic. Kernel 7.3.7, 7.3.5 and 6.18.64 have the same exposure; that 6.18.64 never hit it in
+  hundreds of boots is placement luck. On boots where the kernel image is elsewhere, the pool can share pages with
+  whatever the kernel allocated there, silently.
+- Fix (both tracks, new 7.3 `0107`, 6.18 `post/0060`): keep only the size from RSVL; make one contiguous DMA
+  allocation for the device (CMA through dma-direct, kept inside the controller's DMA window by the probe's
+  `dma_range_map`) and declare that as the pool. The probe fails, rather than use memory the driver does not own, if
+  none is available. The boot log line is now "RSVL: 7MB DMA pool at ... (bus ...; firmware suggested 0xd0700000)".
+  Compiled for arm64 on both trees with W=1, no warnings; board test pending.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
@@ -1654,6 +1675,8 @@ built in full or tested on the board.
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
 - Kernels 7.3.7 and 6.18.66 (with the fixed-regulator ACPI fix): full build and board test, then release.
+- HDA pool fix (7.3 `0107`, 6.18 `post/0060`): board test (audio works, the RSVL line shows a CMA address, no
+  panic over many boots on both kernels) before the bump merges.
 - Drop 0055 (now Chen Yu's SIS_UTIL fix) once it reaches a 7.3.y release; switch Armbian `cix-7.3` and
   cixtech/cix-linux-main#105 from the 4017 stop-gap to it.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
