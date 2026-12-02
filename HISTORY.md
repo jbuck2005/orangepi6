@@ -1746,6 +1746,9 @@ the fixed-regulator and DP checks; 6.18.66 also showed the HDA pool panic, fixed
 - To confirm on the board: `stage` on an existing install (the area is kept, header written in place), a boot log
   after it, the NVMe WWID is the same under Armbian's and the sky1 kernels, `grub-script-check` on the new entries,
   a default boot with `/boot/sky1/vmlinuz` renamed away (must reach Armbian), `/dev/aipu` group after boot.
+- `verify-release.sh`: the builder-identity checks (user@host in the Image's "Linux version" string, user ids and
+  names on tar members) only warn for v2026.12.01 and older, which were published with them; newer tags fail.
+  Installing a prebuilt release never ran these checks. The owner check no longer dies of SIGPIPE under pipefail.
 
 ## 2026-12-02: HDA audio pool sat on unreserved RAM; a 6.18.66 boot panicked on it (7.3 `0107`, 6.18 `post/0060`)
 
