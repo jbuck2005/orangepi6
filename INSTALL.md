@@ -5,21 +5,35 @@ The end result runs Armbian userspace on a mainline-based kernel (7.3.7 by defau
 (**panvk** Vulkan 1.4, **Panfrost** GLES 3.1). It uses no vendor kernel and no closed Mali blobs. Armbian's own
 kernel stays installed as an automatic fallback.
 
-Time needed: about 15 minutes of hands-on work, plus 20-60 minutes of unattended kernel build.
+Time needed: about half an hour of hands-on work for the firmware and Armbian, then a few minutes for the
+kernel: `setup.sh --prebuilt` downloads a ready-made one (about 30 MB). Building it yourself on the board instead
+adds 20-60 minutes, unattended.
+
+The path through this guide, from a new board to a running kernel:
+
+1. [update the board firmware](#1-update-the-board-firmware) and [check one setting](#2-firmware-settings)
+2. [install Armbian](#3-install-armbian) on the NVMe SSD and [stop GRUB writing UEFI variables](#recommended-stop-grub-writing-uefi-variables)
+3. [run `scripts/setup.sh --prebuilt`](#4-run-the-setup-script), reboot and [check it](#5-reboot-and-check)
 
 ## 0. What you need
 - An Orange Pi 6 (non-Plus) with an NVMe SSD and the official 20 V Type-C PD power supply (the BIOS manual recommends 100 W)
+- **Cooling for the SSD:** an M.2 heatsink, or a small fan blowing across it. A bare SSD overheats under heavy disk
+  load, and building the kernel on the board is exactly that (see [Known issues](#known-issues))
 - A monitor and USB keyboard for the firmware steps (or a 3.3 V USB-serial adapter, see the end of this guide)
-- Wired network
+- A USB stick (8 GB or more) and another computer to write it: one stick does for the firmware update and for the
+  Armbian installer, one after the other
+- Wired network (the board has no Wi-Fi), with internet access
+- Free space on the SSD: about 3 GB for `setup.sh --prebuilt`, about 20 GB to build the kernel (`setup.sh` checks it)
 
-## 1. Update the board firmware (if it shipped with V0.8)
+## 1. Update the board firmware
 Use **`opi6_bios_image_20261118`**, the newest. The steps are the same for any version, and also apply to a board
 already on 20261019: on my board 20261118 passed 28 of 28 runs of a full-load test that made 20261019 crash in most
 runs (see [Known issues](#known-issues)).
 
 Check the version: in firmware setup (press **Esc** or **F2** at power-on) or under Linux, `cat /sys/class/dmi/id/bios_version`.
+20261118 reports `v1.0_for_opi6_linux-W47M261118`; anything else, update.
 
-If it says `OPI6BiosV0.8...` (April 2026), update it. With that firmware's default memory speed (6400 MT/s), my
+The shipped `OPI6BiosV0.8...` (April 2026) is the one that most needs it. With that firmware's default memory speed (6400 MT/s), my
 board logged **1,227 corrected and 1 uncorrectable DDR ECC errors in 3 minutes** of memory stress on stock Armbian, and
 reset itself under load. With the 2026-10-19 firmware, the same board ran a **4-hour combined CPU+RAM+GPU stress at
 6400 with zero errors** (see `bench/MEMORY-AB-REPORT.md`).
@@ -27,7 +41,8 @@ reset itself under load. With the 2026-10-19 firmware, the same board ran a **4-
 1. Download `opi6_bios_image_20261118.img` (`20261019` at the least) from orangepi.org → Orange Pi 6 → Download → **BIOS**.
    If Google Drive says "quota exceeded", use "Make a copy" and download the copy.
 2. The `.img` holds a FAT32 partition with `bios_flash/FlashUpdate.efi` and `bios_flash/bios_v1.0.bin` (the Linux
-   build). Copy those two files to any FAT32 USB stick, or to the EFI partition of an installed system
+   build). Write the `.img` to the USB stick as it is (balenaEtcher, Rufus), or copy those two files to any FAT32
+   USB stick (7-Zip opens the `.img` on Windows), or to the EFI partition of an installed system
    (`/boot/efi/bios_flash/`).
 3. Power on and press **Esc** → **Boot Manager** → **UEFI Shell**.
 4. `fs0:` then `ls`. If `bios_flash` isn't listed, try `fs1:`, `fs2:` and so on. Then `cd bios_flash`.
@@ -36,8 +51,8 @@ reset itself under load. With the 2026-10-19 firmware, the same board ran a **4-
 
 ## 2. Firmware settings
 In setup (**Esc**): CIX System Manager → Soc Configuration → **Memory Configuration** → **Memory Data Rate**.
+- On 20261118, leave it at **`Auto`** (6000 MT/s). That is the setting I tested on it.
 - On the 2026-10-19 firmware, `Auto` (6000 MT/s) or `6400` are both fine. I measured no speed difference for CPU, GPU or LLM work.
-  On 20261118 I have only tested `Auto` (6000 MT/s).
 - If you're stuck on V0.8, set **5500 MT/s**. That was error-free on my board.
 
 Save & Exit with **F10**, then **Y**, and let the board boot.
@@ -54,60 +69,103 @@ to `Power On`: the firmware ignores that setting. See
 [bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md).
 
 ## 3. Install Armbian
-Install the generic **Armbian UEFI arm64** image (I used Armbian 26.8.3 "resolute", Ubuntu 26.04 userspace)
-onto the NVMe the usual way, boot it, and get on the network.
+Use the generic **Armbian UEFI arm64** image with the Ubuntu 26.04 ("resolute") userspace, from
+[armbian.com/uefi-arm64](https://www.armbian.com/uefi-arm64/) (I used Armbian 26.8.3; the minimal/server image is
+enough). It is an ordinary UEFI image: there is no Orange Pi 6 specific Armbian image to look for. Two ways to get
+it onto the NVMe SSD:
+
+**With an M.2 NVMe-to-USB adapter (what I did):** take the SSD out, put it in the adapter on another computer, write
+the `.img.xz` straight onto the SSD (balenaEtcher, Rufus or `xzcat ... | dd`), and put the SSD back in the board.
+Power on and log in: Armbian's first login asks for a root password and then creates a normal user: create one.
+`setup.sh` runs as that user and uses `sudo`. Armbian grows the root file system to fill the SSD on that first boot.
+
+**With a USB stick, without taking the SSD out:**
+
+1. Write the `.img.xz` to the USB stick on another computer (balenaEtcher, Rufus or `xzcat ... | dd`).
+2. Plug the stick into the board, power on, press **Esc** → **Boot Manager** and pick the USB stick.
+3. Armbian's first login asks for a root password and then creates a normal user: create one. `setup.sh` runs as
+   that user and uses `sudo`.
+4. Copy the image onto the SSD from the running stick (check the SSD's name first with `lsblk`; this erases it):
+   ```bash
+   curl -fLO <the same .img.xz link you downloaded>
+   xzcat Armbian_*.img.xz | sudo dd of=/dev/nvme0n1 bs=4M conv=fsync status=progress
+   sudo poweroff
+   ```
+5. **Take the USB stick out** (the stick and the SSD now hold file systems with the same UUID, and with both in,
+   Linux may mount the wrong one), power on, and log in on the SSD. Armbian grows the root file system to fill the
+   SSD on that first boot, and asks for the passwords and user again.
+
+The board should now be on the wired network (DHCP). Armbian starts an SSH server, so from here on you can also work
+over SSH.
+
+Keep `/boot` on the root file system, as the image has it: the sky1 kernel's GRUB entries need that (a separate
+`/boot` partition is refused, see [How the fallback works](#how-the-fallback-works)).
+
+### Recommended: stop GRUB writing UEFI variables
+
+Do this right after installing Armbian, before the first `apt upgrade`, which can upgrade GRUB's package and with it
+rewrite the firmware's boot entries. The firmware lives in one soldered SPI flash with no recovery mode, and its UEFI
+variables are stored in that same flash, so every variable write is a small risk ([docs/UEFI-NVRAM.md](docs/UEFI-NVRAM.md)).
+The sky1 kernel's entries already boot with `efi=noruntime`. These two steps do the same for Armbian's own kernel and
+stop GRUB package upgrades from rewriting the boot entries:
+
+```bash
+echo 'grub-efi-arm64 grub2/update_nvram boolean false' | sudo debconf-set-selections
+echo 'GRUB_CMDLINE_LINUX="$GRUB_CMDLINE_LINUX efi=noruntime"' | sudo tee /etc/default/grub.d/99-sky1-efi-noruntime.cfg
+sudo update-grub
+sudo reboot
+```
+
+With `update_nvram` false, GRUB's package scripts run `grub-install` with `--no-nvram`. After `update-grub` both
+Armbian entries carry `efi=noruntime`. Check it after the reboot: `dmesg` shows "EFI runtime services
+will be disabled", `/sys/firmware/efi/efivars` is empty and `efibootmgr` reports that EFI variables are not
+supported. That is expected: on the Armbian kernel `efibootmgr`, the EFI RTC and efivars are no longer available.
+Boot order and boot entries can still be changed in firmware setup (Esc at power-on). To undo: delete the `.cfg`
+file, run `sudo update-grub`, and set the debconf value back to `true`.
 
 ## 4. Run the setup script
+From Armbian, as your normal user (not root):
 ```bash
 sudo apt-get install -y git
 git clone https://github.com/jbuck2005/orangepi6
 cd orangepi6
-scripts/setup.sh
+scripts/setup.sh --prebuilt
 ```
-`setup.sh` checks the board and firmware, installs the build tools and Mesa from the Ubuntu archive, fetches Linux
-7.3.7 (the version in `kernel.conf`) from kernel.org (and checks its signature: it must be valid and made by Greg Kroah-Hartman's release key, whose fingerprint is pinned in `kernel.conf`), applies this repo's port of the Sky1
-patches and its non-Plus device tree, and builds the kernel (`-j6`, 20 minutes to an hour). It then installs the kernel into `/boot/sky1/`
-and makes it the GRUB default. Every step is checked, and the script stops with a clear message on the first failure.
+`--prebuilt` downloads the ready-to-run kernel of the release named in `kernel.conf` (now v2026.12.02, Linux 7.3.7)
+from this repo's GitHub Releases. It is built by exactly the process below, its SHA-256 is checked against the
+release's `SHA256SUMS`, and the matching patched kernel source is published next to it. The script checks the board
+and firmware, installs the packages it needs and Mesa from the Ubuntu archive, installs the kernel into
+`/boot/sky1/` and makes it the GRUB default. It asks for your `sudo` password at the start.
+
+**Build it yourself instead?** `scripts/setup.sh` without `--prebuilt` makes the same kernel on the board: it
+fetches Linux 7.3.7 (the version in `kernel.conf`) from kernel.org (and checks its signature: it must be valid and
+made by Greg Kroah-Hartman's release key, whose fingerprint is pinned in `kernel.conf`), applies this repo's port
+of the Sky1 patches and its non-Plus device tree, and builds the kernel (`-j6`, 20 minutes to an hour). It then
+installs the kernel into `/boot/sky1/` and makes it the GRUB default. Cool the SSD first (see [What you
+need](#0-what-you-need)).
+
+Either way, every step is checked, and the script stops with a clear message on the first failure.
 Re-running it skips a step only when it is done for the same inputs: `source` and `build` run again if the patches,
 `kernel.conf` or the device tree changed, and `stage` and `default` if the kernel changed (`FORCE=1` redoes a step
 anyway). On a board that already has a sky1 kernel installed, name the track when re-running
 (`KERNEL_TRACK=7 scripts/setup.sh`, or `KERNEL_TRACK=6.18`); without it the script stops rather than guess. Only
 `setup.sh check` and `setup.sh npu` work without it.
 
-**No time to build?** `scripts/setup.sh --prebuilt` downloads the ready-to-run kernel from this repo's GitHub
-Releases instead. It's built by exactly this process, and its SHA-256 is checked against the release's `SHA256SUMS`.
-That saves the hour. The matching patched kernel source is published next to it.
-
 **Prefer packages?** The same kernel (and the NPU library) also comes as `.deb` packages that install with
-`sudo apt install ./orangepi6-kernel-6.18_*_arm64.deb`, and upgrade and remove like any other package. See
-[docs/packages.md](docs/packages.md).
+`sudo apt install ./orangepi6-kernel-7_*_arm64.deb`, and upgrade and remove like any other package. No clone of this
+repo is needed for that. See [docs/packages.md](docs/packages.md).
 
-Then:
+## 5. Reboot and check
 ```bash
 sudo reboot
-scripts/setup.sh check        # panthor, /dev/dri/renderD128, Vulkan = panvk, GLES = Panfrost
+cd ~/orangepi6
+uname -r                      # 7.3.7-sky1 (6.18.66-sky1 on the LTS track)
+scripts/setup.sh check        # panthor, /dev/dri/renderD128, Vulkan = panvk, GLES = Panfrost, NPU driver
 scripts/gpu-test.sh           # optional: vulkaninfo, glmark2, vkmark; asks for sudo to read the kernel log
 ```
-
-### Recommended: stop GRUB writing UEFI variables
-
-The firmware lives in one soldered SPI flash with no recovery mode, and its UEFI variables are stored in that same
-flash, so every variable write is a small risk ([docs/UEFI-NVRAM.md](docs/UEFI-NVRAM.md)). The sky1 entries already
-boot with `efi=noruntime`. These two steps do the same for Armbian's own kernel and stop GRUB package upgrades from
-rewriting the boot entries:
-
-```bash
-echo 'grub-efi-arm64 grub2/update_nvram boolean false' | sudo debconf-set-selections
-echo 'GRUB_CMDLINE_LINUX="$GRUB_CMDLINE_LINUX efi=noruntime"' | sudo tee /etc/default/grub.d/99-sky1-efi-noruntime.cfg
-sudo update-grub
-```
-
-With `update_nvram` false, GRUB's package scripts run `grub-install` with `--no-nvram`. After `update-grub` both
-Armbian entries carry `efi=noruntime`. Check by booting the Armbian entry once: `dmesg` shows "EFI runtime services
-will be disabled", `/sys/firmware/efi/efivars` is empty and `efibootmgr` reports that EFI variables are not
-supported. That is expected: on the Armbian kernel `efibootmgr`, the EFI RTC and efivars are no longer available.
-Boot order and boot entries can still be changed in firmware setup (Esc at power-on). To undo: delete the `.cfg`
-file, run `sudo update-grub`, and set the debconf value back to `true`.
+If `uname -r` shows Armbian's own kernel instead, the sky1 boot did not come up and GRUB fell back to Armbian
+([How the fallback works](#how-the-fallback-works)); `sudo scripts/install.sh bootlog` shows how far it got, and
+[Posting logs](#posting-logs) says what to send when you report it.
 
 ### Optional: kernel 6.18.66 LTS instead of 7.3.7
 The repo has two kernel tracks (see `kernel.conf`). **Kernel 7 is the default** (since v2026.11.24): kernel.org 7.3.7

@@ -14,18 +14,23 @@ kernel yourself.
 
 ## Install
 
-On the Orange Pi 6 (non-Plus) running Armbian, download the packages from a release and install them:
+On the Orange Pi 6 (non-Plus) running Armbian, download the packages from a release and install them. For
+v2026.12.02 and the default kernel 7 (for the LTS kernel, take `orangepi6-kernel-6.18_6.18.66-2026.12.02-1_arm64.deb`):
 
 ```bash
-sudo apt install ./orangepi6-kernel-6.18_*_arm64.deb ./orangepi6-npu_*_arm64.deb
+mkdir -p ~/orangepi6-debs && cd ~/orangepi6-debs
+u=https://github.com/jbuck2005/orangepi6/releases/download/v2026.12.02
+curl -fL -O $u/SHA256SUMS -O $u/orangepi6-kernel-7_7.3.7-2026.12.02-1_arm64.deb -O $u/orangepi6-npu_4.1.0-2026.12.02-1_arm64.deb
+sha256sum -c --ignore-missing SHA256SUMS
+sudo apt install ./orangepi6-kernel-7_*_arm64.deb ./orangepi6-npu_*_arm64.deb
 sudo reboot
 orangepi6-check            # boot confirmed, panthor, Vulkan = panvk, GLES = Panfrost, NPU driver version
 npu-run info               # optional: the NPU (your user must be in the render group, or use sudo: npu.md)
 ```
 
 `apt` also pulls in the tools the install needs (initramfs-tools, GRUB, device-tree-compiler) and, as recommended
-packages, Mesa's Vulkan driver and its test tools. Check the files against the release's `SHA256SUMS` first
-(`sha256sum -c --ignore-missing SHA256SUMS`).
+packages, Mesa's Vulkan driver and its test tools. The `sha256sum` line checks the files against the release's
+`SHA256SUMS` first; don't install them if it reports anything but `OK`.
 
 To switch tracks, install the other kernel package, from either kernel; apt removes the first one and the new one
 becomes the default. Reboot afterwards. To go back to
@@ -78,8 +83,9 @@ GRUB fallback that `setup.sh` uses.
 ### Living with Armbian's packages
 
 The packages have their own names and never replace or depend on Armbian's kernel packages, so they don't change
-what `apt upgrade` does to Armbian's kernel. Keep Armbian's holds (`linux-image-current-arm64`,
-`linux-dtb-current-arm64`, `armbian-firmware-full`) as they are.
+what `apt upgrade` does to Armbian's kernel. If you hold Armbian's kernel or firmware packages (`apt-mark showhold`
+lists them; I hold `linux-image-current-arm64`, `linux-dtb-current-arm64` and `armbian-firmware-full` on my board),
+leave the holds as they are.
 
 Versions are `<kernel>-<release tag>-<revision>`, e.g. `6.18.64-2026.11.23-1`, so a later release's package
 upgrades an earlier one. An upgrade that keeps the same kernel release (a rebuild of 6.18.64) replaces the running kernel's modules:

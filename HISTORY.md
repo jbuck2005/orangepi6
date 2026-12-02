@@ -1985,6 +1985,27 @@ Script changes from the first-time-user walkthrough of the install guide (`scrip
 - Tested off the board with a copy of /sys where the policies appear after the start. The board picks this up with
   `sudo bench/benchlog.sh install` after the current stress campaign.
 
+## 2026-12-02: install guide walked through as a first-time user
+
+I read README, INSTALL and `setup.sh` as someone who has never seen the repo and followed the path from a new board
+to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc changes:
+
+- INSTALL now leads with `setup.sh --prebuilt` (building on the board is the alternative), opens with the path
+  through the guide, and has a separate "Reboot and check" step (`cd ~/orangepi6`, the expected `uname -r`, what to
+  do if GRUB fell back to Armbian).
+- "What you need" adds SSD cooling, a USB stick and a second computer, internet access and the free space `setup.sh`
+  checks for.
+- Firmware: the step no longer reads as V0.8-only (the 20261118 version string is given), the `.img` can be
+  written to the stick as it is, and the memory setting on 20261118 is `Auto`.
+- Armbian: where the generic UEFI image is, two ways to put it on the NVMe SSD (an M.2-to-USB adapter on another
+  computer, as I did, or from a USB stick on the board), creating the normal
+  user, taking the stick out (duplicate file system UUIDs), and `/boot` staying on the root file system.
+- "Stop GRUB writing UEFI variables" moved to right after the Armbian install, before the first `apt upgrade`.
+- README quick start: link to the Armbian image, the UEFI-variable step, `cd ~/orangepi6` after the reboot; fixed
+  the INSTALL step 1 link.
+- docs/packages.md: download and checksum commands for v2026.12.02, the default kernel-7 package in the example,
+  and Armbian package holds described as optional (they are my board's, not a fresh image's).
+
 ## Open items
 
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
