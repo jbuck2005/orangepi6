@@ -1888,6 +1888,15 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
   until James is at the board.
 - STATUS, the open items, README's roadmap line and the firmware docs updated to match.
 
+## 2026-12-02: v2 of the NVMe and AER fixes upstream
+
+- v2 pushed, each with a changelog comment, to cixtech/cix-linux-main#106 (NVMe hand-off) and #103 (AER storm guard)
+  and to Sky1-Linux/linux-sky1#49 (NVMe) and #47 (AER). All four were build-tested on the board with no new
+  warnings.
+- Sky1-Linux `patches-next` 0001 (device tree) no longer applies to 7.4-rc5 because of upstream drift, and that
+  repository has had no pushes since 2026-02-28. Our 7.3 series is not affected; our own `0001` gets rebased when
+  7.4 is released. STATUS updated.
+
 ## Open items
 
 - On Armbian, decide on `grub2/update_nvram=false` and

@@ -281,11 +281,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       would land on the hanging kernel.
 - [x] armbian/build#11552 (merged): the AER storm guard and the scheduler stop-gap for Armbian's `cix-7.3` set.
       Each one is to be dropped from Armbian once it is upstream.
-- [ ] cixtech/cix-linux-main#103 (AER storm guard) and #105 (scheduler stop-gap): open. #104 (7.3.6 fixed-regulator
-      fix): closed.
+- [ ] cixtech/cix-linux-main#103 (AER storm guard) and #105 (scheduler stop-gap): open; #103 at v2 since 2026-12-02.
+      #104 (7.3.6 fixed-regulator fix): closed.
 - [ ] NVMe warm-reboot fix (shut the firmware's NVMe down at the ACPI scan, then quiesce), posted 2026-12-01:
       armbian/build#11628 approved by igorpecovnik and merged into Armbian main the same day;
-      cixtech/cix-linux-main#106 and Sky1-Linux/linux-sky1#49 open.
+      cixtech/cix-linux-main#106 and Sky1-Linux/linux-sky1#49 open, both at v2 since 2026-12-02.
 - [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
       32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
       Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. K Prateek Nayak (AMD) added a
@@ -295,7 +295,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       (https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/; not yet in tip or mainline). 6.18
       doesn't need it (no SIS_UTIL limit in `select_idle_capacity()` there). Armbian `cix-7.3` and
       cixtech/cix-linux-main#105 still carry the stop-gap (4017).
-- [ ] Sky1-Linux/linux-sky1: PR #47 (AER storm fix), issue #48 (r8125 warm reboot), comment on #27 (7.3.5 port).
+- [ ] Sky1-Linux/linux-sky1: PR #47 (AER storm fix; v2 since 2026-12-02), issue #48 (r8125 warm reboot), comment on
+      #27 (7.3.5 port). Sky1's `patches-next` 0001 (device tree) no longer applies to 7.4-rc5 because of upstream
+      drift, and the repository has had no pushes since 2026-02-28. Our 7.3 series is not affected; we rebase our
+      own `0001` when 7.4 is released.
 - [ ] cixtech/cix_opensource__npu_driver issue #2 and PR #3; Arm-China/Compass_NPU_Driver issue #5.
 - [ ] cixtech/bios#7 (full-load crash; a Radxa O6N owner's similar resets turned out to be his power supply, 2026-12-01;
       James replied agreeing it is a different fault and that the 20261019 A-B-A run waits for a 1.8 V programmer:
