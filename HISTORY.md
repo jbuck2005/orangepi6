@@ -1936,10 +1936,21 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 - Opened cixtech/cix-linux-main#107 (`4023` in patches-6.18, -7.0 and -7.3) and Sky1-Linux/linux-sky1#50 (`0142` and
   `0046`, linking #107) for the probe-thread error fix. STATUS updated.
 
+## 2026-12-02: GRUB no longer writes UEFI variables on my board
+
+- Applied on the board: debconf `grub-efi-arm64 grub2/update_nvram=false` (GRUB's package scripts now run
+  `grub-install --no-nvram`) and `/etc/default/grub.d/99-sky1-efi-noruntime.cfg` adding `efi=noruntime` to
+  `GRUB_CMDLINE_LINUX`, then `update-grub`, so both Armbian entries carry it. Test boot of Armbian 6.18.45 passed:
+  "EFI runtime services will be disabled", efivars empty, `efibootmgr` unsupported, no failed units. On the Armbian
+  kernel `efibootmgr`, the EFI RTC and efivars are therefore unavailable, as expected.
+- New INSTALL step "Recommended: stop GRUB writing UEFI variables" (with how to undo it); docs/UEFI-NVRAM.md moves
+  it from "proposed" to done. Open items: a small 7.3.7 sensors bug (`bench-t` shows empty `mhz=`/`cap=`).
+
 ## Open items
 
-- On Armbian: `grub2/update_nvram=false` and `efi=noruntime` on its own entries are approved (2026-12-02) and being
-  applied on the board; measure whether the firmware writes variables every boot (docs/UEFI-NVRAM.md).
+- UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
+- Sensors on 7.3.7: the `bench-t` lines show empty `mhz=` and `cap=`, because the sensors service does not read the
+  cpufreq policies on that kernel.
 - Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost.
 - Signed release checksums: a later objective.
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
