@@ -1637,6 +1637,48 @@ built in full or tested on the board.
 - Merge this only together with the release that ships these kernels: `setup.sh --prebuilt` looks for a tarball
   named after `KV`, and v2026.12.01 has only 7.3.5 and 6.18.64.
 
+## 2026-12-02: review fixes for the kernel patch sets (7.3 `0107`-`0133`, 6.18 `post/0060`-`0083`)
+
+A review of both patch tracks on the 7.3.7 / 6.18.66 bump found two high and about twenty medium problems. The
+kernel-side fixes are below; every fix is on both tracks unless noted. Both series apply exactly on fresh v7.3.7 and
+v6.18.66 trees and the touched directories compile with no new warnings. **None of it is board-tested yet.**
+
+- **NPU** (7.3 `0107`, 6.18 `post/0060`): `/dev/aipu` was mode 0666 and several ioctls trusted user input. The node
+  is now 0660; job partition/core ids are range-checked as unsigned; a dma-buf fd is checked to be one of the
+  driver's own before use; the dma-buf's memory is freed when the last reference goes, not while it can still be
+  mapped; freeing a buffer by address is limited to its owner. Users need group access to the node (udev rule in
+  the install scripts).
+- **PCIe / NVMe** (7.3 `0108`-`0115`, 6.18 `post/0061`-`0068`): the AER handler restores the Root Error Command at
+  the AER capability (it wrote to a fixed offset); AER prints are rate-limited; the storm guard is set up once per
+  controller and only frees what it requested; the NVMe hand-off checks the register window and skips a controller
+  that reports a fatal status; the re-arm counter forgets after 10 minutes; probe returns the kthread error and
+  checks for a missing bus; the debug register dump is gone; nvme-pci no longer reads CSTS from a device that is
+  not enabled.
+- **SMMU** (7.3 `0116`-`0118`, 6.18 `post/0069`-`0071`): the Sky1 bypass / ATS override applies only on CIX
+  firmware (same MCFG test as the PCIe driver) and never to untrusted (external) devices; streams abort instead of
+  bypassing while suspended, the MSI setup is restored and a failed reset on resume is reported; the per-device
+  event suppression recovers after a quiet period.
+- **Other drivers** (7.3 `0119`-`0123`, 6.18 `post/0072`-`0075`): arm-dma350 resets only on system resume;
+  rpmsg-virtio keeps TX callbacks for every device (7.3 only, the code is not on 6.18); the arm64 Kconfig gets
+  `ARCH_DEFAULT_KEXEC_IMAGE_VERIFY_SIG` back and loses the duplicate `ARCH_CIX`; cppc-cpufreq skips a repeated
+  request only if the last one succeeded; rx8900 IRQ handling.
+- **Display / GPU** (7.3 `0124`-`0133`, 6.18 `post/0076`-`0083`): the panthor Sky1 reset and Q-channel sequence
+  is redone on system resume on 7.3 (6.18 had it as `post/0035`); the cold-plug DPCD read is retried on the error
+  that really occurs, once per plug; streams are turned off on HPD disconnect (video clock leak); the HPD-bounce
+  recovery ends in a modeset; the audio codec is unregistered when bind fails; the ELD read is locked and the
+  audio shutdown leaves a powered-down core alone; hdmi-codec parses the ELD at startup again on 7.3; ACPI thermal
+  NULL check; pwm_bl hotkey goes through the backlight core (the PWM now really changes); linlon-dp plane error
+  path.
+- **Dropped**: `fwnode_drm_find_panel()` and `device_syscon_regmap_lookup_by_property()` (7.3 `0079`/`0080`,
+  6.18 `post/0032`/`0033`): nothing calls them.
+- **Left as they are, on purpose**: the thermal IPA patches (7.3 `0083`/`0086`/`0087`, 6.18
+  `post/0038`/`0040`/`0041`) are mostly unused code, but they also change how cppc-cpufreq reads the current
+  frequency and make CPU throttling per-CPU on CIX, so dropping them changes tested behaviour; `0050` stays until
+  the reboot work is closed; the 7.3-only built-in display drivers (`KCONFIG_EXTRA`) are unchanged, only the comment
+  was corrected; the SMMU bypass for controllers that never enumerate is unchanged (it protects the boot disk).
+- Board tests needed: NPU inference as a non-root user in the node's group; warm reboots and the NVMe hand-off
+  log lines; suspend/resume with GPU and NVMe; DP cold plug, unplug and a dock; HDMI audio.
+
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
@@ -1664,3 +1706,4 @@ built in full or tested on the board.
 - NVMe: drop the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`), or replace
   the hand-off series with its upstream single-patch form, after a board gate on both kernels. The hang itself is
   fixed by PR #71, released in v2026.12.01.
+- Review fixes of 2026-12-02 (7.3 `0107`-`0133`, 6.18 `post/0060`-`0083`): board test on both kernels before merge.

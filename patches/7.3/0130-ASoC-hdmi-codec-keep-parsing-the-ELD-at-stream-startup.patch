@@ -1,0 +1,36 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] ASoC: hdmi-codec: keep parsing the ELD at stream startup
+
+When the "no sink: open without ELD constraints" handling was carried
+over to this kernel's hdmi_codec_startup(), the snd_parse_eld() call
+that sits between get_eld() and the hw constraint was lost. Mainline has
+it there, and so does the 6.18 series.
+
+Without it hcp->eld_parsed is only refreshed by the plugged callback.
+A stream opened with a new ELD in hcp->eld left the parsed copy, which
+is what the ELD proc file shows, describing the previous sink or nothing
+at all.
+
+Put the call back, in the branch that has a valid ELD, so that the
+empty-ELD warning this code was changed to avoid does not come back.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+
+---
+ sound/soc/codecs/hdmi-codec.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/sound/soc/codecs/hdmi-codec.c b/sound/soc/codecs/hdmi-codec.c
+index 601d91f1b..fe51bb6e8 100644
+--- a/sound/soc/codecs/hdmi-codec.c
++++ b/sound/soc/codecs/hdmi-codec.c
+@@ -478,6 +478,9 @@ static int hdmi_codec_startup(struct snd_pcm_substream *substream,
+ 		} else if (ret) {
+ 			return ret;
+ 		} else {
++			snd_parse_eld(dai->dev, &hcp->eld_parsed,
++				      hcp->eld, sizeof(hcp->eld));
++
+ 			ret = snd_pcm_hw_constraint_eld(substream->runtime,
+ 							hcp->eld);
+ 			if (ret)
