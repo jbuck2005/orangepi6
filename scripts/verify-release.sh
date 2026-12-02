@@ -16,6 +16,7 @@
 #     is lib/modules/<KV>-sky1 and a module's vermagic matches, BUILDINFO names this track, tag, a clean commit;
 #     the Image's builder is kernel.conf's neutral BUILD_USER@BUILD_HOST, not somebody's login and host name
 #   - every member of both tarballs is owned by 0/0 with no user or group name
+#     (these two identity checks only warn for releases up to v2026.12.01, published before they existed)
 #   - each kernel .deb: Package, Version, Architecture; the same Image, BUILDINFO and .config as the tarball
 #   - each source tarball: its Makefile is Linux <KV>, and its .config is the tarball's
 #   - every asset comes from one commit (EXPECT_COMMIT, if given, must be it)
@@ -86,11 +87,22 @@ image_builder() { LC_ALL=C grep -aom1 'Linux version [^ ]* ([^)]*)' "$1" | sed '
 sha() { sha256sum < "$1" | cut -d' ' -f1; }
 BUILDER=$(conf 7 BUILD_USER)@$(conf 7 BUILD_HOST)
 # every member 0/0, and no user or group name stored (tar -tv prints the name when there is one)
+# Releases up to LAST_NAMED_BUILDER were published before the builder's name and ids were kept out; for those the
+# two identity checks only warn, so that --download still checks everything else. Newer tags fail.
+LAST_NAMED_BUILDER=v2026.12.01
+identity_fail() {  # $1 = message
+  if [ "$(printf '%s\n%s\n' "$TAG" "$LAST_NAMED_BUILDER" | sort -V | tail -1)" = "$LAST_NAMED_BUILDER" ]; then
+    echo "  WARNING: $1 (accepted for $TAG: published before this check existed)" >&2
+  else
+    die "$1"
+  fi
+}
 check_owner() {  # $1 = tarball
-  local bad; bad=$(tar --numeric-owner -tvJf "$DIR/$1" | awk '$2 != "0/0" {print $2 " " $NF; exit}')
-  [ -z "$bad" ] || die "$1: a member is not owned by 0/0 ($bad); pack with --owner=0 --group=0 --numeric-owner"
-  bad=$(tar -tvJf "$DIR/$1" | awk '$2 != "0/0" && $2 != "root/root" {print $2 " " $NF; exit}')
-  [ -z "$bad" ] || die "$1: a member carries a user or group name ($bad); pack with --numeric-owner"
+  # awk reads to the end: an early exit would end the pipe, and pipefail would call tar's SIGPIPE a failure
+  local bad; bad=$(tar --numeric-owner -tvJf "$DIR/$1" | awk '$2 != "0/0" && !f {print $2 " " $NF; f=1}')
+  [ -z "$bad" ] || { identity_fail "$1: a member is not owned by 0/0 ($bad); pack with --owner=0 --group=0 --numeric-owner"; return 0; }
+  bad=$(tar -tvJf "$DIR/$1" | awk '$2 != "0/0" && $2 != "root/root" && !f {print $2 " " $NF; f=1}')
+  [ -z "$bad" ] || identity_fail "$1: a member carries a user or group name ($bad); pack with --numeric-owner"
 }
 COMMIT=
 check_buildinfo() {  # $1 = BUILDINFO, $2 = track, $3 = what
@@ -117,7 +129,7 @@ for t in $TRACKS; do
   [ "$(image_release "$T/arch/arm64/boot/Image")" = "$krel" ] || die "$a: the Image says 'Linux version $(image_release "$T/arch/arm64/boot/Image")', expected $krel"
   check_buildinfo "$T/BUILDINFO" "$t" "$a"
   [ "$(image_builder "$T/arch/arm64/boot/Image")" = "$BUILDER" ] \
-    || die "$a: the Image says it was built by '$(image_builder "$T/arch/arm64/boot/Image")', expected $BUILDER (a builder's user@host must not be published)"
+    || identity_fail "$a: the Image says it was built by '$(image_builder "$T/arch/arm64/boot/Image")', expected $BUILDER (a builder's user@host must not be published)"
   m=$(head -1 "$T/modinst/lib/modules/$krel/modules.order")
   [ -n "$m" ] || die "$a: empty modules.order"
   tar -C "$d/tar" -xJf "$DIR/$a" "$L/modinst/lib/modules/$krel/$m" 2>/dev/null || die "$a: module $m listed but missing"

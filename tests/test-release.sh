@@ -6,7 +6,7 @@
 . "$(dirname "$0")/lib.sh"
 command -v dpkg-deb >/dev/null || { echo "  skip: dpkg-deb not installed"; exit 0; }
 make_repo
-TAG=v2026.12.01
+TAG=v2026.12.02
 # tiny patch sets in place of the real ones (the stand-in tarball has none of the kernel's files)
 mkpatch() {  # $1 = file to write, $2 = name: a patch that adds the file <name>.c
   printf -- 'diff --git a/%s.c b/%s.c\nnew file mode 100644\n--- /dev/null\n+++ b/%s.c\n@@ -0,0 +1 @@\n+int %s;\n' "$2" "$2" "$2" "$2" > "$1"
@@ -81,7 +81,7 @@ expect_ok "verify-release.sh passes on the combined folder" bash "$R/scripts/ver
 # assembly refusals
 expect_fail "assemble: one track only" "no build of track" bash "$R/scripts/assemble-release.sh" "$TAG" "$T/a1" "$D7"
 expect_fail "assemble: the same track twice" "given twice" bash "$R/scripts/assemble-release.sh" "$TAG" "$T/a2" "$D7" "$D7"
-expect_fail "assemble: wrong tag" "was packaged for" bash "$R/scripts/assemble-release.sh" v2026.12.02 "$T/a3" "$D7" "$D6"
+expect_fail "assemble: wrong tag" "was packaged for" bash "$R/scripts/assemble-release.sh" v2026.12.03 "$T/a3" "$D7" "$D6"
 expect_fail "assemble: not into a full folder" "is not empty" bash "$R/scripts/assemble-release.sh" "$TAG" "$OUT" "$D7" "$D6"
 cp -a "$D6" "$T/d6c"; sed -i 's/^commit=.*/commit=0000000000000000000000000000000000000000/' "$T/d6c/MANIFEST"
 expect_fail "assemble: tracks from different commits" "from commit" bash "$R/scripts/assemble-release.sh" "$TAG" "$T/a4" "$D7" "$T/d6c"
@@ -121,6 +121,12 @@ V; retar "$k7" "" arch/arm64/boot/Image "Linux version $(kv_of 7)-sky1 (alice@wo
 expect_fail "verify: an Image with a builder's user@host" "built by 'alice@workstation'" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
 V; RETAR_OWNER="--owner=1000 --group=1000 --numeric-owner" retar "$k7" ""
 expect_fail "verify: tar members owned by a user id" "not owned by 0/0" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+# a release published before the identity checks existed only gets a warning for them
+identity_fail_fn() { sed -n '/^LAST_NAMED_BUILDER=/,/^}/p' "$R/scripts/verify-release.sh"; }
+old_tag() { ( die() { echo "FAIL: $*"; exit 1; }; eval "$(identity_fail_fn)"; TAG=$1; identity_fail "named builder" ) 2>&1; }
+expect_ok "verify: v2026.12.01 only warns about a named builder" old_tag v2026.12.01
+expect_ok "verify: an older release only warns too" old_tag v2026.11.24
+expect_fail "verify: a newer release fails on a named builder" "FAIL: named builder" old_tag v2026.12.01.1
 V; RETAR_OWNER="--owner=alice:0 --group=alice:0" retar "linux-$(kv_of 6.18)-sky1-$TAG-source.tar.xz" ""
 expect_fail "verify: tar members carrying a login name" "carries a user or group name" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
 V; retar "$k7" 's/^track: .*/track: 6.18/'
@@ -135,7 +141,7 @@ V
 expect_fail "verify: EXPECT_COMMIT not the build commit" "expected deadbeef" env EXPECT_COMMIT=deadbeef bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
 expect_ok "verify: EXPECT_COMMIT = the build commit (short)" env EXPECT_COMMIT="$(git -C "$R" rev-parse --short HEAD)" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
 expect_fail "verify: deb revision 2 expected, 1 present" "not hold exactly" env DEB_REVISION=2 bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
-expect_fail "verify: wrong tag" "not hold exactly" bash "$R/scripts/verify-release.sh" "$T/v" v2026.12.02
+expect_fail "verify: wrong tag" "not hold exactly" bash "$R/scripts/verify-release.sh" "$T/v" v2026.12.03
 # a kernel .deb whose contents are the other track's kernel
 d7=orangepi6-kernel-7_$(kv_of 7)-${TAG#v}-1_arm64.deb; d6=orangepi6-kernel-6.18_$(kv_of 6.18)-${TAG#v}-1_arm64.deb
 V; cp "$OUT/$d6" "$T/v/$d7"; resum
