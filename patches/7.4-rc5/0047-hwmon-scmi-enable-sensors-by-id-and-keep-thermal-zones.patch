@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: orangepi6 kernel-7 port
+Subject: [PATCH] hwmon scmi enable sensors by id and keep thermal zones
+
+7.x enables each SCMI sensor with SENSOR_CONFIG_SET before registering
+it. Since 7.3.6 the call uses the sensor id (it used the position in the
+temperature array before), but a sensor whose call fails is still
+dropped, along with its thermal zone. The Sky1 firmware rejects the call
+(err=-2 for every sensor), so no SCMI sensors or thermal zones were
+registered. Keep the sensor when enabling fails, as 6.18 did.
+
+Rebased on 7.3.7: upstream moved the call into the per-sensor loop and
+switched it to sensor->id, so only the error handling is left here.
+---
+ drivers/hwmon/scmi-hwmon.c | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/hwmon/scmi-hwmon.c b/drivers/hwmon/scmi-hwmon.c
+index 91a63e92c..b808304c0 100644
+--- a/drivers/hwmon/scmi-hwmon.c
++++ b/drivers/hwmon/scmi-hwmon.c
+@@ -325,12 +325,16 @@ static int scmi_hwmon_probe(struct scmi_device *sdev)
+ 		case ENERGY:
+ 			type = scmi_types[sensor->type];
+ 			idx = --nr_count[type];
++			/*
++			 * Firmware that does not support SENSOR_CONFIG_SET
++			 * (or keeps the sensor always on) answers with an
++			 * error; keep the sensor and its thermal zone then,
++			 * as kernels before 7.x did.
++			 */
+ 			ret = sensor_ops->config_set(ph, sensor->id, sensor_config);
+-			if (ret) {
+-				dev_err(dev, "Error enabling sensor %s. err=%d\n",
++			if (ret)
++				dev_dbg(dev, "Could not enable sensor %s. err=%d\n",
+ 					sensor->name, ret);
+-				continue;
+-			}
+ 			*(scmi_sensors->info[type] + idx) = sensor;
+ 			break;
+ 		}

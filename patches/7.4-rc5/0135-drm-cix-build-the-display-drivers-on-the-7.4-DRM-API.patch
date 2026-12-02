@@ -1,0 +1,247 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] drm/cix: build the display drivers on the 7.4 DRM API
+
+Mainline 7.4 changed four things the CIX display drivers (linlon-dp, trilin
+DP, the virtual encoder) use:
+
+- drm/drm_fb_helper.h moved to drm/clients/drm_fbdev_helper.h, with the
+  same API. That header used to pull in linux/acpi.h for linlondp_cluster.c.
+- The crtc and plane .reset hooks are gone; the core now builds the first
+  state through .atomic_create_state. linlondp_crtc_reset() and
+  linlondp_plane_reset() become create-state hooks that return a fresh
+  state (ERR_PTR(-ENOMEM) on failure) and leave crtc/plane->state alone.
+- drm_simple_encoder_init() is gone; cix_virtual.c uses drm_encoder_init()
+  with the cleanup-only funcs it set up.
+- acpi_get_first_physical_node() is gone; acpi_bus_get_primary_device()
+  returns the same device with a reference. linlondp_cluster.c only keeps
+  the pointer, as before, so it drops the reference again.
+
+Like 0091 on 7.3, this is a build port only. It has not run on the board.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/gpu/drm/cix/cix_virtual.c             |  8 ++++++-
+ drivers/gpu/drm/cix/dptx/trilin_drm_mst.c     |  2 +-
+ .../gpu/drm/cix/linlon-dp/linlondp_cluster.c  | 21 ++++++++++++++++---
+ drivers/gpu/drm/cix/linlon-dp/linlondp_crtc.c | 20 ++++++++----------
+ drivers/gpu/drm/cix/linlon-dp/linlondp_drv.c  |  2 +-
+ drivers/gpu/drm/cix/linlon-dp/linlondp_kms.c  |  2 +-
+ .../gpu/drm/cix/linlon-dp/linlondp_plane.c    | 17 +++++++--------
+ drivers/gpu/drm/cix/linlon-dp/linlondp_pm.c   |  2 +-
+ 8 files changed, 46 insertions(+), 28 deletions(-)
+
+diff --git a/drivers/gpu/drm/cix/cix_virtual.c b/drivers/gpu/drm/cix/cix_virtual.c
+index b98d05844..1f0d49adc 100644
+--- a/drivers/gpu/drm/cix/cix_virtual.c
++++ b/drivers/gpu/drm/cix/cix_virtual.c
+@@ -86,6 +86,11 @@ cix_virtual_encoder_helper_funcs = {
+ 	.atomic_check	= cix_virtual_encoder_atomic_check,
+ };
+ 
++/* drm_simple_encoder_init() is gone in 7.4: a plain encoder with the cleanup-only funcs it used */
++static const struct drm_encoder_funcs cix_virtual_encoder_funcs = {
++	.destroy = drm_encoder_cleanup,
++};
++
+ static int cix_virtual_add_modes_noedid(struct drm_connector *connector,
+ 			int hdisplay, int vdisplay)
+ {
+@@ -197,7 +202,8 @@ cix_virtual_bind(struct device *comp, struct device *master,
+ 
+ 	drm_encoder_helper_add(encoder, &cix_virtual_encoder_helper_funcs);
+ 
+-	ret = drm_simple_encoder_init(drm, encoder, DRM_MODE_ENCODER_VIRTUAL);
++	ret = drm_encoder_init(drm, encoder, &cix_virtual_encoder_funcs,
++			       DRM_MODE_ENCODER_VIRTUAL, NULL);
+ 	if (ret) {
+ 		dev_err(vd->dev, "failed to init simple encoder : %d\n", ret);
+ 		return ret;
+diff --git a/drivers/gpu/drm/cix/dptx/trilin_drm_mst.c b/drivers/gpu/drm/cix/dptx/trilin_drm_mst.c
+index 2f7128905..ea1203400 100644
+--- a/drivers/gpu/drm/cix/dptx/trilin_drm_mst.c
++++ b/drivers/gpu/drm/cix/dptx/trilin_drm_mst.c
+@@ -25,7 +25,7 @@
+ #include <drm/drm_probe_helper.h>
+ #include <drm/drm_simple_kms_helper.h>
+ #include <drm/drm_debugfs.h>
+-#include <drm/drm_fb_helper.h>
++#include <drm/clients/drm_fbdev_helper.h>
+ #include <drm/drm_file.h>
+ #include <drm/drm_print.h>
+ 
+diff --git a/drivers/gpu/drm/cix/linlon-dp/linlondp_cluster.c b/drivers/gpu/drm/cix/linlon-dp/linlondp_cluster.c
+index cdc4f52b6..e27b86d75 100644
+--- a/drivers/gpu/drm/cix/linlon-dp/linlondp_cluster.c
++++ b/drivers/gpu/drm/cix/linlon-dp/linlondp_cluster.c
+@@ -45,7 +45,7 @@
+ 
+ #include <drm/drm_atomic.h>
+ #include <drm/drm_connector.h>
+-#include <drm/drm_fb_helper.h>
++#include <drm/clients/drm_fbdev_helper.h>
+ #include <drm/clients/drm_client_setup.h>
+ #include <drm/drm_module.h>
+ #include <drm/drm_modeset_helper.h>
+@@ -54,6 +54,21 @@
+ #include <linux/i2c.h>
+ #include "linlondp_dev.h"
+ #include "linlondp_kms.h"
++
++#if IS_ENABLED(CONFIG_ACPI)
++/*
++ * acpi_get_first_physical_node() is gone in 7.4. acpi_bus_get_primary_device()
++ * returns the same device with a reference; the callers keep only the pointer,
++ * as before, so drop the reference again.
++ */
++static struct device *linlondp_acpi_phys_dev(struct acpi_device *adev)
++{
++	struct device *dev = acpi_bus_get_primary_device(adev);
++
++	put_device(dev);
++	return dev;
++}
++#endif
+ #include "linlondp_pm.h"
+ 
+ 
+@@ -217,7 +232,7 @@ static int linlondp_cluster_acpi_child_cb(struct acpi_device *child, void *data)
+ 	if (ctx->idx >= LINLONDP_MAX_CLUSTER_DPUS)
+ 		return -EINVAL;
+ 
+-	phys = acpi_get_first_physical_node(child);
++	phys = linlondp_acpi_phys_dev(child);
+ 	if (!phys) {
+ 		dev_warn(ctx->cluster_dev,
+ 			 "ACPI cluster: skip child %s, no physical node (trimmed?)\n",
+@@ -305,7 +320,7 @@ static int linlondp_cluster_collect_dpus_acpi_paths(struct device *dev,
+ 			continue;
+ 		}
+ 
+-		phys = acpi_get_first_physical_node(adev);
++		phys = linlondp_acpi_phys_dev(adev);
+ 		if (!phys) {
+ 			dev_warn(dev,
+ 				 "linlon-cluster: skip ACPI path \"%s\", no physical node (trimmed?)\n",
+diff --git a/drivers/gpu/drm/cix/linlon-dp/linlondp_crtc.c b/drivers/gpu/drm/cix/linlon-dp/linlondp_crtc.c
+index 0e9f518c8..4602727fc 100644
+--- a/drivers/gpu/drm/cix/linlon-dp/linlondp_crtc.c
++++ b/drivers/gpu/drm/cix/linlon-dp/linlondp_crtc.c
+@@ -771,21 +771,19 @@ static const struct drm_crtc_helper_funcs linlondp_crtc_helper_funcs = {
+ 	.mode_fixup = linlondp_crtc_mode_fixup,
+ };
+ 
+-static void linlondp_crtc_reset(struct drm_crtc *crtc)
++static struct drm_crtc_state *
++linlondp_crtc_atomic_create_state(struct drm_crtc *crtc)
+ {
+ 	struct linlondp_crtc_state *state;
+ 
+-	if (crtc->state)
+-		__drm_atomic_helper_crtc_destroy_state(crtc->state);
++	state = kzalloc(sizeof(*state), GFP_KERNEL);
++	if (!state)
++		return ERR_PTR(-ENOMEM);
+ 
+-	kfree(to_kcrtc_st(crtc->state));
+-	crtc->state = NULL;
++	state->en_protected_mode = false;
++	__drm_atomic_helper_crtc_state_init(&state->base, crtc);
+ 
+-	state = kzalloc(sizeof(*state), GFP_KERNEL);
+-	if (state) {
+-		state->en_protected_mode = false;
+-		__drm_atomic_helper_crtc_reset(crtc, &state->base);
+-	}
++	return &state->base;
+ }
+ 
+ static struct drm_crtc_state *
+@@ -919,7 +917,7 @@ static const struct drm_crtc_funcs linlondp_crtc_funcs = {
+ 	.destroy = linlondp_crtc_destroy,
+ 	.set_config = drm_atomic_helper_set_config,
+ 	.page_flip = drm_atomic_helper_page_flip,
+-	.reset = linlondp_crtc_reset,
++	.atomic_create_state = linlondp_crtc_atomic_create_state,
+ 	.atomic_duplicate_state = linlondp_crtc_atomic_duplicate_state,
+ 	.atomic_destroy_state = linlondp_crtc_atomic_destroy_state,
+ 	.enable_vblank = linlondp_crtc_vblank_enable,
+diff --git a/drivers/gpu/drm/cix/linlon-dp/linlondp_drv.c b/drivers/gpu/drm/cix/linlon-dp/linlondp_drv.c
+index a490b0691..617dd56b8 100644
+--- a/drivers/gpu/drm/cix/linlon-dp/linlondp_drv.c
++++ b/drivers/gpu/drm/cix/linlon-dp/linlondp_drv.c
+@@ -12,7 +12,7 @@
+ #include <linux/component.h>
+ #include <linux/pm_runtime.h>
+ #include <linux/property.h>
+-#include <drm/drm_fb_helper.h>
++#include <drm/clients/drm_fbdev_helper.h>
+ #include <drm/drm_module.h>
+ #include <drm/drm_of.h>
+ #include <drm/clients/drm_client_setup.h>
+diff --git a/drivers/gpu/drm/cix/linlon-dp/linlondp_kms.c b/drivers/gpu/drm/cix/linlon-dp/linlondp_kms.c
+index 8384faf04..cb9a2a726 100644
+--- a/drivers/gpu/drm/cix/linlon-dp/linlondp_kms.c
++++ b/drivers/gpu/drm/cix/linlon-dp/linlondp_kms.c
+@@ -11,7 +11,7 @@
+ #include <drm/drm_atomic.h>
+ #include <drm/drm_atomic_helper.h>
+ #include <drm/drm_drv.h>
+-#include <drm/drm_fb_helper.h>
++#include <drm/clients/drm_fbdev_helper.h>
+ #include <drm/drm_fbdev_dma.h>
+ #include <drm/drm_gem_dma_helper.h>
+ #include <drm/drm_gem_framebuffer_helper.h>
+diff --git a/drivers/gpu/drm/cix/linlon-dp/linlondp_plane.c b/drivers/gpu/drm/cix/linlon-dp/linlondp_plane.c
+index 077dc5d76..b31ee5da4 100644
+--- a/drivers/gpu/drm/cix/linlon-dp/linlondp_plane.c
++++ b/drivers/gpu/drm/cix/linlon-dp/linlondp_plane.c
+@@ -218,19 +218,18 @@ static void linlondp_plane_destroy(struct drm_plane *plane)
+ 	kfree(to_kplane(plane));
+ }
+ 
+-static void linlondp_plane_reset(struct drm_plane *plane)
++static struct drm_plane_state *
++linlondp_plane_atomic_create_state(struct drm_plane *plane)
+ {
+ 	struct linlondp_plane_state *state;
+ 
+-	if (plane->state)
+-		__drm_atomic_helper_plane_destroy_state(plane->state);
++	state = kzalloc(sizeof(*state), GFP_KERNEL);
++	if (!state)
++		return ERR_PTR(-ENOMEM);
+ 
+-	kfree(plane->state);
+-	plane->state = NULL;
++	__drm_atomic_helper_plane_state_init(&state->base, plane);
+ 
+-	state = kzalloc(sizeof(*state), GFP_KERNEL);
+-	if (state)
+-		__drm_atomic_helper_plane_reset(plane, &state->base);
++	return &state->base;
+ }
+ 
+ static inline struct drm_property_blob *
+@@ -413,7 +412,7 @@ static const struct drm_plane_funcs linlondp_plane_funcs = {
+ 	.update_plane = drm_atomic_helper_update_plane,
+ 	.disable_plane = drm_atomic_helper_disable_plane,
+ 	.destroy = linlondp_plane_destroy,
+-	.reset = linlondp_plane_reset,
++	.atomic_create_state = linlondp_plane_atomic_create_state,
+ 	.atomic_duplicate_state = linlondp_plane_atomic_duplicate_state,
+ 	.atomic_destroy_state = linlondp_plane_atomic_destroy_state,
+ 	.atomic_get_property = linlondp_plane_atomic_get_property,
+diff --git a/drivers/gpu/drm/cix/linlon-dp/linlondp_pm.c b/drivers/gpu/drm/cix/linlon-dp/linlondp_pm.c
+index 2b266090e..f3b186c55 100644
+--- a/drivers/gpu/drm/cix/linlon-dp/linlondp_pm.c
++++ b/drivers/gpu/drm/cix/linlon-dp/linlondp_pm.c
+@@ -15,7 +15,7 @@
+ #include <drm/drm_connector.h>
+ #include <drm/drm_device.h>
+ #include <drm/drm_edid.h>
+-#include <drm/drm_fb_helper.h>
++#include <drm/clients/drm_fbdev_helper.h>
+ #include <drm/drm_modeset_helper.h>
+ #include <drm/drm_probe_helper.h>
+ 

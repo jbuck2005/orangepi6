@@ -21,6 +21,8 @@ TAG=${1:?release tag}
 guard_check_tag "$TAG"
 guard_track_explicit "packaging a release" strict
 guard_no_test_kernel "packaging a release"
+# exploratory tracks (KERNEL_TRACK=7.4rc) build and boot, but are never released
+case " $KERNEL_TRACKS " in *" $KERNEL_TRACK "*) ;; *) guard_die "track $KERNEL_TRACK is not a release track (KERNEL_TRACKS: $KERNEL_TRACKS)" ;; esac
 SRC=$WORK/linux-$KV
 guard_check_tree "$SRC" built
 guard_check_release_commit "$SRC"
