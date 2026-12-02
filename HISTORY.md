@@ -2006,6 +2006,20 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - docs/packages.md: download and checksum commands for v2026.12.02, the default kernel-7 package in the example,
   and Armbian package holds described as optional (they are my board's, not a fresh image's).
 
+## 2026-12-02: netconsole as a runtime service; 1 s clock logger as a bench service
+
+- The `netconsole=` kernel command-line option does nothing on these kernels: its target starts at about 0.96 s,
+  before the r8169 NIC exists, and aborts. New `scripts/netcon.sh` (installed as `/usr/local/sbin/sky1-netcon`) and
+  `systemd/sky1-netcon.service` create a configfs netconsole target after `network-online`, from the same checked
+  `/etc/sky1-netconsole.conf` (the four addresses, read as data, never sourced; the interface is the one with
+  `LOCAL_MAC`; an already enabled target is left alone). `install.sh stage` installs it and enables it only when the
+  conf exists; the kernel packages ship it and remove it on purge. New `tests/test-netcon.sh`.
+- The 1 s clock and limiter logger from the 2026-12-02 stress campaign is now `bench/clklog.py`, run on every boot by
+  `bench/benchlog.sh install` as `opi6-bench-clk` (Restart=always) into the boot's bench folder: `clk1s.csv` (per-CPU
+  delivered clock, busy %, cap, hottest zone, NVMe temperature, cooling states) and `flags.log` (a busy big core under
+  95% of its maximum below 90 C, cap or cooling changes; also `bench-flag:` in the kernel log). Docs:
+  bench/TEST-PROCESS.md (log host setup, the governor caveat for limiter tests) and README.
+
 ## Open items
 
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).

@@ -331,7 +331,7 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `docs/` | kernel 7 notes and board results (`KERNEL-7.md`), the CPU scheduling fix, r8125 vs r8169, the NPU (`npu.md`) |
 | `initramfs/`, `scripts/bootlog-area.sh` | early-boot logger: writes the kernel log to a raw disk area before root is mounted; the area has a header with a random id that is checked before every write, and the disk is found by its WWID, not its kernel name |
 | `dts/sky1-orangepi-6.dts` | non-Plus device tree (for the optional DT/`acpi=off` route) |
-| `bench/` | test process ([TEST-PROCESS.md](bench/TEST-PROCESS.md)), boot-persistent loggers, pre-flight and status tools, benchmark and memory-soak suite, crash reproducer, Windows UART logger and log puller, A/B report |
+| `bench/` | test process ([TEST-PROCESS.md](bench/TEST-PROCESS.md)), boot-persistent loggers (sensors every 10 s, kernel log, 1 s clocks and limiter flags), pre-flight and status tools, benchmark and memory-soak suite, crash reproducer, Windows UART logger and log puller, A/B report |
 | `tools/` | netconsole listener (run it as `netconsole-listener.py --bind <this host> --from <board>`, so it takes packets from the board only) and self-test; read-only smart-plug power report (`plug-power.py`); `npu-run` and `npu-prep.py` |
 | `scripts/npu-umd.sh` | builds and installs Arm China's open NPU library (`libaipudrv` 4.1.0); `setup.sh npu` runs it |
 | `scripts/01-toolchain.sh` | unprivileged toolchain from Ubuntu debs (only needed without root; `setup.sh` uses apt instead) |
@@ -361,7 +361,9 @@ that the initrd finds the real area by disk id and header), the NIC MAC pins, an
 `install.sh` runs as root but takes two files from the build folder, which belongs to your user: `env.sh` (sourced)
 and the optional `netconsole.conf`. It refuses either when it is not owned by root or by the user running `sudo`, or
 when its group or others can write it. `netconsole.conf` is read as four `KEY=value` addresses (`REMOTE_IP`,
-`REMOTE_MAC`, `LOCAL_IP`, `LOCAL_MAC`), checked, and never executed.
+`REMOTE_MAC`, `LOCAL_IP`, `LOCAL_MAC`), checked, and never executed. With it, `sky1-netcon.service` sends the kernel log
+to that log host once the network is up (`scripts/netcon.sh`); the `netconsole=` command-line option alone does
+nothing on these kernels, because it starts before the NIC exists.
 
 ## Device-tree route
 With the Sky1 patches, the GPU is powered through SCMI in ACPI mode, so the `acpi=off` + device-tree route

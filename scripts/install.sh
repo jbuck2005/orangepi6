@@ -353,6 +353,10 @@ stage() {
   install -m755 "$REPO/scripts/boot-report.sh" /usr/local/sbin/sky1-boot-report
   install -m755 "$REPO/scripts/grubenv.sh" /usr/local/sbin/sky1-grubenv
   install -m644 "$REPO/systemd/sky1-boot-report.service" "$REPO/systemd/sky1-boot-confirm.service" /etc/systemd/system/
+  # netconsole to the log host, as a runtime target once the network is up (the command-line target starts before
+  # the NIC exists): only with $NETCON_CONF (scripts/netcon.sh)
+  install -m755 "$REPO/scripts/netcon.sh" /usr/local/sbin/sky1-netcon
+  install -m644 "$REPO/systemd/sky1-netcon.service" /etc/systemd/system/
   # Armbian's fake-hwclock would set the clock back to its last-shutdown time after the RTC driver set it
   # (systemd/fake-hwclock-load-forward-only.conf). Our own drop-in file; Armbian's files stay as they are.
   if [ -f /lib/systemd/system/fake-hwclock-load.service ] || [ -f /usr/lib/systemd/system/fake-hwclock-load.service ]; then
@@ -360,6 +364,8 @@ stage() {
     ok "fake-hwclock only moves the clock forward (the RTC sets it at boot)"
   fi
   systemctl daemon-reload; systemctl enable -q sky1-boot-report.service sky1-boot-confirm.service
+  if [ -f "$NETCON_CONF" ]; then systemctl enable -q sky1-netcon.service; ok "netconsole service enabled (log host from $NETCON_CONF)"
+  else systemctl disable -q sky1-netcon.service 2>/dev/null || true; fi
   # /dev/aipu (the NPU) for the render group; the kernel packages ship the rule themselves (udev/60-sky1-npu.rules)
   [ "${SKY1_PKG:-0}" = 1 ] || install -D -m644 "$REPO/udev/60-sky1-npu.rules" /etc/udev/rules.d/60-sky1-npu.rules
   udevadm control --reload 2>/dev/null || true
