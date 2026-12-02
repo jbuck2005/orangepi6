@@ -2,7 +2,8 @@
 # Boot-persistent bench loggers (see bench/TEST-PROCESS.md). Installed as two systemd services that start on every
 # boot, so a crash and reboot can never leave a night without sensor data:
 #   opi6-bench-sensors  every INTERVAL s (10) one CSV row of every thermal zone, every hwmon temperature (NVMe SSD
-#                       included), each cpufreq policy's current and maximum clock, load and EDAC counts; every
+#                       included), each cpufreq policy's current and maximum clock, load and EDAC counts (sensors that
+#                       appear after the start, such as the policies of the cppc_cpufreq module, start a new CSV); every
 #                       KMSG_EVERY s (60) one "bench-t:" summary line into the kernel log, so the temperatures also
 #                       reach the serial console and survive in the PC's serial capture when the board dies
 #   opi6-bench-kmsg     the whole kernel log of the boot, followed live (dmesg --follow)
@@ -75,8 +76,9 @@ case "${1:-status}" in
     rc=0; d=$(boot_dir)
     for u in $UNITS; do s=$(systemctl is-active $u 2>/dev/null); e=$(systemctl is-enabled $u 2>/dev/null); echo "$u: $s, $e"; [ "$s" = active ] && [ "$e" = enabled ] || rc=1; done
     echo "this boot: $d"
-    if [ -s "$d/sensors.csv" ]; then
-      age=$(( $(date +%s) - $(stat -c %Y "$d/sensors.csv") )); echo "last sample ${age}s ago: $(tail -n 1 "$d/temps.log" 2>/dev/null)"
+    sf=$(ls -t "$d"/sensors*.csv 2>/dev/null | head -n 1)   # the newest: sensors.csv, or sensors-<time>.csv
+    if [ -s "$sf" ]; then
+      age=$(( $(date +%s) - $(stat -c %Y "$sf") )); echo "last sample ${age}s ago in ${sf##*/}: $(tail -n 1 "$d/temps.log" 2>/dev/null)"
       [ $age -le $(( INTERVAL * 3 )) ] || { echo "STALE: no sample for ${age}s"; rc=1; }
     else echo "MISSING: $d/sensors.csv"; rc=1; fi
     echo "last kernel-log summary: $(grep -a 'bench-t:' "$d"/dmesg-*.log 2>/dev/null | tail -n 1)"
@@ -94,6 +96,13 @@ case "${1:-status}" in
     kmsg "bench-log: start $(uname -r) up $(cut -d' ' -f1 /proc/uptime)s caps $(caps_line) folder $d"
     last=0
     while :; do
+      # Sensors that appear after the start (cpufreq policies once cppc_cpufreq loads, a late hwmon) get their
+      # columns from here on, in a new file so a CSV never mixes two column sets.
+      sensors_scan; h2=$(sensors_header)
+      if [ "$h2" != "$h" ]; then
+        h=$h2; f=$d/sensors-$(date +%H%M%S).csv; echo "$h" > "$f"
+        kmsg "bench-log: sensors changed (caps $(caps_line)), new file ${f##*/}"
+      fi
       sensors_row >> "$f"
       echo "$(date +%s) $(cpu_temp) $(nvme_temp)" >> "$d/temps.log"     # epoch cpu_C nvme_C, for quick peaks
       if [ $(( SECONDS - last )) -ge "$KMSG_EVERY" ] || [ $last = 0 ]; then

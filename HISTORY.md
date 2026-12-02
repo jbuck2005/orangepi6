@@ -1946,11 +1946,44 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 - New INSTALL step "Recommended: stop GRUB writing UEFI variables" (with how to undo it); docs/UEFI-NVRAM.md moves
   it from "proposed" to done. Open items: a small 7.3.7 sensors bug (`bench-t` shows empty `mhz=`/`cap=`).
 
+## 2026-12-02: setup.sh --prebuilt asks only for what it needs
+
+Script changes from the first-time-user walkthrough of the install guide (`scripts/setup.sh`, tests in
+`tests/test-setup.sh`):
+
+- `--prebuilt` checks github.com instead of kernel.org, asks for 3 GB free instead of 20, and installs only what
+  staging and checking a kernel need (no compiler, kernel build tools or gpg). The `packages` marker records the
+  package list, so a board set up with `--prebuilt` gets the build tools before its first source build.
+- `setup.sh npu` installs its own build tools (`build-essential`, `git`), because a `--prebuilt` board has none.
+- Missing Mali firmware names the package to install (`armbian-firmware-full` on Armbian, `linux-firmware`
+  elsewhere).
+- Running as root says how to make a normal user with `sudo`.
+- Preflight warns (does not stop) on firmware other than 20261118, pointing at INSTALL step 1; the V0.8 warning now
+  points at 20261118 too.
+- `setup.sh` can be loaded for tests without running a step (`SETUP_SH_LIB=1`).
+
 ## 2026-12-02: RMA evidence images removed; links fixed
 
 - `bench/rma-evidence/` (four log excerpts and their images) was removed from the repo, and the two RTC images in
   `bench/rtc/` were replaced. `bench/RMA-EVIDENCE.md` and `bench/CRASH-ANALYSIS.md` no longer link to the removed
   files; the written summary stays.
+
+## 2026-12-02: bench logger now records CPU clocks from boot
+
+- Cause of the empty `mhz=` and `cap=` in the `bench-t` kernel-log lines: the sensors service starts about 8.5 s
+  into boot, but `cppc_cpufreq` is a module and makes the cpufreq policies a moment later. `bench/lib-sensors.sh`
+  listed the policies once, when the service started, so the list stayed empty for the whole boot. The board's
+  serial logs show it on both kernels (`bench-log: start 6.18.64-sky1 ... caps  folder`), not only on 7.3.7. My
+  separate 1 s clock logger was started by hand later, so it saw the policies.
+- `bench/lib-sensors.sh`: new `sensors_scan` reads the thermal, hwmon and policy lists again; `caps_line` and
+  `freqs_line` look again while no policy has been found and print `none` instead of an empty value; unreadable
+  clocks print `na`.
+- `bench/benchlog.sh`: the sensors service rescans every sample. When sensors appear (the policies, a late hwmon) it
+  starts `sensors-<time>.csv` with the new columns and notes it in the kernel log, so no CSV mixes two column sets.
+  `status` and `bench/preflight.sh` check the newest `sensors*.csv`; preflight also fails a `bench-t` line with no
+  clocks.
+- Tested off the board with a copy of /sys where the policies appear after the start. The board picks this up with
+  `sudo bench/benchlog.sh install` after the current stress campaign.
 
 ## 2026-12-02: install guide walked through as a first-time user
 
@@ -1976,8 +2009,6 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 ## Open items
 
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
-- Sensors on 7.3.7: the `bench-t` lines show empty `mhz=` and `cap=`, because the sensors service does not read the
-  cpufreq policies on that kernel.
 - Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost.
 - Signed release checksums: a later objective.
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
