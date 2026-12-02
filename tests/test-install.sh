@@ -122,4 +122,16 @@ for m in "DEFAULT=1:acpi" ":acpi" ":dt"; do
   ! grep -q 'disable_bypass' <<<"$c" && pass "$m: no dead arm-smmu-v3.disable_bypass" || fail "$m: $c"
 done
 grep -qw 'acpi=force' <<<"$(cl "" acpi)" && grep -qw 'acpi=off' <<<"$(cl "" dt)" && pass "acpi entries force ACPI, dt entries turn it off" || fail "acpi= switch"
+
+echo "-- NPU device node"
+U=$SRC_REPO/udev/60-sky1-npu.rules
+[ "$(grep -v '^#' "$U")" = 'KERNEL=="aipu", GROUP="render", MODE="0660"' ] && pass "the udev rule gives /dev/aipu to the render group, 0660" || fail "udev rule: $(grep -v '^#' "$U")"
+if command -v udevadm >/dev/null && udevadm verify --help >/dev/null 2>&1; then
+  expect_ok "udevadm verify accepts the rule" udevadm verify "$U"
+fi
+grep -q 'udev/60-sky1-npu.rules" /etc/udev/rules.d/60-sky1-npu.rules' "$I" && pass "stage installs it" || fail "stage does not install the udev rule"
+grep -q 'udev/60-sky1-npu.rules" "\$R/usr/lib/udev/rules.d/60-sky1-npu.rules"' "$SRC_REPO/scripts/package-deb.sh" && pass "the kernel .deb ships it" || fail "the .deb lacks the udev rule"
+! grep -rnE '^[^#]*(usermod|gpasswd|adduser)' "$SRC_REPO/scripts" "$SRC_REPO/packaging" | grep -v 'die "\|echo \|^[^:]*:[0-9]*: *sudo usermod' \
+  && pass "no script adds a user to a group by itself" || fail "a script changes group membership"
+grep -q 'render group' "$SRC_REPO/tools/npu-run.cpp" && grep -q 'usermod -aG render' "$SRC_REPO/scripts/setup.sh" && pass "npu-run and setup.sh npu say how to get access" || fail "no access hint"
 done_testing

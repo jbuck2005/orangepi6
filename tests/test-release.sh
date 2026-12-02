@@ -141,6 +141,7 @@ d7=orangepi6-kernel-7_$(kv_of 7)-${TAG#v}-1_arm64.deb; d6=orangepi6-kernel-6.18_
 V; cp "$OUT/$d6" "$T/v/$d7"; resum
 expect_fail "verify: the 6.18 .deb under the kernel 7 name" "Package is|Version is" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
 
+[ "$(dpkg-deb -c "$OUT/$d7" | grep -c '\./usr/lib/udev/rules.d/60-sky1-npu.rules$')" = 1 ] && pass "the kernel .deb ships the NPU udev rule" || fail "no udev rule in the kernel .deb"
 # the kernel .deb's preinst carries the shared board check (it runs before the package's files exist)
 rm -rf "$T/ctl"; dpkg-deb -e "$OUT/$d7" "$T/ctl"
 mkdir -p "$T/dmi" "$T/pc" "$T/pci/0000:61:00.0" "$T/nopci" "$T/gbin"; echo "CIX Board" > "$T/dmi/board_name"; echo "Some PC" > "$T/pc/board_name"

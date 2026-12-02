@@ -20,7 +20,7 @@ On the Orange Pi 6 (non-Plus) running Armbian, download the packages from a rele
 sudo apt install ./orangepi6-kernel-6.18_*_arm64.deb ./orangepi6-npu_*_arm64.deb
 sudo reboot
 orangepi6-check            # boot confirmed, panthor, Vulkan = panvk, GLES = Panfrost, NPU driver version
-npu-run info               # optional: the NPU
+npu-run info               # optional: the NPU (your user must be in the render group, or use sudo: npu.md)
 ```
 
 `apt` also pulls in the tools the install needs (initramfs-tools, GRUB, device-tree-compiler) and, as recommended

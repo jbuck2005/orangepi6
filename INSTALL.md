@@ -109,7 +109,8 @@ v2026.11.25 7.3.5 kernel had neither.
 ### Optional: the NPU
 Kernels built from this repo carry CIX's 6.2.0 NPU driver. On the sky1 boot, `scripts/setup.sh npu` builds and
 installs Arm China's open NPU library (`libaipudrv` 4.1.0, into `/usr/local`) and `npu-run`, and prints what the NPU
-reports. Compiled models come from CIX's model hub; see [docs/npu.md](docs/npu.md). No firmware is needed. Releases
+reports. The NPU's device node `/dev/aipu` belongs to the `render` group (mode 0660): add yourself once with
+`sudo usermod -aG render "$USER"` and log in again, or use `sudo npu-run`. Compiled models come from CIX's model hub; see [docs/npu.md](docs/npu.md). No firmware is needed. Releases
 v2026.12.01, v2026.11.29 and v2026.11.25 (both tracks), v2026.11.24 (7.3.5) and v2026.11.22.1 and v2026.11.23 (6.18.64) have it; the earlier releases, including the 7.3.5
 pre-release v2026.11.22, have the older driver, which the library does not work with.
 

@@ -243,6 +243,8 @@ verify() {
   ok "initrd has modules for $KREL and the boot logger wired into init-top/init-bottom"
   verify_bootlog
   [ -f /lib/firmware/arm/mali/arch12.8/mali_csffw.bin ] || die "Mali CSF firmware missing"; ok "Mali CSF firmware present"
+  [ -f /etc/udev/rules.d/60-sky1-npu.rules ] || [ -f /usr/lib/udev/rules.d/60-sky1-npu.rules ] || die "udev rule for /dev/aipu missing (run stage)"
+  ok "udev rule: /dev/aipu (NPU) is root:render 0660"
   echo "== all checks passed"
 }
 
@@ -318,6 +320,10 @@ stage() {
     ok "fake-hwclock only moves the clock forward (the RTC sets it at boot)"
   fi
   systemctl daemon-reload; systemctl enable -q sky1-boot-report.service sky1-boot-confirm.service
+  # /dev/aipu (the NPU) for the render group; the kernel packages ship the rule themselves (udev/60-sky1-npu.rules)
+  [ "${SKY1_PKG:-0}" = 1 ] || install -D -m644 "$REPO/udev/60-sky1-npu.rules" /etc/udev/rules.d/60-sky1-npu.rules
+  udevadm control --reload 2>/dev/null || true
+  [ ! -e /dev/aipu ] || udevadm trigger --name-match=aipu 2>/dev/null || true
   sync   # modules, /boot/sky1 and the initrd must be on disk before anyone reboots
   flush_fs "$BOOTDIR/vmlinuz"   # and where GRUB reads them
   verify

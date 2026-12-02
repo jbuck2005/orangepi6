@@ -297,6 +297,7 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | Path | What |
 |---|---|
 | `scripts/setup.sh` | one-command install from stock Armbian (preflight, packages, source, build, stage, default, check); `--prebuilt` uses the release |
+| `udev/60-sky1-npu.rules` | `/dev/aipu` (the NPU) as `root:render 0660`; join the `render` group to use it ([docs/npu.md](docs/npu.md)) |
 | `scripts/02-fetch-patch.sh`, `03-build.sh` | kernel source (signature checked), Sky1 patches, our DTS, config; build at `-j6` |
 | `scripts/install.sh` | `stage`, `verify`, `default`/`undefault`, one-time test boots (`arm acpi\|dt`, `disarm`), `bootlog`, `prune` |
 | `scripts/boot-report.sh` | boot report: GPU/NIC state, GRUB's fallback mark; network fallback for test boots |

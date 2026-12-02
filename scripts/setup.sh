@@ -197,6 +197,12 @@ npu() {
   say "npu (optional: Arm China's open NPU library and npu-run)"
   [ "$(uname -r)" = "$KV-sky1" ] || die "running $(uname -r), not $KV-sky1: boot the sky1 kernel first"
   [ -e /dev/aipu ] || die "no /dev/aipu (is the armchina_npu module loaded? sudo modprobe armchina_npu)"
+  # /dev/aipu is root:render 0660 (udev/60-sky1-npu.rules). Nobody is added to a group for you.
+  if ! [ -r /dev/aipu ] || ! [ -w /dev/aipu ]; then
+    die "/dev/aipu is not accessible for $(id -un) ($(stat -c '%U:%G mode %a' /dev/aipu)). The NPU is for the render group:
+         sudo usermod -aG render $(id -un)    then log out and in again (or: newgrp render), and run this again.
+         One-off alternative: sudo npu-run ... (see docs/npu.md)"
+  fi
   local kmd; kmd=$(sudo dmesg 2>/dev/null | sed -n 's/.*AIPU KMD (v\([0-9.]*\)).*/\1/p' | tail -1)
   [ "$kmd" = 6.2.0 ] || die "the NPU driver is ${kmd:-unknown}, not 6.2.0: this kernel predates the driver update
          (patches/6.18.64/post/0012, patches/7.3/0056); build one from this repo"
