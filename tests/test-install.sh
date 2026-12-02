@@ -159,6 +159,17 @@ else
 fi
 chmod 664 "$T/env.sh"; expect_fail "a group-writable file is refused" "writable by its group or by others" tf "$T/env.sh" SUDO_UID="$(id -u)"
 chmod 646 "$T/env.sh"; expect_fail "a world-writable file is refused" "writable by its group or by others" tf "$T/env.sh" SUDO_UID="$(id -u)"
+# setup.sh and 01-toolchain.sh must leave an env.sh that passes, whatever the umask (002 is the Armbian default)
+S=$SRC_REPO/scripts/setup.sh
+( umask 002; WORK=$T/w2; mkdir -p "$WORK"; eval "$(sed -n '/^env_mode() {/p' "$S")"
+  printf 'export CC=gcc\n' > "$WORK/env.sh"; : > "$WORK/netconsole.conf"; env_mode )
+expect_ok "env.sh written under umask 002 passes after setup.sh's env_mode" tf "$T/w2/env.sh" SUDO_UID="$(id -u)"
+expect_ok "  and so does a hand-made netconsole.conf" tf "$T/w2/netconsole.conf" SUDO_UID="$(id -u)"
+[ "$(sed -n '/^packages() {/,/^}/p' "$S" | grep -A1 '> "\$WORK/env.sh"' | tail -1 | tr -d ' ')" = env_mode ] && pass "packages fixes the mode right after writing env.sh" || fail "packages does not call env_mode"
+for st in stage default_; do
+  sed -n "/^$st() {/,/^}/p" "$S" | grep -B1 'install.sh" \(stage\|default\)$' | grep -q '^  env_mode$' && pass "$st repairs an older env.sh before install.sh" || fail "$st does not call env_mode"
+done
+grep -A1 '^ENV$' "$SRC_REPO/scripts/01-toolchain.sh" | grep -q 'chmod go-w "\$WORK/env.sh"' && pass "01-toolchain.sh fixes the mode of its env.sh" || fail "01-toolchain.sh leaves env.sh to the umask"
 sed -n '/^load_build() {/,/^}/p' "$I" | grep -B3 '\. "\$WORK/env.sh"' | grep -q 'trusted_file "\$WORK/env.sh"' && pass "load_build checks env.sh before sourcing it" || fail "env.sh sourced unchecked"
 ! grep -nE '^[^#]*\. "\$(NETCON_CONF|WORK/netconsole.conf)"' "$I" "$SRC_REPO/initramfs/sky1-bootlog" "$SRC_REPO/tools/netconsole-selftest.sh" \
   && ! grep -nE '^[^#]*\. "\$(NCONF|CONF)"' "$SRC_REPO/initramfs/sky1-bootlog" "$SRC_REPO/tools/netconsole-selftest.sh" \

@@ -96,6 +96,12 @@ preflight() {
   if git -C "$WORK" rev-parse >/dev/null 2>&1; then die "WORK=$WORK is inside a git repository"; fi
 }
 
+# install.sh (as root) sources $WORK/env.sh and refuses a file that group or others can write. With umask 002, the
+# Armbian and Ubuntu default, a new file is 664, so take that write bit off our own file: after writing it, and
+# before each install.sh call for build folders made by an older setup.sh.
+# The same goes for a hand-made $WORK/netconsole.conf.
+env_mode() { local f; for f in "$WORK/env.sh" "$WORK/netconsole.conf"; do [ ! -O "$f" ] || chmod go-w "$f"; done; }
+
 packages() {
   say "packages (apt)"
   sudo apt-get update -q
@@ -108,6 +114,7 @@ packages() {
   # The build scripts read $WORK/env.sh; with system gcc it only has to exist.
   mkdir -p "$WORK"
   printf '# system toolchain (setup.sh)\nexport CC=gcc\nexport HOSTCC=gcc\n' > "$WORK/env.sh"
+  env_mode
   ok "$WORK/env.sh (system gcc $(gcc -dumpversion))"
 }
 
@@ -154,6 +161,7 @@ stage() {
   if [ -n "$was" ] && [ "$was" != "$KERNEL_TRACK" ] && [ "${FORCE:-0}" != 1 ]; then
     die "track $was is installed from $WORK; switching to $KERNEL_TRACK needs FORCE=1 (see the top of this script)"
   fi
+  env_mode
   sudo WORK="$WORK" KERNEL_TRACK="$KERNEL_TRACK" SKY1_FORCE="${SKY1_FORCE:-0}" bash "$REPO/scripts/install.sh" stage
   echo "$KERNEL_TRACK" > "$WORK/.kernel-track"
   sync
@@ -162,6 +170,7 @@ stage() {
 default_() {
   say "make sky1 the default boot"
   guard_check_tree "$TREE" install
+  env_mode
   sudo WORK="$WORK" KERNEL_TRACK="$KERNEL_TRACK" SKY1_FORCE="${SKY1_FORCE:-0}" bash "$REPO/scripts/install.sh" default
   echo
   echo "Done. Reboot now:  sudo reboot"
