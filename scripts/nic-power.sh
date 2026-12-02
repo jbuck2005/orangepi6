@@ -4,7 +4,7 @@
 # Why: after a warm reboot the firmware sometimes fails PCIe link training for both NICs
 # ("Root Port 2/3: Link Up Fail,Ltssm State:40C80" on the serial console, LTSSM = Polling.Compliance:
 # the RC sees a receiver but the NIC never sends training sets). Only removing power fixed it.
-# Every failure in our serial log came right after a session that ran the NICs, never after a cold start.
+# Every failure in my serial log came right after a session that ran the NICs, never after a cold start.
 #
 # How: on this board each NIC's 3.3 V rail (3V3_LAN, 3V3_LAN_2) comes from +3.3V_ALW through a
 # P-FET load switch (Q4711) whose gate is driven by SoC pad GPIO038 (NIC 1) / GPIO039 (NIC 2)
@@ -121,7 +121,7 @@ driver_bound() {  # driver_bound ADDR
   [ -n "$owner" ] || return 1
   ls -d /sys/bus/acpi/devices/"$owner"/physical_node*/driver >/dev/null 2>&1
 }
-# How we can drive the S5 GPIO: "gpiod CHIP", "mem", or "none REASON". Decided before touching anything.
+# How this script can drive the S5 GPIO: "gpiod CHIP", "mem", or "none REASON". Decided before touching anything.
 gpio_mode() {
   local chip
   if chip=$(gpio_chip); then

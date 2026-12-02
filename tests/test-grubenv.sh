@@ -67,14 +67,14 @@ echo "-- confirm racing another grubenv writer (what grub-common/grub-initrd-fal
 block $'sky1_pending=1\nrecordfail=1\n' > "$T/stale"
 cat > "$T/rewrite-once" <<'HOOK'
 #!/bin/bash
-# on the first attempt only: a stale copy (read before our write) renamed over grubenv
+# on the first attempt only: a stale copy (read before this write) renamed over grubenv
 [ "$1" = 1 ] || exit 0
 cp "$STALE" "$ENVF.new" && mv "$ENVF.new" "$ENVF"
 HOOK
 cp "$T/rewrite-once" "$T/rewrite-always"; sed -i '/^\[ "\$1" = 1 \]/d' "$T/rewrite-always"; chmod +x "$T"/rewrite-*
 block $'sky1_pending=1\n' > "$ENVF"
 STALE=$T/stale ENVF=$ENVF SKY1_TEST_AFTER_WRITE=$T/rewrite-once SKY1_CONFIRM_RETRY_DELAY=0 ge confirm > "$T/out" 2>&1; rc=$?
-check "a stale copy renamed over our write is caught and rewritten (confirm succeeds)" [ "$rc" = 0 ]
+check "a stale copy renamed over this write is caught and rewritten (confirm succeeds)" [ "$rc" = 0 ]
 check "  sky1_pending=0 in the end" [ "$(ge get sky1_pending)" = 0 ]
 check "  the other program's change is kept" [ "$(ge get recordfail)" = 1 ]
 check "  and the retry says why" grep -q 'another program replaced grubenv' "$T/out"
@@ -180,7 +180,7 @@ else
     check "new confirm: GRUB sees sky1_pending=0 immediately" [ "$(grubview)" = 0 ]
     check "  same inode GRUB writes into" [ "$(ino)" = "$i0" ]
     check "rawget reads the raw disk the way GRUB does" [ "$(ge rawget sky1_pending)" = "$(grubview)" ]
-    # a stale rename right after our write: confirm must catch it and end with 0 where GRUB reads
+    # a stale rename right after this write: confirm must catch it and end with 0 where GRUB reads
     block $'sky1_pending=1\n' > "$T/stale"
     STALE=$T/stale ENVF=$ENVF SKY1_TEST_AFTER_WRITE=$T/rewrite-once SKY1_CONFIRM_RETRY_DELAY=0 ge confirm >/dev/null 2>&1
     check "confirm racing a stale rename: GRUB sees 0" [ "$(grubview)" = 0 ]

@@ -20,7 +20,7 @@
 # journal checkpoint (EXT4_IOC_CHECKPOINT), which puts every pending metadata change, including any earlier
 # grub-editenv rename, where GRUB reads it.
 # Other writers: Ubuntu's grub-common.service and grub-initrd-fallback.service run grub-editenv (read, modify,
-# rename) at every boot, without our lock. If one reads grubenv before our confirm and renames after it, our 0 is
+# rename) at every boot, without this lock. If one reads grubenv before this confirm and renames after it, the 0 is
 # replaced by its stale copy (2026-11-29, kernel 7: "sky1_pending is still not 0"). The confirm unit is ordered after
 # them, and confirm re-checks and retries.
 set -uo pipefail
@@ -133,7 +133,7 @@ confirm() {
     ino0=$(stat -c %i "$ENVF" 2>/dev/null)
     # in a subshell: a failed write (die/exit) must not end the retries
     if [ "$(get sky1_pending)" != 0 ]; then ( do_set sky1_pending=0 ) || note "attempt $try: write failed"; fi
-    # tests only: stands in for another program rewriting grubenv right after our write
+    # tests only: stands in for another program rewriting grubenv right after this write
     [ -z "${SKY1_TEST_AFTER_WRITE:-}" ] || "$SKY1_TEST_AFTER_WRITE" "$try"
     flush
     lin=$(get sky1_pending); raw=$(rawget sky1_pending); ino1=$(stat -c %i "$ENVF" 2>/dev/null)

@@ -7,7 +7,7 @@ ConditionKernelCommandLine=sky1test=default
 # unmounts or remounts / read-only at reboot or poweroff.
 After=local-fs.target network.target
 # Ubuntu's own boot-time grubenv writers (grub-editenv: read, modify, rename, no lock). Running after them keeps a
-# stale copy of theirs from replacing our sky1_pending=0. Harmless where they don't exist.
+# stale copy of theirs from replacing this sky1_pending=0. Harmless where they don't exist.
 After=grub-common.service grub-initrd-fallback.service
 Before=sky1-boot-report.service shutdown.target reboot.target poweroff.target
 

@@ -4,7 +4,7 @@
  *
  * Access to the IMPLEMENTATION DEFINED CPUACTLR*_EL1 registers from below EL3 is trapped unless ACTLR_EL3 grants it.
  * CIX's TF-A has a non-secure SiP call, 0xc200000e (CIX_SIP_PI_TEST_ENABLE), that sets ACTLR_EL3 |= 0x183 on the
- * calling CPU (and opens MDCR_EL3 debug access). We make that call on each CPU and only read the registers if it
+ * calling CPU (and opens MDCR_EL3 debug access). This probe makes that call on each CPU and only read the registers if it
  * returned 0 (SMC_OK). If the shipped BL31 doesn't implement it, it returns SMC_UNK and nothing else is touched.
  *
  *   insmod errata_probe.ko            # read only: report the bits per CPU

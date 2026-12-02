@@ -234,7 +234,7 @@ training (see Known issues); on any other board the kernel may not boot.
 ### Posting logs
 When you report a problem, these help: `sudo scripts/install.sh bootlog`, `/var/log/sky1-boot-report.txt` and
 `sudo dmesg`. They are readable by root and the `adm` group only, because they identify your machine and network:
-the kernel command line (root filesystem UUID; with netconsole, both IP and MAC addresses), the network ports' MAC
+the kernel command line (root filesystem UUID), the network ports' MAC
 addresses, and serial numbers (NVMe, DMI) in the kernel log. Before posting them in public (an issue, a forum),
 replace MAC addresses, UUIDs, IP addresses and serial numbers, e.g.:
 

@@ -80,7 +80,7 @@ server. Put the four addresses in the build folder's `netconsole.conf` (`REMOTE_
 `/etc/sky1-netconsole.conf` and enables `sky1-netcon.service`, which creates the netconsole target once the network is
 up. On the log host: `tools/netconsole-listener.py --bind <log host> --from <board> 6666 <log file>`. Only messages at
 the console log level or above go out (levels 0-3 by default): panics, Oopses and the `bench-t:`/`bench-flag:` lines.
-The `netconsole=` option on the kernel command line does nothing on these kernels: it starts at about 1 s, before the
+The sky1 entries do not use the `netconsole=` kernel option, which does nothing on these kernels: it starts at about 1 s, before the
 r8169 NIC exists, and gives up ("doesn't exist, aborting").
 
 For limiter tests set the CPU governor to `performance`: with `schedutil`, 1 s clock dips on a busy core are the
