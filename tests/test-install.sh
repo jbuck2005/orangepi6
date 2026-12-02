@@ -143,4 +143,36 @@ for c in ip dmesg lsmod; do printf '#!/bin/sh\n[ "$1" = -4 ] && echo "default vi
 PATH=$T/rbin:$PATH SKY1_REPORT=$T/report.txt bash "$B" >/dev/null 2>&1
 case "$(stat -c %a "$T/report.txt" 2>/dev/null)" in 640|600) pass "the report is 640 (root:adm) or 600" ;; *) fail "report mode $(stat -c %a "$T/report.txt" 2>&1)" ;; esac
 ! grep -q 'chmod 644' "$B" && pass "boot-report.sh no longer makes it 644" || fail "chmod 644 left"
+
+echo "-- files from the build folder that root sources or installs"
+echo 'export CC=gcc' > "$T/env.sh"; chmod 644 "$T/env.sh"
+tf() { env "${@:2}" KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$I'; trusted_file '$1'"; }
+if [ "$(id -u)" = 0 ]; then
+  expect_ok "root's own file is accepted" tf "$T/env.sh"
+  chown 12345 "$T/env.sh"
+  expect_ok "the invoking user's file is accepted (SUDO_UID)" tf "$T/env.sh" SUDO_UID=12345
+  expect_fail "another user's file is refused" "belongs to uid 12345" tf "$T/env.sh" SUDO_UID=1000
+  expect_fail "  also without sudo" "belongs to uid 12345" env -u SUDO_UID KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$I'; trusted_file '$T/env.sh'"
+  chown 0 "$T/env.sh"
+else
+  expect_ok "the user's own file is accepted" tf "$T/env.sh" SUDO_UID="$(id -u)"
+fi
+chmod 664 "$T/env.sh"; expect_fail "a group-writable file is refused" "writable by its group or by others" tf "$T/env.sh" SUDO_UID="$(id -u)"
+chmod 646 "$T/env.sh"; expect_fail "a world-writable file is refused" "writable by its group or by others" tf "$T/env.sh" SUDO_UID="$(id -u)"
+sed -n '/^load_build() {/,/^}/p' "$I" | grep -B3 '\. "\$WORK/env.sh"' | grep -q 'trusted_file "\$WORK/env.sh"' && pass "load_build checks env.sh before sourcing it" || fail "env.sh sourced unchecked"
+! grep -nE '^[^#]*\. "\$(NETCON_CONF|WORK/netconsole.conf)"' "$I" "$SRC_REPO/initramfs/sky1-bootlog" "$SRC_REPO/tools/netconsole-selftest.sh" \
+  && ! grep -nE '^[^#]*\. "\$(NCONF|CONF)"' "$SRC_REPO/initramfs/sky1-bootlog" "$SRC_REPO/tools/netconsole-selftest.sh" \
+  && pass "the netconsole conf is never sourced (install.sh, the initramfs logger, the self-test)" || fail "a conf is still sourced"
+printf 'REMOTE_IP=192.0.2.10\nREMOTE_MAC="02:00:00:00:00:01"\nexport LOCAL_IP=192.0.2.20\nLOCAL_MAC=02:00:00:00:00:02\n' > "$T/nc.conf"
+nl() { run "netcon_load '$1'; echo \"\$REMOTE_IP \$REMOTE_MAC \$LOCAL_IP \$LOCAL_MAC\""; }
+[ "$(nl "$T/nc.conf")" = "192.0.2.10 02:00:00:00:00:01 192.0.2.20 02:00:00:00:00:02" ] && pass "netcon_load reads the four addresses (quotes and export allowed)" || fail "netcon_load: $(nl "$T/nc.conf" 2>&1)"
+c=$(PATH=$T/bin:$PATH run "NETCON_CONF='$T/nc.conf'; DEFAULT=1 cmdline acpi 1111-root")
+grep -q ' netconsole=+6665@192.0.2.20/02:00:00:00:00:02,6666@192.0.2.10/02:00:00:00:00:01 ' <<<"$c" && pass "  and they reach the kernel command line" || fail "cmdline: $c"
+printf 'REMOTE_IP=$(touch %s/pwned)\nREMOTE_MAC=02:00:00:00:00:01\nLOCAL_IP=192.0.2.20\nLOCAL_MAC=02:00:00:00:00:02\n' "$T" > "$T/evil.conf"
+expect_fail "a conf with a command in it is refused" "REMOTE_IP in .* is not an IP address" nl "$T/evil.conf"
+[ ! -e "$T/pwned" ] && pass "  and the command did not run" || fail "the conf's command ran"
+printf 'REMOTE_IP=192.0.2.10\nREMOTE_MAC=02:00:00:00:00:01 ; reboot\nLOCAL_IP=192.0.2.20\nLOCAL_MAC=02:00:00:00:00:02\n' > "$T/evil2.conf"
+expect_fail "extra text after a MAC (it would land in grub.cfg) is refused" "REMOTE_MAC in .* is not a MAC address" nl "$T/evil2.conf"
+printf 'REMOTE_IP=192.0.2.10\n' > "$T/short.conf"
+expect_fail "a conf with addresses missing is refused" "is not a" nl "$T/short.conf"
 done_testing

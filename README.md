@@ -341,6 +341,11 @@ model, that the initrd's tools run inside the initrd with nothing leaked from th
 (by a self-test with the initrd's own `dd`, including that it writes nothing where the area's header is missing, and
 that the initrd finds the real area by disk id and header), the NIC MAC pins, and the Mali firmware.
 
+`install.sh` runs as root but takes two files from the build folder, which belongs to your user: `env.sh` (sourced)
+and the optional `netconsole.conf`. It refuses either when it is not owned by root or by the user running `sudo`, or
+when its group or others can write it. `netconsole.conf` is read as four `KEY=value` addresses (`REMOTE_IP`,
+`REMOTE_MAC`, `LOCAL_IP`, `LOCAL_MAC`), checked, and never executed.
+
 ## Device-tree route
 With the Sky1 patches, the GPU is powered through SCMI in ACPI mode, so the `acpi=off` + device-tree route
 documented for the Plus isn't needed. It's still available as a one-time test boot: `install.sh arm dt`.

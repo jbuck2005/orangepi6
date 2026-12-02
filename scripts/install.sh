@@ -23,6 +23,31 @@ ok()   { echo "  ok: $*"; }
 need_root() { [ "$(id -u)" -eq 0 ] || die "run with sudo"; }
 # grubenv edits: in place and flushed past the ext4 journal, so GRUB sees them even after a quick reboot
 genv() { bash "$(dirname "${BASH_SOURCE[0]}")/grubenv.sh" "$@" || die "grubenv $1 failed"; }
+# trusted_file <file>: root is about to source it or put it where root and the initramfs read it. It comes from
+# the build folder, which belongs to a user: accept it only when it is root's or the invoking user's own
+# (sudo's SUDO_UID) and nobody else can write it. Otherwise any other account, or anything that got a file into
+# a group- or world-writable place, would run as root at the next stage.
+trusted_file() {
+  local f=$1 o m; o=$(stat -Lc %u "$f") || die "cannot stat $f"; m=$(stat -Lc %a "$f")
+  [ "$o" = 0 ] || [ "$o" = "${SUDO_UID:-0}" ] ||
+    die "$f belongs to uid $o, not to root or to the user running sudo (uid ${SUDO_UID:-0}); root will not read it. Check the file, then: sudo chown ${SUDO_UID:-0} $f"
+  (( (8#$m & 022) == 0 )) || die "$f is writable by its group or by others (mode $m); root will not read it. Check the file, then: chmod go-w $f"
+}
+# netcon_load <file>: REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC from a netconsole conf, read as KEY=value data (never
+# sourced: it starts as a user's file, and its values go onto the kernel command line in grub.cfg). Anything
+# but addresses is refused.
+netcon_load() {
+  local f=$1 k v
+  for k in REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC; do
+    v=$(sed -n "s/^[[:space:]]*\(export[[:space:]][[:space:]]*\)\{0,1\}$k=//p" "$f" | tail -1)
+    v=${v%$'\r'}; v=${v#[\"\']}; v=${v%[\"\']}
+    case "$k" in
+      *_IP)  [[ "$v" =~ ^[0-9a-fA-F:.]+$ ]] || die "$k in $f is not an IP address: '$v'" ;;
+      *_MAC) [[ "$v" =~ ^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$ ]] || die "$k in $f is not a MAC address: '$v'" ;;
+    esac
+    printf -v "$k" '%s' "$v"
+  done
+}
 # stage and default put a kernel with the non-Plus device tree in the boot path. setup.sh's preflight checks the
 # board, but `setup.sh stage`, `setup.sh default` and this script run by hand never passed through it.
 need_board() { local why; why=$(board_problem) || die "$why. Nothing was installed. $BOARD_OVERRIDE_HINT"; }
@@ -73,8 +98,12 @@ load_build() {
   [ -f "$SRC/arch/arm64/boot/dts/cix/$DTB_NAME" ] || die "$DTB_NAME missing"
   # A package's files carry the times dpkg gave them, so the freshness check only applies to build trees.
   [ "${SKY1_PKG:-0}" = 1 ] || [ "$SRC/arch/arm64/boot/Image" -nt "$SRC/.config" ] || die "Image older than .config; rebuild"
-  # shellcheck disable=SC1091
-  [ "${SKY1_PKG:-0}" = 1 ] || . "$WORK/env.sh"
+  if [ "${SKY1_PKG:-0}" != 1 ]; then
+    [ -f "$WORK/env.sh" ] || die "$WORK/env.sh missing (setup.sh packages writes it)"
+    trusted_file "$WORK/env.sh"   # sourced by root
+    # shellcheck disable=SC1091
+    . "$WORK/env.sh"
+  fi
 }
 
 # Only for an r8125 build (NIC_DRIVER=r8125); the default r8169 reads the real MACs itself.
@@ -138,9 +167,8 @@ verify_bootlog() {
   [ -f "$BOOTLOG_CONF" ] || die "$BOOTLOG_CONF missing"
   "$REPO/scripts/bootlog-area.sh" prove "$BOOTLOG_CONF" "$BOOTLOG_FILE"
   if [ -f "$NETCON_CONF" ]; then
-    # shellcheck disable=SC1090
-    . "$NETCON_CONF"
-    for v in REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC; do [ -n "${!v:-}" ] || die "$v empty in $NETCON_CONF"; done
+    local REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC
+    netcon_load "$NETCON_CONF"
     ok "netconsole target configured"
   else
     echo "  note: no $NETCON_CONF; netconsole disabled"
@@ -286,7 +314,15 @@ stage() {
   # boot logger: raw log area + private initramfs confdir
   install -d "$(dirname "$BOOTLOG_FILE")"
   "$REPO/scripts/bootlog-area.sh" setup "$BOOTLOG_FILE" "$BOOTLOG_CONF"
-  if [ -f "$WORK/netconsole.conf" ]; then install -m644 "$WORK/netconsole.conf" "$NETCON_CONF"; fi
+  # netconsole target: only the four addresses, checked and rewritten, go to /etc (and from there into the initrd)
+  if [ -f "$WORK/netconsole.conf" ]; then
+    trusted_file "$WORK/netconsole.conf"
+    local REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC
+    netcon_load "$WORK/netconsole.conf"
+    printf 'REMOTE_IP=%s\nREMOTE_MAC=%s\nLOCAL_IP=%s\nLOCAL_MAC=%s\n' "$REMOTE_IP" "$REMOTE_MAC" "$LOCAL_IP" "$LOCAL_MAC" > "$NETCON_CONF.new"
+    chmod 640 "$NETCON_CONF.new"; chgrp adm "$NETCON_CONF.new" 2>/dev/null || chmod 600 "$NETCON_CONF.new"
+    mv -f "$NETCON_CONF.new" "$NETCON_CONF"
+  fi
   if [ "$(nic_driver "$KREL")" = r8169 ]; then
     rm -f "$LINK_PREFIX"*.link; ok "r8169 kernel: no NIC MAC pins needed"
   else
@@ -348,8 +384,8 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   # 86 s still gets its retry (initramfs/sky1-nvme-retry). Only a boot whose root disk never comes falls back later.
   c="root=UUID=$uuid ro rootwait rootdelay=180 panic=$panic sky1test=$tag$dbg clk_ignore_unused efi=noruntime$early"
   if [ -f "$NETCON_CONF" ]; then
-    # shellcheck disable=SC1090
-    . "$NETCON_CONF"
+    local REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC
+    netcon_load "$NETCON_CONF"
     nc=" netpoll.carrier_timeout=15 netconsole=+6665@$LOCAL_IP/$LOCAL_MAC,6666@$REMOTE_IP/$REMOTE_MAC"
   fi
   # EXTRA_CMDLINE: extra parameters for a one-shot debug boot (e.g. initcall_debug). Not used
