@@ -59,6 +59,31 @@ Nothing here adds you to a group for you. Without it, `npu-run` and `setup.sh np
 so; `sudo npu-run ...` works too. Kernels up to v2026.12.01 created the node world-writable (`0666`); with the rule
 installed they are `0660 root:render` as well.
 
+**Why it is restricted.** The NPU driver's ioctls are not memory-safe: they take model graphs and buffer
+descriptions from user space and map NPU memory, and the audit of 2026-12-02 found paths where bad input can corrupt
+kernel memory. With the old `0666` node any local account, including a service account or a sandboxed process, could
+crash or compromise the kernel through `/dev/aipu`. The driver fixes the unsafe paths it found (7.3 `0134`, 6.18
+`post/0084`), but the code is not hardened enough to trust with every account, so access stays limited to the
+`render` group, the same trust level as the GPU's render node. This is a deliberate trade-off for safety over
+convenience.
+
+**What it means.** Only accounts in the `render` group (and root) can use the NPU. On Armbian the user created at
+first login is normally already in `render`; check with `id`.
+
+**Possible issues and fixes:**
+
+| Symptom or case | Fix |
+|-----------------|-----|
+| `Permission denied` opening `/dev/aipu` (from `npu-run`, `setup.sh npu` or your own program) | `sudo usermod -aG render <user>`, then log out and in again (`id` must list `render`) |
+| Added to `render` but still denied | Group membership is read at login: log out fully (or reboot); a running shell, `tmux` or `screen` session keeps the old groups |
+| A service (systemd unit, inference server) running under its own account | Add that account to `render` (`usermod -aG render <account>`) or set `SupplementaryGroups=render` in the unit, then restart the service |
+| A container (Docker, Podman, LXC) | Pass the device in (`--device /dev/aipu`) and give the container the host's `render` GID (`--group-add $(getent group render \| cut -d: -f3)`; the group may have a different number inside the image) |
+| A new user account | New users are not added to `render` automatically; add them as above |
+| `/dev/aipu` still `root:root` | The udev rule is missing: check `/etc/udev/rules.d/60-sky1-npu.rules` or `/usr/lib/udev/rules.d/60-sky1-npu.rules`, then `sudo udevadm trigger -s misc` or reboot |
+
+Do not work around these by making the node world-writable (`chmod 666 /dev/aipu` or a local udev rule): that
+undoes the protection above.
+
 ## Running a model
 
 Compiled graphs are on CIX's model hub, `https://modelscope.cn/models/cix/ai_model_hub_26_Q2` (98 `.cix` graphs on
