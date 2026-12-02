@@ -120,6 +120,16 @@ pre-release v2026.11.22, have the older driver, which the library does not work 
   mark once the system is up. If GRUB finds the mark still set (a hang, panic or power loss before boot finished),
   it boots **Armbian** instead and sets `sky1_failed=1`. Armbian then stays the default until you run
   `sudo WORK=~/sky1-build scripts/install.sh default` again.
+- What "confirmed" means, and does not: the mark is cleared when userspace has started and the local filesystems
+  are mounted (`sky1-boot-confirm.service` runs after `local-fs.target`). It does not mean the network, the display,
+  SSH or anything later works. A sky1 boot that reaches that point and then has no network stays the default; on a
+  headless board you then need the serial console, a monitor and keyboard, or the GRUB menu (pick Armbian) to get
+  back in. Test a new kernel once with a way in before relying on it remotely.
+- A kernel or initrd GRUB cannot load at all (file missing or unreadable) also leads to Armbian: the entry checks
+  both, sets `sky1_failed=1` and loads the menu again, whose default is then entry 0. `stage` replaces the kernel,
+  initrd, DTB and `grub.cfg` by rename, so a full disk or a power cut leaves the old file, not a truncated one.
+- `/boot` must be on the root filesystem (Armbian's default). With a separate `/boot` partition `stage`, `default`
+  and `arm` refuse: the entries load `/boot/sky1/...` from the root filesystem.
 - `scripts/install.sh undefault` makes Armbian the default for good.
 - To test the fallback: `sudo systemctl disable sky1-boot-confirm sky1-boot-report`, then reboot twice. The first
   boot comes up on sky1 with `sky1_pending=1` left set, and the second falls back to Armbian with `sky1_failed=1`.

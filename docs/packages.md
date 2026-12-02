@@ -43,7 +43,9 @@ repo's scripts in `/usr/share/orangepi6`:
   boot never comes up. To install without changing the default, put `SKY1_MAKE_DEFAULT=no` in
   `/etc/default/orangepi6-kernel` first.
 
-Removing the package hands the default back to Armbian and empties `/boot/sky1`. Removing the kernel that is
+Removing the package hands the default back to Armbian and empties `/boot/sky1`. If the GRUB default cannot be
+handed back (`grub-mkconfig` fails), the removal stops and nothing is deleted, so the default entry never points at
+a kernel that is gone (`SKY1_FORCE_REMOVE=1` removes it anyway). Removing the kernel that is
 running works (that is how apt switches tracks), with a warning: reboot soon, since no module can be loaded until
 then. Purging the last kernel package also
 removes the boot logger and boot report.

@@ -324,7 +324,14 @@ in place and flushed past the ext4 journal, so a reboot right after boot keeps i
 mark is still set at the next boot (a hang, panic or power loss), GRUB boots **Armbian** instead and keeps it as the
 default until you run `scripts/install.sh default` again. `scripts/install.sh undefault` makes Armbian the default
 for good. GRUB changes are generated into a temp file and checked (`grub-script-check`, Armbian is still entry 0)
-before they're installed.
+before they're installed, and `grub.cfg`, the kernel, the initrd and the DTB are replaced by rename, never written in
+place. If GRUB cannot load the sky1 kernel or initrd at all, the entry itself marks the boot failed and returns to the
+menu, which then boots Armbian.
+
+"Confirmed" only means userspace started with the local filesystems mounted. A kernel that gets that far and then has
+no network or display is still the default; see [INSTALL.md](INSTALL.md#how-the-fallback-works) before relying on the
+fallback for a board you can only reach over the network. A separate `/boot` partition is not supported (the scripts
+refuse it).
 
 ## Safety and verification
 `install.sh verify` fails loudly if anything is missing or mismatched. It checks the module tree (present, owned by root and writable by root only, also when it came from a

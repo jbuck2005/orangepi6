@@ -20,4 +20,79 @@ if [ "$(id -u)" != 0 ]; then echo "  skip: needs root (chown)"; else
   [ "$(stat -c %u "$M/kernel/drivers/x.ko")" = 12345 ] && pass "the source tree is left as it was" || fail "source tree changed"
 fi
 grep -q 'cp -a "\$SRC/modinst' "$I" && fail "stage still copies modules with the user's ownership" || pass "stage no longer uses plain cp -a for the modules"
+
+echo "-- the default GRUB entry: a kernel that cannot be loaded leads to Armbian, not to GRUB's menu"
+# findmnt stand-in: the root filesystem's UUID, and the filesystem that holds /boot/sky1 ($BOOT_UUID)
+mkdir -p "$T/bin"
+cat > "$T/bin/findmnt" <<'EOF2'
+#!/bin/bash
+case "$*" in *--target*) echo "${BOOT_UUID:-1111-root}" ;; *) echo 1111-root ;; esac
+EOF2
+chmod +x "$T/bin/findmnt"
+runp() { PATH=$T/bin:$PATH run "$1"; }
+expect_ok "write_default_snippet" runp "NETCON_CONF=/nonexistent; write_default_snippet '$T/44_sky1_default'"
+sh "$T/44_sky1_default" > "$T/default.cfg"
+if command -v grub-script-check >/dev/null; then
+  expect_ok "grub-script-check accepts the default entry" grub-script-check "$T/default.cfg"
+  runp "NETCON_CONF=/nonexistent; write_snippet '$T/45_sky1' acpi; write_snippet '$T/45_sky1_dt' dt"
+  sh "$T/45_sky1" > "$T/test.cfg"; sh "$T/45_sky1_dt" > "$T/testdt.cfg"
+  expect_ok "grub-script-check accepts the test entries" bash -c "grub-script-check '$T/test.cfg' && grub-script-check '$T/testdt.cfg'"
+else
+  echo "  skip: grub-script-check not installed (the entries' logic is still run below)"
+fi
+grep -q 'set fallback=0' "$T/default.cfg" && pass "GRUB's own fallback is entry 0" || fail "no fallback=0"
+# Run the fragment's logic in bash with GRUB's commands as functions: `set a=b` assigns, linux/initrd succeed or
+# fail as the test says, save_env and configfile record what they were given.
+grub_run() {  # $1 = fail: "" | linux | initrd; env: sky1_pending sky1_failed boot_once at the start; prints the trace
+  sed -e 's/^menuentry "\(.*\)" {$/entry() {/' "$T/default.cfg" > "$T/default.sh"
+  ( FAIL=$1; set +u   # GRUB reads unset variables as empty
+    set() { [ $# -eq 0 ] || eval "${1%%=*}=\${1#*=}"; }
+    save_env() { local v; for v in "$@"; do builtin echo "saved $v=${!v}"; done; }
+    search() { :; }; echo() { :; }
+    linux() { [ "$FAIL" != linux ] || return 1; builtin echo "linux $1"; }
+    initrd() { [ "$FAIL" != initrd ] || return 1; builtin echo "initrd $1"; }
+    configfile() { builtin echo "configfile $1"; }
+    # shellcheck disable=SC2034  # used by the fragment
+    prefix="(hd0,gpt2)/boot/grub"
+    # shellcheck disable=SC1091
+    . "$T/default.sh"
+    # shellcheck disable=SC2154  # default is set by the fragment
+    builtin echo "default=${default:-0}"
+    [ "${default:-0}" = 0 ] || entry )
+}
+out=$(sky1_pending=0 sky1_failed=0 grub_run "")
+grep -q '^default=Sky1 (acpi)$' <<<"$out" && grep -q '^saved sky1_pending=1$' <<<"$out" && grep -q '^linux /boot/sky1/vmlinuz$' <<<"$out" \
+  && grep -q '^initrd /boot/sky1/initrd.img$' <<<"$out" && ! grep -q 'configfile\|sky1_failed' <<<"$out" \
+  && pass "normal boot: marked pending, kernel and initrd loaded, no fallback" || fail "normal boot: $out"
+for what in linux initrd; do
+  out=$(sky1_pending=0 sky1_failed=0 grub_run $what)
+  grep -q '^saved sky1_failed=1$' <<<"$out" && grep -q '^saved sky1_pending=0$' <<<"$out" && grep -q '^configfile (hd0,gpt2)/boot/grub/grub.cfg$' <<<"$out" \
+    && pass "$what cannot be loaded: sky1_failed=1 is saved and the menu is loaded again" || fail "$what failure: $out"
+done
+out=$(sky1_pending=0 sky1_failed=1 grub_run "")
+grep -q '^default=0$' <<<"$out" && pass "  and with sky1_failed=1 the reloaded menu's default is entry 0 (Armbian)" || fail "reload: $out"
+out=$(sky1_pending=1 sky1_failed=0 grub_run "")
+grep -q '^default=0$' <<<"$out" && grep -q '^saved sky1_failed=1$' <<<"$out" && pass "a boot that never confirmed still falls back (unchanged)" || fail "pending: $out"
+out=$(sky1_pending=1 sky1_failed=0 boot_once=true grub_run "")
+! grep -q 'sky1_failed' <<<"$out" && pass "a one-time test boot leaves the marks alone (unchanged)" || fail "boot_once: $out"
+grep -A12 'boot_returned' "$I" | grep -q 'configfile' && pass "test entries reload the menu when they cannot boot" || fail "test entry has no way back"
+
+echo "-- a separate /boot partition is refused"
+expect_ok "/boot on the root filesystem passes" runp "check_boot_fs"
+expect_fail "/boot/sky1 on another filesystem" "not on the root filesystem" env BOOT_UUID=2222-boot PATH="$T/bin:$PATH" KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$I'; check_boot_fs"
+for f in stage make_default arm; do
+  sed -n "/^$f() {/,/^}/p" "$I" | grep -q 'check_boot_fs' && pass "$f checks it" || fail "$f does not call check_boot_fs"
+done
+
+echo "-- files GRUB loads are replaced by rename, never written in place"
+mkdir -p "$T/boot"; echo old > "$T/boot/vmlinuz"; echo new > "$T/new"
+expect_ok "put replaces a file" run "put 644 '$T/new' '$T/boot/vmlinuz'"
+[ "$(cat "$T/boot/vmlinuz")" = new ] && [ ! -e "$T/boot/vmlinuz.new" ] && pass "  new contents, no temporary file left" || fail "put result"
+echo old > "$T/boot/vmlinuz"
+expect_fail "a source that cannot be copied" "left as it was" run "put 644 '$T/missing' '$T/boot/vmlinuz'"
+[ "$(cat "$T/boot/vmlinuz")" = old ] && [ ! -e "$T/boot/vmlinuz.new" ] && pass "  leaves the old file whole and no temporary file" || fail "put failure result"
+! grep -nE '^[^#]*install -m644 [^|]*("\$BOOTDIR/|/boot/grub/grub.cfg)' "$I" && pass "no install straight onto /boot/sky1/* or grub.cfg" || fail "in-place install left"
+! grep -nE '^[^#]*(update-grub|grub-mkconfig)[^|]*2>/dev/null' "$I" && pass "grub-mkconfig errors are not thrown away" || fail "grub errors hidden"
+PR=$SRC_REPO/packaging/kernel/prerm
+sed -n '/install.sh undefault/,/^      fi/p' "$PR" | grep -q 'exit 1' && pass "prerm stops when the GRUB default could not be handed back" || fail "prerm deletes the kernel after a failed undefault"
 done_testing
