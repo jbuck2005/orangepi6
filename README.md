@@ -40,13 +40,16 @@ The full guide, with every firmware step, is [INSTALL.md](INSTALL.md). In short:
 
 1. **Update the board firmware** to `opi6_bios_image_20261118` (the newest; `20261019` is the minimum) if it
    shipped with V0.8 or 20261019. See [Firmware and BIOS](#firmware-and-bios).
-2. **Install Armbian** (generic UEFI arm64, Ubuntu 26.04) on the NVMe, boot it and get on the wired network.
-3. **Run the setup script** from Armbian:
+2. **Install Armbian** (the generic [UEFI arm64](https://www.armbian.com/uefi-arm64/) image, Ubuntu 26.04) on the
+   NVMe, boot it, create a normal user and get on the wired network. Then, before the first `apt upgrade`,
+   [stop GRUB writing UEFI variables](INSTALL.md#recommended-stop-grub-writing-uefi-variables) (three commands).
+3. **Run the setup script** from Armbian, as your normal user:
    ```bash
    sudo apt-get install -y git
    git clone https://github.com/jbuck2005/orangepi6 && cd orangepi6
    scripts/setup.sh --prebuilt     # or scripts/setup.sh to build from source (20-60 min on the board)
    sudo reboot
+   cd ~/orangepi6 && uname -r      # 7.3.7-sky1
    scripts/setup.sh check          # panthor, /dev/dri/renderD128, Vulkan = panvk, GLES = Panfrost, NPU driver
    scripts/setup.sh npu            # optional: NPU library and npu-run (built on the board)
    ```
@@ -130,7 +133,7 @@ images; if a flash fails, see [bench/SPI-FLASH-RECOVERY.md](bench/SPI-FLASH-RECO
 
 - **Use firmware `opi6_bios_image_20261118`** (`bios_v1.0.bin`, version `v1.0_for_opi6_linux-W47M261118`, from
   orangepi.org > Orange Pi 6 > Download > BIOS), flashed with `FlashUpdate.efi` from the UEFI Shell
-  ([INSTALL.md step 1](INSTALL.md#1-update-the-board-firmware-if-it-shipped-with-v08)). On my board it passed
+  ([INSTALL.md step 1](INSTALL.md#1-update-the-board-firmware)). On my board it passed
   **28 of 28** runs of the full-load crash reproducer with every core at full speed, on both kernel tracks (23 on
   7.3.5, 5 on 6.18.64), where `20261019` failed 2 to 5 of every 5 runs. It appears to fix the
   [full-load crash](#known-issues); not yet proven by a swap back to 20261019 and forward again (A-B-A), so the
