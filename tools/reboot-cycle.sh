@@ -16,7 +16,7 @@
 #   - sudo tools/reboot-cycle.sh stop (or sky1-reboot-cycle stop), over ssh or on the console, any time before the
 #     reboot. At 120 s or more there is time to log in; a --quick cycle may reboot before ssh is up.
 #   - without a login: hold Shift or press Esc for the GRUB menu and boot the Armbian entry. A boot that is not a
-#     sky1 kernel ends the cycle (logged as FALLBACK). Then run `install.sh default` to make sky1 the default again.
+#     sky1 kernel ends the cycle (logged as FALLBACK). Then run `install.sh default` (kernel package: `sudo orangepi6-install default`) to make sky1 the default again.
 #   - it ends by itself after N reboots (N is at most 100).
 #   sudo tools/reboot-cycle.sh stop      end a cycle early: removes the state, disables the unit and stops the one
 #                                        running in this boot, so no further reboot happens (not even the one it
@@ -70,7 +70,7 @@ run() {
   if [ "$n" -gt 0 ]; then
     case "$k" in
       *-sky1*) log "BOOT $n/$TOTAL ok: $k, uptime $(uptime_s) s, confirm=$(confirm_state), $(marks)" ;;
-      *) log "FALLBACK after reboot $n/$TOTAL: running $k, $(marks). Cycle stopped (run install.sh default to make sky1 the default again)"
+      *) log "FALLBACK after reboot $n/$TOTAL: running $k, $(marks). Cycle stopped (to make sky1 the default again: sudo WORK=<build folder> scripts/install.sh default, or with the kernel package: sudo orangepi6-install default)"
          finish; exit 0 ;;
     esac
   fi

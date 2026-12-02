@@ -86,7 +86,7 @@ Then:
 ```bash
 sudo reboot
 scripts/setup.sh check        # panthor, /dev/dri/renderD128, Vulkan = panvk, GLES = Panfrost
-scripts/gpu-test.sh           # optional: vulkaninfo, glmark2, vkmark
+scripts/gpu-test.sh           # optional: vulkaninfo, glmark2, vkmark; asks for sudo to read the kernel log
 ```
 
 ### Optional: kernel 6.18.64 LTS instead of 7.3.5
@@ -129,7 +129,8 @@ training (see Known issues); on any other board the kernel may not boot.
 - GRUB marks every sky1 boot as pending (`sky1_pending=1` in grubenv), and `sky1-boot-confirm.service` clears the
   mark once the system is up. If GRUB finds the mark still set (a hang, panic or power loss before boot finished),
   it boots **Armbian** instead and sets `sky1_failed=1`. Armbian then stays the default until you run
-  `sudo WORK=~/sky1-build scripts/install.sh default` again.
+  `sudo WORK=~/sky1-build scripts/install.sh default` again (installed from the `.deb`:
+  `sudo orangepi6-install default`; the package's wrapper takes the same commands as `install.sh`).
 - What "confirmed" means, and does not: the mark is cleared when userspace has started and the local filesystems
   are mounted (`sky1-boot-confirm.service` runs after `local-fs.target`). It does not mean the network, the display,
   SSH or anything later works. A sky1 boot that reaches that point and then has no network stays the default; on a
@@ -176,7 +177,8 @@ and look through the result for serial numbers and host names.
   off, it turns the plug back on before exiting). The plug's address
   and password live in a JSON file outside the repo. With **Home Assistant** (any plug HA can switch), create a long-lived
   access token and use `{"type":"homeassistant","url":"http://<ha>:8123","entity":"switch.<plug>","token_file":"<file>"}`
-  (the file holds just the token, chmod 600; or add `"token_var":"HA_TOKEN"` to read one variable from an env file):
+  (the file holds just the token, chmod 600; or add `"token_var":"HA_TOKEN"` to read one variable from an env file;
+  both `plug-watch.ps1` and `plug-powercycle.sh` read these keys, and a `"token"` in the JSON itself still works):
   the watcher calls `switch.turn_off`, waits 30 s, then `switch.turn_on`, retrying for up to 10 minutes and
   logging loudly if the plug doesn't come back on. **This does not work on the current firmware:** the board
   stays off after the plug comes back on, even with an RTC battery and "Restore AC Power Loss = Power On", so

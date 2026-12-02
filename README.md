@@ -303,7 +303,7 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `scripts/boot-report.sh` | boot report: GPU/NIC state, GRUB's fallback mark; network fallback for test boots |
 | `tools/reboot-cycle.sh` | board test: N warm reboots at a chosen uptime (120 s or more unless `--quick`, never under 20 s; `stop` ends it; see [docs/UEFI-NVRAM.md](docs/UEFI-NVRAM.md)), logging the GRUB fallback marks (`/var/log/sky1-reboot-cycle.log`) |
 | `scripts/grubenv.sh` | `sky1-grubenv`: confirms the default boot (`sky1-boot-confirm.service`) and makes every grubenv edit in place and flushed, so GRUB sees it after a quick reboot |
-| `scripts/gpu-test.sh` | vulkaninfo, glmark2 and vkmark, results to `/var/log/sky1-gpu-test.txt` |
+| `scripts/gpu-test.sh` | vulkaninfo, glmark2 and vkmark as your user, the kernel log through sudo; results to `~/sky1-gpu-test.txt` (`/var/log/sky1-gpu-test.txt` as root) |
 | `scripts/package-release.sh` | builds one track's release tarballs, .deb packages and `SHA256SUMS` |
 | `scripts/assemble-release.sh`, `verify-release.sh` | combine the tracks into the upload folder; check every asset before upload and after publishing ([docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md)) |
 | `scripts/lib-guard.sh`, `tests/` | build guardrails (explicit track, tree stamps, version and commit checks) and their tests (`tests/run.sh`, run by CI) |

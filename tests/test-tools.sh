@@ -67,4 +67,38 @@ expect_fail "20 s with --quick passes the floor" "run with sudo|sky1 default boo
 expect_fail "120 s passes without --quick" "run with sudo|sky1 default boot|sky1-grubenv missing" rcs 3 120
 [ ! -f "$T/rc.conf" ] && pass "none of these started a cycle" || fail "a cycle state was written"
 { bash "$RC" 2>/dev/null || true; } | grep -q 'Stopping a cycle' && pass "the help says how to stop a cycle" || fail "help lacks the stop instructions"
+
+echo "-- plug-watch.ps1 reads the documented token_file"
+PW=$TOOLS/plug-watch.ps1
+grep -q '\$cfg.token_file' "$PW" && grep -q '\$cfg.token_var' "$PW" && grep -q 'return \$cfg.token$' "$PW" \
+  && pass "token_file and token_var are read, token still works" || fail "plug-watch.ps1 does not read token_file"
+! grep -q 'Bearer \$(\$cfg.token)' "$PW" && pass "the request uses the resolved token" || fail "request still uses \$cfg.token directly"
+if command -v pwsh >/dev/null; then
+  expect_ok "pwsh parses plug-watch.ps1" pwsh -NoProfile -Command "\$e=\$null; [void][System.Management.Automation.Language.Parser]::ParseFile('$PW',[ref]\$null,[ref]\$e); if (\$e.Count) { \$e; exit 1 }"
+else echo "  skip: pwsh not installed (the script is not run here)"; fi
+
+echo "-- gpu-test.sh without access to the kernel log"
+mkdir -p "$T/gbin"
+printf '#!/bin/sh\nexit 1\n' > "$T/gbin/dmesg"; cp "$T/gbin/dmesg" "$T/gbin/sudo"
+printf '#!/bin/sh\necho "stand-in: $2"\n' > "$T/gbin/timeout"; chmod +x "$T/gbin/"*
+PATH=$T/gbin:$PATH OUT=$T/gpu.txt bash "$SRC_REPO/scripts/gpu-test.sh" > "$T/gpu.out" 2>&1; rc=$?
+[ "$rc" != 0 ] && pass "exit status is not 0 when the kernel log could not be read" || fail "gpu-test.sh exit 0 without the kernel log"
+grep -A1 '^== GPU-related kernel errors' "$T/gpu.txt" | grep -q 'NOT CHECKED' && pass "  the errors section says NOT CHECKED, not nothing" || fail "silent: $(cat "$T/gpu.out")"
+grep -q 'kernel errors are NOT checked' "$T/gpu.out" && pass "  and it says how to give it root for that part" || fail "no hint"
+printf '#!/bin/sh\ncase "$*" in *--level*) ;; *) echo "panthor 15000000.gpu: [drm] Initialized";; esac\n' > "$T/gbin/dmesg"
+PATH=$T/gbin:$PATH OUT=$T/gpu.txt bash "$SRC_REPO/scripts/gpu-test.sh" > "$T/gpu.out" 2>&1; rc=$?
+[ "$rc" = 0 ] && grep -A1 '^== GPU-related kernel errors' "$T/gpu.txt" | grep -qx 'none' && pass "with the kernel log readable and no errors it says 'none' and exits 0" || fail "readable case: rc=$rc"
+
+echo "-- orangepi6-install (the .deb's wrapper for install.sh)"
+W=$SRC_REPO/packaging/kernel/orangepi6-install
+mkdir -p "$T/share/scripts"; printf '#!/bin/bash\necho "PKG=$SKY1_PKG WORK=$WORK TRACK=$KERNEL_TRACK ARGS=$*"\n' > "$T/share/scripts/install.sh"
+oi() { ORANGEPI6_LIB=$1 ORANGEPI6_SHARE=$T/share bash "$W" "${@:2}"; }
+for t in 7 6.18; do
+  kv=$(kv_of "$t"); mkdir -p "$T/lib$t/$kv-sky1"
+  [ "$(oi "$T/lib$t" arm acpi)" = "PKG=1 WORK=$T/lib$t/$kv-sky1 TRACK=$t ARGS=arm acpi" ] && pass "$t package: install.sh gets SKY1_PKG, WORK and track $t" || fail "$t: $(oi "$T/lib$t" arm acpi 2>&1)"
+done
+expect_fail "no packaged kernel" "found 0" oi "$T/nolib" default
+grep -q 'orangepi6-install" "\$R/usr/sbin/orangepi6-install"' "$SRC_REPO/scripts/package-deb.sh" && pass "the kernel .deb ships it" || fail "not packaged"
+! grep -rn 'sudo /usr/share/orangepi6/scripts/install.sh' "$SRC_REPO/packaging" "$SRC_REPO/docs" "$SRC_REPO/INSTALL.md" "$SRC_REPO/tools" | grep -v 'does not work' \
+  && pass "no text tells .deb users to run the bare install.sh" || fail "bare install.sh still documented"
 done_testing

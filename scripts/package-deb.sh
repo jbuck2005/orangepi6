@@ -100,6 +100,8 @@ kernel() {  # $1 = tree, $2 = tag, $3 = outdir
   install -D -m644 "$REPO/systemd/sky1-reboot-cycle.service" "$S/systemd/sky1-reboot-cycle.service"
   install -D -m644 "$REPO/systemd/fake-hwclock-load-forward-only.conf" "$S/systemd/fake-hwclock-load-forward-only.conf"
   install -D -m755 "$REPO/packaging/kernel/orangepi6-check" "$R/usr/sbin/orangepi6-check"
+  # install.sh for the packaged kernel: `sudo orangepi6-install default|undefault|arm acpi|disarm|verify|bootlog`
+  install -D -m755 "$REPO/packaging/kernel/orangepi6-install" "$R/usr/sbin/orangepi6-install"
   # /dev/aipu (the NPU) for the render group
   install -D -m644 "$REPO/udev/60-sky1-npu.rules" "$R/usr/lib/udev/rules.d/60-sky1-npu.rules"
   local D=$R/usr/share/doc/$P; mkdir -p "$D"
