@@ -24,7 +24,7 @@ need_root() { [ "$(id -u)" -eq 0 ] || die "run with sudo"; }
 # grubenv edits: in place and flushed past the ext4 journal, so GRUB sees them even after a quick reboot
 genv() { bash "$(dirname "${BASH_SOURCE[0]}")/grubenv.sh" "$@" || die "grubenv $1 failed"; }
 
-REPO=$(cd "$(dirname "$0")/.." && pwd)
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # shellcheck disable=SC1091
 . "$REPO/kernel.conf"
 DTB_NAME=sky1-orangepi-6.dtb
@@ -126,6 +126,9 @@ verify() {
   local M=$MODROOT/lib/modules/$KREL
   [ -d "$M" ] || die "$M missing"; ok "$M exists"
   for f in modules.dep modules.builtin modules.order; do [ -s "$M/$f" ] || die "$M/$f missing/empty"; done; ok "modules.dep/builtin/order present"
+  local bad; bad=$(find "$M" ! -type l \( ! -uid 0 -o -perm /022 \) -print -quit)
+  [ -z "$bad" ] || die "$bad is not root's or is writable by others: a user could replace a module root loads (run stage)"
+  ok "module tree is root's and only root can write it"
   modinfo ${MODROOT:+-b "$MODROOT"} -k "$KREL" panthor >/dev/null 2>&1 || die "module panthor not found for $KREL"
   local vm; vm=$(modinfo ${MODROOT:+-b "$MODROOT"} -k "$KREL" -F vermagic panthor | awk '{print $1}')
   [ "$vm" = "$KREL" ] || die "panthor vermagic '$vm' != '$KREL'"; ok "panthor module present, vermagic matches"
@@ -217,6 +220,19 @@ verify() {
   echo "== all checks passed"
 }
 
+# Root loads these modules, so root must own them and nobody else may write them. A prebuilt tree was unpacked
+# by the user who ran setup.sh: copied as it is (cp -a) it stayed that user's, and any process of that user could
+# replace a module. Symlinks are not followed, and no setuid/setgid bit survives.
+own_modules() {  # $1 = installed module tree
+  chown -R -h 0:0 "$1"
+  chmod -R go-w,a-s "$1"
+}
+copy_modules() {  # $1 = module tree unpacked from a release, $2 = where to install it
+  rm -rf "$2"
+  cp -a --no-preserve=ownership "$1" "$2"
+  own_modules "$2"
+}
+
 stage() {
   need_root; load_build
   echo "== stage $KREL"
@@ -225,10 +241,10 @@ stage() {
     [ -d "/lib/modules/$KREL/kernel" ] || die "/lib/modules/$KREL missing; the package did not unpack its modules"
   elif [ -d "$SRC/modinst/lib/modules/$KREL" ]; then
     # prebuilt release (setup.sh --prebuilt): modules come ready-installed in modinst/
-    rm -rf "/lib/modules/$KREL"
-    cp -a "$SRC/modinst/lib/modules/$KREL" "/lib/modules/$KREL"
+    copy_modules "$SRC/modinst/lib/modules/$KREL" "/lib/modules/$KREL"
   else
     make -C "$SRC" HOSTCC="$HOSTCC" CC="$CC" -s modules_install
+    own_modules "/lib/modules/$KREL"
   fi
   depmod "$KREL"
   # Module trees of earlier sky1 releases stay until the new kernel has booted and passed

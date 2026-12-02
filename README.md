@@ -327,8 +327,8 @@ for good. GRUB changes are generated into a temp file and checked (`grub-script-
 before they're installed.
 
 ## Safety and verification
-`install.sh verify` fails loudly if anything is missing or mismatched. It checks the module tree and panthor
-vermagic for the exact release, the built-in boot and network drivers, that `/boot/sky1` matches the build, the DTB
+`install.sh verify` fails loudly if anything is missing or mismatched. It checks the module tree (present, owned by root and writable by root only, also when it came from a
+`--prebuilt` download unpacked by your user) and panthor vermagic for the exact release, the built-in boot and network drivers, that `/boot/sky1` matches the build, the DTB
 model, that the initrd's tools run inside the initrd with nothing leaked from the build environment, the boot logger
 (by a self-test with the initrd's own `dd`, including that it writes nothing where the area's header is missing, and
 that the initrd finds the real area by disk id and header), the NIC MAC pins, and the Mali firmware.
