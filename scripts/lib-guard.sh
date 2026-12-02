@@ -18,6 +18,35 @@ STAMP_NAME=.orangepi6-stamp
 
 guard_die() { echo "GUARD: $*" >&2; exit 1; }
 
+# >>> board-check
+# One board check for every way a kernel gets installed: setup.sh preflight, install.sh stage and default (also
+# when run as single steps or by hand), and the .deb's preinst. scripts/package-deb.sh copies the lines between
+# the >>> and <<< marks into the preinst, because dpkg runs it before any file of the package is on disk.
+# board_problem prints why this machine is not an Orange Pi 6 (non-Plus, CIX Sky1) and returns 1; on the right
+# board it prints nothing and returns 0. The kernel here carries the non-Plus device tree and is installed as the
+# default boot, so on another machine it must not be installed at all.
+#   - DMI board_name "CIX Board": a CIX Sky1 board
+#   - at least one RTL8125 on PCI: the non-Plus (the Plus has other network chips and needs another device tree)
+# SKY1_FORCE=1 skips the check, for people who know what they are doing: an image build in a chroot (the DMI is
+# the build machine's), or a board whose network ports are missing after a failed PCIe link training.
+# SKY1_DMI_DIR and SKY1_PCI_DIR are test hooks.
+board_problem() {
+  local dmi=${SKY1_DMI_DIR:-/sys/class/dmi/id} pci=${SKY1_PCI_DIR:-/sys/bus/pci/devices} name nics
+  [ "${SKY1_FORCE:-0}" != 1 ] || return 0
+  name=$(cat "$dmi/board_name" 2>/dev/null || true)
+  if [ "$name" != "CIX Board" ]; then
+    echo "this is not a CIX Sky1 board (DMI board_name is '${name:-unknown}', expected 'CIX Board')"; return 1
+  fi
+  nics=$(grep -l 0x8125 "$pci"/*/device 2>/dev/null | wc -l)
+  if [ "$nics" -lt 1 ]; then
+    echo "no RTL8125 network port on PCI: this is not the Orange Pi 6 (non-Plus). The Plus needs another device tree"; return 1
+  fi
+  return 0
+}
+# <<< board-check
+# shellcheck disable=SC2034  # used by setup.sh and install.sh
+BOARD_OVERRIDE_HINT="SKY1_FORCE=1 overrides this check (image builds in a chroot, or network ports missing after a failed link training; see INSTALL.md)"
+
 # The track must come from the environment (KERNEL_TRACK=7 or 6.18), never from state remembered in $WORK.
 # $1 = what is being done, for the message. Used by every step that builds, stages or packages a kernel.
 # With $2 = strict, the built-in default (no KERNEL_TRACK and nothing in $WORK) is refused too: releases always name it.
@@ -86,6 +115,11 @@ guard_image_release() {  # $1 = Image
   LC_ALL=C grep -aom1 'Linux version [^ ]*' "$1" 2>/dev/null | sed 's/^Linux version //'
 }
 
+# The builder identity compiled into an Image: the "user@host" of "Linux version 7.3.5-sky1 (user@host) ...".
+guard_image_builder() {  # $1 = Image
+  LC_ALL=C grep -aom1 'Linux version [^ ]* ([^)]*)' "$1" 2>/dev/null | sed 's/^.* (\(.*\))$/\1/'
+}
+
 # Check a kernel tree against the current track and repository.
 #   $1 = tree, $2 = phase:
 #     source   made by 02-fetch-patch.sh for this track from the current repository inputs (before a build)
@@ -132,6 +166,29 @@ guard_record_build() {  # $1 = tree
   stamp_set "$s" image_sha256 "$(sha256sum < "$1/arch/arm64/boot/Image" | cut -d' ' -f1)"
   stamp_set "$s" config_sha256 "$(sha256sum < "$1/.config" | cut -d' ' -f1)"
   stamp_set "$s" built "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+}
+
+# guard_fetch <url> <file>: download to <file>.part and rename when curl succeeded. An interrupted or failed
+# download leaves no <file>: a partial kernel tarball used to stay under its final name, was taken as already
+# downloaded by the next run, and failed the signature check every time.
+guard_fetch() {
+  rm -f "$2.part"
+  curl -fsSL -o "$2.part" "$1" || { rm -f "$2.part"; guard_die "download failed: $1 (nothing was kept; run again)"; }
+  mv -f "$2.part" "$2"
+}
+
+# A detached signature is accepted only when gpg's status output ($1, from --status-fd with LC_ALL=C) has
+# exactly one VALIDSIG whose primary-key fingerprint (its last field) is $2, a GOODSIG, and nothing that says
+# bad, expired or revoked. The signer's name is never looked at.
+guard_check_sig() {  # $1 = status text, $2 = pinned primary-key fingerprint (40 hex)
+  local st=$1 want=${2^^} n primary
+  [[ "$want" =~ ^[0-9A-F]{40}$ ]] || return 1
+  ! grep -qE '^\[GNUPG:\] (BADSIG|ERRSIG|EXPSIG|EXPKEYSIG|REVKEYSIG|NO_PUBKEY) ' <<<"$st" || return 1
+  grep -q '^\[GNUPG:\] GOODSIG ' <<<"$st" || return 1
+  n=$(grep -c '^\[GNUPG:\] VALIDSIG ' <<<"$st") || true
+  [ "$n" = 1 ] || return 1
+  primary=$(awk '$1 == "[GNUPG:]" && $2 == "VALIDSIG" { print $NF }' <<<"$st")
+  [ "${primary^^}" = "$want" ]
 }
 
 # Release tags look like v2026.11.29 or v2026.11.29.1.

@@ -1593,6 +1593,59 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   the NPU and package docs. Merge it only after the release is published (before that `--prebuilt` would 404).
 - `scripts/assemble-release.sh` was committed without its executable bit (mode 644), so step 3 of the release
   process failed as written on the board; it is executable now. At the release commit run it with `bash`.
+- **Published 2026-12-01 22:23 UTC and marked latest**, 8 assets. `verify-release.sh --download v2026.12.01`:
+  VERIFIED, 7 assets, tracks 7 and 6.18, commit `c13f345`, SHA256SUMS
+  `c7226c551019a615bc9d37ca2ba185ef3a495eb6086142d878b10f9ed806a1b4`.
+- Release board test, both kernels passed. 6.18.64 final: crash reproducer 3 of 3 passed (CPU max 63 C, NVMe
+  controller max 65 C with the fan), 3 of 3 quick reboots, and Unsafe Shutdowns flat at 600.
+
+## 2026-12-01: docs audit after the NVMe merge
+
+- STATUS: the superseded probe-time NVMe fix and the scan-time approach are ticked (merged as `421df9f`), and the
+  re-run gate marked passed. `docs/nvme-warm-reboot-board-test.md` no longer says PR #68 may be unmerged. Open
+  items: the NVMe item also tracks the three upstream PRs.
+
+## 2026-12-01: the O6N resets were its power supply; VR retry back in the running
+
+- On cixtech/bios#7 the Radxa Orion O6N owner found his resets came from his power supply (one 30 W port of a
+  multi-port USB-C charger through a 12 V trigger cable). On Radxa's 12 V adapter the O6N runs uncapped at stock clocks
+  with no resets (Qwen3-4B 30 runs at 51.6 t/s, gemma-4-26B-A4B clean, 9+ hours up). It is not a second reproduction
+  of this board's fault, which failed on 100 W and 65 W supplies and showed Oopses.
+- He also found the limiter appears disabled in Radxa 1.3.3 (PMCF at 0x404000, layout shifted about 0x24; the slot
+  matching our enable mask is `ff ff ff ff`). His objection to the VR retry is withdrawn, so both the VR retry and the
+  limiter remain candidate fixes in 20261118; the A-B-A run on 20261019 is the next test (needs a 1.8 V programmer).
+- James replied on cixtech/bios#7 (https://github.com/cixtech/bios/issues/7#issuecomment-7309734333): agreed it is a
+  different fault; the A-B-A run on 20261019 waits for a 1.8 V programmer.
+- `bench/FIRMWARE-20261118-DIFF.md`, `bench/CRASH-ANALYSIS.md` and STATUS corrected.
+
+## 2026-12-01: board would not power on; recovered after hours unplugged
+
+- After a warm reboot from 6.18.64 the firmware stopped at the UEFI boot-manager stage, and from then on the board
+  showed only the blue standby LED with no UART output. The button, outlet cuts, another charger, a 1-minute drain
+  with the RTC battery out, and running out of the case with nothing attached did not help.
+- After about 9 hours unplugged it booted normally, firmware intact, so SPI flash corruption is ruled out. Likely a
+  board-side protection latch (power controller, PMIC or regulator); heat is plausible (NV3 controller 81-82 C in a
+  closed aluminium case that morning). New `bench/NO-POWER-ON.md` with a troubleshooting note and case cooling
+  advice; README hardware notes updated.
+
+## 2026-12-01: NVMe fix merged in Armbian; another SIS_UTIL Tested-by
+
+- armbian/build#11628 (the NVMe warm-reboot hand-off fix for Armbian's CIX kernels) was approved by igorpecovnik and
+  merged into Armbian main. cixtech/cix-linux-main#106 and Sky1-Linux/linux-sky1#49 are still open.
+- LKML: Li kunyu tested Chen Yu's SIS_UTIL small-LLC fix on a 384-core Hygon server and gave a Tested-by. Results
+  were mostly good, with some hackbench regression on that machine; Chen Yu asked about its LLC size. STATUS updated.
+
+## 2026-12-01: audit of UEFI variable (NVRAM) writes
+
+- The board hung in the firmware's boot manager (`BmAfterConsole`) during a quick reboot test. SPI flash corruption
+  was suspected at first and later ruled out (see the no-power-on entry above), but the audit stands. Audit of the repo: nothing here writes UEFI variables. Every sky1 entry boots
+  with `efi=noruntime` (the kernel logs "EFI runtime services will be disabled."), the boot confirm and one-shot
+  entries use grubenv on the root disk, and pstore is ramoops in RAM. What can still write the flash: the firmware at
+  every boot, Armbian's fallback kernel (runtime services on), GRUB package upgrades (`grub-install`), firmware setup.
+  See docs/UEFI-NVRAM.md.
+- `tools/reboot-cycle.sh` refuses an uptime under 120 s unless `--quick` is given (routine checks no longer use quick
+  cycles); its help text no longer prints two lines of code. `tests/test-nvram.sh` keeps `efi=noruntime` on the sky1
+  command line and checks no script calls `efibootmgr`, `efivar` or `grub-install`.
 
 ## 2026-12-01: empty DisplayPort port no longer floods the console (7.3 `0105`, 6.18 `post/0058`)
 
@@ -1639,6 +1692,60 @@ the fixed-regulator and DP checks; 6.18.66 also showed the HDA pool panic, fixed
   kernels, so the branch matches what the board is testing.
 - Merge this only together with the release that ships these kernels: `setup.sh --prebuilt` looks for a tarball
   named after `KV`, and v2026.12.01 has only 7.3.5 and 6.18.64.
+
+## 2026-12-02: work in progress recorded in STATUS
+
+- New STATUS section for work on branches: the 7.3.7/6.18.66 kernel bump passed its full board tests (with the quiet
+  no-sink DisplayPort fix confirmed on both kernels); the HDA boot panic (1 in about 9 boots on 6.18.66; a latent
+  bug in all our kernels, where the firmware's HDA DMA region is ordinary RAM and the kernel image can land on it)
+  has a CMA-based fix under board test; a patch and script audit (2 high, about 20 medium, about 30 low findings) is
+  being fixed; `tools/reboot-cycle.sh stop` misses an already-running cycle service. Details go in each branch's
+  own HISTORY entry when it merges.
+- STATUS headings brought up to date (NVMe fixed and released; upstream state as of 2026-12-02).
+## 2026-12-02: review of the install, build and test scripts
+
+- **Boot logger wrote to the raw disk on trust.** The initrd carried `DEV=/dev/<kernel name>` and an offset and
+  wrote up to 8 MiB there every 2 s. A `stage` that stopped between `bootlog-area.sh setup` and `mkinitramfs`, a
+  deleted or defragmented log file, a root filesystem copied to another disk, or a second disk taking the kernel
+  name would have put dmesg over other data. Now the area's first 4 KiB block is a header with a random id, the
+  conf carries the id and the disk's stable id from sysfs (WWID, card id), and the logger finds the disk by that id
+  and reads the header back before every write; without it nothing is written (said once in the kernel log).
+  `setup` keeps an existing area where it is and zeroes the header before it ever removes the file; the file is
+  immutable; `prove` no longer writes. `install.sh verify` runs the check with the initrd's own tools.
+- `install.sh stage --prebuilt` left `/lib/modules/<release>` owned by the user who unpacked the tarball; the tree
+  is now root's, and `verify` checks it.
+- Releases no longer carry the builder's `user@host` (`KBUILD_BUILD_USER/HOST` = `build@orangepi6`) or uid and login
+  name in the tarballs (`--owner=0 --group=0 --numeric-owner`); `verify-release.sh` refuses both.
+- GRUB: the default entry checks that `linux` and `initrd` load and otherwise marks the boot failed and reloads the
+  menu, which boots Armbian (before, GRUB stopped at its menu); kernel, initrd, DTB and `grub.cfg` are replaced by
+  rename; `grub-mkconfig` errors are shown; the package's prerm keeps the kernel when the default could not be
+  handed back; a separate `/boot` partition is refused. The docs say what a confirmed boot means (userspace up).
+- Sources are pinned exactly: `SKY1_COMMIT` is the full commit, and the kernel.org tarball must carry a valid
+  signature by the key fingerprint in `kernel.conf` (`gpg --status-fd`, not the signer's name). A failed download
+  no longer leaves a partial tarball.
+- One board check (`board_problem`: CIX board, RTL8125 present) for `setup.sh`, `install.sh stage`/`default` and
+  the `.deb` preinst; `SKY1_FORCE=1` overrides.
+- The dead `arm-smmu-v3.disable_bypass=0` is gone from the ACPI entries (SMMUv3 has no such parameter).
+- Kernel config: `EFI_VARS_PSTORE` and `EFI_CAPSULE_LOADER` off, so `efi=noruntime` is no longer the only guard
+  against NVRAM writes (docs/UEFI-NVRAM.md). Takes effect with the next kernel build.
+- NPU: udev rule `60-sky1-npu.rules` makes `/dev/aipu` `root:render 0660`; `setup.sh npu` and `npu-run` say how to
+  join the group.
+- Boot report, boot log and their confs are 0640 `root:adm`; INSTALL.md says what to redact before posting logs.
+- `install.sh` refuses `env.sh` and `netconsole.conf` that others can write, and reads `netconsole.conf` as data.
+- Tools: `netconsole-listener.py --bind/--from`; `plug-powercycle.sh` keeps the token off the command line and
+  turns the plug back on when interrupted; `plug-watch.ps1` reads `token_file`; `reboot-cycle.sh --quick` has a
+  20 s floor.
+- `reboot-cycle.sh stop` did not stop the unit already waiting in that boot: it rebooted 150 s later, wrote its
+  state back and carried the cycle on (seen on the board, during a kernel build). `stop` now stops the unit, and
+  the script re-reads its state under a lock before it saves and before it reboots.
+- The kernel packages install `orangepi6-install` (`sudo orangepi6-install default|arm acpi|...`): the bare
+  `install.sh` the texts named does not work on a packaged install. `gpu-test.sh` reads the kernel log through
+  sudo and no longer reports a clean result when it could not.
+- New tests: `test-install.sh`, `test-source-pin.sh`, `test-tools.sh`; `test-bootlog.sh` covers the header and
+  disk-id checks and `bootlog-area.sh` on a real ext4 image.
+- To confirm on the board: `stage` on an existing install (the area is kept, header written in place), a boot log
+  after it, the NVMe WWID is the same under Armbian's and the sky1 kernels, `grub-script-check` on the new entries,
+  a default boot with `/boot/sky1/vmlinuz` renamed away (must reach Armbian), `/dev/aipu` group after boot.
 
 ## 2026-12-02: HDA audio pool sat on unreserved RAM; a 6.18.66 boot panicked on it (7.3 `0107`, 6.18 `post/0060`)
 
@@ -1704,6 +1811,8 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 
 ## Open items
 
+- SPI flash: back it up once a 1.8 V programmer is here; on Armbian, decide on `grub2/update_nvram=false` and
+  `efi=noruntime` for its own entries; measure whether the firmware writes variables every boot (docs/UEFI-NVRAM.md).
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (cases A and B on both kernels, D on 6.18.66);
   case C needs a real DP monitor.
@@ -1733,3 +1842,4 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
   the hand-off series with its upstream single-patch form, after a board gate on both kernels. The hang itself is
   fixed by PR #71, released in v2026.12.01.
 - Review fixes of 2026-12-02 (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`): board test on both kernels before merge.
+- NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.

@@ -6,9 +6,12 @@
 set -euo pipefail
 CONF=${1:?netconsole.conf}
 [ "$(id -u)" -eq 0 ] || { echo "FAIL: run with sudo" >&2; exit 1; }
-# shellcheck disable=SC1090
-. "$CONF"
-for v in REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC; do [ -n "${!v:-}" ] || { echo "FAIL: $v empty" >&2; exit 1; }; done
+# The conf is a user's file and this runs as root: read the four addresses as data, never source it.
+for v in REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC; do
+  x=$(sed -n "s/^[[:space:]]*$v=//p" "$CONF" | tail -1); x=${x#[\"\']}; x=${x%[\"\']}
+  [[ "$x" =~ ^[0-9a-fA-F:.]+$ ]] || { echo "FAIL: $v in $CONF is empty or not an address" >&2; exit 1; }
+  printf -v "$v" '%s' "$x"
+done
 if lsmod | grep -q '^netconsole '; then echo "FAIL: netconsole already loaded" >&2; exit 1; fi
 TAG="sky1-netconsole-selftest-$(date +%s)"
 modprobe netconsole netconsole="+6665@$LOCAL_IP/$LOCAL_MAC,6666@$REMOTE_IP/$REMOTE_MAC"

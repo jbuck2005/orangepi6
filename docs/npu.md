@@ -47,6 +47,18 @@ It checks that the driver is 6.2.0, builds and installs `libaipudrv` (`/usr/loca
     umd 6.0.0, kmd 6.2.0
     device status: idle
 
+### Access to `/dev/aipu`
+
+The NPU's device node is `root:render`, mode `0660` (the driver creates it `root:root 0660`; the udev rule
+`60-sky1-npu.rules`, installed by `install.sh stage` and by the kernel packages, gives it to the `render` group, the
+same group that has the GPU's render node). To use the NPU as your user, join that group once:
+
+    sudo usermod -aG render "$USER"      # then log out and in again; `id` must list render
+
+Nothing here adds you to a group for you. Without it, `npu-run` and `setup.sh npu` stop with a message that says
+so; `sudo npu-run ...` works too. Kernels up to v2026.12.01 created the node world-writable (`0666`); with the rule
+installed they are `0660 root:render` as well.
+
 ## Running a model
 
 Compiled graphs are on CIX's model hub, `https://modelscope.cn/models/cix/ai_model_hub_26_Q2` (98 `.cix` graphs on

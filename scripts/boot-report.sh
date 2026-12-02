@@ -3,7 +3,11 @@
 #  sky1test=default: the everyday boot. Never reboots. The boot itself is confirmed (GRUB's sky1_pending
 #                    cleared) by sky1-boot-confirm.service, which runs before this; this only checks it.
 #  sky1test=acpi|dt: one-shot test boot. Reboots to Armbian if there's no network after 180 s.
-OUT=/var/log/sky1-boot-report.txt
+# The report holds the kernel command line (root UUID, netconsole IP and MAC addresses), NIC messages and MAC
+# addresses: root and the adm group (the group that reads /var/log) only, never world-readable.
+OUT=${SKY1_REPORT:-/var/log/sky1-boot-report.txt}
+umask 027
+private() { chmod 640 "$1" 2>/dev/null; chgrp adm "$1" 2>/dev/null || chmod 600 "$1" 2>/dev/null; }
 MODE=$(sed -n 's/.*sky1test=\([a-z]*\).*/\1/p' /proc/cmdline)
 if [ "$MODE" = default ]; then
   # sky1-boot-confirm.service normally did this already; confirm is idempotent (and an older install without that
@@ -18,7 +22,7 @@ fi
   echo "== lsmod"; lsmod | grep -E 'panthor|r812|drm'
   echo "== errors"; dmesg --level=err,crit,alert,emerg | grep -vE 'bench-(t|log|preflight):|repro:|stability:' | head -60
 } > "$OUT" 2>&1
-chmod 644 "$OUT"
+private "$OUT"
 for i in $(seq 1 36); do
   if [ -n "$(ip -4 route show default)" ]; then
     { echo "== network up after $((i*5))s"; ip -br link; } >> "$OUT"; exit 0

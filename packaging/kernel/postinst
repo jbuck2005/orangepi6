@@ -12,13 +12,15 @@ case "$1" in
     depmod "$KREL"
     run stage
     # Set SKY1_MAKE_DEFAULT=no in /etc/default/orangepi6-kernel to install without changing the GRUB default
-    # (then boot it once with `sudo /usr/share/orangepi6/scripts/install.sh arm acpi`).
+    # (then boot it once with `sudo orangepi6-install arm acpi`, and make it the default with
+    # `sudo orangepi6-install default`).
     # shellcheck disable=SC1091
     [ -f /etc/default/orangepi6-kernel ] && . /etc/default/orangepi6-kernel
     if [ "${SKY1_MAKE_DEFAULT:-yes}" = yes ]; then
       SKY1_VERIFIED=1 run default   # stage has just run every verify check
     else
       echo "orangepi6-kernel: SKY1_MAKE_DEFAULT=no, GRUB default left unchanged"
+      echo "  one test boot: sudo orangepi6-install arm acpi    make it the default: sudo orangepi6-install default"
     fi
     echo
     if [ "$(uname -r)" = "$KREL" ]; then

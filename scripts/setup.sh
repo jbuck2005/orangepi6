@@ -74,7 +74,7 @@ preflight() {
   [ "$(id -u)" -ne 0 ] || die "run as your normal user (it uses sudo where needed)"
   sudo true || die "sudo is required"
   [ "$(uname -m)" = aarch64 ] || die "not an arm64 system"
-  [ "$(cat /sys/class/dmi/id/board_name 2>/dev/null)" = "CIX Board" ] || die "not a CIX Sky1 board (DMI board_name)"
+  local why; why=$(board_problem) || die "$why. $BOARD_OVERRIDE_HINT"
   local bios; bios=$(cat /sys/class/dmi/id/bios_version 2>/dev/null || true)
   case "$bios" in
     OPI6BiosV0.*) warn "firmware $bios is the early release. Its default memory speed (6400 MT/s) produced
@@ -82,10 +82,8 @@ preflight() {
            (see INSTALL.md), or set Memory Data Rate to 5500 MT/s in setup." ;;
     *) ok "firmware $bios" ;;
   esac
-  # non-Plus: two RTL8125 NICs and no PCIe x4 port in use. The Plus needs a different DTB.
-  local nics; nics=$(grep -l 0x8125 /sys/bus/pci/devices/*/device 2>/dev/null | wc -l)
-  [ "$nics" -ge 1 ] || die "no RTL8125 found; this script targets the Orange Pi 6 (non-Plus)"
-  ok "$nics RTL8125 port(s)"
+  # non-Plus: two RTL8125 NICs and no PCIe x4 port in use. The Plus needs a different DTB (board_problem checked it).
+  ok "Orange Pi 6 (non-Plus): $(grep -l 0x8125 /sys/bus/pci/devices/*/device 2>/dev/null | wc -l) RTL8125 port(s)"
   [ -f /etc/armbian-release ] || warn "not Armbian; only tested on Armbian 26.x (Ubuntu 26.04)"
   grep -q '^ID=ubuntu' /etc/os-release && grep -q 'VERSION_ID="26' /etc/os-release || warn "tested on Ubuntu 26.04 userspace only"
 
@@ -156,7 +154,7 @@ stage() {
   if [ -n "$was" ] && [ "$was" != "$KERNEL_TRACK" ] && [ "${FORCE:-0}" != 1 ]; then
     die "track $was is installed from $WORK; switching to $KERNEL_TRACK needs FORCE=1 (see the top of this script)"
   fi
-  sudo WORK="$WORK" KERNEL_TRACK="$KERNEL_TRACK" bash "$REPO/scripts/install.sh" stage
+  sudo WORK="$WORK" KERNEL_TRACK="$KERNEL_TRACK" SKY1_FORCE="${SKY1_FORCE:-0}" bash "$REPO/scripts/install.sh" stage
   echo "$KERNEL_TRACK" > "$WORK/.kernel-track"
   sync
 }
@@ -164,7 +162,7 @@ stage() {
 default_() {
   say "make sky1 the default boot"
   guard_check_tree "$TREE" install
-  sudo WORK="$WORK" KERNEL_TRACK="$KERNEL_TRACK" bash "$REPO/scripts/install.sh" default
+  sudo WORK="$WORK" KERNEL_TRACK="$KERNEL_TRACK" SKY1_FORCE="${SKY1_FORCE:-0}" bash "$REPO/scripts/install.sh" default
   echo
   echo "Done. Reboot now:  sudo reboot"
   echo "Afterwards:        $REPO/scripts/setup.sh check"
@@ -199,6 +197,12 @@ npu() {
   say "npu (optional: Arm China's open NPU library and npu-run)"
   [ "$(uname -r)" = "$KV-sky1" ] || die "running $(uname -r), not $KV-sky1: boot the sky1 kernel first"
   [ -e /dev/aipu ] || die "no /dev/aipu (is the armchina_npu module loaded? sudo modprobe armchina_npu)"
+  # /dev/aipu is root:render 0660 (udev/60-sky1-npu.rules). Nobody is added to a group for you.
+  if ! [ -r /dev/aipu ] || ! [ -w /dev/aipu ]; then
+    die "/dev/aipu is not accessible for $(id -un) ($(stat -c '%U:%G mode %a' /dev/aipu)). The NPU is for the render group:
+         sudo usermod -aG render $(id -un)    then log out and in again (or: newgrp render), and run this again.
+         One-off alternative: sudo npu-run ... (see docs/npu.md)"
+  fi
   local kmd; kmd=$(sudo dmesg 2>/dev/null | sed -n 's/.*AIPU KMD (v\([0-9.]*\)).*/\1/p' | tail -1)
   [ "$kmd" = 6.2.0 ] || die "the NPU driver is ${kmd:-unknown}, not 6.2.0: this kernel predates the driver update
          (patches/6.18.66/post/0012, patches/7.3/0056); build one from this repo"

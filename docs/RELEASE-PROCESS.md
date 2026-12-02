@@ -23,6 +23,7 @@ a person reading the log. It was caught before packaging and cost 25 minutes. Si
 | linux-sky1 moved or edited | `02-fetch-patch.sh` refuses local changes; packaging refuses a linux-sky1 that moved since the source | source, package |
 | Switching the installed track by accident | `setup.sh stage` with another track than the installed one needs `FORCE=1` | stage |
 | Wrong, missing or extra assets | `assemble-release.sh` + `verify-release.sh`: the exact asset list per track, `SHA256SUMS`, BUILDINFO track/tag/commit, deb fields, same Image in the tarball and the .deb | before upload, after publishing |
+| The builder's login, host name or uid in a published asset | `03-build.sh` builds with `KBUILD_BUILD_USER`/`KBUILD_BUILD_HOST` from `kernel.conf` (`build@orangepi6` in `/proc/version`) and checks the Image; the tarballs are packed with `--owner=0 --group=0 --numeric-owner`; `verify-release.sh` refuses any other builder string or member owner | build, package, before upload |
 | Tracks overwriting each other's output | each track packages into `$WORK/release-<track>/`; build logs are `$WORK/build-<KV>.log`, `patch-<KV>.log` | package, build |
 
 `tests/run.sh` checks each of these on stub build folders (no board, no network), and GitHub Actions runs it and

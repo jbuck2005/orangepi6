@@ -26,5 +26,7 @@ Changes to `kernel.conf`, `scripts/` or `packaging/` need a passing CI run (shel
 ## Other rules
 - Commits are authored and committed by jbuck2005. No `Co-Authored-By` or other attribution trailers, in commits,
   pull requests or docs.
-- Don't put LAN addresses, hostnames, tokens or other private details in commits, docs or logs.
+- Don't put LAN addresses, hostnames, tokens or other private details in commits, docs or logs. Boot logs and
+  boot reports carry MAC addresses, UUIDs, IPs and serial numbers: redact them before posting
+  ([INSTALL.md](INSTALL.md#posting-logs)).
 - Patching is strict (no fuzz); refresh a patch rather than relying on fuzz.

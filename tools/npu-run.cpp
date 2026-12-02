@@ -11,6 +11,7 @@
 //
 // Build: g++ -std=c++14 -O2 -I/usr/local/include/aipu -o npu-run tools/npu-run.cpp -laipudrv
 #include <algorithm>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -22,6 +23,7 @@
 #include <string>
 #include <vector>
 
+#include <unistd.h>
 #include "standard_api.h"
 
 static const aipu_ctx_handle_t *g_ctx;
@@ -156,6 +158,15 @@ int main(int argc, char **argv) {
     return 2;
   }
   std::string cmd = argv[1];
+  // /dev/aipu is root:render 0660 (udev/60-sky1-npu.rules). Say so, instead of the library's generic open failure.
+  if (access("/dev/aipu", R_OK | W_OK) != 0) {
+    if (errno == EACCES)
+      fprintf(stderr, "npu-run: no permission for /dev/aipu. It belongs to the render group:\n"
+                      "  sudo usermod -aG render $USER   (then log in again), or run npu-run with sudo\n");
+    else
+      fprintf(stderr, "npu-run: /dev/aipu: %s (sky1 kernel booted? sudo modprobe armchina_npu)\n", strerror(errno));
+    return 1;
+  }
   aipu_ctx_handle_t *ctx = nullptr;
   check(aipu_init_context(&ctx), "init_context");
   g_ctx = ctx;

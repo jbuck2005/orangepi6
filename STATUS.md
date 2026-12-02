@@ -38,6 +38,13 @@
   `copy_exec` pack libcrypto under the build tree, so modprobe/udevd failed and init exited.
 - The initramfs `dd` is klibc's: no `conv=fsync`, and `seek=` reads through the disk (minutes for an area near
   the end of a 1 TB drive). The boot logger uses its own busybox `dd`, which seeks, and flushes explicitly.
+- The boot logger writes to the raw disk, so it must never write to a place that is no longer its log file. The
+  area's first 4 KiB block is a header with a random id; the initrd's conf carries that id and the disk's stable
+  id (WWID or card id from sysfs, not the kernel name `nvme0n1`). At boot the logger finds the disk by that id
+  and reads the header back before every write; if the id is not there (file moved or deleted, another disk,
+  filesystem copied) it writes nothing and says so once in the kernel log. `stage` keeps an existing area where
+  it is, and zeroes the header before it ever removes the file (`scripts/bootlog-area.sh` explains the order).
+  Run `install.sh stage` again after resizing or moving the root filesystem.
 - The NICs (RTL8125B, rev 05) now use mainline r8169, which reads the real MACs. With an r8125 build
   (`NIC_DRIVER=r8125`), that driver can't read them in ACPI mode, so `stage` pins them with `.link` files
   (match `Driver=r8125` + PCI path).
@@ -85,6 +92,20 @@
       and the no-sink DP fix (`0093`), 2026-11-29: HDMI tested with a monitor on 7.3.5. On `main`.
 - [ ] Drop the debug patches `0050`, `0051` once the reboot and AER work is closed.
 
+## Work in progress on branches (2026-12-02, not on main yet)
+
+- [ ] Kernel bump to 7.3.7 and 6.18.66 (branch `kernel/bump-7.3.7-6.18.66`): passed the full board tests on both
+      kernels. It also carries the fixed-regulator ACPI fix and the quiet no-sink DisplayPort fix, which passes the
+      empty-port and power-only-cable cases on 6.18.66 and the empty-port case on 7.3.7: one "HPD high but no sink on
+      AUX" line and no error flood. Merges with the release that ships these kernels.
+- [ ] HDA boot panic, about 1 boot in 9 on 6.18.66: a latent bug in every kernel we ship, not a 6.18.66 change. The
+      firmware's HDA "reserved" DMA region (0xd0700000) is ordinary RAM in the UEFI memory map, and the kernel image
+      sometimes lands on it. Fix on the bump branch (`cb75a46`: 7.3 `0107`, 6.18 `post/0060`) allocates the pool
+      from CMA instead; board test in progress.
+- [ ] Patch and script audit: 2 high findings (the NPU device node is world-accessible with unsafe ioctls; the boot
+      logger can overwrite disk blocks after an interrupted install), about 20 medium and 30 low. All are being fixed.
+- [ ] `tools/reboot-cycle.sh stop` does not stop an already-running `sky1-reboot-cycle.service`; to be fixed.
+
 ## Full-load crash (open, since 2026-11-24)
 Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run follows
 [bench/TEST-PROCESS.md](bench/TEST-PROCESS.md).
@@ -107,21 +128,26 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       README and INSTALL now recommend 20261118 and keep the caps as the fallback for 20261019.
 - [ ] A-B-A firmware swap (20261019, then 20261118 again) to confirm; then update cixtech/bios#7 and decide
       whether any cap is still needed.
-- [x] Reproduced on another CIX P1 board (2026-11-29): a Radxa Orion O6N owner on cixtech/bios#7 hits it with an int8
-      `llama-bench` on the A720 cores at 2.3 GHz and above. That board's firmware (Radxa 1.3.3) has the same CPU
-      rail table as our 20261019, so whatever 20261118 changed is likely not the voltage guard bands.
+- [x] ~~Reproduced on another CIX P1 board~~ **Withdrawn 2026-12-01:** a Radxa Orion O6N owner on cixtech/bios#7
+      saw resets with an int8 `llama-bench` on the A720 cores at 2.3 GHz and above, but they turned out to be his power
+      supply (one 30 W port of a multi-port USB-C charger through a 12 V trigger cable). On Radxa's 12 V adapter the
+      O6N runs that load uncapped with no resets (30 runs, 51.6 t/s; 9+ hours up). Our board failed on 100 W and 65 W
+      adapters and showed Oopses, so ours is a different problem. The rail-table comparison (Radxa 1.3.3 = our
+      20261019) still holds.
 - [x] Firmware diff 20261019 -> 20261118: CPU rail table, OPP tables, BL2/BL31/OP-TEE/ACPI unchanged; the PM firmware
       gained a voltage-regulator retry, and a 32/28 W, 90 C power/thermal limiter was enabled
       (`bench/FIRMWARE-20261118-DIFF.md`). Open question: real fix (VR retry) or throttling (limiter).
 - [x] Delivered clocks under load on 20261118: 98-100% of max on every cluster (CPPC counters), so the limiter is
-      not throttling. The VR retry is not the fix on its own either: Radxa 1.3.3 (May 2026 `cix_trunk`) already
-      has it and the O6N still resets. Which 20261118 change fixes the fault is open again.
-- [ ] Identify what in 20261118 fixes the fault (not the rail table, not the limiter, not the VR retry alone).
+      not throttling. (A 2026-11-29 note that the VR retry could not be the fix, because Radxa 1.3.3 has it and the
+      O6N still reset, is withdrawn: the O6N resets were its power supply.) The limiter appears disabled in Radxa 1.3.3
+      (its PMCF at 0x404000, layout about 0x24 earlier than ours; the slot matching our enable mask is `ff ff ff ff`).
+- [ ] Identify what in 20261118 fixes the fault: not the rail table; the VR retry and the limiter are both still
+      candidates. The A-B-A run on 20261019 is the next test (on hold until a 1.8 V programmer is on hand).
 - [x] That `llama-bench` load on 20261118, uncapped, 7.3.5: 3 of 3 clean over about 17 minutes, pp512 47.2-47.3
       t/s, CPU peak 64 °C (`bench/FIRMWARE-20261118-DIFF.md`).
 - [ ] The same load on 20261019 as a control (A-B-A firmware swap).
 
-## NVMe probe timeout after a warm reboot (open, 2026-11-29)
+## NVMe probe timeout after a warm reboot (fixed 2026-12-01, released in v2026.12.01)
 - [x] Seen on 7.3.5 (v2026.11.29 kernel): 3 of about 60 warm reboots, `I/O QID 0 timeout, disable controller`, NVMe
       probe error -4. The boot fallback recovered to Armbian's kernel, which found the SSD.
 - [x] Symptom: the Kingston NV3 never completes the Set Features (Host Memory Buffer) command sent right after
@@ -132,7 +158,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       sky1 PCIe probe asserts PERST# and resets the controller and PHY without an NVMe shutdown first. Every sky1
       boot adds 1 to the drive's SMART Unsafe Shutdowns (Armbian kernel boots add 0; total 446 on this drive). The
       kernel's own reboot path already shuts the drive down cleanly.
-- [ ] Fix (PR #71, both tracks): the sky1 probe takes PERST# as the firmware left it and, if the link is up with
+- [x] First fix attempt (PR #71, both tracks; superseded by the scan-time hand-off below): the sky1 probe takes PERST# as the firmware left it and, if the link is up with
       an enabled NVMe controller behind it, requests a normal shutdown (CC.SHN) before resetting, with an initramfs
       rebind retry (FLR and HMB off on the second try, `rootdelay=180`) as a second line of defence. The first
       version panicked 7.3.5 with an SError at probe. Version 2 (renumbered 7.3 `0097`-`0099`, 6.18
@@ -146,7 +172,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       LTSSM 11 (RECOVERY_RCVRLOCK). The PHY probe itself writes no PHY register, so the prime suspect is what the
       driver core does around that bind: a power domain or ACPI power resource, clocks, or a reset. The firmware
       hand-over is ruled out.
-- [ ] Current approach (PR #71, not final): do the NVMe hand-off at ACPI scan time (7.3 `0102`, 6.18 `post/0055`),
+- [x] Final approach (PR #71, merged as `421df9f`): do the NVMe hand-off at ACPI scan time (7.3 `0102`, 6.18 `post/0055`),
       while the firmware's link is still in L0. On the board it works: the firmware's controller shuts down in
       20-48 ms at about 0.22 s, and NVMe enable to HMB drops from about 0.4-0.5 s to 8 ms. (The firmware's BAR0 is
       at 0x60000000, inside the root complex's plain 1 MB `_CRS` range.) One boot hit an intermittent synchronous
@@ -165,7 +191,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       Oops or fallback, and Unsafe Shutdowns flat over each run (597, later 599). PR #71 merged to main as `421df9f`; released in v2026.12.01.
       The link-poll and link-trace diagnostics can be dropped later. Earlier runs: The 6.18.64 run found a use-after-free
       in the diagnostic link-poll kthread (a panic about 1 boot in 25; the fallback at reboot 19). Fixed in
-      `382ae75` (7.3 `0103`, 6.18 `post/0056`); the full gate is being re-run on both tracks.
+      `382ae75` (7.3 `0103`, 6.18 `post/0056`); the full gate was re-run on both tracks and passed (above).
 - [x] New, rare (6.18.64, reboot 6 of 50): an SMMU wedge (fixed by `quiesce=3`; 135 of 135 clean on 6.18.64). `CMD_SYNC` timeouts from 1.56 s while setting up the
       stream table entry for 0000:60:00.0 (the Ethernet slot); the NVMe probe failed as a consequence and the boot
       fell back to Armbian. Update 2026-11-30: **specific to PR #71 on 6.18.64**: 3 stalls in about 85 PR #71 boots on 6.18.64,
@@ -212,7 +238,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       programmer is on hand. That image carries the old 20261019 PM firmware, without the VR retry string
       (`bench/FIRMWARE-20261118-DIFF.md`).
 
-## Upstream submissions (state on 2026-11-29)
+## Upstream submissions (state on 2026-12-02)
 - [ ] armbian/build#11597 (open): "cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink"; the 21
       CIX patches this repo carries on 6.18.64, plus the DisplayPort no-sink fix, for Armbian's 6.18 `current`.
       Its review found bugs in the CIX rx8900 RTC, cpuinfo model-name and DP-HDMI bridge code that our copies share;
@@ -237,18 +263,23 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       Each one is to be dropped from Armbian once it is upstream.
 - [ ] cixtech/cix-linux-main#103 (AER storm guard) and #105 (scheduler stop-gap): open. #104 (7.3.6 fixed-regulator
       fix): closed.
-- [ ] NVMe warm-reboot fix (shut the firmware's NVMe down at the ACPI scan, then quiesce), posted 2026-12-01, all
-      open: cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
+- [ ] NVMe warm-reboot fix (shut the firmware's NVMe down at the ACPI scan, then quiesce), posted 2026-12-01:
+      armbian/build#11628 approved by igorpecovnik and merged into Armbian main the same day;
+      cixtech/cix-linux-main#106 and Sky1-Linux/linux-sky1#49 open.
 - [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
       32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
       Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. K Prateek Nayak (AMD) added a
-      Tested-by on 2026-11-30 after a 2x128-core Zen4c server run: neutral or better, negatives within run-to-run noise. It replaces our stop-gap as 7.3 `0055`
+      Tested-by on 2026-11-30 after a 2x128-core Zen4c server run: neutral or better, negatives within run-to-run noise.
+      Li kunyu added a Tested-by on 2026-12-01 from a 384-core Hygon server: mostly good, with some hackbench
+      regression there; Chen Yu asked about that system's LLC size. It replaces our stop-gap as 7.3 `0055`
       (https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/; not yet in tip or mainline). 6.18
       doesn't need it (no SIS_UTIL limit in `select_idle_capacity()` there). Armbian `cix-7.3` and
       cixtech/cix-linux-main#105 still carry the stop-gap (4017).
 - [ ] Sky1-Linux/linux-sky1: PR #47 (AER storm fix), issue #48 (r8125 warm reboot), comment on #27 (7.3.5 port).
 - [ ] cixtech/cix_opensource__npu_driver issue #2 and PR #3; Arm-China/Compass_NPU_Driver issue #5.
-- [ ] cixtech/bios#7 (full-load crash; a Radxa O6N owner reproduced it). Follow-up posted 2026-11-29 with the
+- [ ] cixtech/bios#7 (full-load crash; a Radxa O6N owner's similar resets turned out to be his power supply, 2026-12-01;
+      James replied agreeing it is a different fault and that the 20261019 A-B-A run waits for a 1.8 V programmer:
+      https://github.com/cixtech/bios/issues/7#issuecomment-7309734333). Follow-up posted 2026-11-29 with the
       20261118 result on the O6N `llama-bench` load (3/3 clean, 47.2 t/s, 98-100% of max clock), noting the A-B-A
       control is still pending, and asking CIX to confirm the PM firmware's VR retry is the fix and whether Radxa
       O6/O6N firmware gets it.

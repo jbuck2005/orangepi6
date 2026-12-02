@@ -18,7 +18,7 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
   [Sky1-Linux/linux-sky1](https://github.com/Sky1-Linux/linux-sky1) patches ([patches/7.3/](patches/7.3/),
   [docs/KERNEL-7.md](docs/KERNEL-7.md)). It boots in the firmware's **ACPI** mode and matches 6.18.64 on the GPU,
   the CPU and the NPU. The version is set in [kernel.conf](kernel.conf).
-- **Kernel 6.18 LTS (alternative):** Linux **6.18.64** from kernel.org plus the Sky1-Linux patches (commit `57e018a`;
+- **Kernel 6.18 LTS (alternative):** Linux **6.18.64** from kernel.org plus the Sky1-Linux patches (commit `57e018a`, pinned in full in `kernel.conf`;
   the 5 that needed rebasing for 6.18.64, and our own fixes, are in [patches/6.18.66/](patches/6.18.66/)). The
   longest-tested kernel; install it with `KERNEL_TRACK=6.18`.
 - **GPU:** mainline **panthor**, with Mesa from Ubuntu 26.04: **panvk** (Vulkan 1.4) and **Panfrost** (GLES 3.1).
@@ -52,7 +52,7 @@ The full guide, with every firmware step, is [INSTALL.md](INSTALL.md). In short:
    ```
 
 Hands-on time is about 15 minutes. `--prebuilt` downloads the release kernel and checks it against the release's
-`SHA256SUMS`; the source path fetches kernel.org 7.3.5, checks its signature, patches it strictly (no fuzz) and
+`SHA256SUMS`; the source path fetches kernel.org 7.3.5, checks its signature against the key fingerprint pinned in `kernel.conf`, patches it strictly (no fuzz) and
 builds it on the board. Either way the kernel goes into `/boot/sky1/` and every step is verified (`install.sh verify`).
 
 `setup.sh npu` runs on the sky1 boot: it checks that the NPU driver is 6.2.0, builds and installs `libaipudrv` into
@@ -174,7 +174,11 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
   97-100 C during full kernel builds on our board, and that is when we saw a hang and a panic. With a small fan on the
   SSD, an 8.4 h run of 15 full builds and 14 `stress-ng` rounds at 6000 MT/s passed. Fit an M.2 heatsink or airflow.
   Fan speed matters: with a heatsink and a small fan at 5 V the controller still reached 80-84 C under the crash
-  reproducer; at 7.5 V it idles around 61 C.
+  reproducer; at 7.5 V it idles around 61 C. A closed metal case with no fan gave 81-82 C, so a case needs a fan too.
+- **Blue LED only, will not start:** once (2026-12-01) our board stopped powering on after a warm reboot: standby
+  LED only, no output on the debug UART, the button and a 1-minute drain did nothing. It came back after about 9 hours
+  unplugged with the firmware intact, so leave the board unplugged for several hours before treating it as dead. See
+  [bench/NO-POWER-ON.md](bench/NO-POWER-ON.md).
 - **NPU:** Arm China Zhouyi X2 (architecture v3), ACPI device `CIXH4000`, 3 cores behind the SMMU, `/dev/aipu`.
 - **Power draw at the wall** (including the supply): ~1 W off, ~17 W idle, 30-36 W under build or stress load.
 - **Power supply:** the official 20 V USB-C PD supply (the BIOS manual recommends 100 W).
@@ -293,12 +297,13 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | Path | What |
 |---|---|
 | `scripts/setup.sh` | one-command install from stock Armbian (preflight, packages, source, build, stage, default, check); `--prebuilt` uses the release |
+| `udev/60-sky1-npu.rules` | `/dev/aipu` (the NPU) as `root:render 0660`; join the `render` group to use it ([docs/npu.md](docs/npu.md)) |
 | `scripts/02-fetch-patch.sh`, `03-build.sh` | kernel source (signature checked), Sky1 patches, our DTS, config; build at `-j6` |
 | `scripts/install.sh` | `stage`, `verify`, `default`/`undefault`, one-time test boots (`arm acpi\|dt`, `disarm`), `bootlog`, `prune` |
 | `scripts/boot-report.sh` | boot report: GPU/NIC state, GRUB's fallback mark; network fallback for test boots |
-| `tools/reboot-cycle.sh` | board test: N warm reboots at a chosen uptime, logging the GRUB fallback marks (`/var/log/sky1-reboot-cycle.log`) |
+| `tools/reboot-cycle.sh` | board test: N warm reboots at a chosen uptime (120 s or more unless `--quick`, never under 20 s; `stop` ends it; see [docs/UEFI-NVRAM.md](docs/UEFI-NVRAM.md)), logging the GRUB fallback marks (`/var/log/sky1-reboot-cycle.log`) |
 | `scripts/grubenv.sh` | `sky1-grubenv`: confirms the default boot (`sky1-boot-confirm.service`) and makes every grubenv edit in place and flushed, so GRUB sees it after a quick reboot |
-| `scripts/gpu-test.sh` | vulkaninfo, glmark2 and vkmark, results to `/var/log/sky1-gpu-test.txt` |
+| `scripts/gpu-test.sh` | vulkaninfo, glmark2 and vkmark as your user, the kernel log through sudo; results to `~/sky1-gpu-test.txt` (`/var/log/sky1-gpu-test.txt` as root) |
 | `scripts/package-release.sh` | builds one track's release tarballs, .deb packages and `SHA256SUMS` |
 | `scripts/assemble-release.sh`, `verify-release.sh` | combine the tracks into the upload folder; check every asset before upload and after publishing ([docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md)) |
 | `scripts/lib-guard.sh`, `tests/` | build guardrails (explicit track, tree stamps, version and commit checks) and their tests (`tests/run.sh`, run by CI) |
@@ -307,10 +312,10 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `patches/6.18.66/` | rebased Sky1 patches; `post/` holds our fixes (syscore API, r8125 netpoll, AER storm, NPU driver 6.2.0) |
 | `patches/7.3/` | kernel 7 track: the Sky1 patches forward-ported to 7.3.5, plus our fixes (`0044`-`0054`) and backports (`0055` onward) |
 | `docs/` | kernel 7 notes and board results (`KERNEL-7.md`), the CPU scheduling fix, r8125 vs r8169, the NPU (`npu.md`) |
-| `initramfs/`, `scripts/bootlog-area.sh` | early-boot logger: writes the kernel log to a raw disk area before root is mounted |
+| `initramfs/`, `scripts/bootlog-area.sh` | early-boot logger: writes the kernel log to a raw disk area before root is mounted; the area has a header with a random id that is checked before every write, and the disk is found by its WWID, not its kernel name |
 | `dts/sky1-orangepi-6.dts` | non-Plus device tree (for the optional DT/`acpi=off` route) |
 | `bench/` | test process ([TEST-PROCESS.md](bench/TEST-PROCESS.md)), boot-persistent loggers, pre-flight and status tools, benchmark and memory-soak suite, crash reproducer, Windows UART logger and log puller, A/B report |
-| `tools/` | netconsole listener and self-test; read-only smart-plug power report (`plug-power.py`); `npu-run` and `npu-prep.py` |
+| `tools/` | netconsole listener (run it as `netconsole-listener.py --bind <this host> --from <board>`, so it takes packets from the board only) and self-test; read-only smart-plug power report (`plug-power.py`); `npu-run` and `npu-prep.py` |
 | `scripts/npu-umd.sh` | builds and installs Arm China's open NPU library (`libaipudrv` 4.1.0); `setup.sh npu` runs it |
 | `scripts/01-toolchain.sh` | unprivileged toolchain from Ubuntu debs (only needed without root; `setup.sh` uses apt instead) |
 
@@ -320,13 +325,26 @@ in place and flushed past the ext4 journal, so a reboot right after boot keeps i
 mark is still set at the next boot (a hang, panic or power loss), GRUB boots **Armbian** instead and keeps it as the
 default until you run `scripts/install.sh default` again. `scripts/install.sh undefault` makes Armbian the default
 for good. GRUB changes are generated into a temp file and checked (`grub-script-check`, Armbian is still entry 0)
-before they're installed.
+before they're installed, and `grub.cfg`, the kernel, the initrd and the DTB are replaced by rename, never written in
+place. If GRUB cannot load the sky1 kernel or initrd at all, the entry itself marks the boot failed and returns to the
+menu, which then boots Armbian.
+
+"Confirmed" only means userspace started with the local filesystems mounted. A kernel that gets that far and then has
+no network or display is still the default; see [INSTALL.md](INSTALL.md#how-the-fallback-works) before relying on the
+fallback for a board you can only reach over the network. A separate `/boot` partition is not supported (the scripts
+refuse it).
 
 ## Safety and verification
-`install.sh verify` fails loudly if anything is missing or mismatched. It checks the module tree and panthor
-vermagic for the exact release, the built-in boot and network drivers, that `/boot/sky1` matches the build, the DTB
+`install.sh verify` fails loudly if anything is missing or mismatched. It checks the module tree (present, owned by root and writable by root only, also when it came from a
+`--prebuilt` download unpacked by your user) and panthor vermagic for the exact release, the built-in boot and network drivers, that `/boot/sky1` matches the build, the DTB
 model, that the initrd's tools run inside the initrd with nothing leaked from the build environment, the boot logger
-(by a self-test with the initrd's own `dd`), the NIC MAC pins, and the Mali firmware.
+(by a self-test with the initrd's own `dd`, including that it writes nothing where the area's header is missing, and
+that the initrd finds the real area by disk id and header), the NIC MAC pins, and the Mali firmware.
+
+`install.sh` runs as root but takes two files from the build folder, which belongs to your user: `env.sh` (sourced)
+and the optional `netconsole.conf`. It refuses either when it is not owned by root or by the user running `sudo`, or
+when its group or others can write it. `netconsole.conf` is read as four `KEY=value` addresses (`REMOTE_IP`,
+`REMOTE_MAC`, `LOCAL_IP`, `LOCAL_MAC`), checked, and never executed.
 
 ## Device-tree route
 With the Sky1 patches, the GPU is powered through SCMI in ACPI mode, so the `acpi=off` + device-tree route

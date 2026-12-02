@@ -54,7 +54,10 @@ dts/scripts: jbuck2005/orangepi6 ${COMMIT:0:7}
 compiler: $(${CC%% *} --version | head -1)
 built: $(date -Is) on $(uname -r)
 EOF
-tar -C "$OUT/stage" -cJf "$OUT/sky1-kernel-$KREL-$TAG-arm64.tar.xz" "linux-$KV"
+# Members are stored as 0/0 with no user or group name: the builder's login name stays out of the archive, and
+# a tarball unpacked by root does not hand files to whatever uid the builder had.
+TAR_OWNER=(--owner=0 --group=0 --numeric-owner)
+tar -C "$OUT/stage" "${TAR_OWNER[@]}" -cJf "$OUT/sky1-kernel-$KREL-$TAG-arm64.tar.xz" "linux-$KV"
 
 echo "== .deb packages"
 "$REPO/scripts/package-deb.sh" kernel "$STAGE" "$TAG" "$OUT"
@@ -76,7 +79,7 @@ cmp -s "$P/linux-$KV/.config" "$SRC/.config" || { echo ".config differs"; exit 1
 for f in drivers/gpu/drm/panthor/panthor_device.c drivers/net/ethernet/realtek/r8125/r8125_n.c arch/arm64/boot/dts/cix/Makefile; do
   cmp -s "$P/linux-$KV/$f" "$SRC/$f" || { echo "source differs from the built tree: $f"; exit 1; }
 done
-tar -C "$P" -cJf "$OUT/linux-$KREL-$TAG-source.tar.xz" "linux-$KV"
+tar -C "$P" "${TAR_OWNER[@]}" -cJf "$OUT/linux-$KREL-$TAG-source.tar.xz" "linux-$KV"
 rm -rf "$P"
 
 rm -f "$OUT/patch.log"

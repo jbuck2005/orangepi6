@@ -2,7 +2,7 @@
 
 Follow bench/TEST-PROCESS.md (serial logger on, pre-flight before each set and after each reboot, one log per run,
 status at most 15 min apart). One build at a time, -j6. Name KERNEL_TRACK on every build/stage step.
-tools/reboot-cycle.sh comes from PR #68 (branch fix/grubenv-confirm); use that copy if #68 is not merged yet.
+tools/reboot-cycle.sh is on main (PR #68).
 
 ## 0. Facts, before anything else (release kernel, ~5 min)
 On the running sky1 kernel:

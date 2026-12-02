@@ -23,10 +23,61 @@ ok()   { echo "  ok: $*"; }
 need_root() { [ "$(id -u)" -eq 0 ] || die "run with sudo"; }
 # grubenv edits: in place and flushed past the ext4 journal, so GRUB sees them even after a quick reboot
 genv() { bash "$(dirname "${BASH_SOURCE[0]}")/grubenv.sh" "$@" || die "grubenv $1 failed"; }
+# trusted_file <file>: root is about to source it or put it where root and the initramfs read it. It comes from
+# the build folder, which belongs to a user: accept it only when it is root's or the invoking user's own
+# (sudo's SUDO_UID) and nobody else can write it. Otherwise any other account, or anything that got a file into
+# a group- or world-writable place, would run as root at the next stage.
+trusted_file() {
+  local f=$1 o m; o=$(stat -Lc %u "$f") || die "cannot stat $f"; m=$(stat -Lc %a "$f")
+  [ "$o" = 0 ] || [ "$o" = "${SUDO_UID:-0}" ] ||
+    die "$f belongs to uid $o, not to root or to the user running sudo (uid ${SUDO_UID:-0}); root will not read it. Check the file, then: sudo chown ${SUDO_UID:-0} $f"
+  (( (8#$m & 022) == 0 )) || die "$f is writable by its group or by others (mode $m); root will not read it. Check the file, then: chmod go-w $f"
+}
+# netcon_load <file>: REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC from a netconsole conf, read as KEY=value data (never
+# sourced: it starts as a user's file, and its values go onto the kernel command line in grub.cfg). Anything
+# but addresses is refused.
+netcon_load() {
+  local f=$1 k v
+  for k in REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC; do
+    v=$(sed -n "s/^[[:space:]]*\(export[[:space:]][[:space:]]*\)\{0,1\}$k=//p" "$f" | tail -1)
+    v=${v%$'\r'}; v=${v#[\"\']}; v=${v%[\"\']}
+    case "$k" in
+      *_IP)  [[ "$v" =~ ^[0-9a-fA-F:.]+$ ]] || die "$k in $f is not an IP address: '$v'" ;;
+      *_MAC) [[ "$v" =~ ^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$ ]] || die "$k in $f is not a MAC address: '$v'" ;;
+    esac
+    printf -v "$k" '%s' "$v"
+  done
+}
+# stage and default put a kernel with the non-Plus device tree in the boot path. setup.sh's preflight checks the
+# board, but `setup.sh stage`, `setup.sh default` and this script run by hand never passed through it.
+need_board() { local why; why=$(board_problem) || die "$why. Nothing was installed. $BOARD_OVERRIDE_HINT"; }
+# put <mode> <source> <destination>: replace a file GRUB or the boot depends on. The copy goes to a temporary
+# name in the same directory, is flushed, and is renamed over the old file: a full disk, an error or a power cut
+# leaves either the old file or the new one, never a truncated kernel, initrd, DTB or grub.cfg.
+put() {
+  install -m"$1" "$2" "$3.new" || { rm -f "$3.new"; die "cannot write $3.new (disk full?); $3 left as it was"; }
+  if ! sync "$3.new" || ! mv -f "$3.new" "$3"; then rm -f "$3.new"; die "cannot replace $3; it is left as it was"; fi
+}
+# GRUB reads ext4 without replaying the journal, so a rename it must see has to be checkpointed (grubenv.sh).
+flush_fs() { SKY1_GRUBENV=$1 SKY1_GRUBENV_QUIET=1 bash "$(dirname "${BASH_SOURCE[0]}")/grubenv.sh" flush; }   # $1 = a file on that filesystem
+# gen_cfg <out>: grub-mkconfig into <out>. Its chatter is hidden, its errors are not.
+gen_cfg() { local log; log=$(grub-mkconfig -o "$1" 2>&1) || { echo "$log" >&2; return 1; }; }
+# The entries find the ROOT filesystem by UUID and load $BOOTDIR/vmlinuz from it. With /boot on its own
+# partition that path does not exist there (the files are at /sky1/... of another filesystem), GRUB could load
+# nothing and a headless board would depend on the fallback at every boot. Refuse instead of installing that.
+check_boot_fs() {
+  local r b; r=$(findmnt -no UUID /) || true; b=$(findmnt -no UUID --target "$BOOTDIR") || true
+  [ -n "$r" ] || die "no root UUID"
+  [ "$b" = "$r" ] || die "$BOOTDIR is not on the root filesystem (a separate /boot partition?). The sky1 GRUB entries
+       load $BOOTDIR/vmlinuz from the root filesystem, so they could not find the kernel. This layout is not
+       supported: keep /boot on the root filesystem (Armbian's default)."
+}
 
-REPO=$(cd "$(dirname "$0")/.." && pwd)
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # shellcheck disable=SC1091
 . "$REPO/kernel.conf"
+# shellcheck disable=SC1091
+. "$REPO/scripts/lib-guard.sh"   # board_problem
 DTB_NAME=sky1-orangepi-6.dtb
 BOOTDIR=${BOOTDIR:-/boot/sky1}
 MODROOT=${MODROOT:-}   # test hook: alternate root for /lib/modules
@@ -47,8 +98,12 @@ load_build() {
   [ -f "$SRC/arch/arm64/boot/dts/cix/$DTB_NAME" ] || die "$DTB_NAME missing"
   # A package's files carry the times dpkg gave them, so the freshness check only applies to build trees.
   [ "${SKY1_PKG:-0}" = 1 ] || [ "$SRC/arch/arm64/boot/Image" -nt "$SRC/.config" ] || die "Image older than .config; rebuild"
-  # shellcheck disable=SC1091
-  [ "${SKY1_PKG:-0}" = 1 ] || . "$WORK/env.sh"
+  if [ "${SKY1_PKG:-0}" != 1 ]; then
+    [ -f "$WORK/env.sh" ] || die "$WORK/env.sh missing (setup.sh packages writes it)"
+    trusted_file "$WORK/env.sh"   # sourced by root
+    # shellcheck disable=SC1091
+    . "$WORK/env.sh"
+  fi
 }
 
 # Only for an r8125 build (NIC_DRIVER=r8125); the default r8169 reads the real MACs itself.
@@ -112,9 +167,8 @@ verify_bootlog() {
   [ -f "$BOOTLOG_CONF" ] || die "$BOOTLOG_CONF missing"
   "$REPO/scripts/bootlog-area.sh" prove "$BOOTLOG_CONF" "$BOOTLOG_FILE"
   if [ -f "$NETCON_CONF" ]; then
-    # shellcheck disable=SC1090
-    . "$NETCON_CONF"
-    for v in REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC; do [ -n "${!v:-}" ] || die "$v empty in $NETCON_CONF"; done
+    local REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC
+    netcon_load "$NETCON_CONF"
     ok "netconsole target configured"
   else
     echo "  note: no $NETCON_CONF; netconsole disabled"
@@ -126,6 +180,9 @@ verify() {
   local M=$MODROOT/lib/modules/$KREL
   [ -d "$M" ] || die "$M missing"; ok "$M exists"
   for f in modules.dep modules.builtin modules.order; do [ -s "$M/$f" ] || die "$M/$f missing/empty"; done; ok "modules.dep/builtin/order present"
+  local bad; bad=$(find "$M" ! -type l \( ! -uid 0 -o -perm /022 \) -print -quit)
+  [ -z "$bad" ] || die "$bad is not root's or is writable by others: a user could replace a module root loads (run stage)"
+  ok "module tree is root's and only root can write it"
   modinfo ${MODROOT:+-b "$MODROOT"} -k "$KREL" panthor >/dev/null 2>&1 || die "module panthor not found for $KREL"
   local vm; vm=$(modinfo ${MODROOT:+-b "$MODROOT"} -k "$KREL" -F vermagic panthor | awk '{print $1}')
   [ "$vm" = "$KREL" ] || die "panthor vermagic '$vm' != '$KREL'"; ok "panthor module present, vermagic matches"
@@ -166,64 +223,106 @@ verify() {
   [ -z "$missing" ] || { rm -rf "$T"; die "initrd programs cannot run inside the initrd:$missing"; }
   ok "initrd programs (modprobe, udevd, udevadm) run inside the initrd, nothing from /home"
   # Run the initrd's own logger with the initrd's own tools (its busybox dd etc.) against a scratch
-  # file, so a tool incompatibility shows up here and not as an empty log after a test boot.
-  local S; S=$(mktemp -d)
-  head -c 65536 /dev/zero > "$S/area"
-  printf 'DEV=%s\nOFFSET=8192\nSIZE=16384\n' "$S/area" > "$S/conf"
-  env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$S/conf" SKY1_TMP="$S/tmp" \
-    SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" SKY1_KMSG=/dev/null \
-    SKY1_DMESG="echo sky1-selftest-dmesg" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" dump
-  if ! dd if="$S/area" bs=4096 skip=2 count=4 status=none | tr -d '\000' | grep -q 'sky1-selftest-dmesg'; then
+  # disk, so a tool incompatibility shows up here and not as an empty log after a test boot.
+  # The scratch disk is a file found through a stand-in for /sys/block, as the real one is at boot.
+  local S SID=5e1f7e575e1f7e575e1f7e575e1f7e57; S=$(mktemp -d)
+  mkdir -p "$S/sys/t0" "$S/dev"; echo sky1-selftest > "$S/sys/t0/wwid"
+  st_area() {  # $1 = offset, $2 = id in the header: a sparse disk with an area header at $1, and its conf
+    rm -f "$S/dev/t0" "$S/stop"; truncate -s $(($1 + 65536)) "$S/dev/t0"
+    printf 'SKY1BOOTLOG-AREA %s\n' "$2" | dd of="$S/dev/t0" bs=4096 seek=$(($1 / 4096)) conv=notrunc status=none
+    printf 'DEV=/dev/t0\nDISKID=wwid:sky1-selftest\nOFFSET=%s\nSIZE=16384\nID=%s\n' "$1" "$SID" > "$S/conf"
+  }
+  st_run() {  # $1 = dmesg text, $2... = logger arguments
+    env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$S/conf" SKY1_TMP="$S/tmp" \
+      SKY1_BOOTLOG_STOP="$S/stop" SKY1_SYSBLOCK="$S/sys" SKY1_DEVDIR="$S/dev" SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" \
+      SKY1_KMSG=/dev/null SKY1_DMESG="echo $1" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" "${@:2}"
+  }
+  st_area 8192 "$SID"; st_run sky1-selftest-dmesg dump
+  if ! dd if="$S/dev/t0" bs=4096 skip=3 count=3 status=none | tr -d '\000' | grep -q 'sky1-selftest-dmesg'; then
     rm -rf "$S" "$T"; die "initrd's boot logger, run with the initrd's own tools, wrote nothing"
   fi
-  [ "$(head -c 8192 "$S/area" | tr -d '\000' | wc -c)" -eq 0 ] || { rm -rf "$S" "$T"; die "initrd's boot logger wrote outside its area"; }
+  [ "$(head -c 8192 "$S/dev/t0" | tr -d '\000' | wc -c)" -eq 0 ] || { rm -rf "$S" "$T"; die "initrd's boot logger wrote outside its area"; }
+  [ "$(dd if="$S/dev/t0" bs=4096 skip=2 count=1 status=none | tr -d '\000')" = "SKY1BOOTLOG-AREA $SID" ] \
+    || { rm -rf "$S" "$T"; die "initrd's boot logger wrote over the area's header"; }
+  # The header check must hold with the initrd's tools too: another id at that place, and nothing is written.
+  st_area 8192 00000000000000000000000000000000; cp "$S/dev/t0" "$S/before"; st_run sky1-selftest-stale dump 2>/dev/null || true
+  cmp -s "$S/dev/t0" "$S/before" || { rm -rf "$S" "$T"; die "initrd's boot logger wrote to a place that is not its area (header check failed)"; }
   # The writer must seek: klibc dd reads through the disk up to the area, which stalled boots
   # for minutes with the area ~900 GiB in. Check the choice, then time a write 1 TiB into a sparse file.
-  local W; W=$(env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$S/conf" \
-    SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" writer)
+  local W; W=$(st_run x writer)
   case "$W" in "$IR/usr/lib/sky1/busybox dd") ;; *) rm -rf "$S" "$T"; die "initrd's boot logger has no seeking dd (writer: '$W'); install busybox and rebuild the initrd";; esac
-  rm -f "$S/area"; truncate -s $((1024 * 1024 * 1024 * 1024 + 65536)) "$S/area"
-  printf 'DEV=%s\nOFFSET=%s\nSIZE=16384\n' "$S/area" $((1024 * 1024 * 1024 * 1024)) > "$S/conf"
+  st_area $((1024 * 1024 * 1024 * 1024)) "$SID"
   if ! timeout 20 env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$S/conf" SKY1_TMP="$S/tmp" \
-      SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" SKY1_KMSG=/dev/null SKY1_DMESG="echo sky1-selftest-far" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" dump \
-    || ! tail -c 65536 "$S/area" | tr -d '\000' | grep -q 'sky1-selftest-far'; then
+      SKY1_BOOTLOG_STOP="$S/stop" SKY1_SYSBLOCK="$S/sys" SKY1_DEVDIR="$S/dev" SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" \
+      SKY1_KMSG=/dev/null SKY1_DMESG="echo sky1-selftest-far" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" dump \
+    || ! tail -c 65536 "$S/dev/t0" | tr -d '\000' | grep -q 'sky1-selftest-far'; then
     rm -rf "$S" "$T"; die "initrd's boot logger cannot write 1 TiB into a disk within 20 s (dd does not seek)"
   fi
+  ok "initrd's boot logger works with the initrd's own seeking dd (self-test, near and 1 TiB in), and only where its header is"
+  # And the real thing, read-only: with the conf in the initrd and the initrd's tools, the logger finds the
+  # disk by its id and the area's header on it. This is the check every boot makes before it writes.
+  env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$IR/etc/sky1-bootlog.conf" SKY1_BOOTLOG_STOP="$S/stop2" \
+    SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" SKY1_KMSG=/dev/null "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" check \
+    || { rm -rf "$S" "$T"; die "initrd's boot logger does not find the boot-log area (disk id or header); run stage"; }
   rm -rf "$S"
-  ok "initrd's boot logger works with the initrd's own seeking dd (self-test, near and 1 TiB in)"
+  ok "initrd's boot logger finds the disk by its id and the area's header on it"
   ( verify_links "$IR" ) || { rm -rf "$T"; die "NIC MAC pin check failed"; }
   rm -rf "$T"
   ok "initrd has modules for $KREL and the boot logger wired into init-top/init-bottom"
   verify_bootlog
   [ -f /lib/firmware/arm/mali/arch12.8/mali_csffw.bin ] || die "Mali CSF firmware missing"; ok "Mali CSF firmware present"
+  [ -f /etc/udev/rules.d/60-sky1-npu.rules ] || [ -f /usr/lib/udev/rules.d/60-sky1-npu.rules ] || die "udev rule for /dev/aipu missing (run stage)"
+  ok "udev rule: /dev/aipu (NPU) is root:render 0660"
   echo "== all checks passed"
 }
 
+# Root loads these modules, so root must own them and nobody else may write them. A prebuilt tree was unpacked
+# by the user who ran setup.sh: copied as it is (cp -a) it stayed that user's, and any process of that user could
+# replace a module. Symlinks are not followed, and no setuid/setgid bit survives.
+own_modules() {  # $1 = installed module tree
+  chown -R -h 0:0 "$1"
+  chmod -R go-w,a-s "$1"
+}
+copy_modules() {  # $1 = module tree unpacked from a release, $2 = where to install it
+  rm -rf "$2"
+  cp -a --no-preserve=ownership "$1" "$2"
+  own_modules "$2"
+}
+
 stage() {
-  need_root; load_build
+  need_root; need_board; load_build; check_boot_fs
   echo "== stage $KREL"
   if [ "${SKY1_PKG:-0}" = 1 ]; then
     # .deb package: dpkg owns /lib/modules/$KREL and has already unpacked it
     [ -d "/lib/modules/$KREL/kernel" ] || die "/lib/modules/$KREL missing; the package did not unpack its modules"
   elif [ -d "$SRC/modinst/lib/modules/$KREL" ]; then
     # prebuilt release (setup.sh --prebuilt): modules come ready-installed in modinst/
-    rm -rf "/lib/modules/$KREL"
-    cp -a "$SRC/modinst/lib/modules/$KREL" "/lib/modules/$KREL"
+    copy_modules "$SRC/modinst/lib/modules/$KREL" "/lib/modules/$KREL"
   else
     make -C "$SRC" HOSTCC="$HOSTCC" CC="$CC" -s modules_install
+    own_modules "/lib/modules/$KREL"
   fi
   depmod "$KREL"
   # Module trees of earlier sky1 releases stay until the new kernel has booted and passed
   # `setup.sh check`, which then runs `install.sh prune`.
   install -d "$BOOTDIR"
-  install -m644 "$SRC/arch/arm64/boot/Image" "$BOOTDIR/vmlinuz"
-  install -m644 "$SRC/arch/arm64/boot/dts/cix/$DTB_NAME" "$BOOTDIR/$DTB_NAME"
-  install -m644 "$SRC/.config" "$BOOTDIR/config"
-  echo "$KREL" > "$BOOTDIR/kernel.release"
+  # each file is replaced by rename (put): the default entry may be booted between any two of these lines
+  put 644 "$SRC/arch/arm64/boot/Image" "$BOOTDIR/vmlinuz"
+  put 644 "$SRC/arch/arm64/boot/dts/cix/$DTB_NAME" "$BOOTDIR/$DTB_NAME"
+  put 644 "$SRC/.config" "$BOOTDIR/config"
+  echo "$KREL" > "$BOOTDIR/kernel.release.new" && mv -f "$BOOTDIR/kernel.release.new" "$BOOTDIR/kernel.release"
   # boot logger: raw log area + private initramfs confdir
   install -d "$(dirname "$BOOTLOG_FILE")"
   "$REPO/scripts/bootlog-area.sh" setup "$BOOTLOG_FILE" "$BOOTLOG_CONF"
-  if [ -f "$WORK/netconsole.conf" ]; then install -m644 "$WORK/netconsole.conf" "$NETCON_CONF"; fi
+  # netconsole target: only the four addresses, checked and rewritten, go to /etc (and from there into the initrd)
+  if [ -f "$WORK/netconsole.conf" ]; then
+    trusted_file "$WORK/netconsole.conf"
+    local REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC
+    netcon_load "$WORK/netconsole.conf"
+    printf 'REMOTE_IP=%s\nREMOTE_MAC=%s\nLOCAL_IP=%s\nLOCAL_MAC=%s\n' "$REMOTE_IP" "$REMOTE_MAC" "$LOCAL_IP" "$LOCAL_MAC" > "$NETCON_CONF.new"
+    chmod 640 "$NETCON_CONF.new"; chgrp adm "$NETCON_CONF.new" 2>/dev/null || chmod 600 "$NETCON_CONF.new"
+    mv -f "$NETCON_CONF.new" "$NETCON_CONF"
+  fi
   if [ "$(nic_driver "$KREL")" = r8169 ]; then
     rm -f "$LINK_PREFIX"*.link; ok "r8169 kernel: no NIC MAC pins needed"
   else
@@ -243,7 +342,10 @@ stage() {
   # it, which put libcrypto.so.3 under /home/.../tc/rtlib in the initrd (modprobe and udevd
   # then fail at boot). mkinitramfs must resolve libraries exactly as the booted system will.
   env -u LD_LIBRARY_PATH -u CC -u HOSTCC PATH=/usr/sbin:/usr/bin:/sbin:/bin \
-    mkinitramfs -d "$CONFDIR" -o "$BOOTDIR/initrd.img" "$KREL" 2> >(grep -v 'Kernel configuration /boot/config-' >&2)
+    mkinitramfs -d "$CONFDIR" -o "$BOOTDIR/initrd.img.new" "$KREL" 2> >(grep -v 'Kernel configuration /boot/config-' >&2) \
+    || { rm -f "$BOOTDIR/initrd.img.new"; die "mkinitramfs failed; $BOOTDIR/initrd.img left as it was"; }
+  [ -s "$BOOTDIR/initrd.img.new" ] || { rm -f "$BOOTDIR/initrd.img.new"; die "mkinitramfs wrote an empty initrd; $BOOTDIR/initrd.img left as it was"; }
+  sync "$BOOTDIR/initrd.img.new"; mv -f "$BOOTDIR/initrd.img.new" "$BOOTDIR/initrd.img"
   install -m755 "$REPO/scripts/boot-report.sh" /usr/local/sbin/sky1-boot-report
   install -m755 "$REPO/scripts/grubenv.sh" /usr/local/sbin/sky1-grubenv
   install -m644 "$REPO/systemd/sky1-boot-report.service" "$REPO/systemd/sky1-boot-confirm.service" /etc/systemd/system/
@@ -254,7 +356,12 @@ stage() {
     ok "fake-hwclock only moves the clock forward (the RTC sets it at boot)"
   fi
   systemctl daemon-reload; systemctl enable -q sky1-boot-report.service sky1-boot-confirm.service
+  # /dev/aipu (the NPU) for the render group; the kernel packages ship the rule themselves (udev/60-sky1-npu.rules)
+  [ "${SKY1_PKG:-0}" = 1 ] || install -D -m644 "$REPO/udev/60-sky1-npu.rules" /etc/udev/rules.d/60-sky1-npu.rules
+  udevadm control --reload 2>/dev/null || true
+  [ ! -e /dev/aipu ] || udevadm trigger --name-match=aipu 2>/dev/null || true
   sync   # modules, /boot/sky1 and the initrd must be on disk before anyone reboots
+  flush_fs "$BOOTDIR/vmlinuz"   # and where GRUB reads them
   verify
 }
 
@@ -277,8 +384,8 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   # 86 s still gets its retry (initramfs/sky1-nvme-retry). Only a boot whose root disk never comes falls back later.
   c="root=UUID=$uuid ro rootwait rootdelay=180 panic=$panic sky1test=$tag$dbg clk_ignore_unused efi=noruntime$early"
   if [ -f "$NETCON_CONF" ]; then
-    # shellcheck disable=SC1090
-    . "$NETCON_CONF"
+    local REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC
+    netcon_load "$NETCON_CONF"
     nc=" netpoll.carrier_timeout=15 netconsole=+6665@$LOCAL_IP/$LOCAL_MAC,6666@$REMOTE_IP/$REMOTE_MAC"
   fi
   # EXTRA_CMDLINE: extra parameters for a one-shot debug boot (e.g. initcall_debug). Not used
@@ -286,7 +393,7 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   if [ -n "${EXTRA_CMDLINE:-}" ] && [ "${DEFAULT:-0}" != 1 ]; then c="$c $EXTRA_CMDLINE"; fi
   case "$mode" in
     dt)   [ -n "$early" ] || c="$c earlycon"; c="$c acpi=off console=ttyAMA2,115200" ;;
-    acpi) c="$c acpi=force arm-smmu-v3.disable_bypass=0" ;;
+    acpi) c="$c acpi=force" ;;
     *) die "mode must be dt or acpi" ;;
   esac
   # The last console= becomes /dev/console, which gets the initramfs and init messages.
@@ -306,6 +413,12 @@ DEFAULT_SNIPPET=/etc/grub.d/44_sky1_default
 DEFAULT_ENTRY="Sky1 (acpi)"
 write_default_snippet() {  # $1 = output file
   local uuid; uuid=$(findmnt -no UUID /); [ -n "$uuid" ] || die "no root UUID"
+  # A kernel or initrd GRUB cannot load (missing, unreadable filesystem) is a failed boot too, and one the
+  # pending mark alone would never catch: the entry would end without booting and GRUB would wait at its menu
+  # for a key, for ever on a headless board. So the entry checks `linux` and `initrd`; if either fails it records
+  # the failure the same way the top of the file does for a boot that never came up (sky1_failed=1) and loads
+  # the menu again, where sky1_failed=1 now leaves the default at entry 0, Armbian. `fallback=0` is GRUB's own
+  # net under that: if the entry still ends without booting, GRUB tries entry 0.
   cat > "$1" <<GRUB
 #!/bin/sh
 cat <<'MENU'
@@ -317,14 +430,24 @@ if [ "\${boot_once}" != "true" ]; then
   fi
   if [ "\${sky1_failed}" != "1" ]; then
     set default="$DEFAULT_ENTRY"
+    set fallback=0
   fi
 fi
 menuentry "$DEFAULT_ENTRY" {
     set sky1_pending=1
     save_env sky1_pending
     search --no-floppy --fs-uuid --set=root $uuid
-    linux $BOOTDIR/vmlinuz $(DEFAULT=1 SERIAL=0 SCREEN=0 cmdline acpi "$uuid")
-    initrd $BOOTDIR/initrd.img
+    set sky1_loaded=0
+    if linux $BOOTDIR/vmlinuz $(DEFAULT=1 SERIAL=0 SCREEN=0 cmdline acpi "$uuid"); then
+      if initrd $BOOTDIR/initrd.img; then set sky1_loaded=1; fi
+    fi
+    if [ "\${sky1_loaded}" != "1" ]; then
+      set sky1_failed=1
+      set sky1_pending=0
+      save_env sky1_failed sky1_pending
+      echo "Sky1: kernel or initrd could not be loaded; booting Armbian (entry 0)"
+      configfile \${prefix}/grub.cfg
+    fi
 }
 MENU
 GRUB
@@ -342,32 +465,43 @@ check_default_cfg() {  # $1 = grub.cfg
   grep -A4 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep -q 'save_env sky1_pending' || die "entry does not set sky1_pending"
   grep -A8 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep -q 'sky1test=default' || die "entry lacks sky1test=default"
   grep -A8 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep -q 'panic=10' || die "entry would not reboot on panic"
+  grep -A16 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep -q "if linux $BOOTDIR/vmlinuz " || die "entry does not check that the kernel loads"
+  grep -A16 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep -q 'configfile ' || die "entry has no way to Armbian when the kernel cannot be loaded"
+  grep -q 'set fallback=0' "$cfg" || die "GRUB fallback entry not set"
   local which="generated grub.cfg"; [ "$cfg" = /boot/grub/grub.cfg ] && which="installed /boot/grub/grub.cfg"
   ok "$which: '$DEFAULT_ENTRY' is the default, Armbian is entry 0 and the fallback, syntax OK"
 }
 
 make_default() {
-  need_root; load_build
+  need_root; need_board; load_build; check_boot_fs
   # the package postinst runs stage (which ends with verify) right before this; don't run every check twice
   [ "${SKY1_VERIFIED:-0}" = 1 ] || verify
   systemctl is-enabled -q sky1-boot-confirm.service || die "sky1-boot-confirm.service not enabled (it confirms boots); run stage"
   grep -q 'sky1_pending=0' /usr/local/sbin/sky1-grubenv || die "installed sky1-grubenv cannot confirm boots; run stage"
   local tmpcfg; tmpcfg=$(mktemp)
   write_default_snippet "$DEFAULT_SNIPPET"
-  grub-mkconfig -o "$tmpcfg" 2>/dev/null || { rm -f "$DEFAULT_SNIPPET" "$tmpcfg"; die "grub-mkconfig failed"; }
+  gen_cfg "$tmpcfg" || { rm -f "$DEFAULT_SNIPPET" "$tmpcfg"; die "grub-mkconfig failed"; }
   ( check_default_cfg "$tmpcfg" ) || { rm -f "$DEFAULT_SNIPPET" "$tmpcfg"; die "generated grub.cfg rejected; nothing installed"; }
-  install -m644 "$tmpcfg" /boot/grub/grub.cfg; rm -f "$tmpcfg"
+  put 644 "$tmpcfg" /boot/grub/grub.cfg; rm -f "$tmpcfg"; flush_fs /boot/grub/grub.cfg
   check_default_cfg /boot/grub/grub.cfg
   genv unset sky1_failed sky1_pending
   ! grub-editenv list | grep -qE '^sky1_(failed|pending)=' || die "fallback state not cleared"
   ok "sky1 is the default boot; Armbian takes over automatically if a sky1 boot never comes up"
 }
 
+# regen_cfg: grub.cfg from the snippets as they are now, checked, then renamed into place. A failure is reported
+# (update-grub's errors used to be thrown away, and set -e ended the script without a word) and leaves grub.cfg alone.
+regen_cfg() {
+  local tmpcfg; tmpcfg=$(mktemp)
+  gen_cfg "$tmpcfg" || { rm -f "$tmpcfg"; die "grub-mkconfig failed; /boot/grub/grub.cfg left as it was"; }
+  grub-script-check "$tmpcfg" || { rm -f "$tmpcfg"; die "grub-script-check failed on the generated grub.cfg; /boot/grub/grub.cfg left as it was"; }
+  put 644 "$tmpcfg" /boot/grub/grub.cfg; rm -f "$tmpcfg"; flush_fs /boot/grub/grub.cfg
+}
+
 unmake_default() {
   need_root
   rm -f "$DEFAULT_SNIPPET"
-  update-grub 2>/dev/null
-  grub-script-check /boot/grub/grub.cfg || die "grub-script-check failed"
+  regen_cfg
   ! grep -q "$DEFAULT_ENTRY" /boot/grub/grub.cfg || die "default entry still in grub.cfg"
   genv unset sky1_failed sky1_pending
   ok "Armbian is the default again"
@@ -379,7 +513,8 @@ write_snippet() {  # $1 = output file, $2 = mode
   entry="$ENTRY_PREFIX ($2)"
   # sky1_stage records the last GRUB step reached, so a failure that falls back to Armbian
   # (hidden menu, timeout 0) still says where it failed. "boot_returned" = kernel was started
-  # but its EFI stub returned to GRUB.
+  # but its EFI stub returned to GRUB, or nothing could be loaded. The entry then loads the menu again
+  # (next_entry is already cleared, so that boots the default) instead of leaving GRUB waiting at its menu.
   [ "$2" = dt ] && dtline="    if devicetree $BOOTDIR/$DTB_NAME; then set sky1_stage=dtb_ok; else set sky1_stage=dtb_failed; fi
     save_env sky1_stage"
   cat > "$1" <<GRUB
@@ -399,6 +534,8 @@ $dtline
     boot
     set sky1_stage=boot_returned
     save_env sky1_stage
+    echo "Sky1 test entry could not boot; back to the default entry"
+    configfile \${prefix}/grub.cfg
 }
 MENU
 GRUB
@@ -437,12 +574,12 @@ check_disarmed() {  # $1 = grub.cfg
 arm() {  # $1 = mode
   local mode=${1:?usage: arm dt|acpi}
   [ "$mode" = dt ] || [ "$mode" = acpi ] || die "mode must be dt or acpi"
-  need_root; load_build; verify
+  need_root; load_build; check_boot_fs; verify
   local tmpcfg; tmpcfg=$(mktemp)
   write_snippet "$GRUB_SNIPPET" "$mode"
-  grub-mkconfig -o "$tmpcfg" 2>/dev/null || { rm -f "$GRUB_SNIPPET" "$tmpcfg"; die "grub-mkconfig failed"; }
+  gen_cfg "$tmpcfg" || { rm -f "$GRUB_SNIPPET" "$tmpcfg"; die "grub-mkconfig failed"; }
   ( check_grub_cfg "$tmpcfg" "$mode" ) || { rm -f "$GRUB_SNIPPET" "$tmpcfg"; die "generated grub.cfg rejected; nothing installed"; }
-  install -m644 "$tmpcfg" /boot/grub/grub.cfg; rm -f "$tmpcfg"
+  put 644 "$tmpcfg" /boot/grub/grub.cfg; rm -f "$tmpcfg"; flush_fs /boot/grub/grub.cfg
   check_grub_cfg /boot/grub/grub.cfg "$mode"
   genv unset sky1_picked sky1_stage
   genv set "next_entry=$ENTRY_PREFIX ($mode)"   # what grub-reboot does, but in place and flushed
@@ -471,7 +608,7 @@ disarm() {
   # leftovers of the first (broken) install, which made 10_linux add sky1 entries
   rm -f /boot/vmlinuz-6.18.14-sky1 /boot/initrd.img-6.18.14-sky1 /boot/config-6.18.14-sky1 /boot/sky1-orangepi-6.dtb
   rm -rf "/lib/modules/6.18.14-sky1+"
-  update-grub 2>/dev/null
+  regen_cfg
   check_disarmed /boot/grub/grub.cfg
   genv unset next_entry
   local E; E=$(grub-editenv list)
