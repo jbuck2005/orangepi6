@@ -1594,11 +1594,27 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - `scripts/assemble-release.sh` was committed without its executable bit (mode 644), so step 3 of the release
   process failed as written on the board; it is executable now. At the release commit run it with `bash`.
 
+## 2026-12-01: empty DisplayPort port no longer floods the console (7.3 `0105`, 6.18 `post/0058`)
+
+- With nothing in the USB-C DisplayPort port (or the monitor's power-only USB-C cable in), HPD reads high and each
+  probe and hotplug check printed "failed to do aux transfer (-110)" 7-10 times plus "read dcpd caps failed..." at
+  error level before the port was reported disconnected (behaviour since the no-sink fix, `0093` / `post/0046`).
+- New patch on both tracks: the driver tracks whether a sink has answered a DPCD read since HPD last went high. Until
+  one has, AUX and DPCD-caps failures go to `dev_dbg`; once a sink has answered they stay errors, so link problems
+  with a monitor attached are still reported. "HPD high but no sink on AUX ..., reporting disconnected" now prints
+  once per HPD-high period, not on every detect.
+- Also fixed: `trilin_dp_aux_transfer()` treated a failed AUX command as success when `printk_ratelimit()` suppressed
+  the message (the error exit sat inside the ratelimit test), returning the full size with an unfilled buffer.
+- Not in v2026.12.01; targets the next release. Developed on branch `fix/dptx-quiet-no-sink-aux` against 6.18.64;
+  carried on the kernel bump branch below (the 6.18 patch lives in `patches/6.18.66/post/`), since the board tests
+  the two together. Board test pending: empty port and power-only cable give one info line and no errors; a real DP
+  monitor still comes up.
+
 ## 2026-12-01: kernels bumped to 7.3.7 and 6.18.66 (not yet built or board-tested)
 
 The newest stable kernels when this was prepared were 7.3.7 and 6.18.66, one past the planned 7.3.6/6.18.65.
-Every patch now applies exactly on both (7.3: 105 patches; 6.18: the 139 Sky1 patches, 7 of them rebased here, and
-51 `post/` patches); the files each fix touches were compiled for arm64 with the track's config, with no warnings. Not yet
+Every patch now applies exactly on both (7.3: 106 patches; 6.18: the 139 Sky1 patches, 7 of them rebased here, and
+52 `post/` patches); the files each fix touches were compiled for arm64 with the track's config, with no warnings. Not yet
 built in full or tested on the board.
 
 - Fixed regulators under ACPI (both tracks): stable 7.3.6 and 6.18.65 picked up "regulator: fixed: reject
@@ -1616,12 +1632,15 @@ built in full or tested on the board.
 - `patches/6.18.64/` is now `patches/6.18.66/`; scripts, tests and comments follow.
 - Chen Yu's SIS_UTIL fix is not in 7.3.7, so 7.3 `0055` stays.
 - The open "add the fixed-regulator ACPI fix" item is done by this change.
+- Also carries the quiet no-sink DP fix above (7.3 `0105`, 6.18 `post/0058`), applied exactly on both new
+  kernels, so the branch matches what the board is testing.
 - Merge this only together with the release that ships these kernels: `setup.sh --prebuilt` looks for a tarball
   named after `KV`, and v2026.12.01 has only 7.3.5 and 6.18.64.
 
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
+- Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): board test on the next build.
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
   HDMI) on the next board build.
