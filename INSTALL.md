@@ -89,6 +89,26 @@ scripts/setup.sh check        # panthor, /dev/dri/renderD128, Vulkan = panvk, GL
 scripts/gpu-test.sh           # optional: vulkaninfo, glmark2, vkmark; asks for sudo to read the kernel log
 ```
 
+### Recommended: stop GRUB writing UEFI variables
+
+The firmware lives in one soldered SPI flash with no recovery mode, and its UEFI variables are stored in that same
+flash, so every variable write is a small risk ([docs/UEFI-NVRAM.md](docs/UEFI-NVRAM.md)). The sky1 entries already
+boot with `efi=noruntime`. These two steps do the same for Armbian's own kernel and stop GRUB package upgrades from
+rewriting the boot entries:
+
+```bash
+echo 'grub-efi-arm64 grub2/update_nvram boolean false' | sudo debconf-set-selections
+echo 'GRUB_CMDLINE_LINUX="$GRUB_CMDLINE_LINUX efi=noruntime"' | sudo tee /etc/default/grub.d/99-sky1-efi-noruntime.cfg
+sudo update-grub
+```
+
+With `update_nvram` false, GRUB's package scripts run `grub-install` with `--no-nvram`. After `update-grub` both
+Armbian entries carry `efi=noruntime`. Check by booting the Armbian entry once: `dmesg` shows "EFI runtime services
+will be disabled", `/sys/firmware/efi/efivars` is empty and `efibootmgr` reports that EFI variables are not
+supported. That is expected: on the Armbian kernel `efibootmgr`, the EFI RTC and efivars are no longer available.
+Boot order and boot entries can still be changed in firmware setup (Esc at power-on). To undo: delete the `.cfg`
+file, run `sudo update-grub`, and set the debconf value back to `true`.
+
 ### Optional: kernel 6.18.66 LTS instead of 7.3.7
 The repo has two kernel tracks (see `kernel.conf`). **Kernel 7 is the default** (since v2026.11.24): kernel.org 7.3.7
 with this repo's forward port of the Sky1 patches (`patches/7.3/`). **6.18.66 LTS** is the long-tested alternative,

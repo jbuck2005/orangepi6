@@ -62,15 +62,14 @@ firmware bug in reclaiming the variable store when it fills. A reboot from Linux
 - Gates count reboots where the rare event needs them; release checks use a few reboots at normal uptime.
 - Cut power (plug or button) only when Linux has shut down or the board is already off, never during POST. If the
   firmware hangs, wait at least a minute before cutting power, and note the last `[UEFI]` line in the serial log.
-- Once a 1.8 V programmer is available: read the whole flash twice, compare, and keep the image with its SHA-256 as
-  the recovery copy. With that, a corrupted flash is an hour's repair instead of a dead board.
-
-## Proposed, not done (changes Armbian's setup; needs a decision)
-
-- On Armbian: `echo 'grub-efi-arm64 grub2/update_nvram boolean false' | sudo debconf-set-selections`, so GRUB package
-  upgrades stop rewriting boot entries.
-- Add `efi=noruntime` to Armbian's own entries (`GRUB_CMDLINE_LINUX` in `/etc/default/grub`, then `update-grub`). The
-  fallback kernel then can't write variables either. Cost: no `efibootmgr` from Linux (firmware setup still works).
+- On Armbian (done on my board 2026-12-02; the step is in [INSTALL.md](../INSTALL.md#recommended-stop-grub-writing-uefi-variables)):
+  debconf `grub-efi-arm64 grub2/update_nvram` set to false, so GRUB's package scripts run `grub-install --no-nvram`
+  and upgrades stop rewriting boot entries; and `/etc/default/grub.d/99-sky1-efi-noruntime.cfg` with
+  `GRUB_CMDLINE_LINUX="$GRUB_CMDLINE_LINUX efi=noruntime"`, then `update-grub`, so both Armbian entries carry
+  `efi=noruntime` and the fallback kernel can't write variables either. Test boot of Armbian 6.18.45 passed: "EFI
+  runtime services will be disabled", efivars empty, `efibootmgr` unsupported, no failed units. Cost: on the Armbian
+  kernel `efibootmgr`, the EFI RTC and efivars are unavailable (firmware setup still works).
+- No flash backup: an external programmer is ruled out (the chip is soldered and no firmware work is planned).
 
 ## Board checks (read-only, when the board is back)
 
