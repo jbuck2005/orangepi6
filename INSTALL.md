@@ -152,6 +152,17 @@ training (see Known issues); on any other board the kernel may not boot.
   deleted or moved, or the root filesystem was resized or copied to another disk, there is no boot log until
   `scripts/install.sh stage` has run again (`install.sh verify` reports it).
 
+### Posting logs
+When you report a problem, these help: `sudo scripts/install.sh bootlog`, `/var/log/sky1-boot-report.txt` and
+`sudo dmesg`. They are readable by root and the `adm` group only, because they identify your machine and network:
+the kernel command line (root filesystem UUID; with netconsole, both IP and MAC addresses), the network ports' MAC
+addresses, and serial numbers (NVMe, DMI) in the kernel log. Before posting them in public (an issue, a forum),
+replace MAC addresses, UUIDs, IP addresses and serial numbers, e.g.:
+
+    sed -E 's/([0-9a-f]{2}:){5}[0-9a-f]{2}/xx:xx:xx:xx:xx:xx/gi; s/[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}/UUID/gi; s/([0-9]{1,3}\.){3}[0-9]{1,3}/x.x.x.x/g' log.txt
+
+and look through the result for serial numbers and host names.
+
 ## Known issues
 - **Network ports missing after a reboot (fixed by the `r8169` default):** with Realtek's `r8125` driver
   (`NIC_DRIVER=r8125` builds), every warm reboot from the sky1 kernel makes the firmware fail PCIe link training for

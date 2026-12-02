@@ -134,4 +134,13 @@ grep -q 'udev/60-sky1-npu.rules" "\$R/usr/lib/udev/rules.d/60-sky1-npu.rules"' "
 ! grep -rnE '^[^#]*(usermod|gpasswd|adduser)' "$SRC_REPO/scripts" "$SRC_REPO/packaging" | grep -v 'die "\|echo \|^[^:]*:[0-9]*: *sudo usermod' \
   && pass "no script adds a user to a group by itself" || fail "a script changes group membership"
 grep -q 'render group' "$SRC_REPO/tools/npu-run.cpp" && grep -q 'usermod -aG render' "$SRC_REPO/scripts/setup.sh" && pass "npu-run and setup.sh npu say how to get access" || fail "no access hint"
+
+echo "-- boot report is not world-readable"
+B=$SRC_REPO/scripts/boot-report.sh
+# every command it could act with is a stand-in (ip reports a default route, so it ends at once; systemctl does nothing)
+mkdir -p "$T/rbin"; printf '#!/bin/sh\nexit 0\n' > "$T/rbin/systemctl"; printf '#!/bin/sh\nexit 0\n' > "$T/rbin/sleep"
+for c in ip dmesg lsmod; do printf '#!/bin/sh\n[ "$1" = -4 ] && echo "default via 192.0.2.1"\necho "aa:bb:cc:dd:ee:ff"\n' > "$T/rbin/$c"; done; chmod +x "$T/rbin/"*
+PATH=$T/rbin:$PATH SKY1_REPORT=$T/report.txt bash "$B" >/dev/null 2>&1
+case "$(stat -c %a "$T/report.txt" 2>/dev/null)" in 640|600) pass "the report is 640 (root:adm) or 600" ;; *) fail "report mode $(stat -c %a "$T/report.txt" 2>&1)" ;; esac
+! grep -q 'chmod 644' "$B" && pass "boot-report.sh no longer makes it 644" || fail "chmod 644 left"
 done_testing

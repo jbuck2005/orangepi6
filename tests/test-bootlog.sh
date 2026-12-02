@@ -175,6 +175,8 @@ else
       bash -c "[ '$(cget DISKID)' = wwid:eui.1000000000000001 ] && [[ '$id1' =~ ^[0-9a-f]{32}$ ]] && [ -n '$off1' ]"
     check "  the header is on the raw disk at that offset" [ "$(rawhdr "$off1")" = "SKY1BOOTLOG-AREA $id1" ]
     expect_ok "prove passes (and changes nothing)" ba prove "$C" "$F"
+    check "  the log file and the conf are not world-readable (640 root:adm, or 600)" \
+      bash -c "case \"\$(stat -c %a '$F') \$(stat -c %a '$C')\" in '640 640'|'600 600') ;; *) exit 1 ;; esac"
     cp "$C" "$T/conf1"
     expect_ok "setup again keeps the area" ba setup "$F" "$C"
     check "  same offset, same id, same conf" cmp -s "$C" "$T/conf1"

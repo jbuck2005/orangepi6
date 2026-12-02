@@ -34,6 +34,9 @@ SIZE=$((8 * 1024 * 1024))
 MAGIC=SKY1BOOTLOG-AREA
 BL=${SKY1_BOOTLOG:-$(dirname "${BASH_SOURCE[0]}")/../initramfs/sky1-bootlog}   # one implementation of disk ids and the boot-time check
 die() { echo "FAIL: $*" >&2; exit 1; }
+# The log is the full early dmesg with the kernel command line (root UUID, netconsole addresses, MAC addresses,
+# serial numbers) and the conf names the disk's WWID: root and the adm group only, 0600 where there is no adm.
+private() { chmod 640 "$1"; chgrp adm "$1" 2>/dev/null || chmod 600 "$1"; }
 conf_get() { [ -f "$1" ] || return 0; sed -n "s/^$2=//p" "$1" | tail -1; }   # the conf is data, never sourced
 
 locate() {  # $1 file -> prints "DISK OFFSET"
@@ -102,10 +105,12 @@ case "${1:-}" in
     fi
     # the proof: what was written through the filesystem is what the raw disk has at disk+offset
     [ "$(header_raw "$disk" "$off")" = "$MAGIC $id" ] || die "raw read at $disk+$off does not show the header of $f"
+    chattr -i "$f" 2>/dev/null || true; private "$f"
     chattr +i "$f" 2>/dev/null || true
     # rule 3: only now the conf (DEV is the kernel name today: for messages, never used to pick the disk)
     printf 'DEV=%s\nDISKID=%s\nOFFSET=%s\nSIZE=%s\nID=%s\nFILE=%s\n' "$disk" "$diskid" "$off" "$SIZE" "$id" "$f" > "$conf.new"
-    if cmp -s "$conf.new" "$conf"; then rm -f "$conf.new"; else chmod 644 "$conf.new"; mv -f "$conf.new" "$conf"; fi
+    private "$conf.new"
+    if cmp -s "$conf.new" "$conf"; then rm -f "$conf.new"; private "$conf"; else mv -f "$conf.new" "$conf"; fi
     boot_check "$conf" "$disk" || die "the boot-time check does not find the area at $disk+$off (disk id $diskid)"
     echo "  ok: boot-log area $f = $disk+$off ($SIZE bytes, id ${id:0:8}), proven by raw read" ;;
   prove)
