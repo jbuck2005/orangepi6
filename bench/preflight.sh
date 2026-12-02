@@ -45,9 +45,10 @@ for u in opi6-bench-sensors opi6-bench-kmsg; do
   [ "$s" = active ] && [ "$e" = enabled ] && line PASS "$u active, enabled" || line FAIL "$u is ${s:-?}/${e:-?} (sudo bench/benchlog.sh install)"
 done
 d=$("$HERE/benchlog.sh" dir)
-if [ -s "$d/sensors.csv" ]; then
-  age=$(( $(date +%s) - $(stat -c %Y "$d/sensors.csv") ))
-  [ $age -le 60 ] && line PASS "sensor log $d, last sample ${age}s ago" || line FAIL "sensor log stale: last sample ${age}s ago"
+sf=$(ls -t "$d"/sensors*.csv 2>/dev/null | head -n 1)   # the newest: sensors.csv, or sensors-<time>.csv
+if [ -s "$sf" ]; then
+  age=$(( $(date +%s) - $(stat -c %Y "$sf") ))
+  [ $age -le 60 ] && line PASS "sensor log $sf, last sample ${age}s ago" || line FAIL "sensor log stale: last sample ${age}s ago"
 else line FAIL "no sensor log for this boot ($d)"; fi
 kl() { dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null; }   # the kernel log, also with dmesg_restrict
 lk=$(kl | grep -a 'bench-t:' | tail -n 1)
@@ -55,6 +56,7 @@ if [ -n "$lk" ]; then
   ts=$(echo "$lk" | grep -oE '^\[ *[0-9]+' | tr -dc 0-9); up=$(cut -d. -f1 /proc/uptime)
   [ -n "$ts" ] && [ $(( up - ts )) -le 180 ] && line PASS "kernel-log temperatures $(( up - ts ))s ago (they reach the serial console)" \
     || line FAIL "last kernel-log temperature line is old: $lk"
+  case $lk in *"mhz= "*|*"mhz=none"*|*"cap= "*|*"cap=none"*) line FAIL "kernel-log line has no CPU clocks: $lk" ;; esac
 else line FAIL "no bench-t: line in the kernel log"; fi
 sup=$(kl | grep -a -c 'output lines suppressed due to ratelimiting')
 [ "$sup" -gt 0 ] && line INFO "kernel log: $sup notes of user-space lines dropped by the /dev/kmsg rate limit"

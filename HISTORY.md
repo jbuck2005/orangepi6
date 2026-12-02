@@ -1952,11 +1952,26 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
   `bench/rtc/` were replaced. `bench/RMA-EVIDENCE.md` and `bench/CRASH-ANALYSIS.md` no longer link to the removed
   files; the written summary stays.
 
+## 2026-12-02: bench logger now records CPU clocks from boot
+
+- Cause of the empty `mhz=` and `cap=` in the `bench-t` kernel-log lines: the sensors service starts about 8.5 s
+  into boot, but `cppc_cpufreq` is a module and makes the cpufreq policies a moment later. `bench/lib-sensors.sh`
+  listed the policies once, when the service started, so the list stayed empty for the whole boot. The board's
+  serial logs show it on both kernels (`bench-log: start 6.18.64-sky1 ... caps  folder`), not only on 7.3.7. My
+  separate 1 s clock logger was started by hand later, so it saw the policies.
+- `bench/lib-sensors.sh`: new `sensors_scan` reads the thermal, hwmon and policy lists again; `caps_line` and
+  `freqs_line` look again while no policy has been found and print `none` instead of an empty value; unreadable
+  clocks print `na`.
+- `bench/benchlog.sh`: the sensors service rescans every sample. When sensors appear (the policies, a late hwmon) it
+  starts `sensors-<time>.csv` with the new columns and notes it in the kernel log, so no CSV mixes two column sets.
+  `status` and `bench/preflight.sh` check the newest `sensors*.csv`; preflight also fails a `bench-t` line with no
+  clocks.
+- Tested off the board with a copy of /sys where the policies appear after the start. The board picks this up with
+  `sudo bench/benchlog.sh install` after the current stress campaign.
+
 ## Open items
 
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
-- Sensors on 7.3.7: the `bench-t` lines show empty `mhz=` and `cap=`, because the sensors service does not read the
-  cpufreq policies on that kernel.
 - Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost.
 - Signed release checksums: a later objective.
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
