@@ -124,7 +124,7 @@ Before that fix, Linux on this project's kernels had **no RTC device** (`/sys/cl
   `\_SB_.I2C3.RTC0` (HID `RX008900`, I2C address 0x32), and the in-kernel `rtc-ds1307` driver knows the chip but
   has no ACPI match for it (cixtech/cix-linux-main [#39](https://github.com/cixtech/cix-linux-main/issues/39)).
   CIX's kernel tree carries a driver patch for it (`0049-add-hym8563-rx8900-rtc-driver.patch` in `patches-7.0`).
-  We have not checked whether the non-Plus board's ACPI tables describe the chip the same way, and we have not
+  I have not checked whether the non-Plus board's ACPI tables describe the chip the same way, and I have not
   tried that patch.
 
 So on those kernels Linux takes its time from the network (systemd-timesyncd/NTP), and the battery-backed time is
@@ -146,10 +146,10 @@ forum and docs, the Orange Pi and Armbian forums, and general web search.
 - **Settings lost at power loss:** on the Radxa Orion O6N, Radxa staff say the firmware is "configured to reset to
   default when RTC power loss is detected"; there, settings that would not stick turned out to be a flat battery
   ([Radxa forum, O6N issues](https://forum.radxa.com/t/o6n-issues-bios-settings-reset-pcie-connectivity/30016)).
-  That matches what we see: no battery, no settings.
+  That matches what I see: no battery, no settings.
 - **Board not powering on when power is applied:** an Orion O6 thread
   ([Radxa forum](https://forum.radxa.com/t/issues-with-power-on-for-o6/27677)) describes boards that sometimes
-  don't respond at all at power-up, put down to USB-C PD negotiation. That is a different symptom: our board powers
+  don't respond at all at power-up, put down to USB-C PD negotiation. That is a different symptom: my board powers
   on normally from the button every time.
 - **JRTC1 location and polarity:** no earlier write-up found for the Orange Pi 6.
 

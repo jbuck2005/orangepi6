@@ -1,6 +1,6 @@
 # Kernel 7 CPU scheduling fix (patch 0055)
 
-> **2026-11-30: `0055` is now the upstream fix.** Our stop-gap (scan the whole asymmetric-capacity domain, file
+> **2026-11-30: `0055` is now the upstream fix.** My stop-gap (scan the whole asymmetric-capacity domain, file
 > `0055-sched-fair-scan-the-whole-asym-capacity-domain-on-wakeup.patch`) was replaced by Chen Yu's
 > `0055-sched-fair-Expand-SIS_UTIL-scan-depth-for-small-LLC-system.patch`, posted to LKML as
 > [https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/](https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/)

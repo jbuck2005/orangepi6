@@ -29,7 +29,7 @@ pre-release v2026.11.22 and earlier releases have the old driver.
 The Sky1 patch series carries an old CIX build of the driver (KMD 1.0.0). Its ioctl ABI has 32 ASID bases in
 `struct aipu_cap` and lacks `exec_id` and the DMA-buf bind calls, so no current user library works with it. CIX's
 6.2.0 driver is Arm China's 4.1.0 driver plus a Sky1 layer, and Arm China's 4.1.0 library matches it (4.2.0 and later
-changed `struct aipu_buf_desc` and `struct aipu_job_desc` again). Our `sky1.c` is CIX's 6.2.0 file with the Sky1
+changed `struct aipu_buf_desc` and `struct aipu_job_desc` again). My `sky1.c` is CIX's 6.2.0 file with the Sky1
 series' mainline changes kept: DVFS through the OPP core rather than the SCMI genpd's private struct, and under ACPI
 the `perf` domain attached by index.
 

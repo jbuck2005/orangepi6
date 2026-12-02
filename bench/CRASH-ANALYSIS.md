@@ -32,7 +32,7 @@ at most 52 C, NVMe controller (sensor 1) 45-55 C. The kernel has no EDAC device,
 
 `make -j6 modules` in a tree built with CIX's `config-7.3.defconfig` (cixtech/cix-linux-main): 4,443 modules, each
 linked and then post-processed by `pahole` (BTF) and `resolve_btfids` (`CONFIG_DEBUG_INFO_BTF_MODULES=y`). That is
-many short, memory-heavy, multi-threaded processes on all 12 cores at once. Our own sky1 config builds 1,559 modules
+many short, memory-heavy, multi-threaded processes on all 12 cores at once. My own sky1 config builds 1,559 modules
 without BTF; it and `stress-ng --vm --verify --cpu` ran 10 hours uncapped without an error (HISTORY.md, 2026-11-24).
 
 Reproducer: `bench/crash-repro.sh` (rebuilds all modules N times; optional core set and frequency cap).
@@ -60,7 +60,7 @@ Memory 6000 MT/s, fan on, release kernel, `-j6` unless noted. "Clean" = all runs
   2.5 GHz pass, but all twelve at 2.5 GHz fail. The little cores alone never failed.
 - Heat is not it (cool in every run), and the memory speed was the same in passing and failing runs.
 - Most likely: a supply rail sagging under the combined load (CPU and/or DDR rails, or the 20 V input), or too little
-  voltage margin at the top frequencies. **Not proven**; it needs measurements we can't take from software.
+  voltage margin at the top frequencies. **Not proven**; it needs measurements I can't take from software.
 
 ## Power supply A-B-A test (2026-11-25)
 
@@ -141,7 +141,7 @@ Desk research; options 1-4 were tested on 2026-11-26 (next section).
   lowered the O6 from 6000 to 5500. Separately, MTE misbehaved until an MTE option was enabled in the firmware.
 - [cixtech/cix-linux-main#81](https://github.com/cixtech/cix-linux-main/issues/81), MS-R1: the compiler segfaults
   in every kernel build on CIX-patched kernels. The reporter's corruption stopped after disabling
-  `CONFIG_SND_HDA_CIX_IPBLOQ` (`CONFIG_CIX_DST` was not enough). Our kernels build `CONFIG_SND_HDA_CIX_IPBLOQ=m`
+  `CONFIG_SND_HDA_CIX_IPBLOQ` (`CONFIG_CIX_DST` was not enough). My kernels build `CONFIG_SND_HDA_CIX_IPBLOQ=m`
   and have no `CIX_DST`. [cix-linux-main#70](https://github.com/cixtech/cix-linux-main/issues/70) (Orange Pi 6
   Plus) also saw HDA DMA errors before memory corruption.
 - [cixtech/bios#5](https://github.com/cixtech/bios/issues/5), another MS-R1: DRAM corruption at one fixed spot even
@@ -350,7 +350,7 @@ is the documented one (README, INSTALL, STATUS, the v2026.11.25 release notes):
 `echo 2400000 | sudo tee /sys/devices/system/cpu/cpu{10,11}/cpufreq/scaling_max_freq`. cpu10 and cpu11 share one
 cpufreq policy, so this caps exactly that pair; it names CPUs rather than policies, so it is the same on the 6.18 and
 7 kernel tracks. In the reproducer: `MAXF=2400000 MAXF_CPUS=10,11`. The runs were on the 7.3.5 kernel; the same fault
-shows on 6.18 (our 6.18.64 and Armbian's stock 6.18.45 both fail uncapped).
+shows on 6.18 (my 6.18.64 and Armbian's stock 6.18.45 both fail uncapped).
 
 **cpu10-11 alone at 2.4 GHz on 6.18.64** (2026-11-28 13:07-15:09 UTC; release 6.18.64 kernel, otherwise the same
 setup as the 7.3.5 set above, NVMe temperatures logged in every run): **1 of 20 failed**. Run 11 (14:13 UTC) had a
@@ -406,8 +406,8 @@ A Radxa Orion O6N owner (same CIX P1 SoC) reported resets on cixtech/bios#7 with
 30 W port of a multi-port USB-C charger through a 12 V trigger cable). On Radxa's 12 V adapter the O6N runs uncapped
 at stock clocks with no resets (Qwen3-4B 30 runs clean at 51.6 t/s, gemma-4-26B-A4B clean, 9+ hours up). It is not
 a second reproduction: this board failed on 100 W and 65 W supplies and showed Oopses, so the fault here is a
-different problem. Their firmware (Radxa 1.3.3) has the same CPU rail table as our 20261019. The same `llama-bench`
-load on 20261118 on our board, uncapped, ran clean 3 times in a row (about 17 minutes) at full delivered clocks; it
+different problem. Their firmware (Radxa 1.3.3) has the same CPU rail table as my 20261019. The same `llama-bench`
+load on 20261118 on my board, uncapped, ran clean 3 times in a row (about 17 minutes) at full delivered clocks; it
 was never run on 20261019 here, so it is a clean data point, not a reproducer.
 
 ## Earlier events that may be the same thing

@@ -78,7 +78,7 @@ preflight() {
   local bios; bios=$(cat /sys/class/dmi/id/bios_version 2>/dev/null || true)
   case "$bios" in
     OPI6BiosV0.*) warn "firmware $bios is the early release. Its default memory speed (6400 MT/s) produced
-           DDR ECC errors and resets on our board. Update to opi6_bios_image_20261019 or later first
+           DDR ECC errors and resets on my board. Update to opi6_bios_image_20261019 or later first
            (see INSTALL.md), or set Memory Data Rate to 5500 MT/s in setup." ;;
     *) ok "firmware $bios" ;;
   esac

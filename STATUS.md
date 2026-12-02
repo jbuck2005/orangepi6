@@ -77,7 +77,7 @@
       yet seen on a boot that would have stormed.
 - [x] 1 h load test at 6000 MT/s passed; warm reboot test passed.
 - [x] CPU scheduling gap (12-20% slower, threads on the little cores) found and fixed: `0055` (wakeup scan cut short by
-      SIS_UTIL; since 2026-11-30 `0055` is Chen Yu's upstream fix in place of our stop-gap). As booted now equals pinned and is within about 2% of 6.18.64. See `docs/kernel7-cpu-scheduling.md`.
+      SIS_UTIL; since 2026-11-30 `0055` is Chen Yu's upstream fix in place of my stop-gap). As booted now equals pinned and is within about 2% of 6.18.64. See `docs/kernel7-cpu-scheduling.md`.
 - [x] Mainline `r8169` for the NICs (same as 6.18 on `main`); real MACs on the first 7.3.5 boot with it.
 - [x] Released as v2026.11.22 (pre-release).
 - [x] `0053` confirmed on a boot where the storm would have happened (the bit was latched, cleared, no storm).
@@ -126,7 +126,7 @@
 Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run follows
 [bench/TEST-PROCESS.md](bench/TEST-PROCESS.md).
 - [x] Reproducer (`bench/crash-repro.sh`): a module rebuild of a large kernel tree on all 12 cores corrupts memory
-      within minutes. It fails the same way on both our kernels and on Armbian's stock kernel.
+      within minutes. It fails the same way on both my kernels and on Armbian's stock kernel.
 - [x] Ruled out: power supply, memory rate (5500 MT/s fails too), heat, the HDA driver, deep idle states and the
       missing A720/A520 errata workarounds. `stress-ng --verify` and memtester pass.
 - [x] Narrowed to the big A720 pairs (cpu0-1 at 2.6 GHz, cpu10-11 at 2.5 GHz): capped at 2.2 or 2.4 GHz, 0 of 5
@@ -148,8 +148,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [x] ~~Reproduced on another CIX P1 board~~ **Withdrawn 2026-12-01:** a Radxa Orion O6N owner on cixtech/bios#7
       saw resets with an int8 `llama-bench` on the A720 cores at 2.3 GHz and above, but they turned out to be his power
       supply (one 30 W port of a multi-port USB-C charger through a 12 V trigger cable). On Radxa's 12 V adapter the
-      O6N runs that load uncapped with no resets (30 runs, 51.6 t/s; 9+ hours up). Our board failed on 100 W and 65 W
-      adapters and showed Oopses, so ours is a different problem. The rail-table comparison (Radxa 1.3.3 = our
+      O6N runs that load uncapped with no resets (30 runs, 51.6 t/s; 9+ hours up). My board failed on 100 W and 65 W
+      adapters and showed Oopses, so mine is a different problem. The rail-table comparison (Radxa 1.3.3 = my
       20261019) still holds.
 - [x] Firmware diff 20261019 -> 20261118: CPU rail table, OPP tables, BL2/BL31/OP-TEE/ACPI unchanged; the PM firmware
       gained a voltage-regulator retry, and a 32/28 W, 90 C power/thermal limiter was enabled
@@ -157,7 +157,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [x] Delivered clocks under load on 20261118: 98-100% of max on every cluster (CPPC counters), so the limiter is
       not throttling. (A 2026-11-29 note that the VR retry could not be the fix, because Radxa 1.3.3 has it and the
       O6N still reset, is withdrawn: the O6N resets were its power supply.) The limiter appears disabled in Radxa 1.3.3
-      (its PMCF at 0x404000, layout about 0x24 earlier than ours; the slot matching our enable mask is `ff ff ff ff`).
+      (its PMCF at 0x404000, layout about 0x24 earlier than mine; the slot matching my enable mask is `ff ff ff ff`).
 - [x] What in 20261118 fixes the fault: not the rail table; the VR retry and the limiter are both still candidates.
       Not pursued further on this board: the A-B-A run that would separate them is dropped (above). Left to CIX on
       cixtech/bios#7.
@@ -182,7 +182,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       version panicked 7.3.5 with an SError at probe. Version 2 (renumbered 7.3 `0097`-`0099`, 6.18
       `post/0050`-`0052`) boots fine but doesn't help yet: by the time the driver probes, the NVMe port's link
       (pcie.2) is already down (LTSSM 0, DETECT_QUIET, PERST# released) while the NIC ports (pcie.3, pcie.4) stay
-      in L0. So something earlier in our boot drops the drive's link, and the hand-off has nothing to shut down.
+      in L0. So something earlier in my boot drops the drive's link, and the hand-off has nothing to shut down.
       Unsafe Shutdowns still goes up by 1 per sky1 boot. An instrumented build shows pcie.2 (the NVMe x4 port) is
       already at LTSSM 0 (DETECT_QUIET) when `sky1_pcie_probe` starts, with no probe deferral. A read-only link poll (7.3 `0101`, 6.18
       `post/0054`) then showed the firmware hands over a live link: pcie.2 is in L0 at the ACPI scan (0.156 s) and
@@ -261,14 +261,14 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 ## Upstream submissions (state on 2026-12-02)
 - [ ] armbian/build#11597 (open): "cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink"; the 21
       CIX patches this repo carries on 6.18.64, plus the DisplayPort no-sink fix, for Armbian's 6.18 `current`.
-      Its review found bugs in the CIX rx8900 RTC, cpuinfo model-name and DP-HDMI bridge code that our copies share;
+      Its review found bugs in the CIX rx8900 RTC, cpuinfo model-name and DP-HDMI bridge code that my copies share;
       fixed on main for both tracks (PR #78: 6.18 `post/0047`-`0049`, 7.3 `0094`-`0096`), build-tested, no board
       test yet. Pushing the same fixes to the Armbian PR waits on James. Also found: Armbian's patch splitter reads a
       body line starting with "From " as an mbox separator, which breaks `cix-6.18/0047-drm-cix-fix-hdmi-str.patch`;
       Fixed: the 0047 patch (its commit body had a line starting with "From ") was reworded and pushed to the PR,
       with a comment explaining it.
 - [x] Board test of the #11597 build (`6.18.65-current-cix-p1`) on firmware 20261118: **the kernel is not at
-      fault.** It locked up at about 49 s (hard LOCKUP on cpu 0 just after userspace starts) only because our test GRUB entry
+      fault.** It locked up at about 49 s (hard LOCKUP on cpu 0 just after userspace starts) only because my test GRUB entry
       inherited the generic image's `/etc/default/grub`, which lacks `clk_ignore_unused` (the generic
       6.18.45-current-arm64 kernel doesn't need it). Confirmed 2026-11-29 22:45 UTC: with Armbian's full cix-p1
       command line, 6.18.65 boots to login. The test kernel has since been removed from the board. Armbian's
@@ -292,13 +292,13 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. K Prateek Nayak (AMD) added a
       Tested-by on 2026-11-30 after a 2x128-core Zen4c server run: neutral or better, negatives within run-to-run noise.
       Li kunyu added a Tested-by on 2026-12-01 from a 384-core Hygon server: mostly good, with some hackbench
-      regression there; Chen Yu asked about that system's LLC size. It replaces our stop-gap as 7.3 `0055`
+      regression there; Chen Yu asked about that system's LLC size. It replaces my stop-gap as 7.3 `0055`
       (https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/; not yet in tip or mainline). 6.18
       doesn't need it (no SIS_UTIL limit in `select_idle_capacity()` there). Armbian `cix-7.3` and
       cixtech/cix-linux-main#105 still carry the stop-gap (4017).
 - [ ] Sky1-Linux/linux-sky1: PR #47 (AER storm fix; v2 since 2026-12-02), issue #48 (r8125 warm reboot), comment on
       #27 (7.3.5 port). Sky1's `patches-next` 0001 (device tree) no longer applies to 7.4-rc5 because of upstream
-      drift, and the repository has had no pushes since 2026-02-28. Our 7.3 series is not affected; we rebase our
+      drift, and the repository has had no pushes since 2026-02-28. My 7.3 series is not affected; I rebase my
       own `0001` when 7.4 is released.
 - [ ] cixtech/cix_opensource__npu_driver issue #2 and PR #3; Arm-China/Compass_NPU_Driver issue #5.
 - [ ] cixtech/bios#7 (full-load crash; a Radxa O6N owner's similar resets turned out to be his power supply, 2026-12-01;

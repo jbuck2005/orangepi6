@@ -19,7 +19,7 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
   [docs/KERNEL-7.md](docs/KERNEL-7.md)). It boots in the firmware's **ACPI** mode and matches 6.18.66 on the GPU,
   the CPU and the NPU. The version is set in [kernel.conf](kernel.conf).
 - **Kernel 6.18 LTS (alternative):** Linux **6.18.66** from kernel.org plus the Sky1-Linux patches (commit `57e018a`, pinned in full in `kernel.conf`;
-  the 7 that needed rebasing for 6.18.66, and our own fixes, are in [patches/6.18.66/](patches/6.18.66/)). The
+  the 7 that needed rebasing for 6.18.66, and my own fixes, are in [patches/6.18.66/](patches/6.18.66/)). The
   longest-tested kernel; install it with `KERNEL_TRACK=6.18`.
 - **GPU:** mainline **panthor**, with Mesa from Ubuntu 26.04: **panvk** (Vulkan 1.4) and **Panfrost** (GLES 3.1).
   No CIX vendor kernel and no closed Mali (`mali_kbase` / `libmali`) stack.
@@ -130,7 +130,7 @@ images; if a flash fails, see [bench/SPI-FLASH-RECOVERY.md](bench/SPI-FLASH-RECO
 
 - **Use firmware `opi6_bios_image_20261118`** (`bios_v1.0.bin`, version `v1.0_for_opi6_linux-W47M261118`, from
   orangepi.org > Orange Pi 6 > Download > BIOS), flashed with `FlashUpdate.efi` from the UEFI Shell
-  ([INSTALL.md step 1](INSTALL.md#1-update-the-board-firmware-if-it-shipped-with-v08)). On our board it passed
+  ([INSTALL.md step 1](INSTALL.md#1-update-the-board-firmware-if-it-shipped-with-v08)). On my board it passed
   **28 of 28** runs of the full-load crash reproducer with every core at full speed, on both kernel tracks (23 on
   7.3.5, 5 on 6.18.64), where `20261019` failed 2 to 5 of every 5 runs. It appears to fix the
   [full-load crash](#known-issues); not yet proven by a swap back to 20261019 and forward again (A-B-A), so the
@@ -141,7 +141,7 @@ images; if a flash fails, see [bench/SPI-FLASH-RECOVERY.md](bench/SPI-FLASH-RECO
 - **Memory speed:** Esc > **CIX System Manager** > **Soc Configuration** > **Memory Configuration** >
   **Memory Data Rate**. On the 2026-10-19 firmware, `Auto` (6000 MT/s) and `6400` both passed 1 h of combined
   build + `stress-ng` load on 6.18.64 with 0 ECC errors and 0 resets (and an earlier 4 h CPU+RAM+GPU soak at 6400).
-  We measured no speed difference for CPU, GPU or LLM work. If you're stuck on V0.8, use 5500.
+  I measured no speed difference for CPU, GPU or LLM work. If you're stuck on V0.8, use 5500.
 - Then **Save & Exit** (F10, then Y) and let the board boot. Don't cut the power right after changing a setting:
   without an RTC battery (below), a power cut loses it.
 - On both firmware versions the "Restore AC Power Loss" setting has no effect ([bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md)).
@@ -167,16 +167,16 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
   available (`NIC_DRIVER=r8125` for `02-fetch-patch.sh`), but with it every warm reboot loses both ports until a
   power cut, and it can't read the MACs in ACPI mode (`stage` then pins them with `.link` files). Trade-off:
   reports put `r8125` ahead at 2.5 Gbit/s (it spreads traffic over several cores); at 1 Gbit/s `r8169` reaches line
-  rate (941 Mbit/s each way on our board). Full write-up: [docs/nic-r8125-vs-r8169.md](docs/nic-r8125-vs-r8169.md).
+  rate (941 Mbit/s each way on my board). Full write-up: [docs/nic-r8125-vs-r8169.md](docs/nic-r8125-vs-r8169.md).
 - **NVMe / PCIe:** the Sky1 PCIe driver could hit an **AER interrupt storm** on the NVMe root port (`sky1-pcie.2`)
   right after PHY bring-up, which caused silent resets under load. `post/0003` and `post/0004` fix it (spurious
   interrupts return `IRQ_NONE`, the line is disabled after 64 in a row, and latched local errors are cleared).
 - **Cool the NVMe SSD.** The M.2 slot gets no airflow on a bare board. The controller of a heatsink-less SSD reached
-  97-100 C during full kernel builds on our board, and that is when we saw a hang and a panic. With a small fan on the
+  97-100 C during full kernel builds on my board, and that is when I saw a hang and a panic. With a small fan on the
   SSD, an 8.4 h run of 15 full builds and 14 `stress-ng` rounds at 6000 MT/s passed. Fit an M.2 heatsink or airflow.
   Fan speed matters: with a heatsink and a small fan at 5 V the controller still reached 80-84 C under the crash
   reproducer; at 7.5 V it idles around 61 C. A closed metal case with no fan gave 81-82 C, so a case needs a fan too.
-- **Blue LED only, will not start:** once (2026-12-01) our board stopped powering on after a warm reboot: standby
+- **Blue LED only, will not start:** once (2026-12-01) my board stopped powering on after a warm reboot: standby
   LED only, no output on the debug UART, the button and a 1-minute drain did nothing. It came back after about 9 hours
   unplugged with the firmware intact, so leave the board unplugged for several hours before treating it as dead. See
   [bench/NO-POWER-ON.md](bench/NO-POWER-ON.md).
@@ -184,7 +184,7 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
 - **Power draw at the wall** (including the supply): ~1 W off, ~17 W idle, 30-36 W under build or stress load.
 - **Power supply:** the official 20 V USB-C PD supply (the BIOS manual recommends 100 W).
 
-## Results on our board
+## Results on my board
 | | |
 |---|---|
 | GPU | panthor 1.5.0, Mali-G720 MC10, CSF firmware v3.13, Mesa 26.0.8 |
@@ -208,10 +208,10 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   `20261118` this load passed 28 of 28 runs at full speed on both kernels, so update the firmware first
   ([Firmware and BIOS](#firmware-and-bios)); the caps below are the fallback for 20261019. Rebuilding every module of a large kernel tree (each post-processed
   by `pahole`) on all 12 cores at full speed makes build tools crash, and sometimes the kernel, within minutes (2 to 5
-  of 5 runs failed, on both kernels and on Armbian's stock kernel). On our board it comes from one big A720 pair, cpu10-11
+  of 5 runs failed, on both kernels and on Armbian's stock kernel). On my board it comes from one big A720 pair, cpu10-11
   (rated 2.5 GHz), which lacks margin under this load: capped at 2.4 GHz with every other core at full speed
   (cpu0-1 at 2.6 GHz), 64 of 65 runs at that cap were clean on the two kernels (the one failure was a build-tool
-  crash on 6.18, with no kernel crash), while at 2.45 GHz and above it failed 10 of 15. Ordinary use, our own kernel builds and `stress-ng` don't trigger it. If you hit
+  crash on 6.18, with no kernel crash), while at 2.45 GHz and above it failed 10 of 15. Ordinary use, my own kernel builds and `stress-ng` don't trigger it. If you hit
   unexplained crashes under such load, cap that pair until the next boot (same command on both kernel tracks; it
   names CPUs, not cpufreq policies):
   `echo 2400000 | sudo tee /sys/devices/system/cpu/cpu{10,11}/cpufreq/scaling_max_freq`.
@@ -253,7 +253,7 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   and checkpoints the journal, and the confirm runs after Ubuntu's services); released in v2026.12.01.
 - **Boots can stall for minutes in the initramfs (v2026.11.29 and earlier, both tracks; fixed in v2026.12.01):** the early
   boot logger wrote its raw log area with klibc's `dd`, which reads through the disk to reach `seek=`. With the area
-  near the end of a large drive (about 909 GiB into a 1 TB NVMe on our board) that took about 4 minutes per boot.
+  near the end of a large drive (about 909 GiB into a 1 TB NVMe on my board) that took about 4 minutes per boot.
   Fixed on main (PR #103: the logger uses a busybox `dd` that seeks, and `install.sh verify` times a 1 TiB
   self-test write). On the board the initramfs now finishes in 2.85 s with a fresh log. Released in v2026.12.01.
 - **No USB on 7.3.5 kernels before v2026.11.29:** their USB glue never set up the controller roles, so no USB host
@@ -312,7 +312,7 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 |---|---|
 | `scripts/setup.sh` | one-command install from stock Armbian (preflight, packages, source, build, stage, default, check); `--prebuilt` uses the release |
 | `udev/60-sky1-npu.rules` | `/dev/aipu` (the NPU) as `root:render 0660`; join the `render` group to use it ([docs/npu.md](docs/npu.md)) |
-| `scripts/02-fetch-patch.sh`, `03-build.sh` | kernel source (signature checked), Sky1 patches, our DTS, config; build at `-j6` |
+| `scripts/02-fetch-patch.sh`, `03-build.sh` | kernel source (signature checked), Sky1 patches, my DTS, config; build at `-j6` |
 | `scripts/install.sh` | `stage`, `verify`, `default`/`undefault`, one-time test boots (`arm acpi\|dt`, `disarm`), `bootlog`, `prune` |
 | `scripts/boot-report.sh` | boot report: GPU/NIC state, GRUB's fallback mark; network fallback for test boots |
 | `tools/reboot-cycle.sh` | board test: N warm reboots at a chosen uptime (120 s or more unless `--quick`, never under 20 s; `stop` ends it; see [docs/UEFI-NVRAM.md](docs/UEFI-NVRAM.md)), logging the GRUB fallback marks (`/var/log/sky1-reboot-cycle.log`) |
@@ -323,8 +323,8 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `scripts/lib-guard.sh`, `tests/` | build guardrails (explicit track, tree stamps, version and commit checks) and their tests (`tests/run.sh`, run by CI) |
 | `scripts/package-deb.sh`, `packaging/` | the .deb packages: kernel per track and the NPU library ([docs/packages.md](docs/packages.md)) |
 | `kernel.conf` | the two kernel tracks (`KERNEL_TRACK=7`, the default, or `6.18`): version and patch set used by every script |
-| `patches/6.18.66/` | rebased Sky1 patches; `post/` holds our fixes (syscore API, r8125 netpoll, AER storm, NPU driver 6.2.0) |
-| `patches/7.3/` | kernel 7 track: the Sky1 patches forward-ported to 7.3.7, plus our fixes (`0044`-`0054`) and backports (`0055` onward) |
+| `patches/6.18.66/` | rebased Sky1 patches; `post/` holds my fixes (syscore API, r8125 netpoll, AER storm, NPU driver 6.2.0) |
+| `patches/7.3/` | kernel 7 track: the Sky1 patches forward-ported to 7.3.7, plus my fixes (`0044`-`0054`) and backports (`0055` onward) |
 | `docs/` | kernel 7 notes and board results (`KERNEL-7.md`), the CPU scheduling fix, r8125 vs r8169, the NPU (`npu.md`) |
 | `initramfs/`, `scripts/bootlog-area.sh` | early-boot logger: writes the kernel log to a raw disk area before root is mounted; the area has a header with a random id that is checked before every write, and the disk is found by its WWID, not its kernel name |
 | `dts/sky1-orangepi-6.dts` | non-Plus device tree (for the optional DT/`acpi=off` route) |

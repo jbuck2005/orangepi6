@@ -1,6 +1,6 @@
 # Board would not power on (blue LED only), recovered after hours unplugged
 
-2026-12-01. One event on our board, not reproduced. Times are UTC.
+2026-12-01. One event on my board, not reproduced. Times are UTC.
 
 ## What happened
 

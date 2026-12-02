@@ -29,7 +29,7 @@ v2026.11.29 release kernel, which has them; v2026.11.25 and earlier have `DRM_CI
    3-way merge (base = the patch's own parent tree), so changes upstream made between 7.0-rc1 and
    7.3.5 merge in where they don't overlap.
 3. 26 of 43 picked cleanly. The other 17 had conflicts, resolved by hand (list below).
-4. `0044` is ours: build fixes for 7.x API changes in Sky1 code that merged cleanly but no longer
+4. `0044` is mine: build fixes for 7.x API changes in Sky1 code that merged cleanly but no longer
    compiled (`pm_runtime_put()` now returns void, xHCI latency masks, `strncpy`, part of the DRM
    `drm_atomic_state` to `drm_atomic_commit` rename).
 5. The result is exported as `patches/7.3/*.patch`, one file per Sky1 patch, keeping the original
@@ -66,7 +66,7 @@ Orion O6 / Sky1 XCP boards.
 
 | Area | In mainline 7.3.5 | Missing, so carried in `patches/7.3/` |
 |---|---|---|
-| DTS (`arch/arm64/boot/dts/cix`) | `sky1.dtsi` (CPUs, SCMI, UARTs, I2C/SPI/I3C, GPIO, pinctrl, mailboxes, PCIe, DMA-350), `sky1-orion-o6.dts`, `sky1-xcp.dts` | Full SoC description (GPU, NPU, VPU, DPU/DP, USB, audio, thermal, power domains), Orion O6N and Orange Pi 6 Plus boards. Our own `dts/sky1-orangepi-6.dts` builds on the Sky1 `sky1.dtsi`, not the mainline one. |
+| DTS (`arch/arm64/boot/dts/cix`) | `sky1.dtsi` (CPUs, SCMI, UARTs, I2C/SPI/I3C, GPIO, pinctrl, mailboxes, PCIe, DMA-350), `sky1-orion-o6.dts`, `sky1-xcp.dts` | Full SoC description (GPU, NPU, VPU, DPU/DP, USB, audio, thermal, power domains), Orion O6N and Orange Pi 6 Plus boards. My own `dts/sky1-orangepi-6.dts` builds on the Sky1 `sky1.dtsi`, not the mainline one. |
 | Clocks | Main clocks come from generic SCMI (`clk-scmi`); `clk-sky1-audss` (audio, DT, auxiliary-bus design) | ACPI clock lookup (`CLKT` tables, `clk-sky1-acpi`), SCMI clock tweaks. Sky1's own audss driver replaces mainline's (it matches the Sky1 DTS bindings). |
 | Resets | `reset-sky1`, `reset-sky1-audss` (DT) | Sky1 versions with ACPI support, and the reset **lookup-table API** that ACPI consumers use. 7.3 rewrote the reset core around fwnodes; the port falls back to the lookup table when an ACPI fwnode has no reset description. |
 | Pinctrl | `pinctrl-sky1` (DT) | ACPI support and updated pin tables |
@@ -110,8 +110,8 @@ Orion O6 / Sky1 XCP boards.
 - Coherency: Sky1 programs `GPU_COHERENCY_PROTOCOL` = ACE-Lite (+ shareable cache bit when the GPU
   reports it) while the CPU side stays non-coherent (write-combined mappings, no coherent page-table
   walks). Userspace is told **no coherency** (`selected_coherency = NONE`), the same as what Mesa saw
-  on our 6.18 kernel (6.18 has no such field). Sky1's next track left that field at 0, which means
-  ACE-Lite to Mesa; we did not copy that.
+  on my 6.18 kernel (6.18 has no such field). Sky1's next track left that field at 0, which means
+  ACE-Lite to Mesa; I did not copy that.
 - Memory attributes: forced non-cacheable only on Sky1 when the GPU is not behind an IOMMU.
   Other platforms keep mainline behaviour.
 - PBHA/SYSC register setup and shader-core harvesting stay DT-only, as in every Sky1 track.
@@ -163,7 +163,7 @@ Orion O6 / Sky1 XCP boards.
   PCIe capability offset instead of the AER offset, so after the first handled AER interrupt the
   root port's error reporting stays off.
 - Warm reboot from 7.3.5 hangs after systemd-reboot finishes. The last lines are "watchdog0:
-  watchdog did not stop!" (twice), and the firmware never resets; 6.18.x reboots fine. Our boot
+  watchdog did not stop!" (twice), and the firmware never resets; 6.18.x reboots fine. My boot
   entries pass `efi=noruntime`, so the reset goes through PSCI SYSTEM_RESET (restart handler
   priority 129, ahead of the Sky1 watchdog's 128). That PSCI code is the same in 6.18.14 and 7.3.5.
   So either a driver shutdown or syscore callback hangs before the reset, or the firmware's reset

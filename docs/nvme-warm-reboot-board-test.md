@@ -115,7 +115,7 @@ A caught hang that recovered is not a fail of the retry, but it means the hand-o
 
 ## 4. Same on 6.18
 KERNEL_TRACK=6.18 build/stage/default, check post/0050 as in 1 (same paths), then steps 2 and 3.
-Tells us whether 6.18 has the hang at all.
+Tells me whether 6.18 has the hang at all.
 
 Expected rate ~1 in 40, so 50 reboots per kernel will catch about one hang each; zero hangs in 100 is possible
 (p ~ 0.08) and is not proof the hang is gone. Step 2 is what proves the retry works.

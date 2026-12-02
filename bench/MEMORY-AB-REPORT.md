@@ -31,7 +31,7 @@ Raw results: results-*.txt, soak-*.txt, bw-*.txt.
 ## Follow-up (2026-11-21): 6000 MT/s, long runs, and NVMe heat
 
 Later, two failures at 6000 MT/s under build load (a hang and a kernel panic with no DDR ECC report) looked like
-memory trouble again. Both happened during full from-scratch kernel builds, the heaviest NVMe I/O we run, while
+memory trouble again. Both happened during full from-scratch kernel builds, the heaviest NVMe I/O I run, while
 the uncooled SSD's controller sensor read 97-100 C.
 
 | Memory rate | SSD cooling | Run | Result |

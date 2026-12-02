@@ -10,7 +10,7 @@ Kernel lines:
 |---|---|---|---|
 | 6.18.14 | kernel.org 6.18.14 + Sky1 patches (139) | `main` until PR #1 | released as **v2026.11.19**, superseded |
 | 6.18 LTS | kernel.org 6.18.64 + Sky1 patches, 5 rebased, 6 post patches | `main`, `KERNEL_TRACK=6.18` (the default until 2026-11-24) | released as v2026.11.19.1, then v2026.11.22.1 with the NPU driver, then **v2026.11.23** with .deb packages (the LTS alternative) |
-| Kernel 7 | kernel.org 7.3.5 + our forward port of Sky1 patches-next (56 patches) | `main`, `KERNEL_TRACK=7` (merged 2026-11-22, **the default since 2026-11-24**; developed on branch `kernel-7`) | released as v2026.11.22 (pre-release), then **v2026.11.24** (the default, with the NPU driver and .deb packages) |
+| Kernel 7 | kernel.org 7.3.5 + my forward port of Sky1 patches-next (56 patches) | `main`, `KERNEL_TRACK=7` (merged 2026-11-22, **the default since 2026-11-24**; developed on branch `kernel-7`) | released as v2026.11.22 (pre-release), then **v2026.11.24** (the default, with the NPU driver and .deb packages) |
 
 ## Quick index of findings
 
@@ -197,7 +197,7 @@ Branch `kernel-7` (named `claude/project-thread-cxukj3` until 2026-11-21), **exp
 
 - `193c5c5` Linux 7.3.5 with a forward port of the Sky1 patches. Sky1-Linux has no 7.x set: its `patches-next`
   (43 patches, applies cleanly to v7.0-rc1) was cherry-picked onto v7.3.5; 26 picked cleanly and 17 had conflicts
-  resolved by hand (all listed in `docs/KERNEL-7.md`; Panthor was a hand port). Exported as `patches/7.3/0001`-`0043`, with our
+  resolved by hand (all listed in `docs/KERNEL-7.md`; Panthor was a hand port). Exported as `patches/7.3/0001`-`0043`, with my
   `0044` for 7.x API changes (`pm_runtime_put()` returns void, xHCI latency masks, `strncpy`, part of the
   `drm_atomic_state` rename). The CIX display drivers (`DRM_CIX`) don't build on 7.x and are disabled.
 - `e736ada` `0045` PCI: sky1: stop AER interrupt storms (returns IRQ_NONE for spurious interrupts, disables the line
@@ -359,7 +359,7 @@ Firmware v1.0_for_opi6_linux (2026-10-19), memory at 6000 MT/s unless noted. The
 (SNV3S1000G, DRAM-less, no heatsink) in the M.2 slot, which gets no airflow on a bare board.
 
 - Two failures at 6000 under build load, both during a **full from-scratch build** (fresh `linux-sky1` clone,
-  kernel tarball unpack, ~150 patches, then `-j6`), which is the heaviest NVMe I/O we run:
+  kernel tarball unpack, ~150 patches, then `-j6`), which is the heaviest NVMe I/O I run:
   - 2026-11-20: Armbian's own 6.18.45 hung silently about 25 minutes into such a build (wall power flat at ~23 W,
     no network, no serial output).
   - 2026-11-21: sky1 6.18.64 panicked about 2 minutes into one: `Unable to handle kernel paging request` in
@@ -480,7 +480,7 @@ and `SHA256SUMS`, packaged from the board's native build of `kernel-7` at `0abe7
 ## 2026-11-22: NPU phase started, driver updated to CIX 6.2.0
 
 Research (no board changes):
-- The NPU is an Arm China Zhouyi X2 (architecture v3): ACPI device `CIXH4000`, 3 cores, behind the SMMU. Both of our
+- The NPU is an Arm China Zhouyi X2 (architecture v3): ACPI device `CIXH4000`, 3 cores, behind the SMMU. Both of my
   kernels already build the Sky1 series' `armchina-npu` driver, and it probes on the ACPI boot (`/dev/aipu`,
   "ZHOUYI V3 AIPU", devfreq present).
 - **No firmware is needed.** None of the driver versions loads a firmware file; the compiled model graphs carry the
@@ -714,12 +714,12 @@ Change:
   device with no device-tree node that isn't named `reg-fixed-voltage`. Every ACPI `PRP0001` fixed regulator fails
   that check, so on this board the NVMe slot's power switch (`\_SB.PVC0`) never binds and a 7.3.6 kernel built from
   cixtech/cix-linux-main (and so Armbian's edge kernel) can't find the NVMe root. A one-line fix (let ACPI devices
-  through) made it boot from NVMe; it's PR #104 / armbian #11552. Our own release is on 7.3.5 and isn't affected,
+  through) made it boot from NVMe; it's PR #104 / armbian #11552. My own release is on 7.3.5 and isn't affected,
   but the next 7.3.y update will need the fix.
-- CIX's 7.3 tree with our AER (4016) and scheduler (4017) patches, tested on this board: the AER patch runs on all
+- CIX's 7.3 tree with my AER (4016) and scheduler (4017) patches, tested on this board: the AER patch runs on all
   three root ports (the storm didn't occur on that boot); llama-bench 121.9/35.9 tok/s, the same as 6.18.
 - **SIS_UTIL candidate fix:** a maintainer's reply in the LKML thread scales `nr_idle_scan` up for small LLCs in
-  `update_idle_cpu_scan()`. On 7.3.5 without our 0055, it gives 122.0/35.5 tok/s with SIS_UTIL on and 121.2/35.8 off
+  `update_idle_cpu_scan()`. On 7.3.5 without my 0055, it gives 122.0/35.5 tok/s with SIS_UTIL on and 121.2/35.8 off
   (stock 109.0/29.5; 6.18 123.5/36.5). Tested-by sent to the thread. 0055 stays until a fix is merged.
 - Full-load crashes (`bench/CRASH-ANALYSIS.md`): all 12 cores capped at 2.2 GHz passed 3 runs; test kernels in this
   work were built at that cap. A run with another power supply is next.
@@ -739,7 +739,7 @@ Change:
 
 ## 2026-11-25: patch parity audit between the two kernel tracks
 
-Every fix of our own on one track, checked against the other (the Sky1-Linux base series differ by design and were
+Every fix of my own on one track, checked against the other (the Sky1-Linux base series differ by design and were
 not compared):
 
 | Fix | 6.18.64 | 7.3.5 | Result |
@@ -797,8 +797,8 @@ not compared):
 
 ## 2026-11-27: RMA evidence: stock kernel fails too; missing CPU errata aren't the cause
 
-- Armbian's own stock kernel (6.18.45, none of our patches) failed the reproducer 4 of 5 times (three `Oops - FPAC`,
-  one panic, one hang); our 6.18.64 release kernel 3 of 5. The failure follows the board, not our kernels.
+- Armbian's own stock kernel (6.18.45, none of my patches) failed the reproducer 4 of 5 times (three `Oops - FPAC`,
+  one panic, one hang); my 6.18.64 release kernel 3 of 5. The failure follows the board, not my kernels.
 - `stress-ng --verify` (cpu, matrix, vm) and memtester on all 12 cores passed with no errors.
 - CIX's BL31 applies none of the A720/A520 errata workarounds (read on every core through a CIX SiP call). Setting
   them all at runtime didn't help (4 of 5 still failed). Details: `bench/CRASH-ANALYSIS.md`.
@@ -875,7 +875,7 @@ not compared):
 
 ## 2026-11-28: SSD temperature in the bench loggers on the released kernels
 
-- First install of the bench loggers on the board: `nvme=na`. Our kernels were built without `CONFIG_NVME_HWMON`, so
+- First install of the bench loggers on the board: `nvme=na`. My kernels were built without `CONFIG_NVME_HWMON`, so
   there is no hwmon `nvme` (the earlier NVMe logging used nvme-cli). `bench/lib-sensors.sh` now falls back to
   nvme-cli's SMART log, and leaves out a sensor stuck at the warning threshold (the Kingston NV3's Sensor 2 always
   reads 75 C, its WCTEMP). `scripts/02-fetch-patch.sh` enables `NVME_HWMON` on both tracks from the next build.
@@ -938,7 +938,7 @@ not compared):
 
 ## 2026-11-29: USB on kernel 7, and fixes from CIX's tree (both tracks)
 
-- Compared cixtech/cix-linux-main (`3d5f823`, patch sets for 6.18.65 and 7.3.6) with both our tracks. Write-up of
+- Compared cixtech/cix-linux-main (`3d5f823`, patch sets for 6.18.65 and 7.3.6) with both my tracks. Write-up of
   every gap: project file `upstream/cix-linux-main/missing-patches-2026-11-29.md`.
 - **Kernel 7 had no USB at all.** Since 7.x, `cdns_init()` no longer sets up the controller roles; each glue driver
   calls `cdns_core_init_role()` itself. The Sky1 USBSSP glue (`cdnsp-plat.c`) was forward-ported from 6.18 and never
@@ -956,7 +956,7 @@ not compared):
 - SCMI mailbox reply timeout 30 ms to 300 ms (7.3 `0069`, 6.18 `post/0022`): the serial log has 66 SCMI timeouts,
   which failed the GPU probe and the VPU and USB clocks (all during the old AER interrupt storms).
 - Not taken: CIX's `0033` regulator rework (Sky1 already has its own ACPI fixed-regulator support; the 6.18.65/7.3.6
-  probe-guard part is only needed when we move to those releases).
+  probe-guard part is only needed when I move to those releases).
 - Full `Image` + `modules` builds pass on both tracks (clang, arm64, Sky1 configs); board test pending.
 
 ## 2026-11-29: the rest of CIX's fixes (both tracks)
@@ -984,16 +984,16 @@ ports say what changed.
     32-bit access), 00112/00114/00116 (panthor ACPI, coherency, SCMI DVFS), 0013/0071 and 6.18 00131-00135 (Sky1's
     HDA driver keeps the board verb tables and the auto-mic quirk; CIX's version is a rewrite of the whole driver).
   - Built for CIX's own SCMI-over-ACPI binding, which Sky1 replaces: 0002, 2004, 2005 (old-firmware quirks for
-    HIDs our SCMI code doesn't use).
+    HIDs my SCMI code doesn't use).
   - 0033 regulator rework: Sky1 has its own ACPI fixed-regulator support; the 6.18.65/7.3.6 guard part is needed
-    only when we move to those releases.
+    only when I move to those releases.
   - 0053 (HPD fast replug) is superseded by Sky1's own disconnect handling; see the next entry. 00101 + 1007 were
     ported separately (next entry). 1009 is a CIX-tree build-warning fix only.
   - 0066 cix_dst (about 9,700 lines): CIX's crash "blackbox". Not applicable: it binds CIXH10F3/CIXH10F4, and
     neither exists on the Orange Pi 6 (not in the live ACPI device list on either kernel with firmware 20261118,
-    nor in older DSDT/SSDT dumps). It would also rewrite `fs/pstore/ram.c`, which our crash capture uses.
+    nor in older DSDT/SSDT dumps). It would also rewrite `fs/pstore/ram.c`, which my crash capture uses.
 - ACPI check (board dump, kernel 7 + the USB fix, 280 devices): every CIX device that has a driver in CIX's tree
-  now has one in ours too. The present devices left without a driver have none in CIX's tree either: the camera/ISP
+  now has one in mine too. The present devices left without a driver have none in CIX's tree either: the camera/ISP
   blocks (CIXH3020-CIXH302B), CIXH4010, CIXH5001, CIXH5050, CIXH6060, CIXHA000, CIXHA012, CIXHA013, CIXHA023 and
   CIXHA026. CIXHA004/CIXHA005 are SCMI shared-memory regions, used through the SCMI transport, not bound on their
   own. Display (CIXH5010, CIXH502F, CIXH5040) is unbound on kernel 7 only, as expected. Two config items, not CIX
@@ -1177,7 +1177,7 @@ warm reboots made about 90 s after a confirmed boot fell back to Armbian (and tw
 - **Kernel 7, first run:** 1 of 8 boots logged "sky1_pending is still not 0" from the confirm (the boot report's
   later confirm cleared it, and the next reboot stayed on sky1). Cause: Ubuntu's `grub-common.service` and
   `grub-initrd-fallback.service` run `grub-editenv` (read, modify, rename, no lock) at every boot. One that reads
-  grubenv before our write and renames after it puts its stale `sky1_pending=1` back. Confirmed from that
+  grubenv before my write and renames after it puts its stale `sky1_pending=1` back. Confirmed from that
   boot's journal: `grub-initrd-fallback` started at 11:35:39.588, the confirm at .666, the confirm's check failed at
   .828 and `grub-initrd-fallback` finished at .834 (`grub-common` did not run that boot). Fix: the confirm unit runs
   after those two; `confirm` re-checks after each write, both through Linux and on the raw disk the way GRUB reads
@@ -1207,7 +1207,7 @@ warm reboots made about 90 s after a confirmed boot fell back to Armbian (and tw
   error -4); the boot fallback recovered to Armbian's kernel. README known issue and STATUS item added; under
   investigation.
 - cixtech/bios#7: a Radxa Orion O6N owner reproduced the full-load crash with an int8 `llama-bench` on the A720 cores
-  at 2.3 GHz and above, on Radxa firmware 1.3.3, whose CPU rail table matches our 20261019. So the fault is not
+  at 2.3 GHz and above, on Radxa firmware 1.3.3, whose CPU rail table matches my 20261019. So the fault is not
   specific to this board, and 20261118's fix is probably not in the guard bands. `bench/CRASH-ANALYSIS.md` and
   STATUS updated; the same load on 20261118 is next.
 
@@ -1263,7 +1263,7 @@ warm reboots made about 90 s after a confirmed boot fell back to Armbian (and tw
 
 ## 2026-11-29: review fixes for the CIX RTC, cpuinfo and HDMI bridge code (both tracks)
 
-A code review of the same CIX patches in Armbian (armbian/build #11597) found bugs that are in our copies too. New
+A code review of the same CIX patches in Armbian (armbian/build #11597) found bugs that are in my copies too. New
 patches, applied after the CIX ones so those stay identical to cixtech/cix-linux-main:
 - `rtc: rx8900` (6.18 `post/0047`, 7.3 `0094`): `RTC_DRV_RX8900` is a bool with no I2C dependency (a kernel with
   `I2C=m` failed to link), so it now depends on `I2C=y`. The work item is always set up and cancelled on unbind (suspend
@@ -1272,7 +1272,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - `arm64: cix: model name` (6.18 `post/0048`, 7.3 `0095`): falls back to "UNKNOWN-CPU" when the firmware has no
   processor name (it started as "Version", so the fallback was never used), and checks the SMBIOS type 4 record length.
 - `drm/cix: dptx` (6.18 `post/0049`, 7.3 `0096`): a DP-to-HDMI bridge GPIO that isn't ready yet now defers the probe
-  instead of leaving the bridge undriven. Our hand port of CIX 0047 (6.18 `post/0043`) already had the suspend/resume
+  instead of leaving the bridge undriven. My hand port of CIX 0047 (6.18 `post/0043`) already had the suspend/resume
   code in the right place; the Armbian copy did not, and is fixed in that PR.
 - Not changed (vendor code, reported upstream instead): RTC alarm/wake and suspend paths, which this board doesn't use.
 - Both tracks apply strictly; the touched objects build with no warnings (clang, arm64, Sky1 configs). No board test:
@@ -1335,7 +1335,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 
 - PR #71 v2 (renumbered 7.3 `0097`-`0099`, 6.18 `post/0050`-`0052`) boots, but the NVMe port's link (pcie.2) is
   already down (LTSSM 0, DETECT_QUIET, PERST# released) by the time the driver probes, while the NIC ports stay in
-  L0; something earlier in our boot drops it, so the clean hand-off can't run. Unsafe Shutdowns still +1 per sky1
+  L0; something earlier in my boot drops it, so the clean hand-off can't run. Unsafe Shutdowns still +1 per sky1
   boot. STATUS updated; an instrumented build is next.
 - New `bench/SPI-FLASH-RECOVERY.md`: the firmware flash (1.8 V W25Q64JW-family SOIC-8, `JSPI1`, one copy, no recovery
   mode) and how to reprogram it with a CH341A plus a 1.8 V adapter (not yet tried). The test of HeyMeco's community
@@ -1345,7 +1345,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 ## 2026-11-29: NVMe link drop: PHY probe suspected
 
 - Instrumented PR #71 build: the NVMe port pcie.2 is already in DETECT_QUIET (LTSSM 0) at `sky1_pcie_probe` entry,
-  with no deferral, so the link drops before our controller probe. Prime suspect: the `cix-pcie-phy` probe of
+  with no deferral, so the link drops before my controller probe. Prime suspect: the `cix-pcie-phy` probe of
   `CIXH2023:00` at about 3.52 s resetting the lanes. Next: trace at PHY probe entry. STATUS updated.
 
 ## 2026-11-29: NVMe link drop: PHY probe only a timing suspect
@@ -1408,7 +1408,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 ## 2026-11-29: armbian/build #11597 kernel hangs at boot
 
 - The #11597 build (`6.18.65-current-cix-p1`) hangs right after `CPU features: detected: Branch Target
-  Identification` (0.007 s) on firmware 20261118; stock Armbian 6.18.45 and our 6.18.64 boot. Under
+  Identification` (0.007 s) on firmware 20261118; stock Armbian 6.18.45 and my 6.18.64 boot. Under
   investigation. Installing it made `update-grub` put it at entry 0, the sky1 fallback slot. The `From ` line fix
   for 0047 is ready to push. STATUS updated.
 
@@ -1430,12 +1430,12 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 ## 2026-11-29: armbian/build #11597 lockup: clk_disable_unused
 
 - Root cause of the 6.18.65 lockup at about 49 s: with `scmi-clocks` bound under ACPI and no clock consumers,
-  `clk_disable_unused` gates live DDR, CI-700, DSU and CPU PLL clocks. `clk_ignore_unused` boots to login; our
+  `clk_disable_unused` gates live DDR, CI-700, DSU and CPU PLL clocks. `clk_ignore_unused` boots to login; my
   kernels always pass it (`scripts/install.sh`). Fix proposal for #11597 being drafted. STATUS updated.
 
 ## 2026-11-29: correction: the armbian/build #11597 kernel is not at fault
 
-- The 6.18.65 lockup came from our test GRUB entry, which dropped `clk_ignore_unused` (and everything else after
+- The 6.18.65 lockup came from my test GRUB entry, which dropped `clk_ignore_unused` (and everything else after
   `loglevel=3`); Armbian's `cix-p1.conf` already passes it. The previous entry's "root cause in the kernel" is
   wrong. The underlying fragility (SCMI clocks gated with no ACPI consumers) is real on both tracks; a fix marking
   ACPI SCMI clocks `CLK_IGNORE_UNUSED` (cix-6.18 `2011`, cix-7.3 `4021`) is drafted, boots pending. STATUS corrected.
@@ -1449,7 +1449,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 ## 2026-11-29: armbian/build #11597 kernel boots to login
 
 - Confirmed: with Armbian's full cix-p1 command line, `6.18.65-current-cix-p1` boots to login on the board. The
-  lockup was only from our test entry inheriting the generic image's `/etc/default/grub` (no `clk_ignore_unused`).
+  lockup was only from my test entry inheriting the generic image's `/etc/default/grub` (no `clk_ignore_unused`).
   Test kernel removed afterwards. STATUS updated.
 
 ## 2026-11-29: NVMe hand-off passes on 6.18.64
@@ -1501,12 +1501,12 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 
 - Chen Yu's final scheduler fix for the SIS_UTIL regression (small LLCs scanned as if they had 32 CPUs; Fixes
   61ea17a63719) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and Christian Loehle,
-  and fixes the regression on the Orange Pi 6 and Radxa O6. It replaces our stop-gap on the 7.3 track (below); 6.18
+  and fixes the regression on the Orange Pi 6 and Radxa O6. It replaces my stop-gap on the 7.3 track (below); 6.18
   doesn't need it. STATUS updated.
 
 ## 2026-11-30: 0055 replaced by the upstream SIS_UTIL fix
 
-- `patches/7.3/0055-sched-fair-scan-the-whole-asym-capacity-domain-on-wakeup.patch` (our stop-gap, which removed the
+- `patches/7.3/0055-sched-fair-scan-the-whole-asym-capacity-domain-on-wakeup.patch` (my stop-gap, which removed the
   SIS_UTIL limit from `select_idle_capacity()`) is replaced by Chen Yu's
   `0055-sched-fair-Expand-SIS_UTIL-scan-depth-for-small-LLC-system.patch`, taken as posted on 2026-11-30
   (https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/) with his authorship and trailers. It
@@ -1612,7 +1612,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   with no resets (Qwen3-4B 30 runs at 51.6 t/s, gemma-4-26B-A4B clean, 9+ hours up). It is not a second reproduction
   of this board's fault, which failed on 100 W and 65 W supplies and showed Oopses.
 - He also found the limiter appears disabled in Radxa 1.3.3 (PMCF at 0x404000, layout shifted about 0x24; the slot
-  matching our enable mask is `ff ff ff ff`). His objection to the VR retry is withdrawn, so both the VR retry and the
+  matching my enable mask is `ff ff ff ff`). His objection to the VR retry is withdrawn, so both the VR retry and the
   limiter remain candidate fixes in 20261118; the A-B-A run on 20261019 is the next test (needs a 1.8 V programmer).
 - James replied on cixtech/bios#7 (https://github.com/cixtech/bios/issues/7#issuecomment-7309734333): agreed it is a
   different fault; the A-B-A run on 20261019 waits for a 1.8 V programmer.
@@ -1678,7 +1678,7 @@ the fixed-regulator and DP checks; 6.18.66 also showed the HDA pool panic, fixed
   `reg-fixed-voltage`, which is every Sky1 fixed regulator: they are ACPI PRP0001 devices. New patches 7.3 `0106` and
   6.18 `post/0059` also accept devices with an ACPI companion, the same check Armbian's `cix-7.3` 0033 carries.
 - 7.3 `0018`: only its `fixed.c` context changed (the new `<linux/string.h>` include).
-- 7.3 `0047` (SCMI hwmon): 7.3.6 now enables each sensor by its id, which was half of our fix, but still drops a
+- 7.3 `0047` (SCMI hwmon): 7.3.6 now enables each sensor by its id, which was half of my fix, but still drops a
   sensor whose enable call fails. The Sky1 firmware fails it for every sensor, so `0047` now only keeps the sensor
   (and its thermal zone) when the call fails.
 - 6.18 Sky1 `0007` (audio, DSP): 6.18.65 removed the rpmsg "sleepers" logic and keeps TX-complete callbacks on all
@@ -1697,7 +1697,7 @@ the fixed-regulator and DP checks; 6.18.66 also showed the HDA pool panic, fixed
 
 - New STATUS section for work on branches: the 7.3.7/6.18.66 kernel bump passed its full board tests (with the quiet
   no-sink DisplayPort fix confirmed on both kernels); the HDA boot panic (1 in about 9 boots on 6.18.66; a latent
-  bug in all our kernels, where the firmware's HDA DMA region is ordinary RAM and the kernel image can land on it)
+  bug in all my kernels, where the firmware's HDA DMA region is ordinary RAM and the kernel image can land on it)
   has a CMA-based fix under board test; a patch and script audit (2 high, about 20 medium, about 30 low findings) is
   being fixed; `tools/reboot-cycle.sh stop` misses an already-running cycle service. Details go in each branch's
   own HISTORY entry when it merges.
@@ -1765,7 +1765,7 @@ the fixed-regulator and DP checks; 6.18.66 also showed the HDA pool panic, fixed
 - Board test of the 7.3.7/6.18.66 bump: 1 boot in about 9 on 6.18.66 panicked about 9.5 s in, "Unable to handle
   kernel write to read-only memory at ffff000050700000" (level 2 permission fault) in memset from
   `dma_alloc_from_dev_coherent()` under `cix_ipbloq_hda_probe_work()`. Logs: project files `bump/`.
-- Cause: under ACPI the HDA driver (Sky1 `0083`, our 7.3 `0014`) declares the firmware's RSVL region (0xd0700000,
+- Cause: under ACPI the HDA driver (Sky1 `0083`, my 7.3 `0014`) declares the firmware's RSVL region (0xd0700000,
   7 MB) as its coherent DMA pool. The UEFI memory map lists that range as ordinary usable RAM and nothing reserves it,
   so the "reserved" pool is just a linear-map view of pages the kernel also owns. The A720/A520 have no
   BBML2_NOABORT, so with `rodata=full` the only block (level 2) mappings in the linear map are the read-only alias of
@@ -1894,18 +1894,18 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
   and to Sky1-Linux/linux-sky1#49 (NVMe) and #47 (AER). All four were build-tested on the board with no new
   warnings.
 - Sky1-Linux `patches-next` 0001 (device tree) no longer applies to 7.4-rc5 because of upstream drift, and that
-  repository has had no pushes since 2026-02-28. Our 7.3 series is not affected; our own `0001` gets rebased when
+  repository has had no pushes since 2026-02-28. My 7.3 series is not affected; my own `0001` gets rebased when
   7.4 is released. STATUS updated.
 
 ## 2026-12-02: probe-thread error fix prepared for upstream
 
 - The Sky1 PCIe host driver's probe returns 0 when `kthread_run()` fails, so the device stays bound with nothing set
-  up behind it. Our trees already fix this (7.3 `0113`, 6.18 `post/0066`, from the 2026-12-01 audit).
+  up behind it. My trees already fix this (7.3 `0113`, 6.18 `post/0066`, from the 2026-12-01 audit).
 - The same bug is in every upstream copy of the driver: `pci-sky1-cix.c` in cixtech/cix-linux-main (patches-6.18,
   -7.0, -7.3) and `pci-sky1.c` in Sky1-Linux/linux-sky1 (patches, -latest, -rc, -next). A one-line standalone fix
   (return `PTR_ERR(tsk)`) is drafted for each, as cix-linux-main `4023` and Sky1 `0142` (LTS) / `0046` (next).
-  Each applies to the current tree and on top of our open NVMe and AER PRs (v1 and v2). Not posted yet.
-- The missing-bus check that is the other half of our `0113`/`post/0066` is left out of this upstream patch, to keep
+  Each applies to the current tree and on top of my open NVMe and AER PRs (v1 and v2). Not posted yet.
+- The missing-bus check that is the other half of my `0113`/`post/0066` is left out of this upstream patch, to keep
   it small; it can follow on its own.
 
 ## 2026-12-02: Armbian edge update, decisions, and a spec check of 20261118
