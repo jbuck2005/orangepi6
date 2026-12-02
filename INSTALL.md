@@ -65,7 +65,7 @@ cd orangepi6
 scripts/setup.sh
 ```
 `setup.sh` checks the board and firmware, installs the build tools and Mesa from the Ubuntu archive, fetches Linux
-7.3.5 (the version in `kernel.conf`) from kernel.org (and checks Greg Kroah-Hartman's signature), applies this repo's port of the Sky1
+7.3.5 (the version in `kernel.conf`) from kernel.org (and checks its signature: it must be valid and made by Greg Kroah-Hartman's release key, whose fingerprint is pinned in `kernel.conf`), applies this repo's port of the Sky1
 patches and its non-Plus device tree, and builds the kernel (`-j6`, 20 minutes to an hour). It then installs the kernel into `/boot/sky1/`
 and makes it the GRUB default. Every step is checked, and the script stops with a clear message on the first failure.
 Re-running it skips a step only when it is done for the same inputs: `source` and `build` run again if the patches,

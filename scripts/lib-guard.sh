@@ -139,6 +139,20 @@ guard_record_build() {  # $1 = tree
   stamp_set "$s" built "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 }
 
+# A detached signature is accepted only when gpg's status output ($1, from --status-fd with LC_ALL=C) has
+# exactly one VALIDSIG whose primary-key fingerprint (its last field) is $2, a GOODSIG, and nothing that says
+# bad, expired or revoked. The signer's name is never looked at.
+guard_check_sig() {  # $1 = status text, $2 = pinned primary-key fingerprint (40 hex)
+  local st=$1 want=${2^^} n primary
+  [[ "$want" =~ ^[0-9A-F]{40}$ ]] || return 1
+  ! grep -qE '^\[GNUPG:\] (BADSIG|ERRSIG|EXPSIG|EXPKEYSIG|REVKEYSIG|NO_PUBKEY) ' <<<"$st" || return 1
+  grep -q '^\[GNUPG:\] GOODSIG ' <<<"$st" || return 1
+  n=$(grep -c '^\[GNUPG:\] VALIDSIG ' <<<"$st") || true
+  [ "$n" = 1 ] || return 1
+  primary=$(awk '$1 == "[GNUPG:]" && $2 == "VALIDSIG" { print $NF }' <<<"$st")
+  [ "${primary^^}" = "$want" ]
+}
+
 # Release tags look like v2026.11.29 or v2026.11.29.1.
 guard_check_tag() {
   [[ "${1:-}" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] || guard_die "release tag '${1:-}' is not vYYYY.MM.DD or vYYYY.MM.DD.N"

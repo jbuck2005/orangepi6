@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fetch kernel.org $KV (kernel.conf), verify Greg K-H's signature, apply the Sky1 patches for this track,
+# Fetch kernel.org $KV (kernel.conf), verify its signature against the pinned key (KERNEL_SIGNING_KEY), apply the Sky1 patches for this track,
 # add the Orange Pi 6 (non-Plus) device tree, and configure.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -9,17 +9,21 @@ WORK=${WORK:-$HOME/sky1-build}
 guard_track_explicit "making the kernel source"
 echo "== kernel track $KERNEL_TRACK: Linux $KV into $WORK/linux-$KV"
 cd "$WORK"
+[[ "$SKY1_COMMIT" =~ ^[0-9a-f]{40}$ ]] || guard_die "kernel.conf: SKY1_COMMIT must be a full 40-hex commit, not '$SKY1_COMMIT'"
 [ -d linux-sky1 ] || git clone https://github.com/Sky1-Linux/linux-sky1.git
 git -C linux-sky1 checkout -q "$SKY1_COMMIT"
 # a checkout with local edits would carry them into the patch series
 [ -z "$(git -C linux-sky1 status --porcelain)" ] || guard_die "$WORK/linux-sky1 has local changes (git -C $WORK/linux-sky1 status)"
-case "$(git -C linux-sky1 rev-parse HEAD)" in "$SKY1_COMMIT"*) ;; *) guard_die "linux-sky1 is not at $SKY1_COMMIT" ;; esac
+[ "$(git -C linux-sky1 rev-parse HEAD)" = "$SKY1_COMMIT" ] || guard_die "linux-sky1 is at $(git -C linux-sky1 rev-parse HEAD), not $SKY1_COMMIT"
 [ -f "linux-$KV.tar.xz" ] || curl -fsSLO "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.xz"
 curl -fsSLO "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.sign"
 export GNUPGHOME=$WORK/gnupg; mkdir -p "$GNUPGHOME"; chmod 700 "$GNUPGHOME"
+# The key comes from kernel.org's WKD into a keyring of its own. Whatever arrives there, only a signature by
+# the pinned key counts: gpg's machine-readable status (not its translated messages) must report it valid
+# and name that fingerprint as the primary key (guard_check_sig in lib-guard.sh).
 gpg -q --auto-key-locate wkd --locate-keys gregkh@kernel.org >/dev/null
-SIG=$(xz -dc linux-$KV.tar.xz | gpg --verify linux-$KV.tar.sign - 2>&1) || { echo "$SIG"; echo "BAD SIGNATURE"; exit 1; }
-grep -q 'Good signature from "Greg Kroah-Hartman' <<<"$SIG" || { echo "$SIG"; echo "unexpected signer"; exit 1; }
+SIG=$(xz -dc "linux-$KV.tar.xz" | LC_ALL=C gpg --status-fd 1 --verify "linux-$KV.tar.sign" - 2>"$WORK/gpg-verify.log") || true
+guard_check_sig "$SIG" "$KERNEL_SIGNING_KEY" || { cat "$WORK/gpg-verify.log" >&2; guard_die "linux-$KV.tar.xz: BAD SIGNATURE (no valid signature by $KERNEL_SIGNING_KEY)"; }
 rm -rf linux-$KV && tar xf linux-$KV.tar.xz && cd linux-$KV
 apply_sky1_patches ../linux-sky1 "$WORK/patch-$KV.log"
 cp "$REPO/dts/sky1-orangepi-6.dts" arch/arm64/boot/dts/cix/

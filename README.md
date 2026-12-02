@@ -18,7 +18,7 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
   [Sky1-Linux/linux-sky1](https://github.com/Sky1-Linux/linux-sky1) patches ([patches/7.3/](patches/7.3/),
   [docs/KERNEL-7.md](docs/KERNEL-7.md)). It boots in the firmware's **ACPI** mode and matches 6.18.64 on the GPU,
   the CPU and the NPU. The version is set in [kernel.conf](kernel.conf).
-- **Kernel 6.18 LTS (alternative):** Linux **6.18.64** from kernel.org plus the Sky1-Linux patches (commit `57e018a`;
+- **Kernel 6.18 LTS (alternative):** Linux **6.18.64** from kernel.org plus the Sky1-Linux patches (commit `57e018a`, pinned in full in `kernel.conf`;
   the 5 that needed rebasing for 6.18.64, and our own fixes, are in [patches/6.18.64/](patches/6.18.64/)). The
   longest-tested kernel; install it with `KERNEL_TRACK=6.18`.
 - **GPU:** mainline **panthor**, with Mesa from Ubuntu 26.04: **panvk** (Vulkan 1.4) and **Panfrost** (GLES 3.1).
@@ -52,7 +52,7 @@ The full guide, with every firmware step, is [INSTALL.md](INSTALL.md). In short:
    ```
 
 Hands-on time is about 15 minutes. `--prebuilt` downloads the release kernel and checks it against the release's
-`SHA256SUMS`; the source path fetches kernel.org 7.3.5, checks its signature, patches it strictly (no fuzz) and
+`SHA256SUMS`; the source path fetches kernel.org 7.3.5, checks its signature against the key fingerprint pinned in `kernel.conf`, patches it strictly (no fuzz) and
 builds it on the board. Either way the kernel goes into `/boot/sky1/` and every step is verified (`install.sh verify`).
 
 `setup.sh npu` runs on the sky1 boot: it checks that the NPU driver is 6.2.0, builds and installs `libaipudrv` into
