@@ -71,8 +71,15 @@ to `Power On`: the firmware ignores that setting. See
 ## 3. Install Armbian
 Use the generic **Armbian UEFI arm64** image with the Ubuntu 26.04 ("resolute") userspace, from
 [armbian.com/uefi-arm64](https://www.armbian.com/uefi-arm64/) (I used Armbian 26.8.3; the minimal/server image is
-enough). It is an ordinary UEFI image: there is no Orange Pi 6 specific Armbian image to look for. One way to get it
-onto the NVMe SSD:
+enough). It is an ordinary UEFI image: there is no Orange Pi 6 specific Armbian image to look for. Two ways to get
+it onto the NVMe SSD:
+
+**With an M.2 NVMe-to-USB adapter (what I did):** take the SSD out, put it in the adapter on another computer, write
+the `.img.xz` straight onto the SSD (balenaEtcher, Rufus or `xzcat ... | dd`), and put the SSD back in the board.
+Power on and log in: Armbian's first login asks for a root password and then creates a normal user: create one.
+`setup.sh` runs as that user and uses `sudo`. Armbian grows the root file system to fill the SSD on that first boot.
+
+**With a USB stick, without taking the SSD out:**
 
 1. Write the `.img.xz` to the USB stick on another computer (balenaEtcher, Rufus or `xzcat ... | dd`).
 2. Plug the stick into the board, power on, press **Esc** → **Boot Manager** and pick the USB stick.

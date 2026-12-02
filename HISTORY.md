@@ -1964,7 +1964,8 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   checks for.
 - Firmware: the step no longer reads as V0.8-only (the 20261118 version string is given), the `.img` can be
   written to the stick as it is, and the memory setting on 20261118 is `Auto`.
-- Armbian: where the generic UEFI image is, one way to put it on the NVMe SSD from a USB stick, creating the normal
+- Armbian: where the generic UEFI image is, two ways to put it on the NVMe SSD (an M.2-to-USB adapter on another
+  computer, as I did, or from a USB stick on the board), creating the normal
   user, taking the stick out (duplicate file system UUIDs), and `/boot` staying on the root file system.
 - "Stop GRUB writing UEFI variables" moved to right after the Armbian install, before the first `apt upgrade`.
 - README quick start: link to the Armbian image, the UEFI-variable step, `cd ~/orangepi6` after the reboot; fixed
