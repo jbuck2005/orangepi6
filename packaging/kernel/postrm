@@ -12,8 +12,9 @@ esac
 # On purge, with no sky1 kernel left, also remove what `install.sh stage` created (shared with source installs).
 if [ "$1" = purge ] && [ ! -f /boot/sky1/kernel.release ]; then
   chattr -i /var/lib/sky1/bootlog.bin 2>/dev/null || true   # the boot-log area is immutable (bootlog-area.sh)
-  systemctl disable -q sky1-boot-report.service sky1-boot-confirm.service sky1-reboot-cycle.service 2>/dev/null || true
+  systemctl disable -q sky1-boot-report.service sky1-boot-confirm.service sky1-reboot-cycle.service sky1-netcon.service 2>/dev/null || true
   rm -f /etc/systemd/system/sky1-boot-report.service /etc/systemd/system/sky1-boot-confirm.service \
+    /etc/systemd/system/sky1-netcon.service /usr/local/sbin/sky1-netcon \
     /etc/systemd/system/sky1-reboot-cycle.service /usr/local/sbin/sky1-reboot-cycle /var/lib/sky1/reboot-cycle.conf \
     /usr/local/sbin/sky1-boot-report /usr/local/sbin/sky1-grubenv /usr/sbin/sky1-bootlog \
     /etc/sky1-bootlog.conf /var/lib/sky1/bootlog.bin /etc/udev/rules.d/60-sky1-npu.rules

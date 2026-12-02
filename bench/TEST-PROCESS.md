@@ -33,7 +33,7 @@ bench/benchlog.sh status            # both active and enabled, a fresh sample, a
 sudo apt install stress-ng dmidecode nvme-cli   # stability runs; memory rate and SSD temperature for pre-flight
 ```
 
-`benchlog.sh install` copies the loggers to `/usr/local/lib/opi6-bench/` and enables two services:
+`benchlog.sh install` copies the loggers to `/usr/local/lib/opi6-bench/` and enables three services:
 
 | Service | What it logs | Where (per boot, never reused) |
 |---|---|---|
@@ -41,6 +41,7 @@ sudo apt install stress-ng dmidecode nvme-cli   # stability runs; memory rate an
 | `opi6-bench-sensors` | every 60 s: one `bench-t:` line into the kernel log (so to the serial console) | kernel log, serial capture |
 | `opi6-bench-sensors` | at start: the previous crash's pstore (ramoops) records | `pstore/` |
 | `opi6-bench-kmsg` | the whole kernel log of the boot, followed live | `dmesg-<time>.log` |
+| `opi6-bench-clk` | every 1 s: each CPU's delivered clock (CPPC `cpuinfo_cur_freq`), busy %, `scaling_max_freq`, the hottest thermal zone, the NVMe temperature and every cooling state; flags a busy big core under 95% of its maximum while under 90 C, and any cap or cooling-state change (also as `bench-flag:` in the kernel log, at most one per 10 s) | `clk1s.csv`, `flags.log` |
 
 The folder is `/var/log/opi6-bench/boots/<sequence>-<date>-<boot id>/`, and `/var/log/opi6-bench/current` points at
 this boot's folder. The sequence number orders boots; the date can be wrong until NTP syncs, because the board has no
@@ -72,6 +73,18 @@ when the adapter drops, and writes `=== NO SERIAL DATA for 3 min` when the board
 line every minute, so silence means it is down, hung, or the adapter is lost). `pull-logs.ps1` only replaces a PC
 copy with a board copy that is at least as long, so it never shortens a file the board lost the end of in a crash,
 and it writes `BOARD UNREACHABLE` to `pull.log` when the board stops answering.
+
+Optional, a log host on the network: the board can also send its kernel log over UDP (netconsole) to a PC or
+server. Put the four addresses in the build folder's `netconsole.conf` (`REMOTE_IP`, `REMOTE_MAC` of the log host,
+`LOCAL_IP`, `LOCAL_MAC` of the board's port) and run `scripts/install.sh stage`; it writes the checked addresses to
+`/etc/sky1-netconsole.conf` and enables `sky1-netcon.service`, which creates the netconsole target once the network is
+up. On the log host: `tools/netconsole-listener.py --bind <log host> --from <board> 6666 <log file>`. Only messages at
+the console log level or above go out (levels 0-3 by default): panics, Oopses and the `bench-t:`/`bench-flag:` lines.
+The `netconsole=` option on the kernel command line does nothing on these kernels: it starts at about 1 s, before the
+r8169 NIC exists, and gives up ("doesn't exist, aborting").
+
+For limiter tests set the CPU governor to `performance`: with `schedutil`, 1 s clock dips on a busy core are the
+governor following utilization, not the firmware.
 
 On the board, Armbian runs `serial-getty@ttyAMA2` on the same UART, and `sysrq` is enabled, so the serial console is
 also the way in when the network is gone.

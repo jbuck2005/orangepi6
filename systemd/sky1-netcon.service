@@ -1,0 +1,13 @@
+[Unit]
+Description=Sky1 netconsole to the log host (runtime target; the command-line one starts before the NIC)
+ConditionPathExists=/etc/sky1-netconsole.conf
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sky1-netcon
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

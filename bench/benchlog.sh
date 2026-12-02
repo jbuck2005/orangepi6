@@ -7,21 +7,24 @@
 #                       KMSG_EVERY s (60) one "bench-t:" summary line into the kernel log, so the temperatures also
 #                       reach the serial console and survive in the PC's serial capture when the board dies
 #   opi6-bench-kmsg     the whole kernel log of the boot, followed live (dmesg --follow)
+#   opi6-bench-clk      every second each CPU's delivered clock, busy %, cap, the hottest zone, the NVMe temperature
+#                       and the cooling states (clklog.py: clk1s.csv), with flags for a busy big core under 95% of its
+#                       maximum below 90 C and for cap or cooling changes (flags.log, and bench-flag: in the kernel log)
 # Each boot gets its own folder, $BENCH_LOG_BASE/boots/<sequence>-<date>-<boot id>/ (default /var/log/opi6-bench), so
 # nothing is ever overwritten; "current" links to this boot's folder. On start the sensors service also copies any
 # crash records the previous boot left in pstore (ramoops) into pstore/ there. Files are fsync'd every minute.
 #
-#   sudo bench/benchlog.sh install     copy the loggers to /usr/local/lib/opi6-bench, enable and start both services
+#   sudo bench/benchlog.sh install     copy the loggers to /usr/local/lib/opi6-bench, enable and start the services
 #   sudo bench/benchlog.sh uninstall   stop and remove them (logs stay)
 #   bench/benchlog.sh status           services, this boot's folder, age of the last sample, last kernel-log line
 #   bench/benchlog.sh dir              print this boot's folder
-#   benchlog.sh sensors | kmsg         the service bodies (run by systemd as root)
+#   benchlog.sh sensors | kmsg | clk   the service bodies (run by systemd as root)
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 BASE=${BENCH_LOG_BASE:-/var/log/opi6-bench}
 INTERVAL=${INTERVAL:-10}; KMSG_EVERY=${KMSG_EVERY:-60}
 LIB=/usr/local/lib/opi6-bench
-UNITS="opi6-bench-sensors opi6-bench-kmsg"
+UNITS="opi6-bench-sensors opi6-bench-kmsg opi6-bench-clk"
 
 boot_dir() {  # this boot's folder: <sequence>-<date at first start>-<boot id>; found again by the boot id
   local id d; id=$(tr -d - < /proc/sys/kernel/random/boot_id | cut -c1-8)
@@ -61,15 +64,16 @@ U
 case "${1:-status}" in
   install)
     [ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
-    install -d "$LIB" && install -m 0755 "$HERE/benchlog.sh" "$LIB/" && install -m 0644 "$HERE/lib-sensors.sh" "$LIB/"
+    install -d "$LIB" && install -m 0755 "$HERE/benchlog.sh" "$LIB/" && install -m 0644 "$HERE/lib-sensors.sh" "$LIB/" && install -m 0755 "$HERE/clklog.py" "$LIB/"
     unit opi6-bench-sensors sensors "temperatures, clocks and load (CSV + kernel log)" > /etc/systemd/system/opi6-bench-sensors.service
     unit opi6-bench-kmsg kmsg "kernel log of every boot" > /etc/systemd/system/opi6-bench-kmsg.service
+    unit opi6-bench-clk clk "1 s clocks and limiter flags" > /etc/systemd/system/opi6-bench-clk.service
     systemctl daemon-reload && systemctl enable --now $UNITS && systemctl restart $UNITS
     [ -d /var/log/journal ] || echo "note: the systemd journal is not persistent (no /var/log/journal); the kmsg service covers the kernel log"
     sleep 3; exec "$0" status ;;
   uninstall)
     systemctl disable --now $UNITS 2>/dev/null
-    rm -f /etc/systemd/system/opi6-bench-sensors.service /etc/systemd/system/opi6-bench-kmsg.service; systemctl daemon-reload
+    rm -f /etc/systemd/system/opi6-bench-sensors.service /etc/systemd/system/opi6-bench-kmsg.service /etc/systemd/system/opi6-bench-clk.service; systemctl daemon-reload
     echo "removed; logs kept in $BASE" ;;
   dir) boot_dir ;;
   status)
@@ -117,5 +121,8 @@ case "${1:-status}" in
     trap 'kill $p 2>/dev/null' EXIT TERM
     while kill -0 $p 2>/dev/null; do sleep 60; sync "$f" 2>/dev/null; done
     exit 1 ;;
-  *) sed -n '2,20p' "$0"; exit 1 ;;
+  clk)
+    d=$(boot_dir create)
+    exec python3 "$(dirname "$(readlink -f "$0")")/clklog.py" "$d" ;;
+  *) sed -n '2,21p' "$0"; exit 1 ;;
 esac
