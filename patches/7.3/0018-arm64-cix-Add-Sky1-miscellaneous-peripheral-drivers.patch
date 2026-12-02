@@ -3248,18 +3248,18 @@ index 000000000..7e071547c
 +MODULE_AUTHOR("Jerry Zhu <jerry.zhu@cixtech.com>");
 +MODULE_DESCRIPTION("CIX Sky1 PWM driver");
 diff --git a/drivers/regulator/fixed.c b/drivers/regulator/fixed.c
-index 417d282dd..2fb58312a 100644
+index faa82f30e..11fcfecde 100644
 --- a/drivers/regulator/fixed.c
 +++ b/drivers/regulator/fixed.c
-@@ -28,6 +28,7 @@
- #include <linux/regulator/of_regulator.h>
+@@ -29,6 +29,7 @@
  #include <linux/regulator/machine.h>
  #include <linux/clk.h>
+ #include <linux/string.h>
 +#include <linux/property.h>
  
  struct fixed_voltage_data {
  	struct regulator_desc desc;
-@@ -203,6 +204,57 @@ of_get_fixed_voltage_config(struct device *dev,
+@@ -204,6 +205,57 @@ of_get_fixed_voltage_config(struct device *dev,
  static const struct regulator_ops fixed_voltage_ops = {
  };
  
@@ -3317,7 +3317,7 @@ index 417d282dd..2fb58312a 100644
  static const struct regulator_ops fixed_voltage_clkenabled_ops = {
  	.enable = reg_clock_enable,
  	.disable = reg_clock_disable,
-@@ -235,12 +287,17 @@ static int reg_fixed_voltage_probe(struct platform_device *pdev)
+@@ -239,12 +291,17 @@ static int reg_fixed_voltage_probe(struct platform_device *pdev)
  						     &drvdata->desc);
  		if (IS_ERR(config))
  			return PTR_ERR(config);

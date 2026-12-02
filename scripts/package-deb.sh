@@ -1,8 +1,8 @@
 #!/bin/bash
 # Build .deb packages, as an alternative to `setup.sh` (build from source) and `setup.sh --prebuilt` (tarball):
 #
-#   orangepi6-kernel-6.18_<KV>-<rel>_arm64.deb   kernel 6.18.64-sky1: Image, non-Plus DTB, modules, install scripts
-#   orangepi6-kernel-7_<KV>-<rel>_arm64.deb      kernel 7.3.5-sky1 (KERNEL_TRACK=7); conflicts with the 6.18 package
+#   orangepi6-kernel-6.18_<KV>-<rel>_arm64.deb   kernel 6.18.66-sky1: Image, non-Plus DTB, modules, install scripts
+#   orangepi6-kernel-7_<KV>-<rel>_arm64.deb      kernel 7.3.7-sky1 (KERNEL_TRACK=7); conflicts with the 6.18 package
 #   orangepi6-npu_4.1.0-<rel>_arm64.deb          Arm China's open NPU library libaipudrv 4.1.0, headers, npu-run
 #
 # <rel> is the release tag without its "v" plus a Debian revision, -1 for the first build of a tag:
@@ -34,7 +34,10 @@ command -v dpkg-deb >/dev/null || die "dpkg-deb not found"
 check_tag() { [[ "$1" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] || die "release tag '$1' is not vYYYY.MM.DD or vYYYY.MM.DD.N"; }
 
 # $1 = template, $2 = output; replaces @NAME@ with the shell variable NAME
-fill() { local s; s=$(cat "$1"); for v in KREL KV TRACK UMD_COMMIT; do s=${s//@$v@/${!v:-}}; done; printf '%s\n' "$s" > "$2"; }
+# BOARD_CHECK is the board check of scripts/lib-guard.sh, for the preinst (it runs before the package is unpacked)
+BOARD_CHECK=$(sed -n '/^# >>> board-check$/,/^# <<< board-check$/p' "$REPO/scripts/lib-guard.sh")
+grep -q '^board_problem() {' <<<"$BOARD_CHECK" || die "scripts/lib-guard.sh: board check block not found"
+fill() { local s; s=$(cat "$1"); for v in KREL KV TRACK UMD_COMMIT BOARD_CHECK; do s=${s//@$v@/${!v:-}}; done; printf '%s\n' "$s" > "$2"; }
 
 build_deb() {  # $1 = root, $2 = outdir; DEBIAN/control must exist
   local root=$1 out=$2 name ver
@@ -97,6 +100,10 @@ kernel() {  # $1 = tree, $2 = tag, $3 = outdir
   install -D -m644 "$REPO/systemd/sky1-reboot-cycle.service" "$S/systemd/sky1-reboot-cycle.service"
   install -D -m644 "$REPO/systemd/fake-hwclock-load-forward-only.conf" "$S/systemd/fake-hwclock-load-forward-only.conf"
   install -D -m755 "$REPO/packaging/kernel/orangepi6-check" "$R/usr/sbin/orangepi6-check"
+  # install.sh for the packaged kernel: `sudo orangepi6-install default|undefault|arm acpi|disarm|verify|bootlog`
+  install -D -m755 "$REPO/packaging/kernel/orangepi6-install" "$R/usr/sbin/orangepi6-install"
+  # /dev/aipu (the NPU) for the render group
+  install -D -m644 "$REPO/udev/60-sky1-npu.rules" "$R/usr/lib/udev/rules.d/60-sky1-npu.rules"
   local D=$R/usr/share/doc/$P; mkdir -p "$D"
   fill "$REPO/packaging/kernel/copyright" "$D/copyright"; chmod 644 "$D/copyright"
   install -m644 "$T/BUILDINFO" "$D/BUILDINFO"

@@ -1647,6 +1647,52 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   cycles); its help text no longer prints two lines of code. `tests/test-nvram.sh` keeps `efi=noruntime` on the sky1
   command line and checks no script calls `efibootmgr`, `efivar` or `grub-install`.
 
+## 2026-12-01: empty DisplayPort port no longer floods the console (7.3 `0105`, 6.18 `post/0058`)
+
+- With nothing in the USB-C DisplayPort port (or the monitor's power-only USB-C cable in), HPD reads high and each
+  probe and hotplug check printed "failed to do aux transfer (-110)" 7-10 times plus "read dcpd caps failed..." at
+  error level before the port was reported disconnected (behaviour since the no-sink fix, `0093` / `post/0046`).
+- New patch on both tracks: the driver tracks whether a sink has answered a DPCD read since HPD last went high. Until
+  one has, AUX and DPCD-caps failures go to `dev_dbg`; once a sink has answered they stay errors, so link problems
+  with a monitor attached are still reported. "HPD high but no sink on AUX ..., reporting disconnected" now prints
+  once per HPD-high period, not on every detect.
+- Also fixed: `trilin_dp_aux_transfer()` treated a failed AUX command as success when `printk_ratelimit()` suppressed
+  the message (the error exit sat inside the ratelimit test), returning the full size with an unfilled buffer.
+- Not in v2026.12.01; targets the next release. Developed on branch `fix/dptx-quiet-no-sink-aux` against 6.18.64;
+  carried on the kernel bump branch below (the 6.18 patch lives in `patches/6.18.66/post/`), since the board tests
+  the two together.
+- Board test (2026-12-02, on the 7.3.7/6.18.66 bump builds): passed case A (monitor's power-only USB-C cable in: no
+  AUX or DPCD error lines, one "no sink" info line, DP connector disconnected, HDMI fine) and case B (USB-C port
+  empty: no DP error lines) on both kernels, and case D (re-plug: one new info line per insert, no errors) on 6.18.66. Case C (a real DP monitor) not run: none available.
+
+## 2026-12-01: kernels bumped to 7.3.7 and 6.18.66
+
+The newest stable kernels when this was prepared were 7.3.7 and 6.18.66, one past the planned 7.3.6/6.18.65.
+Every patch now applies exactly on both (7.3: 106 patches; 6.18: the 139 Sky1 patches, 7 of them rebased here, and
+52 `post/` patches); the files each fix touches were compiled for arm64 with the track's config, with no warnings.
+Both kernels were then built on the board and passed the full release-level board test (2026-12-01/02), including
+the fixed-regulator and DP checks; 6.18.66 also showed the HDA pool panic, fixed in the 2026-12-02 entry below.
+
+- Fixed regulators under ACPI (both tracks): stable 7.3.6 and 6.18.65 picked up "regulator: fixed: reject
+  incompatible platform devices" (upstream f7396c2dbbc1). It turns away any device without a DT node not named
+  `reg-fixed-voltage`, which is every Sky1 fixed regulator: they are ACPI PRP0001 devices. New patches 7.3 `0106` and
+  6.18 `post/0059` also accept devices with an ACPI companion, the same check Armbian's `cix-7.3` 0033 carries.
+- 7.3 `0018`: only its `fixed.c` context changed (the new `<linux/string.h>` include).
+- 7.3 `0047` (SCMI hwmon): 7.3.6 now enables each sensor by its id, which was half of our fix, but still drops a
+  sensor whose enable call fails. The Sky1 firmware fails it for every sensor, so `0047` now only keeps the sensor
+  (and its thermal zone) when the call fails.
+- 6.18 Sky1 `0007` (audio, DSP): 6.18.65 removed the rpmsg "sleepers" logic and keeps TX-complete callbacks on all
+  the time, so the CIX DSP quirk no longer needs to keep them on itself; the rebased patch only logs that the quirk
+  is active. The rest of its rpmsg changes are unchanged.
+- 6.18 `0056` (audio fixes) and Sky1 `0093` (PCIe, also the fwnode fixed regulator): context only.
+- `patches/6.18.64/` is now `patches/6.18.66/`; scripts, tests and comments follow.
+- Chen Yu's SIS_UTIL fix is not in 7.3.7, so 7.3 `0055` stays.
+- The open "add the fixed-regulator ACPI fix" item is done by this change.
+- Also carries the quiet no-sink DP fix above (7.3 `0105`, 6.18 `post/0058`), applied exactly on both new
+  kernels, so the branch matches what the board is testing.
+- Merge this only together with the release that ships these kernels: `setup.sh --prebuilt` looks for a tarball
+  named after `KV`, and v2026.12.01 has only 7.3.5 and 6.18.64.
+
 ## 2026-12-02: work in progress recorded in STATUS
 
 - New STATUS section for work on branches: the 7.3.7/6.18.66 kernel bump passed its full board tests (with the quiet
@@ -1656,12 +1702,133 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   being fixed; `tools/reboot-cycle.sh stop` misses an already-running cycle service. Details go in each branch's
   own HISTORY entry when it merges.
 - STATUS headings brought up to date (NVMe fixed and released; upstream state as of 2026-12-02).
+## 2026-12-02: review of the install, build and test scripts
+
+- **Boot logger wrote to the raw disk on trust.** The initrd carried `DEV=/dev/<kernel name>` and an offset and
+  wrote up to 8 MiB there every 2 s. A `stage` that stopped between `bootlog-area.sh setup` and `mkinitramfs`, a
+  deleted or defragmented log file, a root filesystem copied to another disk, or a second disk taking the kernel
+  name would have put dmesg over other data. Now the area's first 4 KiB block is a header with a random id, the
+  conf carries the id and the disk's stable id from sysfs (WWID, card id), and the logger finds the disk by that id
+  and reads the header back before every write; without it nothing is written (said once in the kernel log).
+  `setup` keeps an existing area where it is and zeroes the header before it ever removes the file; the file is
+  immutable; `prove` no longer writes. `install.sh verify` runs the check with the initrd's own tools.
+- `install.sh stage --prebuilt` left `/lib/modules/<release>` owned by the user who unpacked the tarball; the tree
+  is now root's, and `verify` checks it.
+- Releases no longer carry the builder's `user@host` (`KBUILD_BUILD_USER/HOST` = `build@orangepi6`) or uid and login
+  name in the tarballs (`--owner=0 --group=0 --numeric-owner`); `verify-release.sh` refuses both.
+- GRUB: the default entry checks that `linux` and `initrd` load and otherwise marks the boot failed and reloads the
+  menu, which boots Armbian (before, GRUB stopped at its menu); kernel, initrd, DTB and `grub.cfg` are replaced by
+  rename; `grub-mkconfig` errors are shown; the package's prerm keeps the kernel when the default could not be
+  handed back; a separate `/boot` partition is refused. The docs say what a confirmed boot means (userspace up).
+- Sources are pinned exactly: `SKY1_COMMIT` is the full commit, and the kernel.org tarball must carry a valid
+  signature by the key fingerprint in `kernel.conf` (`gpg --status-fd`, not the signer's name). A failed download
+  no longer leaves a partial tarball.
+- One board check (`board_problem`: CIX board, RTL8125 present) for `setup.sh`, `install.sh stage`/`default` and
+  the `.deb` preinst; `SKY1_FORCE=1` overrides.
+- The dead `arm-smmu-v3.disable_bypass=0` is gone from the ACPI entries (SMMUv3 has no such parameter).
+- Kernel config: `EFI_VARS_PSTORE` and `EFI_CAPSULE_LOADER` off, so `efi=noruntime` is no longer the only guard
+  against NVRAM writes (docs/UEFI-NVRAM.md). Takes effect with the next kernel build.
+- NPU: udev rule `60-sky1-npu.rules` makes `/dev/aipu` `root:render 0660`; `setup.sh npu` and `npu-run` say how to
+  join the group.
+- Boot report, boot log and their confs are 0640 `root:adm`; INSTALL.md says what to redact before posting logs.
+- `install.sh` refuses `env.sh` and `netconsole.conf` that others can write, and reads `netconsole.conf` as data.
+- Tools: `netconsole-listener.py --bind/--from`; `plug-powercycle.sh` keeps the token off the command line and
+  turns the plug back on when interrupted; `plug-watch.ps1` reads `token_file`; `reboot-cycle.sh --quick` has a
+  20 s floor.
+- `reboot-cycle.sh stop` did not stop the unit already waiting in that boot: it rebooted 150 s later, wrote its
+  state back and carried the cycle on (seen on the board, during a kernel build). `stop` now stops the unit, and
+  the script re-reads its state under a lock before it saves and before it reboots.
+- The kernel packages install `orangepi6-install` (`sudo orangepi6-install default|arm acpi|...`): the bare
+  `install.sh` the texts named does not work on a packaged install. `gpu-test.sh` reads the kernel log through
+  sudo and no longer reports a clean result when it could not.
+- New tests: `test-install.sh`, `test-source-pin.sh`, `test-tools.sh`; `test-bootlog.sh` covers the header and
+  disk-id checks and `bootlog-area.sh` on a real ext4 image.
+- To confirm on the board: `stage` on an existing install (the area is kept, header written in place), a boot log
+  after it, the NVMe WWID is the same under Armbian's and the sky1 kernels, `grub-script-check` on the new entries,
+  a default boot with `/boot/sky1/vmlinuz` renamed away (must reach Armbian), `/dev/aipu` group after boot.
+- `verify-release.sh`: the builder-identity checks (user@host in the Image's "Linux version" string, user ids and
+  names on tar members) only warn for v2026.12.01 and older, which were published with them; newer tags fail.
+  Installing a prebuilt release never ran these checks. The owner check no longer dies of SIGPIPE under pipefail.
+- Found on the board: with umask 002 (the Armbian default) `setup.sh` wrote a group-writable `env.sh`, which the
+  new check in `install.sh stage` refused, so `setup.sh` stopped at its own stage step. `setup.sh` and
+  `01-toolchain.sh` now take the write bit off after writing, and `setup.sh` repairs an existing `env.sh` or
+  `netconsole.conf` of the user's before it calls `install.sh`.
+- Found in the .deb board test: the new separate-/boot check asked `findmnt` about `/boot/sky1`, which does not
+  exist on a first install or after another kernel package's prerm removed it, so the package was left half
+  installed. It now asks about the nearest directory that exists; a separate /boot is still refused.
+- `install.sh disarm` run from a sky1 kernel (a package removal) stopped at "first entry is not the running Armbian
+  kernel" before it cleared `next_entry`. It now clears `next_entry` first, and from a sky1 kernel only requires
+  entry 0 to be an Armbian kernel. The prerm shows disarm's own message instead of hiding it.
+
+## 2026-12-02: HDA audio pool sat on unreserved RAM; a 6.18.66 boot panicked on it (7.3 `0107`, 6.18 `post/0060`)
+
+- Board test of the 7.3.7/6.18.66 bump: 1 boot in about 9 on 6.18.66 panicked about 9.5 s in, "Unable to handle
+  kernel write to read-only memory at ffff000050700000" (level 2 permission fault) in memset from
+  `dma_alloc_from_dev_coherent()` under `cix_ipbloq_hda_probe_work()`. Logs: project files `bump/`.
+- Cause: under ACPI the HDA driver (Sky1 `0083`, our 7.3 `0014`) declares the firmware's RSVL region (0xd0700000,
+  7 MB) as its coherent DMA pool. The UEFI memory map lists that range as ordinary usable RAM and nothing reserves it,
+  so the "reserved" pool is just a linear-map view of pages the kernel also owns. The A720/A520 have no
+  BBML2_NOABORT, so with `rodata=full` the only block (level 2) mappings in the linear map are the read-only alias of
+  the kernel image: the EFI stub (physical KASLR) had loaded the kernel over the RSVL range.
+- Not a 6.18.65/6.18.66 change: nothing in arm64 mm, dma-direct's coherent pool or memremap between 6.18.64 and
+  6.18.66 explains it (the only dma-direct change is the `DMA_ATTR_NO_KERNEL_MAPPING` case, not this path), and the
+  EFI stub changes are cosmetic. Kernel 7.3.7, 7.3.5 and 6.18.64 have the same exposure; that 6.18.64 never hit it in
+  hundreds of boots is placement luck. On boots where the kernel image is elsewhere, the pool can share pages with
+  whatever the kernel allocated there, silently.
+- Fix (both tracks, new 7.3 `0107`, 6.18 `post/0060`): keep only the size from RSVL; make one contiguous DMA
+  allocation for the device (CMA through dma-direct, kept inside the controller's DMA window by the probe's
+  `dma_range_map`) and declare that as the pool. The probe fails, rather than use memory the driver does not own, if
+  none is available. The boot log line is now "RSVL: 7MB DMA pool at ... (bus ...; firmware suggested 0xd0700000)".
+  Compiled for arm64 on both trees with W=1, no warnings; under board test (commit cb75a46).
+## 2026-12-02: review fixes for the kernel patch sets (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`)
+
+A review of both patch tracks on the 7.3.7 / 6.18.66 bump found two high and about twenty medium problems. The
+kernel-side fixes are below; every fix is on both tracks unless noted. Both series apply exactly on fresh v7.3.7 and
+v6.18.66 trees and the touched directories compile with no new warnings. **None of it is board-tested yet.**
+
+- **NPU** (7.3 `0134`, 6.18 `post/0084`): `/dev/aipu` was mode 0666 and several ioctls trusted user input. The node
+  is now 0660; job partition/core ids are range-checked as unsigned; a dma-buf fd is checked to be one of the
+  driver's own before use; the dma-buf's memory is freed when the last reference goes, not while it can still be
+  mapped; freeing a buffer by address is limited to its owner. Users need group access to the node (udev rule in
+  the install scripts).
+- **PCIe / NVMe** (7.3 `0108`-`0115`, 6.18 `post/0061`-`0068`): the AER handler restores the Root Error Command at
+  the AER capability (it wrote to a fixed offset); AER prints are rate-limited; the storm guard is set up once per
+  controller and only frees what it requested; the NVMe hand-off checks the register window and skips a controller
+  that reports a fatal status; the re-arm counter forgets after 10 minutes; probe returns the kthread error and
+  checks for a missing bus; the debug register dump is gone; nvme-pci no longer reads CSTS from a device that is
+  not enabled.
+- **SMMU** (7.3 `0116`-`0118`, 6.18 `post/0069`-`0071`): the Sky1 bypass / ATS override applies only on CIX
+  firmware (same MCFG test as the PCIe driver) and never to untrusted (external) devices; streams abort instead of
+  bypassing while suspended, the MSI setup is restored and a failed reset on resume is reported; the per-device
+  event suppression recovers after a quiet period.
+- **Other drivers** (7.3 `0119`-`0123`, 6.18 `post/0072`-`0075`): arm-dma350 resets only on system resume;
+  rpmsg-virtio keeps TX callbacks for every device (7.3 only, the code is not on 6.18); the arm64 Kconfig gets
+  `ARCH_DEFAULT_KEXEC_IMAGE_VERIFY_SIG` back and loses the duplicate `ARCH_CIX`; cppc-cpufreq skips a repeated
+  request only if the last one succeeded; rx8900 IRQ handling.
+- **Display / GPU** (7.3 `0124`-`0133`, 6.18 `post/0076`-`0083`): the panthor Sky1 reset and Q-channel sequence
+  is redone on system resume on 7.3 (6.18 had it as `post/0035`); the cold-plug DPCD read is retried on the error
+  that really occurs, once per plug; streams are turned off on HPD disconnect (video clock leak); the HPD-bounce
+  recovery ends in a modeset; the audio codec is unregistered when bind fails; the ELD read is locked and the
+  audio shutdown leaves a powered-down core alone; hdmi-codec parses the ELD at startup again on 7.3; ACPI thermal
+  NULL check; pwm_bl hotkey goes through the backlight core (the PWM now really changes); linlon-dp plane error
+  path.
+- **Dropped**: `fwnode_drm_find_panel()` and `device_syscon_regmap_lookup_by_property()` (7.3 `0079`/`0080`,
+  6.18 `post/0032`/`0033`): nothing calls them.
+- **Left as they are, on purpose**: the thermal IPA patches (7.3 `0083`/`0086`/`0087`, 6.18
+  `post/0038`/`0040`/`0041`) are mostly unused code, but they also change how cppc-cpufreq reads the current
+  frequency and make CPU throttling per-CPU on CIX, so dropping them changes tested behaviour; `0050` stays until
+  the reboot work is closed; the 7.3-only built-in display drivers (`KCONFIG_EXTRA`) are unchanged, only the comment
+  was corrected; the SMMU bypass for controllers that never enumerate is unchanged (it protects the boot disk).
+- Board tests needed: NPU inference as a non-root user in the node's group; warm reboots and the NVMe hand-off
+  log lines; suspend/resume with GPU and NVMe; DP cold plug, unplug and a dock; HDMI audio.
 
 ## Open items
 
 - SPI flash: back it up once a 1.8 V programmer is here; on Armbian, decide on `grub2/update_nvram=false` and
   `efi=noruntime` for its own entries; measure whether the firmware writes variables every boot (docs/UEFI-NVRAM.md).
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
+- Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (cases A and B on both kernels, D on 6.18.66);
+  case C needs a real DP monitor.
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
   HDMI) on the next board build.
@@ -1674,7 +1841,9 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   comes from the cpu10-11 pair above 2.4 GHz (workaround: cap that pair at 2.4 GHz); a confidence run with the cap on
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
-- Next 7.3.y kernel update: add the fixed-regulator ACPI fix (7.3.6 regression above) before moving past 7.3.5.
+- Kernels 7.3.7 and 6.18.66: built and board-tested; release once the HDA pool fix passes its board test.
+- HDA pool fix (7.3 `0107`, 6.18 `post/0060`): board test (audio works, the RSVL line shows a CMA address, no
+  panic over many boots on both kernels) before the bump merges.
 - Drop 0055 (now Chen Yu's SIS_UTIL fix) once it reaches a 7.3.y release; switch Armbian `cix-7.3` and
   cixtech/cix-linux-main#105 from the 4017 stop-gap to it.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
@@ -1685,4 +1854,5 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - NVMe: drop the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`), or replace
   the hand-off series with its upstream single-patch form, after a board gate on both kernels. The hang itself is
   fixed by PR #71, released in v2026.12.01.
+- Review fixes of 2026-12-02 (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`): board test on both kernels before merge.
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.

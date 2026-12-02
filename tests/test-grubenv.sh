@@ -87,9 +87,9 @@ check "  and the failure is logged" grep -q 'boot confirm FAILED after 3 attempt
 
 echo "-- reboot-cycle (board test helper), with systemctl and uname stubbed"
 C=$SRC_REPO/tools/reboot-cycle.sh; mkdir -p "$T/bin"
-printf '#!/bin/bash\ncase "$1" in is-active) echo active;; reboot) echo "reboot $*" >> "%s";; esac\nexit 0\n' "$T/sysctl.calls" > "$T/bin/systemctl"
+printf '#!/bin/bash\ncase "$1" in is-active) echo active;; reboot) echo "$1 $*" >> "%s";; stop|disable) echo "$1 $*" >> "%s";; esac\nexit 0\n' "$T/sysctl.calls" "$T/sysctl.other" > "$T/bin/systemctl"
 printf '#!/bin/bash\necho "${FAKE_UNAME:-7.3.5-sky1}"\n' > "$T/bin/uname"; chmod +x "$T/bin/"*
-cyc() { PATH=$T/bin:$PATH SKY1_CYCLE_STATE=$T/cycle.conf SKY1_CYCLE_LOG=$T/cycle.log bash "$C" "$@"; }
+cyc() { PATH=$T/bin:$PATH SKY1_CYCLE_STATE=$T/cycle.conf SKY1_CYCLE_LOG=$T/cycle.log SKY1_CYCLE_LOCK=$T/cycle.lock bash "$C" "$@"; }
 cstate() { printf 'TOTAL=%s\nLEFT=%s\nDELAY=5\nHOW=%s\nWAIT_CONFIRM=1\n' "$1" "$2" "${3:-clean}" > "$T/cycle.conf"; }
 rm -f "$T/cycle.log" "$T/sysctl.calls"; cstate 3 2
 cyc run >/dev/null 2>&1
@@ -105,6 +105,30 @@ check "a fallback to Armbian is logged and stops the cycle" \
 cstate 3 0; cyc run >/dev/null 2>&1
 check "the last boot ends the cycle (DONE, no reboot)" bash -c "grep -q 'DONE: 3 of 3' '$T/cycle.log' && [ ! -f '$T/cycle.conf' ] && [ ! -f '$T/sysctl.calls' ]"
 check "no cycle: run does nothing" bash -c "PATH=$T/bin:\$PATH SKY1_CYCLE_STATE=$T/none bash $C run && [ ! -f '$T/sysctl.calls' ]"
+# stop while the unit's script is in its wait (the stub systemctl does not kill it: its own re-read must win)
+waitrun() {  # start `run` at uptime 1 s of a 5 s delay, in the background
+  rm -f "$T/sysctl.calls" "$T/cycle.log"; echo "1.00 0.00" > "$T/uptime"
+  SKY1_CYCLE_UPTIME=$T/uptime cyc run >/dev/null 2>&1 & RUNPID=$!; sleep 0.5
+}
+if [ "$(id -u)" != 0 ]; then skip "stop needs root"; else
+  cstate 10 8; waitrun; cyc stop >/dev/null 2>&1
+  check "stop removes the state, disables the unit and stops the running one" \
+    bash -c "[ ! -f '$T/cycle.conf' ] && grep -q '^disable ' '$T/sysctl.other' && grep -q '^stop stop sky1-reboot-cycle.service' '$T/sysctl.other' && grep -q 'STOPPED with 8 of 10' '$T/cycle.log'"
+  echo "100.00 0.00" > "$T/uptime"; wait "$RUNPID"
+  check "a script that was waiting does not reboot after the stop" [ ! -f "$T/sysctl.calls" ]
+  check "  does not write the state back" [ ! -f "$T/cycle.conf" ]
+  check "  and logs that it saw the stop" grep -q 'cycle stopped during the wait' "$T/cycle.log"
+  # stop, then a new cycle started while the old script still waits: the old one must not count the new one down
+  cstate 10 8; echo "ID=old" >> "$T/cycle.conf"; waitrun; cyc stop >/dev/null 2>&1
+  cstate 3 3; echo "ID=new" >> "$T/cycle.conf"; rm -f "$T/sysctl.calls"
+  echo "100.00 0.00" > "$T/uptime"; wait "$RUNPID"
+  check "a waiting script leaves a cycle started after the stop alone" \
+    bash -c "[ ! -f '$T/sysctl.calls' ] && grep -q '^LEFT=3' '$T/cycle.conf' && grep -q '^ID=new' '$T/cycle.conf'"
+  rm -f "$T/cycle.conf"
+fi
+cstate 3 2; echo "ID=a" >> "$T/cycle.conf"; rm -f "$T/sysctl.calls"; cyc run >/dev/null 2>&1
+check "an undisturbed cycle keeps its id and still reboots" bash -c "grep -q '^reboot' '$T/sysctl.calls' && grep -q '^ID=a' '$T/cycle.conf' && grep -q '^LEFT=1' '$T/cycle.conf'"
+check "stop with no cycle and no active unit succeeds" bash -c "rm -f '$T/cycle.conf'; [ \"\$(id -u)\" != 0 ] || PATH=$T/bin:\$PATH SKY1_CYCLE_STATE=$T/cycle.conf SKY1_CYCLE_LOG=$T/cycle.log SKY1_CYCLE_LOCK=$T/cycle.lock bash $C stop"
 check "the deb ships the helper, disabled" bash -c "grep -q 'tools/reboot-cycle.sh' '$SRC_REPO/scripts/package-deb.sh' && grep -q 'ConditionPathExists=/var/lib/sky1/reboot-cycle.conf' '$SRC_REPO/systemd/sky1-reboot-cycle.service'"
 
 echo "-- wiring (boot report, units, installer, package)"

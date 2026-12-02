@@ -16,7 +16,7 @@ pre-release v2026.11.22 and earlier releases have the old driver.
 
 | Layer | What | License |
 |---|---|---|
-| Kernel driver | `drivers/misc/armchina-npu`, CIX 6.2.0 (`patches/6.18.64/post/0012`, `patches/7.3/0056`) | GPL-2.0 |
+| Kernel driver | `drivers/misc/armchina-npu`, CIX 6.2.0 (`patches/6.18.66/post/0012`, `patches/7.3/0056`) | GPL-2.0 |
 | User library | Arm China `libaipudrv` 4.1.0 ([Compass_NPU_Driver](https://github.com/Arm-China/Compass_NPU_Driver) `f35bac0`), `scripts/npu-umd.sh` | Apache-2.0 |
 | Test tool | `tools/npu-run.cpp` (`info`, `bench`, `classify`) | this repo |
 | Models | compiled `.cix` graphs from CIX's model hub on ModelScope (`cix/ai_model_hub_26_Q2`) | per model |
@@ -46,6 +46,18 @@ It checks that the driver is 6.2.0, builds and installs `libaipudrv` (`/usr/loca
     target: X2_1204MP3
     umd 6.0.0, kmd 6.2.0
     device status: idle
+
+### Access to `/dev/aipu`
+
+The NPU's device node is `root:render`, mode `0660` (the driver creates it `root:root 0660`; the udev rule
+`60-sky1-npu.rules`, installed by `install.sh stage` and by the kernel packages, gives it to the `render` group, the
+same group that has the GPU's render node). To use the NPU as your user, join that group once:
+
+    sudo usermod -aG render "$USER"      # then log out and in again; `id` must list render
+
+Nothing here adds you to a group for you. Without it, `npu-run` and `setup.sh npu` stop with a message that says
+so; `sudo npu-run ...` works too. Kernels up to v2026.12.01 created the node world-writable (`0666`); with the rule
+installed they are `0660 root:render` as well.
 
 ## Running a model
 

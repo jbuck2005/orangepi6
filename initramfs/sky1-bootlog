@@ -4,17 +4,75 @@
 #           boot-time target did not come up
 #   final : one last dump, stop the loop
 #   dump  : one dump (also used by the self-test on Armbian)
+#   check : resolve the disk and read the area's header, write nothing (exit 0 = a dump would write)
+#   resolve: print the device node the conf's DISKID names now
+#   diskid <disk>: print the stable id of /sys/block/<disk> (used by scripts/bootlog-area.sh setup)
 #   writer: print the dd command a dump would use ("none" if no seeking dd is available)
-# The raw area is a zero-filled file on the root fs whose physical location was proven at
-# install time by writing through the filesystem and reading the raw device (see install.sh).
+# The raw area is a zero-filled, single-extent file on the root fs (scripts/bootlog-area.sh):
+#   block 0 (4 KiB)  header "SKY1BOOTLOG-AREA <32 hex id>", written once at setup, never at boot
+#   block 1 ...      the log
+# The conf in the initrd says where the area was when the initrd was built. That can be wrong by
+# the time it boots (file deleted or moved, filesystem copied to another disk, another disk under
+# the same kernel name), and a raw write to a stale place destroys data. So nothing is taken on
+# trust at boot:
+#   - the disk is found by its stable id (DISKID), never by kernel name: DEV is only shown in messages
+#   - before EVERY write the header block is read back from the disk and must carry the conf's ID
+# If either fails, nothing is written, the kernel log says why (once), and the logger stops.
 CONF=${SKY1_BOOTLOG_CONF:-/etc/sky1-bootlog.conf}
 NCONF=${SKY1_NETCONSOLE_CONF:-/etc/sky1-netconsole.conf}
 PIDF=${SKY1_BOOTLOG_PID:-/run/sky1-bootlog.pid}
+STOPF=${SKY1_BOOTLOG_STOP:-/run/sky1-bootlog.stopped}   # exists once the logger gave up for this boot
 DMESG=${SKY1_DMESG:-dmesg}
+SYSBLOCK=${SKY1_SYSBLOCK:-/sys/block}   # test hooks: where disks are listed, and where their nodes are
+DEVDIR=${SKY1_DEVDIR:-/dev}
+MAGIC=SKY1BOOTLOG-AREA
+
+# conf_get <file> <key>: the value of a KEY=value line. The files are data and are never sourced: the
+# netconsole one starts as a file the user wrote. Optional quotes around the value are dropped.
+conf_get() {
+  while IFS='=' read -r ck cv || [ -n "$ck" ]; do
+    [ "$ck" = "$2" ] || continue
+    cv=${cv#[\"\']}; cv=${cv%[\"\']}; printf '%s\n' "$cv"; return 0
+  done < "$1"
+  return 1
+}
+
+# The id of a whole disk, from sysfs alone (cat is all the initramfs needs for it): the WWID (NVMe has it at
+# the block device, SCSI/USB at the device), else the eMMC/SD card id, else model and serial. It names the
+# physical disk whatever kernel name it gets. The last resort, vendor/model/size, can be shared by two equal
+# disks; then resolve finds two and nothing is written. Loop, RAM and mapped devices have none of these.
+disk_id() {  # $1 = kernel name; prints "kind:value", nothing if the disk has no id
+  for di in wwid device/wwid device/cid; do
+    [ -r "$SYSBLOCK/$1/$di" ] || continue
+    dv=$(cat "$SYSBLOCK/$1/$di" 2>/dev/null)
+    [ -n "$dv" ] && { printf '%s\n' "${di##*/}:$dv"; return 0; }
+  done
+  [ -r "$SYSBLOCK/$1/device/model" ] || return 1
+  dv=$(cat "$SYSBLOCK/$1/device/serial" 2>/dev/null)
+  [ -n "$dv" ] && { printf '%s\n' "serial:$(cat "$SYSBLOCK/$1/device/model")/$dv"; return 0; }
+  printf '%s\n' "model:$(cat "$SYSBLOCK/$1/device/vendor" 2>/dev/null)/$(cat "$SYSBLOCK/$1/device/model")/$(cat "$SYSBLOCK/$1/size" 2>/dev/null)"
+}
+
+# The device node of the one disk whose id is DISKID. Two matches or none: nothing is printed and the
+# caller does not write.
+resolve() {  # prints the node; status 1 = not there (yet), 2 = more than one
+  rn=0 rdev=""
+  for rs in "$SYSBLOCK"/*; do
+    rd=${rs##*/}
+    [ -b "$DEVDIR/$rd" ] || [ -f "$DEVDIR/$rd" ] || continue
+    [ "$(disk_id "$rd")" = "$DISKID" ] || continue
+    rn=$((rn + 1)); rdev=$DEVDIR/$rd
+  done
+  [ "$rn" -eq 1 ] && { echo "$rdev"; return 0; }
+  [ "$rn" -eq 0 ] && return 1
+  return 2
+}
+
+case "${1:-}" in diskid) disk_id "${2:?disk}"; exit $? ;; esac
+
 [ -f "$CONF" ] || exit 0
-# shellcheck disable=SC1090
-. "$CONF"   # DEV OFFSET SIZE
-: "${DEV:?}" "${OFFSET:?}" "${SIZE:?}"
+DEV=$(conf_get "$CONF" DEV); DISKID=$(conf_get "$CONF" DISKID); OFFSET=$(conf_get "$CONF" OFFSET)
+SIZE=$(conf_get "$CONF" SIZE); ID=$(conf_get "$CONF" ID)
 
 # Pick a dd that seeks. klibc dd (the initramfs default) implements skip= and seek= by reading
 # through the device, so with the area ~900 GiB into the disk one dump took minutes and stalled
@@ -33,21 +91,46 @@ UPTIME=${SKY1_UPTIME:-/proc/uptime}
 SLOW_CS=${SKY1_SLOW_CS:-500}   # warn when a dump takes longer than this (centiseconds)
 say() { echo "<4>sky1-bootlog: $*" > "$KMSG" 2>/dev/null; echo "sky1-bootlog: $*" >&2; }
 now_cs() { u=$(cut -d' ' -f1 "$UPTIME" 2>/dev/null); u=${u:-0.00}; echo $(( ${u%.*} * 100 + 1${u#*.} - 100 )); }
+# give up for this boot: say why once; every later dump (the loop, final) returns at once
+stop() { [ -e "$STOPF" ] || say "$*; boot log not written"; echo stopped 2>/dev/null > "$STOPF"; }
+
+# target: set TDEV to the disk and check that the area's header is there. 0 = safe to write,
+# 1 = the disk is not there yet (try again later), 3 = never write on this boot (said why).
+TDEV=""
+target() {
+  [ ! -e "$STOPF" ] || return 3
+  if [ "$DD" = none ]; then stop "no seeking dd (only klibc dd?)"; return 3; fi
+  case "$ID" in "") stop "$CONF has no area id (made by an older install; run install.sh stage)"; return 3 ;; esac
+  case "$DISKID" in "") stop "$CONF has no disk id (run install.sh stage)"; return 3 ;; esac
+  case "$OFFSET$SIZE" in ""|*[!0-9]*) stop "$CONF has no valid OFFSET/SIZE"; return 3 ;; esac
+  if [ $((OFFSET % 4096)) -ne 0 ] || [ "$SIZE" -lt 8192 ]; then stop "$CONF has no valid OFFSET/SIZE"; return 3; fi
+  TDEV=$(resolve)
+  case $? in
+    0) ;;
+    2) stop "more than one disk has the id $DISKID"; return 3 ;;
+    *) return 1 ;;
+  esac
+  # the header block, as it is on the disk now (IFS= read: the first line, whatever follows it)
+  h=$($DD if="$TDEV" bs=4096 skip=$((OFFSET / 4096)) count=1 2>/dev/null | { IFS= read -r hl; printf '%s' "$hl"; })
+  [ "$h" = "$MAGIC $ID" ] && return 0
+  stop "no boot-log area with this initrd's id at $TDEV+$OFFSET (was $DEV at install; the file was moved, deleted or the disk changed: run install.sh stage)"
+  return 3
+}
 
 dump() {
-  [ -b "$DEV" ] || [ -f "$DEV" ] || return 1
-  if [ "$DD" = none ]; then say "no seeking dd (only klibc dd?); boot log not written"; return 1; fi
+  target || return $?
   t0=$(now_cs)
   t=${SKY1_TMP:-/run/sky1-bootlog.tmp}
   { echo "SKY1BOOTLOG $1 uptime=$(cut -d' ' -f1 "$UPTIME")"; cat /proc/cmdline; $DMESG 2>&1; echo "SKY1BOOTLOG-END"; } > "$t"
-  # truncate to SIZE, pad with zeros to whole 4 KiB blocks. Plain notrunc,sync (klibc dd once
-  # rejected conv=fsync), then flush the device's buffers explicitly.
-  $DD if="$t" of="$DEV" bs=4096 count=$((SIZE / 4096)) seek=$((OFFSET / 4096)) conv=notrunc,sync 2>/dev/null || return 1
-  if [ -b "$DEV" ]; then $BLOCKDEV --flushbufs "$DEV" 2>/dev/null; fi
+  # The log starts in block 1; block 0 (the header) is never written here. Truncate to the area, pad
+  # with zeros to whole 4 KiB blocks. Plain notrunc,sync (klibc dd once rejected conv=fsync), then
+  # flush the device's buffers explicitly.
+  $DD if="$t" of="$TDEV" bs=4096 count=$((SIZE / 4096 - 1)) seek=$((OFFSET / 4096 + 1)) conv=notrunc,sync 2>/dev/null || return 1
+  if [ -b "$TDEV" ]; then $BLOCKDEV --flushbufs "$TDEV" 2>/dev/null; fi
   sync
   dt=$(( $(now_cs) - t0 ))
   if [ "$dt" -gt "$SLOW_CS" ]; then
-    say "$1 dump took $((dt / 100)).$(printf %02d $((dt % 100))) s with '$DD' (area at $DEV+$OFFSET)"
+    say "$1 dump took $((dt / 100)).$(printf %02d $((dt % 100))) s with '$DD' (area at $TDEV+$OFFSET)"
     return 2
   fi
   return 0
@@ -55,8 +138,9 @@ dump() {
 
 netcon() {
   [ -f "$NCONF" ] || return 0
-  # shellcheck disable=SC1090
-  . "$NCONF"   # REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC
+  REMOTE_IP=$(conf_get "$NCONF" REMOTE_IP); REMOTE_MAC=$(conf_get "$NCONF" REMOTE_MAC)
+  LOCAL_IP=$(conf_get "$NCONF" LOCAL_IP); LOCAL_MAC=$(conf_get "$NCONF" LOCAL_MAC)
+  [ -n "$REMOTE_IP" ] && [ -n "$REMOTE_MAC" ] && [ -n "$LOCAL_IP" ] && [ -n "$LOCAL_MAC" ] || return 0
   grep -q 'netconsole: network logging started' /dev/kmsg 2>/dev/null && return 0
   $DMESG | grep -q 'network logging started' && return 0
   C=/sys/kernel/config/netconsole
@@ -79,14 +163,21 @@ netcon() {
 
 case "${1:-}" in
   dump) dump manual ;;
+  check) target; exit $? ;;
+  resolve) resolve; exit $? ;;
   writer) echo "$DD" ;;
   start)
     echo $$ > "$PIDF"
-    k=0; while [ ! -b "$DEV" ] && [ $k -lt 60 ]; do sleep 1; k=$((k+1)); done
+    # the root disk can take a while (and an NVMe probe retry); status 1 = not there yet
+    k=0; while target; [ $? -eq 1 ] && [ $k -lt 60 ]; do sleep 1; k=$((k+1)); done
     dump start
     netcon &
-    # a slow writer must not keep the disk busy for the rest of the boot: stop the loop
-    while :; do sleep 2; dump loop; [ $? -eq 2 ] && { say "stopping the 2 s loop"; break; }; done ;;
+    # a slow writer must not keep the disk busy for the rest of the boot: stop the loop. So does a
+    # dump that found no valid area (3): nothing will be written on this boot.
+    while :; do
+      sleep 2; dump loop
+      case $? in 2) say "stopping the 2 s loop"; break ;; 3) break ;; esac
+    done ;;
   final)
     [ -f "$PIDF" ] && kill "$(cat "$PIDF")" 2>/dev/null
     dump final ;;

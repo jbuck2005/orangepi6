@@ -40,10 +40,10 @@ p=$(find "$R/patches/7.3" -name '*.patch' | sort | head -1)
 echo "# changed" >> "$p"; commit_repo "change a 7.3 patch"
 expect_fail "7: a changed 7.3 patch makes the 7 tree stale" "other kernel inputs" check 7 "$W" built
 expect_ok "6.18: a 7.3 patch change leaves the 6.18 tree current" check 6.18 "$W" built
-p=$(find "$R/patches/6.18.64" -name '*.patch' | sort | head -1)
+p=$(find "$R/patches/6.18.66" -name '*.patch' | sort | head -1)
 echo "# changed" >> "$p"
 expect_fail "6.18: an uncommitted 6.18 patch edit makes it stale" "other kernel inputs" check 6.18 "$W" built
-git -C "$R" checkout -q -- patches/6.18.64
+git -C "$R" checkout -q -- patches/6.18.66
 touch "$R/patches/7.3/9999-stray.patch"
 W5=$T/stray; mkdir -p "$W5"; make_tree "$W5" 7; rm "$R/patches/7.3/9999-stray.patch"
 expect_fail "7: a stray untracked patch counts as an input" "other kernel inputs" check 7 "$W5" built
@@ -70,7 +70,7 @@ is_done_stage() { KERNEL_TRACK=7 WORK=$W REPO=$R bash -c "
 is_done_stage && fail "an empty stage marker counts as done" || pass "an empty (old) stage marker is not done"
 sha256sum < "$W/linux-$kv/arch/arm64/boot/Image" | cut -d' ' -f1 > "$W/.setup-$kv-stage"
 is_done_stage && pass "a stage marker with the current Image is done" || fail "current stage marker not done"
-make_tree "$W" 7 "$kv-sky1"; printf 'Linux version %s-sky1 (t@t) #2\n' "$kv" > "$W/linux-$kv/arch/arm64/boot/Image"
+make_tree "$W" 7 "$kv-sky1"; printf 'Linux version %s-sky1 (%s) #2\n' "$kv" "$(builder)" > "$W/linux-$kv/arch/arm64/boot/Image"
 is_done_stage && fail "a new Image still counts as staged" || pass "a new Image means stage runs again"
 # switching the installed track needs FORCE=1
 W=$T/switch; mkdir -p "$W"; make_tree "$W" 6.18; echo 7 > "$W/.kernel-track"

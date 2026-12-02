@@ -1,0 +1,21 @@
+#!/bin/bash
+# The package's copy of scripts/install.sh, for a kernel installed from the .deb:
+#
+#   sudo orangepi6-install default      make "Sky1 (acpi)" the GRUB default again (after a fallback to Armbian)
+#   sudo orangepi6-install undefault    make Armbian the default
+#   sudo orangepi6-install arm acpi     boot the sky1 kernel once (arm dt: once with the device tree)
+#   sudo orangepi6-install disarm       remove the one-time entry
+#   sudo orangepi6-install verify       run every install check again
+#   sudo orangepi6-install bootlog      the early log of the last sky1 boot
+#
+# install.sh itself needs to be told where the packaged kernel is and which track it is (SKY1_PKG=1, WORK,
+# KERNEL_TRACK); run bare from /usr/share/orangepi6 it stops, or takes the kernel 7 default on the 6.18 package.
+# This finds both from the installed package (only one orangepi6-kernel package is installed at a time).
+set -e
+LIB=${ORANGEPI6_LIB:-/usr/lib/orangepi6}; SHARE=${ORANGEPI6_SHARE:-/usr/share/orangepi6}   # test hooks
+n=0; KREL=
+for d in "$LIB"/*-sky1; do [ -d "$d" ] || continue; KREL=${d##*/}; n=$((n + 1)); done
+[ "$n" = 1 ] || { echo "orangepi6-install: expected one packaged kernel in $LIB, found $n" >&2; exit 1; }
+case "$KREL" in 7.*) T=7 ;; 6.18.*) T=6.18 ;; *) echo "orangepi6-install: unknown kernel $KREL" >&2; exit 1 ;; esac
+[ $# -gt 0 ] || { sed -n '2,10p' "$0"; exit 2; }
+SKY1_PKG=1 WORK=$LIB/$KREL KERNEL_TRACK=$T exec bash "$SHARE/scripts/install.sh" "$@"

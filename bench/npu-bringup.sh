@@ -31,7 +31,7 @@ if want "${1:-}" driver; then
   step "patch the driver into $KT"
   case $KERNEL_TRACK in
     7) P=$REPO/patches/7.3/0056-misc-armchina-npu-update-to-CIX-driver-6.2.0.patch ;;
-    *) P=$REPO/patches/6.18.64/post/0012-misc-armchina-npu-update-to-CIX-driver-6.2.0.patch ;;
+    *) P=$REPO/patches/6.18.66/post/0012-misc-armchina-npu-update-to-CIX-driver-6.2.0.patch ;;
   esac
   # $NPU/applied.patch is the patch now in the tree; a newer one replaces it (from the saved original driver)
   if [ -f "$NPU/applied.patch" ] && cmp -s "$P" "$NPU/applied.patch"; then

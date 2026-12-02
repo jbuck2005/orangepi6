@@ -1,0 +1,36 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] ACPI: thermal: don't bind a cooling device that has no ACPI device
+
+acpi_thermal_should_bind_cdev() binds a cooling device to a trip when
+the ACPI device behind one of the trip's device handles is the cooling
+device's ACPI device. For a devfreq cooling device whose parent has no
+ACPI companion that lookup yields NULL, and acpi_fetch_acpi_dev() also
+returns NULL for a handle without an attached acpi_device. NULL == NULL
+then bound the devfreq cooling device to a trip that never listed it.
+
+Return false when the cooling device has no ACPI device.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+
+---
+ drivers/acpi/thermal.c | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/drivers/acpi/thermal.c b/drivers/acpi/thermal.c
+index 431d78b3a..f4f7a0299 100644
+--- a/drivers/acpi/thermal.c
++++ b/drivers/acpi/thermal.c
+@@ -655,6 +655,13 @@ static bool acpi_thermal_should_bind_cdev(struct thermal_zone_device *thermal,
+ 	if (!acpi_trip)
+ 		return false;
+ 
++	/*
++	 * A cooling device without an ACPI device must not match a trip
++	 * handle that has no ACPI device either.
++	 */
++	if (!cdev_adev)
++		return false;
++
+ 	for (i = 0; i < acpi_trip->devices.count; i++) {
+ 		acpi_handle handle = acpi_trip->devices.handles[i];
+ 

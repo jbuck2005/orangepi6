@@ -65,7 +65,7 @@ cd orangepi6
 scripts/setup.sh
 ```
 `setup.sh` checks the board and firmware, installs the build tools and Mesa from the Ubuntu archive, fetches Linux
-7.3.5 (the version in `kernel.conf`) from kernel.org (and checks Greg Kroah-Hartman's signature), applies this repo's port of the Sky1
+7.3.5 (the version in `kernel.conf`) from kernel.org (and checks its signature: it must be valid and made by Greg Kroah-Hartman's release key, whose fingerprint is pinned in `kernel.conf`), applies this repo's port of the Sky1
 patches and its non-Plus device tree, and builds the kernel (`-j6`, 20 minutes to an hour). It then installs the kernel into `/boot/sky1/`
 and makes it the GRUB default. Every step is checked, and the script stops with a clear message on the first failure.
 Re-running it skips a step only when it is done for the same inputs: `source` and `build` run again if the patches,
@@ -86,7 +86,7 @@ Then:
 ```bash
 sudo reboot
 scripts/setup.sh check        # panthor, /dev/dri/renderD128, Vulkan = panvk, GLES = Panfrost
-scripts/gpu-test.sh           # optional: vulkaninfo, glmark2, vkmark
+scripts/gpu-test.sh           # optional: vulkaninfo, glmark2, vkmark; asks for sudo to read the kernel log
 ```
 
 ### Optional: kernel 6.18.64 LTS instead of 7.3.5
@@ -109,9 +109,19 @@ v2026.11.25 7.3.5 kernel had neither.
 ### Optional: the NPU
 Kernels built from this repo carry CIX's 6.2.0 NPU driver. On the sky1 boot, `scripts/setup.sh npu` builds and
 installs Arm China's open NPU library (`libaipudrv` 4.1.0, into `/usr/local`) and `npu-run`, and prints what the NPU
-reports. Compiled models come from CIX's model hub; see [docs/npu.md](docs/npu.md). No firmware is needed. Releases
+reports. The NPU's device node `/dev/aipu` belongs to the `render` group (mode 0660): add yourself once with
+`sudo usermod -aG render "$USER"` and log in again, or use `sudo npu-run`. Compiled models come from CIX's model hub; see [docs/npu.md](docs/npu.md). No firmware is needed. Releases
 v2026.12.01, v2026.11.29 and v2026.11.25 (both tracks), v2026.11.24 (7.3.5) and v2026.11.22.1 and v2026.11.23 (6.18.64) have it; the earlier releases, including the 7.3.5
 pre-release v2026.11.22, have the older driver, which the library does not work with.
+
+### Other boards
+The kernel carries the device tree of the Orange Pi 6 (non-Plus) and becomes the default boot, so every way of
+installing it checks the board first: `setup.sh` (preflight), `install.sh stage` and `install.sh default` (also when
+run on their own) and the `.deb` (preinst). The check is DMI board name `CIX Board` plus at least one RTL8125 network
+port on PCI; the Plus fails the second part. `SKY1_FORCE=1` in the environment skips the check
+(`SKY1_FORCE=1 scripts/setup.sh stage`, `sudo SKY1_FORCE=1 apt install ./orangepi6-kernel-...deb`). It is meant for
+image builds in a chroot, and for an Orange Pi 6 whose network ports are missing from PCI after a failed link
+training (see Known issues); on any other board the kernel may not boot.
 
 ## How the fallback works
 - Armbian's kernel stays entry 0 in GRUB. The sky1 kernel lives separately in `/boot/sky1/`, so Armbian kernel
@@ -119,7 +129,18 @@ pre-release v2026.11.22, have the older driver, which the library does not work 
 - GRUB marks every sky1 boot as pending (`sky1_pending=1` in grubenv), and `sky1-boot-confirm.service` clears the
   mark once the system is up. If GRUB finds the mark still set (a hang, panic or power loss before boot finished),
   it boots **Armbian** instead and sets `sky1_failed=1`. Armbian then stays the default until you run
-  `sudo WORK=~/sky1-build scripts/install.sh default` again.
+  `sudo WORK=~/sky1-build scripts/install.sh default` again (installed from the `.deb`:
+  `sudo orangepi6-install default`; the package's wrapper takes the same commands as `install.sh`).
+- What "confirmed" means, and does not: the mark is cleared when userspace has started and the local filesystems
+  are mounted (`sky1-boot-confirm.service` runs after `local-fs.target`). It does not mean the network, the display,
+  SSH or anything later works. A sky1 boot that reaches that point and then has no network stays the default; on a
+  headless board you then need the serial console, a monitor and keyboard, or the GRUB menu (pick Armbian) to get
+  back in. Test a new kernel once with a way in before relying on it remotely.
+- A kernel or initrd GRUB cannot load at all (file missing or unreadable) also leads to Armbian: the entry checks
+  both, sets `sky1_failed=1` and loads the menu again, whose default is then entry 0. `stage` replaces the kernel,
+  initrd, DTB and `grub.cfg` by rename, so a full disk or a power cut leaves the old file, not a truncated one.
+- `/boot` must be on the root filesystem (Armbian's default). With a separate `/boot` partition `stage`, `default`
+  and `arm` refuse: the entries load `/boot/sky1/...` from the root filesystem.
 - `scripts/install.sh undefault` makes Armbian the default for good.
 - To test the fallback: `sudo systemctl disable sky1-boot-confirm sky1-boot-report`, then reboot twice. The first
   boot comes up on sky1 with `sky1_pending=1` left set, and the second falls back to Armbian with `sky1_failed=1`.
@@ -127,6 +148,21 @@ pre-release v2026.11.22, have the older driver, which the library does not work 
   (`systemctl mask` does not work here: the units are real files in `/etc/systemd/system`, so mask reports
   "File ... already exists".)
 - `scripts/install.sh bootlog` shows the GRUB markers and the raw early-boot log of the last sky1 boot.
+  The log lives in `/var/lib/sky1/bootlog.bin`, which the initramfs writes straight to the disk. Leave that file
+  alone (it is marked immutable): the logger only writes where it finds the file's header, so after the file was
+  deleted or moved, or the root filesystem was resized or copied to another disk, there is no boot log until
+  `scripts/install.sh stage` has run again (`install.sh verify` reports it).
+
+### Posting logs
+When you report a problem, these help: `sudo scripts/install.sh bootlog`, `/var/log/sky1-boot-report.txt` and
+`sudo dmesg`. They are readable by root and the `adm` group only, because they identify your machine and network:
+the kernel command line (root filesystem UUID; with netconsole, both IP and MAC addresses), the network ports' MAC
+addresses, and serial numbers (NVMe, DMI) in the kernel log. Before posting them in public (an issue, a forum),
+replace MAC addresses, UUIDs, IP addresses and serial numbers, e.g.:
+
+    sed -E 's/([0-9a-f]{2}:){5}[0-9a-f]{2}/xx:xx:xx:xx:xx:xx/gi; s/[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}/UUID/gi; s/([0-9]{1,3}\.){3}[0-9]{1,3}/x.x.x.x/g' log.txt
+
+and look through the result for serial numbers and host names.
 
 ## Known issues
 - **Network ports missing after a reboot (fixed by the `r8169` default):** with Realtek's `r8125` driver
@@ -136,10 +172,13 @@ pre-release v2026.11.22, have the older driver, which the library does not work 
   doesn't do this. A second warm reboot usually recovers; otherwise cut the power for about 30 s. To automate that, put the board on a smart plug with a local HTTP API (Shelly Gen2+/Gen3
   with its cloud switched off, or a Tasmota plug) and run `tools/plug-watch.ps1` on the PC that logs the serial
   console: it power-cycles the board when the firmware reports the failure (at most 3 times an hour), and
-  `-Once` does a cycle by hand. `tools/plug-powercycle.sh` does a single cycle from Linux. The plug's address
+  `-Once` does a cycle by hand. `tools/plug-powercycle.sh` does a single cycle from Linux (the token is passed to
+  `curl` on stdin, not on its command line, and if the script is killed or its ssh session drops while the plug is
+  off, it turns the plug back on before exiting). The plug's address
   and password live in a JSON file outside the repo. With **Home Assistant** (any plug HA can switch), create a long-lived
   access token and use `{"type":"homeassistant","url":"http://<ha>:8123","entity":"switch.<plug>","token_file":"<file>"}`
-  (the file holds just the token, chmod 600; or add `"token_var":"HA_TOKEN"` to read one variable from an env file):
+  (the file holds just the token, chmod 600; or add `"token_var":"HA_TOKEN"` to read one variable from an env file;
+  both `plug-watch.ps1` and `plug-powercycle.sh` read these keys, and a `"token"` in the JSON itself still works):
   the watcher calls `switch.turn_off`, waits 30 s, then `switch.turn_on`, retrying for up to 10 minutes and
   logging loudly if the plug doesn't come back on. **This does not work on the current firmware:** the board
   stays off after the plug comes back on, even with an RTC battery and "Restore AC Power Loss = Power On", so

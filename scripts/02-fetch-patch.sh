@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fetch kernel.org $KV (kernel.conf), verify Greg K-H's signature, apply the Sky1 patches for this track,
+# Fetch kernel.org $KV (kernel.conf), verify its signature against the pinned key (KERNEL_SIGNING_KEY), apply the Sky1 patches for this track,
 # add the Orange Pi 6 (non-Plus) device tree, and configure.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -9,17 +9,25 @@ WORK=${WORK:-$HOME/sky1-build}
 guard_track_explicit "making the kernel source"
 echo "== kernel track $KERNEL_TRACK: Linux $KV into $WORK/linux-$KV"
 cd "$WORK"
+[[ "$SKY1_COMMIT" =~ ^[0-9a-f]{40}$ ]] || guard_die "kernel.conf: SKY1_COMMIT must be a full 40-hex commit, not '$SKY1_COMMIT'"
 [ -d linux-sky1 ] || git clone https://github.com/Sky1-Linux/linux-sky1.git
 git -C linux-sky1 checkout -q "$SKY1_COMMIT"
 # a checkout with local edits would carry them into the patch series
 [ -z "$(git -C linux-sky1 status --porcelain)" ] || guard_die "$WORK/linux-sky1 has local changes (git -C $WORK/linux-sky1 status)"
-case "$(git -C linux-sky1 rev-parse HEAD)" in "$SKY1_COMMIT"*) ;; *) guard_die "linux-sky1 is not at $SKY1_COMMIT" ;; esac
-[ -f "linux-$KV.tar.xz" ] || curl -fsSLO "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.xz"
-curl -fsSLO "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.sign"
+[ "$(git -C linux-sky1 rev-parse HEAD)" = "$SKY1_COMMIT" ] || guard_die "linux-sky1 is at $(git -C linux-sky1 rev-parse HEAD), not $SKY1_COMMIT"
+# the tarball is kept between runs; it only gets its name once the download finished (guard_fetch)
+[ -f "linux-$KV.tar.xz" ] || guard_fetch "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.xz" "linux-$KV.tar.xz"
+guard_fetch "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.sign" "linux-$KV.tar.sign"
 export GNUPGHOME=$WORK/gnupg; mkdir -p "$GNUPGHOME"; chmod 700 "$GNUPGHOME"
+# The key comes from kernel.org's WKD into a keyring of its own. Whatever arrives there, only a signature by
+# the pinned key counts: gpg's machine-readable status (not its translated messages) must report it valid
+# and name that fingerprint as the primary key (guard_check_sig in lib-guard.sh).
 gpg -q --auto-key-locate wkd --locate-keys gregkh@kernel.org >/dev/null
-SIG=$(xz -dc linux-$KV.tar.xz | gpg --verify linux-$KV.tar.sign - 2>&1) || { echo "$SIG"; echo "BAD SIGNATURE"; exit 1; }
-grep -q 'Good signature from "Greg Kroah-Hartman' <<<"$SIG" || { echo "$SIG"; echo "unexpected signer"; exit 1; }
+SIG=$(xz -dc "linux-$KV.tar.xz" | LC_ALL=C gpg --status-fd 1 --verify "linux-$KV.tar.sign" - 2>"$WORK/gpg-verify.log") || true
+guard_check_sig "$SIG" "$KERNEL_SIGNING_KEY" || { cat "$WORK/gpg-verify.log" >&2; guard_die "linux-$KV.tar.xz: BAD SIGNATURE (no valid signature by $KERNEL_SIGNING_KEY).
+       The tarball is kept and would be checked again as it is. If it may be damaged or incomplete (it was
+       downloaded by an older version of this script, or the disk was full), delete it to download it afresh:
+       rm $WORK/linux-$KV.tar.xz"; }
 rm -rf linux-$KV && tar xf linux-$KV.tar.xz && cd linux-$KV
 apply_sky1_patches ../linux-sky1 "$WORK/patch-$KV.log"
 cp "$REPO/dts/sky1-orangepi-6.dts" arch/arm64/boot/dts/cix/
@@ -30,14 +38,19 @@ fi
 # shellcheck disable=SC1091
 . "$WORK/env.sh"
 cp "../linux-sky1/config/$SKY1_CONFIG" .config
-# RTC_DRV_RX8900: the board's RA8900CE clock in ACPI mode (patches 7.3/0059, 6.18.64/post/0014; it is only created
-# with the I2C ACPI enumeration fix, 7.3/0060, 6.18.64/post/0015). TYPEC_RTS5453 (USB-C PD controller, CIXH200D on
+# RTC_DRV_RX8900: the board's RA8900CE clock in ACPI mode (patches 7.3/0059, 6.18.66/post/0014; it is only created
+# with the I2C ACPI enumeration fix, 7.3/0060, 6.18.66/post/0015). TYPEC_RTS5453 (USB-C PD controller, CIXH200D on
 # I2C) is on again: its oops in cdns_role_stop() came from 7.3's USB glue never setting up the controller roles,
 # fixed by 7.3/0061 (on 6.18 the core does it).
 # TCG_CRB: driver for the TPM (ACPI MSFT0101) when firmware uses the CRB interface; the Sky1 config leaves it off.
+# EFI_VARS_PSTORE, EFI_CAPSULE_LOADER off: both Sky1 configs build them in, and they are the kernel's own ways to
+# write the SPI flash (crash dumps into UEFI variables on a panic; firmware capsules through /dev/efi_capsule_loader).
+# efi=noruntime on the command line was the only thing in their way; a boot without it must not write NVRAM either
+# (docs/UEFI-NVRAM.md). Crash records stay in RAM (ramoops, PSTORE_RAM).
 ./scripts/config --set-str LOCALVERSION "-sky1" --disable DEBUG_INFO_BTF --disable DEBUG_INFO \
   --enable DEBUG_INFO_NONE --disable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT --disable DEBUG_INFO_DWARF5 \
   --enable PSTORE_RAM --enable PSTORE_CONSOLE --enable PSTORE_PMSG \
+  --disable EFI_VARS_PSTORE --disable EFI_CAPSULE_LOADER \
   --enable NETCONSOLE --enable NETCONSOLE_DYNAMIC --enable NETPOLL --enable CONFIGFS_FS --enable NVME_HWMON \
   --enable RTC_DRV_RX8900 --enable TYPEC_RTS5453 --module TCG_CRB
 # NIC driver for the two RTL8125B ports: mainline r8169 (default) or Realtek's r8125 (NIC_DRIVER=r8125).
@@ -53,6 +66,8 @@ esac
 # shellcheck disable=SC2086
 [ -z "${KCONFIG_EXTRA:-}" ] || ./scripts/config $KCONFIG_EXTRA
 make HOSTCC="$HOSTCC" CC="$CC" olddefconfig >/dev/null
+# olddefconfig must not have turned the NVRAM writers back on (a new `select` or default in a later kernel)
+! grep -qE '^CONFIG_(EFI_VARS_PSTORE|EFI_CAPSULE_LOADER)=' .config || guard_die "the config has EFI_VARS_PSTORE or EFI_CAPSULE_LOADER on (docs/UEFI-NVRAM.md)"
 KREL=$(make -s kernelrelease)
 [ "$KREL" = "$KV-sky1" ] || { echo "unexpected kernel release $KREL (is $WORK inside a git repo?)"; exit 1; }
 # the kernel.org Makefile must be the version this track asks for

@@ -1,0 +1,6 @@
+# Orange Pi 6 (CIX Sky1) NPU. The driver creates /dev/aipu as root:root 0660: the device takes model graphs that
+# run on the NPU and maps its memory, so it is not for every local user. The render group gets it, as it gets the
+# GPU's render node (/dev/dri/renderD*). Join it to use the NPU without sudo:
+#   sudo usermod -aG render "$USER"     (then log in again)
+# Installed by scripts/install.sh stage (/etc/udev/rules.d) and by the orangepi6-kernel packages (/usr/lib/udev/rules.d).
+KERNEL=="aipu", GROUP="render", MODE="0660"

@@ -13,7 +13,7 @@ set -u
 RUN_AS=${RUN_AS:-${SUDO_USER:-$USER}}; HOME_DIR=$(getent passwd "$RUN_AS" | cut -d: -f6)
 REPO=${REPO:-$(cd "$(dirname "$0")/.." && pwd)}; export REPO
 HOURS=${HOURS:-4}; STRESS_MIN=${STRESS_MIN:-10}
-TREE=${TREE:-$HOME_DIR/sky1-build-7/linux-7.3.5}
+TREE=${TREE:-$HOME_DIR/sky1-build-7/linux-7.3.7}
 L=$HOME_DIR/stability.log
 # Every iteration keeps its own logs here; nothing is overwritten. LOG_HOST=<ssh host> also copies them off the
 # board after each step (needs passwordless ssh from the board), so a hang or crash cannot lose them.

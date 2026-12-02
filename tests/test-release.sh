@@ -6,14 +6,14 @@
 . "$(dirname "$0")/lib.sh"
 command -v dpkg-deb >/dev/null || { echo "  skip: dpkg-deb not installed"; exit 0; }
 make_repo
-TAG=v2026.12.01
+TAG=v2026.12.02
 # tiny patch sets in place of the real ones (the stand-in tarball has none of the kernel's files)
 mkpatch() {  # $1 = file to write, $2 = name: a patch that adds the file <name>.c
   printf -- 'diff --git a/%s.c b/%s.c\nnew file mode 100644\n--- /dev/null\n+++ b/%s.c\n@@ -0,0 +1 @@\n+int %s;\n' "$2" "$2" "$2" "$2" > "$1"
 }
-rm -rf "$R/patches/7.3" "$R/patches/6.18.64"; mkdir -p "$R/patches/7.3" "$R/patches/6.18.64/post"
+rm -rf "$R/patches/7.3" "$R/patches/6.18.66"; mkdir -p "$R/patches/7.3" "$R/patches/6.18.66/post"
 mkpatch "$R/patches/7.3/0001-seven.patch" seven
-mkpatch "$R/patches/6.18.64/post/0001-post.patch" post618
+mkpatch "$R/patches/6.18.66/post/0001-post.patch" post618
 commit_repo "stub patches"
 
 # stub make: only what package-release.sh calls (modules_install)
@@ -49,7 +49,7 @@ build_track() {
       echo 'CONFIG_LOCALVERSION=\"-sky1\"' > .config
       mkdir -p include/config; echo $kv-sky1 > include/config/kernel.release
       guard_write_source_stamp '$w/$L' '$w/linux-sky1'
-      printf 'MZ\0Linux version %s (t@t) #1 SMP\0' $kv-sky1 > arch/arm64/boot/Image
+      printf 'MZ\0Linux version %s ($(builder)) #1 SMP\0' $kv-sky1 > arch/arm64/boot/Image
       echo dtb > arch/arm64/boot/dts/cix/sky1-orangepi-6.dtb
       guard_record_build '$w/$L'" ) || return 1
   [ "$t" != 7 ] || [ -f "$w/$L/seven.c" ] || return 1
@@ -81,7 +81,7 @@ expect_ok "verify-release.sh passes on the combined folder" bash "$R/scripts/ver
 # assembly refusals
 expect_fail "assemble: one track only" "no build of track" bash "$R/scripts/assemble-release.sh" "$TAG" "$T/a1" "$D7"
 expect_fail "assemble: the same track twice" "given twice" bash "$R/scripts/assemble-release.sh" "$TAG" "$T/a2" "$D7" "$D7"
-expect_fail "assemble: wrong tag" "was packaged for" bash "$R/scripts/assemble-release.sh" v2026.12.02 "$T/a3" "$D7" "$D6"
+expect_fail "assemble: wrong tag" "was packaged for" bash "$R/scripts/assemble-release.sh" v2026.12.03 "$T/a3" "$D7" "$D6"
 expect_fail "assemble: not into a full folder" "is not empty" bash "$R/scripts/assemble-release.sh" "$TAG" "$OUT" "$D7" "$D6"
 cp -a "$D6" "$T/d6c"; sed -i 's/^commit=.*/commit=0000000000000000000000000000000000000000/' "$T/d6c/MANIFEST"
 expect_fail "assemble: tracks from different commits" "from commit" bash "$R/scripts/assemble-release.sh" "$TAG" "$T/a4" "$D7" "$T/d6c"
@@ -108,14 +108,27 @@ retar() {  # $1 = asset, $2 = sed on BUILDINFO or "" , $3 = file to replace with
   rm -rf "$T/x"; mkdir "$T/x"; tar -C "$T/x" -xJf "$T/v/$a"
   [ -z "$2" ] || sed -i "$2" "$T/x/$L/BUILDINFO"
   [ -z "${3:-}" ] || printf '%s' "$4" > "$T/x/$L/$3"
-  tar -C "$T/x" -cJf "$T/v/$a" "$L"; resum
+  tar -C "$T/x" ${RETAR_OWNER---owner=0 --group=0 --numeric-owner} -cJf "$T/v/$a" "$L"; resum
 }
 V; rm "$T/v/$k7"; cp "$OUT/$k6" "$T/v/$k7"; resum
 expect_fail "verify: a 6.18 kernel under the kernel 7 name" "missing files|kernel.release is" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
 V; retar "$k7" "" include/config/kernel.release "$(kv_of 6.18)-sky1"
 expect_fail "verify: wrong kernel.release in a tarball" "kernel.release is" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
-V; retar "$k7" "" arch/arm64/boot/Image "Linux version $(kv_of 6.18)-sky1 (t@t)"
+V; retar "$k7" "" arch/arm64/boot/Image "Linux version $(kv_of 6.18)-sky1 ($(builder))"
 expect_fail "verify: wrong Image version string" "the Image says" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+# privacy: the builder's user@host in the Image, the builder's uid or login name on tar members
+V; retar "$k7" "" arch/arm64/boot/Image "Linux version $(kv_of 7)-sky1 (alice@workstation) #1 SMP"
+expect_fail "verify: an Image with a builder's user@host" "built by 'alice@workstation'" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+V; RETAR_OWNER="--owner=1000 --group=1000 --numeric-owner" retar "$k7" ""
+expect_fail "verify: tar members owned by a user id" "not owned by 0/0" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+# a release published before the identity checks existed only gets a warning for them
+identity_fail_fn() { sed -n '/^LAST_NAMED_BUILDER=/,/^}/p' "$R/scripts/verify-release.sh"; }
+old_tag() { ( die() { echo "FAIL: $*"; exit 1; }; eval "$(identity_fail_fn)"; TAG=$1; identity_fail "named builder" ) 2>&1; }
+expect_ok "verify: v2026.12.01 only warns about a named builder" old_tag v2026.12.01
+expect_ok "verify: an older release only warns too" old_tag v2026.11.24
+expect_fail "verify: a newer release fails on a named builder" "FAIL: named builder" old_tag v2026.12.01.1
+V; RETAR_OWNER="--owner=alice:0 --group=alice:0" retar "linux-$(kv_of 6.18)-sky1-$TAG-source.tar.xz" ""
+expect_fail "verify: tar members carrying a login name" "carries a user or group name" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
 V; retar "$k7" 's/^track: .*/track: 6.18/'
 expect_fail "verify: BUILDINFO names the wrong track" "BUILDINFO track is" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
 V; retar "$k6" 's/^commit: .*/commit: 1111111111111111111111111111111111111111/'
@@ -128,11 +141,23 @@ V
 expect_fail "verify: EXPECT_COMMIT not the build commit" "expected deadbeef" env EXPECT_COMMIT=deadbeef bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
 expect_ok "verify: EXPECT_COMMIT = the build commit (short)" env EXPECT_COMMIT="$(git -C "$R" rev-parse --short HEAD)" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
 expect_fail "verify: deb revision 2 expected, 1 present" "not hold exactly" env DEB_REVISION=2 bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
-expect_fail "verify: wrong tag" "not hold exactly" bash "$R/scripts/verify-release.sh" "$T/v" v2026.12.02
+expect_fail "verify: wrong tag" "not hold exactly" bash "$R/scripts/verify-release.sh" "$T/v" v2026.12.03
 # a kernel .deb whose contents are the other track's kernel
 d7=orangepi6-kernel-7_$(kv_of 7)-${TAG#v}-1_arm64.deb; d6=orangepi6-kernel-6.18_$(kv_of 6.18)-${TAG#v}-1_arm64.deb
 V; cp "$OUT/$d6" "$T/v/$d7"; resum
 expect_fail "verify: the 6.18 .deb under the kernel 7 name" "Package is|Version is" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+
+[ "$(dpkg-deb -c "$OUT/$d7" | grep -c '\./usr/lib/udev/rules.d/60-sky1-npu.rules$')" = 1 ] && pass "the kernel .deb ships the NPU udev rule" || fail "no udev rule in the kernel .deb"
+# the kernel .deb's preinst carries the shared board check (it runs before the package's files exist)
+rm -rf "$T/ctl"; dpkg-deb -e "$OUT/$d7" "$T/ctl"
+mkdir -p "$T/dmi" "$T/pc" "$T/pci/0000:61:00.0" "$T/nopci" "$T/gbin"; echo "CIX Board" > "$T/dmi/board_name"; echo "Some PC" > "$T/pc/board_name"
+echo 0x8125 > "$T/pci/0000:61:00.0/device"; printf '#!/bin/sh\n' > "$T/gbin/grub-mkconfig"; chmod +x "$T/gbin/grub-mkconfig"
+pre() { env PATH="$T/gbin:$PATH" "$@" bash "$T/ctl/preinst" install; }
+! grep -q '@BOARD_CHECK@' "$T/ctl/preinst" && bash -n "$T/ctl/preinst" && pass "preinst: the board check is filled in" || fail "preinst template not filled"
+expect_ok "preinst: an Orange Pi 6 passes" pre SKY1_DMI_DIR="$T/dmi" SKY1_PCI_DIR="$T/pci"
+expect_fail "preinst: another machine is refused" "not a CIX Sky1 board" pre SKY1_DMI_DIR="$T/pc" SKY1_PCI_DIR="$T/pci"
+expect_fail "preinst: a CIX board without RTL8125 (the Plus) is refused" "non-Plus" pre SKY1_DMI_DIR="$T/dmi" SKY1_PCI_DIR="$T/nopci"
+expect_ok "preinst: SKY1_FORCE=1 overrides" pre SKY1_FORCE=1 SKY1_DMI_DIR="$T/pc" SKY1_PCI_DIR="$T/nopci"
 
 # package-release refusals on a real stub tree
 expect_fail "package-release: tree from another commit" "was made from commit" \
@@ -143,7 +168,7 @@ expect_fail "package-release: dirty checkout" "local changes" env KERNEL_TRACK=7
 git -C "$R" checkout -q -- README.md
 expect_fail "package-release: EXPECT_COMMIT mismatch" "not EXPECT_COMMIT" env EXPECT_COMMIT=deadbeef KERNEL_TRACK=7 WORK="$W7" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG"
 expect_fail "package-release: KERNEL_TRACK=7 in a folder with only 6.18" "no kernel tree" env KERNEL_TRACK=7 WORK="$W6" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG"
-printf 'MZ\0Linux version %s-sky1 (t@t) #2\0' "$(kv_of 7)" > "$W7/linux-$(kv_of 7)/arch/arm64/boot/Image"
+printf 'MZ\0Linux version %s-sky1 (%s) #2\0' "$(kv_of 7)" "$(builder)" > "$W7/linux-$(kv_of 7)/arch/arm64/boot/Image"
 expect_fail "package-release: Image rebuilt outside setup.sh" "Image changed after" env KERNEL_TRACK=7 WORK="$W7" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG"
 expect_fail "package-deb: KERNEL_TRACK disagrees with the tree" "but .* is $(kv_of 6.18)-sky1" \
   env KERNEL_TRACK=7 bash "$R/scripts/package-deb.sh" kernel "$W6/linux-$(kv_of 6.18)" "$TAG" "$T/debout"

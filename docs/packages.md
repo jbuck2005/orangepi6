@@ -20,7 +20,7 @@ On the Orange Pi 6 (non-Plus) running Armbian, download the packages from a rele
 sudo apt install ./orangepi6-kernel-6.18_*_arm64.deb ./orangepi6-npu_*_arm64.deb
 sudo reboot
 orangepi6-check            # boot confirmed, panthor, Vulkan = panvk, GLES = Panfrost, NPU driver version
-npu-run info               # optional: the NPU
+npu-run info               # optional: the NPU (your user must be in the render group, or use sudo: npu.md)
 ```
 
 `apt` also pulls in the tools the install needs (initramfs-tools, GRUB, device-tree-compiler) and, as recommended
@@ -43,7 +43,26 @@ repo's scripts in `/usr/share/orangepi6`:
   boot never comes up. To install without changing the default, put `SKY1_MAKE_DEFAULT=no` in
   `/etc/default/orangepi6-kernel` first.
 
-Removing the package hands the default back to Armbian and empties `/boot/sky1`. Removing the kernel that is
+### Commands after the install
+
+The package's copy of `install.sh` needs to know where the packaged kernel is, so use the wrapper the package
+installs (it sets that up; running `/usr/share/orangepi6/scripts/install.sh` directly does not work):
+
+| | |
+|---|---|
+| `sudo orangepi6-install default` | make "Sky1 (acpi)" the GRUB default again, e.g. after a fallback to Armbian |
+| `sudo orangepi6-install undefault` | make Armbian the default, keep the kernel installed |
+| `sudo orangepi6-install arm acpi` | boot the sky1 kernel once (with `SKY1_MAKE_DEFAULT=no`); `disarm` undoes it |
+| `sudo orangepi6-install verify` | run every install check again |
+| `sudo orangepi6-install bootlog` | the early log of the last sky1 boot |
+| `orangepi6-check` | after a reboot: boot confirmed, GPU, NPU driver |
+
+Where INSTALL.md says `scripts/install.sh <command>` (with `WORK=...`), a packaged install uses
+`sudo orangepi6-install <command>`.
+
+Removing the package hands the default back to Armbian and empties `/boot/sky1`. If the GRUB default cannot be
+handed back (`grub-mkconfig` fails), the removal stops and nothing is deleted, so the default entry never points at
+a kernel that is gone (`SKY1_FORCE_REMOVE=1` removes it anyway). Removing the kernel that is
 running works (that is how apt switches tracks), with a warning: reboot soon, since no module can be loaded until
 then. Purging the last kernel package also
 removes the boot logger and boot report.

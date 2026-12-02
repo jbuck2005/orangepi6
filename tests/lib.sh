@@ -31,6 +31,9 @@ commit_repo() { git -C "$R" add -A && git -C "$R" -c user.name=t -c user.email=t
 # KV for a track, from the real kernel.conf
 kv_of() { KERNEL_TRACK=$1 WORK=/nonexistent bash -c ". '$SRC_REPO/kernel.conf' && echo \$KV"; }
 
+# the neutral builder identity a release Image must carry (kernel.conf)
+builder() { KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$SRC_REPO/kernel.conf' && echo \$BUILD_USER@\$BUILD_HOST"; }
+
 # make_linux_sky1 <work>: a stub linux-sky1 git checkout (HEAD stands in for SKY1_COMMIT)
 make_linux_sky1() {
   local w=$1/linux-sky1; mkdir -p "$w/patches" "$w/config"
@@ -44,7 +47,7 @@ make_tree() {
   local w=$1 t=$2 kv; kv=$(kv_of "$t"); local rel=${3:-$kv-sky1} s=$1/linux-$kv
   mkdir -p "$s/include/config" "$s/arch/arm64/boot/dts/cix"
   echo "$kv-sky1" > "$s/include/config/kernel.release"
-  printf 'MZ\0\0Linux version %s (t@t) #1 SMP\0pad\n' "$rel" > "$s/arch/arm64/boot/Image"
+  printf 'MZ\0\0Linux version %s (%s) #1 SMP\0pad\n' "$rel" "$(builder)" > "$s/arch/arm64/boot/Image"
   echo "dtb $t" > "$s/arch/arm64/boot/dts/cix/sky1-orangepi-6.dtb"
   echo "CONFIG_LOCALVERSION=\"-sky1\"" > "$s/.config"
   [ -d "$w/linux-sky1" ] || make_linux_sky1 "$w"

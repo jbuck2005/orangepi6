@@ -13,8 +13,11 @@
 #
 # Config (kept outside the repo, so no LAN addresses, tokens or passwords get committed): a JSON file,
 # default opi6-plug.json next to serial.log:
-#   { "type": "homeassistant", "url": "http://<ha address>:8123", "token": "<long-lived token>",
+#   { "type": "homeassistant", "url": "http://<ha address>:8123", "token_file": "<file>",
 #     "entity": "switch.<plug>", "offSeconds": 30 }
+#     token_file (preferred): a file that holds just the long-lived token, readable by you only, so the JSON has
+#     no secret in it. With "token_var": "HA_TOKEN" the file is an env file (VAR=value lines) and only that
+#     variable is read. "token": "<token>" in the JSON itself still works. Same keys as tools/plug-powercycle.sh.
 #   { "type": "shelly", "host": "<plug address>", "user": "", "password": "", "offSeconds": 30 }
 #   "type": "tasmota" works like shelly.
 #   { "type": "ssh", "host": "<linux host>", "command": "orangepi6/tools/plug-powercycle.sh" }
@@ -33,6 +36,28 @@ $ErrorActionPreference = 'Stop'
 $cfg = Get-Content $Config -Raw | ConvertFrom-Json
 $off = if ($cfg.offSeconds) { [int]$cfg.offSeconds } else { 30 }
 
+# The Home Assistant token: from token_file (optionally one variable of an env file, token_var), else "token".
+# The file is read as text, never run.
+function Get-HaToken {
+  if ($cfg.token_file) {
+    $tf = $cfg.token_file -replace '^~', $HOME
+    if (-not (Test-Path -LiteralPath $tf)) { throw "token_file '$tf' not found" }
+    if ($cfg.token_var) {
+      $re = '^\s*(?:export\s+)?' + [regex]::Escape($cfg.token_var) + '\s*=\s*(.*?)\s*$'
+      foreach ($line in Get-Content -LiteralPath $tf) {
+        if ($line -match $re) {
+          $v = $Matches[1]
+          if ($v.Length -gt 1 -and $v[0] -eq $v[-1] -and ($v[0] -eq '"' -or $v[0] -eq "'")) { $v = $v.Substring(1, $v.Length - 2) }
+          return $v
+        }
+      }
+      throw "token_var '$($cfg.token_var)' not found in '$tf'"
+    }
+    return ((Get-Content -LiteralPath $tf -Raw) -replace '\s', '')
+  }
+  return $cfg.token
+}
+
 function Invoke-PowerCycle {
   switch ($cfg.type) {
     'shelly' {
@@ -47,7 +72,9 @@ function Invoke-PowerCycle {
       Invoke-RestMethod -Uri "http://$($cfg.host)/cm?cmnd=$cmd$auth" -TimeoutSec 10 | Out-Null
     }
     'homeassistant' {
-      $base = $cfg.url.TrimEnd('/'); $h = @{ Authorization = "Bearer $($cfg.token)" }
+      $token = Get-HaToken
+      if (-not $token -or -not $cfg.entity) { throw 'homeassistant config needs entity and a token (token_file, token_file + token_var, or token)' }
+      $base = $cfg.url.TrimEnd('/'); $h = @{ Authorization = "Bearer $token" }
       $body = @{ entity_id = $cfg.entity } | ConvertTo-Json
       function Ha($svc) { Invoke-RestMethod -Method Post -Uri "$base/api/services/switch/$svc" -Headers $h -ContentType 'application/json' -Body $body -TimeoutSec 15 | Out-Null }
       function HaState { (Invoke-RestMethod -Uri "$base/api/states/$($cfg.entity)" -Headers $h -TimeoutSec 15).state }

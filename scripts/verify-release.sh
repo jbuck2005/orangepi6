@@ -13,7 +13,10 @@
 # plus orangepi6-npu_<NPU_UMD_VERSION>-<tag without v>-<REV>_arm64.deb once (NPU=0: none). Then:
 #   - SHA256SUMS lists exactly those files, once each, and every hash matches
 #   - each kernel tarball: kernel.release = <KV>-sky1, the Image's "Linux version" is the same, the modules directory
-#     is lib/modules/<KV>-sky1 and a module's vermagic matches, BUILDINFO names this track, tag, a clean commit
+#     is lib/modules/<KV>-sky1 and a module's vermagic matches, BUILDINFO names this track, tag, a clean commit;
+#     the Image's builder is kernel.conf's neutral BUILD_USER@BUILD_HOST, not somebody's login and host name
+#   - every member of both tarballs is owned by 0/0 with no user or group name
+#     (these two identity checks only warn for releases up to v2026.12.01, published before they existed)
 #   - each kernel .deb: Package, Version, Architecture; the same Image, BUILDINFO and .config as the tarball
 #   - each source tarball: its Makefile is Linux <KV>, and its .config is the tarball's
 #   - every asset comes from one commit (EXPECT_COMMIT, if given, must be it)
@@ -80,7 +83,27 @@ ok "SHA256SUMS lists exactly the assets and every hash matches"
 
 field() { sed -n "s/^$2: //p" "$1" | head -1; }   # $1 = BUILDINFO, $2 = key
 image_release() { LC_ALL=C grep -aom1 'Linux version [^ ]*' "$1" | sed 's/^Linux version //'; }
+image_builder() { LC_ALL=C grep -aom1 'Linux version [^ ]* ([^)]*)' "$1" | sed 's/^.* (\(.*\))$/\1/'; }
 sha() { sha256sum < "$1" | cut -d' ' -f1; }
+BUILDER=$(conf 7 BUILD_USER)@$(conf 7 BUILD_HOST)
+# every member 0/0, and no user or group name stored (tar -tv prints the name when there is one)
+# Releases up to LAST_NAMED_BUILDER were published before the builder's name and ids were kept out; for those the
+# two identity checks only warn, so that --download still checks everything else. Newer tags fail.
+LAST_NAMED_BUILDER=v2026.12.01
+identity_fail() {  # $1 = message
+  if [ "$(printf '%s\n%s\n' "$TAG" "$LAST_NAMED_BUILDER" | sort -V | tail -1)" = "$LAST_NAMED_BUILDER" ]; then
+    echo "  WARNING: $1 (accepted for $TAG: published before this check existed)" >&2
+  else
+    die "$1"
+  fi
+}
+check_owner() {  # $1 = tarball
+  # awk reads to the end: an early exit would end the pipe, and pipefail would call tar's SIGPIPE a failure
+  local bad; bad=$(tar --numeric-owner -tvJf "$DIR/$1" | awk '$2 != "0/0" && !f {print $2 " " $NF; f=1}')
+  [ -z "$bad" ] || { identity_fail "$1: a member is not owned by 0/0 ($bad); pack with --owner=0 --group=0 --numeric-owner"; return 0; }
+  bad=$(tar -tvJf "$DIR/$1" | awk '$2 != "0/0" && $2 != "root/root" && !f {print $2 " " $NF; f=1}')
+  [ -z "$bad" ] || identity_fail "$1: a member carries a user or group name ($bad); pack with --numeric-owner"
+}
 COMMIT=
 check_buildinfo() {  # $1 = BUILDINFO, $2 = track, $3 = what
   local b=$1 c
@@ -105,6 +128,8 @@ for t in $TRACKS; do
   [ "$(cat "$T/include/config/kernel.release")" = "$krel" ] || die "$a: kernel.release is $(cat "$T/include/config/kernel.release"), expected $krel"
   [ "$(image_release "$T/arch/arm64/boot/Image")" = "$krel" ] || die "$a: the Image says 'Linux version $(image_release "$T/arch/arm64/boot/Image")', expected $krel"
   check_buildinfo "$T/BUILDINFO" "$t" "$a"
+  [ "$(image_builder "$T/arch/arm64/boot/Image")" = "$BUILDER" ] \
+    || identity_fail "$a: the Image says it was built by '$(image_builder "$T/arch/arm64/boot/Image")', expected $BUILDER (a builder's user@host must not be published)"
   m=$(head -1 "$T/modinst/lib/modules/$krel/modules.order")
   [ -n "$m" ] || die "$a: empty modules.order"
   tar -C "$d/tar" -xJf "$DIR/$a" "$L/modinst/lib/modules/$krel/$m" 2>/dev/null || die "$a: module $m listed but missing"
@@ -112,7 +137,8 @@ for t in $TRACKS; do
   case "$m" in *.zst) cat_m=(zstd -dc) ;; *.xz) cat_m=(xz -dc) ;; *.gz) cat_m=(gzip -dc) ;; *) cat_m=(cat) ;; esac
   # grep -c reads to the end (grep -q would end the pipe early, and pipefail would call that a failure)
   [ "$("${cat_m[@]}" "$mf" | LC_ALL=C grep -ac "vermagic=$krel ")" -gt 0 ] || die "$a: module $m is not built for $krel"
-  ok "$a: $krel, Image and modules match, track $t, commit ${COMMIT:0:12}"
+  check_owner "$a"
+  ok "$a: $krel, Image and modules match, built by $BUILDER, members 0/0, track $t, commit ${COMMIT:0:12}"
   # 4. kernel .deb
   p=orangepi6-kernel-$t; v=$kv-$REL-$REV; a=${p}_${v}_arm64.deb
   [ "$(dpkg-deb -f "$DIR/$a" Package)" = "$p" ] || die "$a: Package is $(dpkg-deb -f "$DIR/$a" Package), expected $p"
@@ -136,7 +162,8 @@ for t in $TRACKS; do
   mk=$(awk -F' *= *' '$1=="VERSION"{v=$2} $1=="PATCHLEVEL"{p=$2} $1=="SUBLEVEL"{s=$2} END{print v"."p"."s}' "$d/src/$L/Makefile")
   [ "$mk" = "$kv" ] || die "$a: its Makefile is Linux $mk, expected $kv"
   cmp -s "$d/src/$L/.config" "$T/.config" || die "$a: its .config is not the built kernel's"
-  ok "$a: Linux $kv source with the built .config"
+  check_owner "$a"
+  ok "$a: Linux $kv source with the built .config, members 0/0"
   rm -rf "$d"
 done
 
