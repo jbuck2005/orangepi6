@@ -1,0 +1,80 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] cpufreq: cppc: skip a repeated request only if the last one succeeded
+
+cppc_cpufreq_set_target() skips the request when the target equals the
+cached one, to save a slow PCC round trip on Sky1. The two kernel
+series did this differently and both got the failure case wrong.
+
+One compared against perf_ctrls.desired_perf, which is written before
+cppc_set_perf() is called and kept when the call fails. After a single
+failed request the same target was skipped for good, although the
+platform never took it.
+
+The other zeroed perf_ctrls.desired_perf on failure to force the next
+request out. That value is also the fallback of the get-rate paths when
+the desired-performance register cannot be read, so they then reported
+0 kHz, and a later request for performance level 0 would have been
+skipped.
+
+Record instead whether the desired/min/max values in perf_ctrls are
+what the platform accepted last, and skip only then. The flag is
+updated by the target and fast-switch paths and cleared when a request
+fails; the cached values themselves are no longer touched on failure.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+
+---
+ drivers/cpufreq/cppc_cpufreq.c | 12 ++++++++++--
+ include/acpi/cppc_acpi.h       |  2 ++
+ 2 files changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/cpufreq/cppc_cpufreq.c b/drivers/cpufreq/cppc_cpufreq.c
+index 5693d894a..e34a65106 100644
+--- a/drivers/cpufreq/cppc_cpufreq.c
++++ b/drivers/cpufreq/cppc_cpufreq.c
+@@ -268,8 +268,12 @@ static int cppc_cpufreq_set_target(struct cpufreq_policy *policy,
+ 
+ 	desired_perf = cppc_khz_to_perf(&cpu_data->perf_caps, target_freq);
+ 
+-	/* Return early if already at the requested performance level */
+-	if (desired_perf == cpu_data->perf_ctrls.desired_perf)
++	/*
++	 * Return early if already at the requested performance level. Only a
++	 * request the platform accepted counts.
++	 */
++	if (cpu_data->perf_req_valid &&
++	    desired_perf == cpu_data->perf_ctrls.desired_perf)
+ 		return 0;
+ 
+ 	cpu_data->perf_ctrls.desired_perf = desired_perf;
+@@ -280,6 +284,9 @@ static int cppc_cpufreq_set_target(struct cpufreq_policy *policy,
+ 	ret = cppc_set_perf(cpu, &cpu_data->perf_ctrls);
+ 	cpufreq_freq_transition_end(policy, &freqs, ret != 0);
+ 
++	/* Do not let a failed request suppress the next one. */
++	cpu_data->perf_req_valid = !ret;
++
+ 	if (ret)
+ 		pr_debug("Failed to set target on CPU:%d. ret:%d\n",
+ 			 cpu, ret);
+@@ -298,6 +305,7 @@ static unsigned int cppc_cpufreq_fast_switch(struct cpufreq_policy *policy,
+ 	desired_perf = cppc_khz_to_perf(&cpu_data->perf_caps, target_freq);
+ 	cpu_data->perf_ctrls.desired_perf = desired_perf;
+ 	ret = cppc_set_perf(cpu, &cpu_data->perf_ctrls);
++	cpu_data->perf_req_valid = !ret;
+ 
+ 	if (ret) {
+ 		pr_debug("Failed to set target on CPU:%d. ret:%d\n",
+diff --git a/include/acpi/cppc_acpi.h b/include/acpi/cppc_acpi.h
+index 982772332..9a163c023 100644
+--- a/include/acpi/cppc_acpi.h
++++ b/include/acpi/cppc_acpi.h
+@@ -150,6 +150,8 @@ struct cppc_cpudata {
+ 	struct cppc_perf_caps perf_caps;
+ 	struct cppc_perf_ctrls perf_ctrls;
+ 	struct cppc_perf_fb_ctrs perf_fb_ctrs;
++	/* perf_ctrls desired/min/max are what the platform accepted last */
++	bool perf_req_valid;
+ 	unsigned int shared_type;
+ 	cpumask_var_t shared_cpu_map;
+ #ifdef CONFIG_CIX_THERMAL
