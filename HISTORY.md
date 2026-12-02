@@ -1960,7 +1960,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - INSTALL now leads with `setup.sh --prebuilt` (building on the board is the alternative), opens with the path
   through the guide, and has a separate "Reboot and check" step (`cd ~/orangepi6`, the expected `uname -r`, what to
   do if GRUB fell back to Armbian).
-- "What you need" adds SSD cooling, a USB stick and a second computer, internet access and the 20 GB `setup.sh`
+- "What you need" adds SSD cooling, a USB stick and a second computer, internet access and the free space `setup.sh`
   checks for.
 - Firmware: the step no longer reads as V0.8-only (the 20261118 version string is given), the `.img` can be
   written to the stick as it is, and the memory setting on 20261118 is `Auto`.

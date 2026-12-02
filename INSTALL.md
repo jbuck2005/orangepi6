@@ -23,7 +23,7 @@ The path through this guide, from a new board to a running kernel:
 - A USB stick (8 GB or more) and another computer to write it: one stick does for the firmware update and for the
   Armbian installer, one after the other
 - Wired network (the board has no Wi-Fi), with internet access
-- About 20 GB free on the SSD for `setup.sh` (`setup.sh` checks it)
+- Free space on the SSD: about 3 GB for `setup.sh --prebuilt`, about 20 GB to build the kernel (`setup.sh` checks it)
 
 ## 1. Update the board firmware
 Use **`opi6_bios_image_20261118`**, the newest. The steps are the same for any version, and also apply to a board
