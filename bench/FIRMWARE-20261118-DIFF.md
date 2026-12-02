@@ -104,6 +104,21 @@ A community Orange Pi 6 build from HeyMeco (Armbian's CIX maintainer) carries th
 string). Testing it is dropped for good (2026-12-02): the flash has one copy, is soldered and has no
 recovery mode ([SPI-FLASH-RECOVERY.md](SPI-FLASH-RECOVERY.md)).
 
+## Does 20261118 lower the specs? (checked 2026-12-02)
+
+From the diff and the runs above, with no new board runs:
+
+- **CPU: no.** Top clocks are the same (cpu0-1 2.6 GHz, cpu10-11 2.5 GHz, mid 2.3/2.2 GHz, A520 1.8 GHz), the rail
+  and OPP voltages are unchanged, and under full load the cores deliver 98-100% of their maximum clock. The VR retry
+  holds the set voltage; it does not lower it.
+- **Memory rate: not in 20261118.** Auto trains at 6000 MT/s on both 20261019 and 20261118. The drop from the
+  shipped firmware's 6400 MT/s came with 20261019, before the crash was found, and the crash also happened at 5500,
+  so the memory rate is not what fixed it. Whether 6400 MT/s is still selectable and stable on 20261118 is not
+  checked. DRAM timings were not decoded (BL2 differs only in build strings).
+- **Power limit: one new ceiling.** The 32 W fast / 28 W slow, 90 C limiter is new. It has not throttled anything in
+  the compile load or `llama-bench`; a combined CPU, GPU and memory load has not been tried.
+- Fan tables changed; the direction was not decoded.
+
 ## Status
 
 | Question | State |
