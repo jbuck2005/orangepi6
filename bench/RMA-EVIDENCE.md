@@ -34,7 +34,7 @@ Everything below is unchanged and was recorded on firmware 20261019, the latest 
     USB-C PD adapter.
   - The memory rate: it fails at both 5500 and 6000 MT/s.
   - Heat: it fails with the CPU below 50 C.
-  - Our kernel: Armbian's stock kernel fails too.
+  - My kernel: Armbian's stock kernel fails too.
   - Other causes: deep idle states, the HDA driver, and missing CPU errata workarounds in the firmware.
   - Memory testers (`stress-ng --verify`, `memtester`) pass; only this mixed build load triggers it.
 - **Conclusion.** One core pair on this unit is not stable at its rated clock, and not fully stable 4% below it.

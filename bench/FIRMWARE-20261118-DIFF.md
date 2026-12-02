@@ -63,7 +63,7 @@ delivered clocks read from the CPPC feedback counters were cpu0 2.599, cpu6 2.27
 argument no longer holds. What stands: 20261019 lacks the string, 20261118 has it, and 20261118 is clean here; the
 SPT limiter byte at 0x3fcd1f is 0xff (disabled) on 20261019 and enabled on 20261118, and does not throttle the
 clocks. The limiter also appears disabled in Radxa 1.3.3: its PMCF block is at 0x404000 with the layout shifted
-about 0x24 earlier than ours, and the slot that matches our enable mask is `ff ff ff ff`, with only `ff` after it
+about 0x24 earlier than mine, and the slot that matches my enable mask is `ff ff ff ff`, with only `ff` after it
 (`00404cf0: 00 00 00 01 00 00 00 01 00 00 00 ff ff ff ff ff`). **Both the VR retry and the limiter remain candidate
 fixes.** The A-B-A firmware swap that would separate them is dropped for good (2026-12-02): the flash is soldered and
 has no recovery path, so no older firmware will be flashed on this board.
@@ -71,7 +71,7 @@ has no recovery path, so no older firmware will be flashed on this board.
 ## Other boards: Radxa Orion O6N
 
 On cixtech/bios#7 a Radxa Orion O6N (same CIX P1) owner reported resets with an int8 `llama-bench` on the A720
-cores at 2.3 GHz and above, on Radxa firmware 1.3.3, whose CPU rail table matches our 20261019 exactly.
+cores at 2.3 GHz and above, on Radxa firmware 1.3.3, whose CPU rail table matches my 20261019 exactly.
 
 **Update 2026-12-01: the O6N resets were its power supply**, one 30 W port of a multi-port USB-C charger through a
 12 V trigger cable. On Radxa's official 12 V adapter the O6N runs uncapped at stock clocks with no resets:

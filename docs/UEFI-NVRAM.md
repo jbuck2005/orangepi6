@@ -51,7 +51,7 @@ erase or write that is cut off: a power cut, a reset press or a watchdog reset w
 firmware bug in reclaiming the variable store when it fills. A reboot from Linux can't interrupt a firmware write
 (the firmware isn't running then); a power cut during POST can.
 
-## What we do
+## What I do
 
 - Keep `efi=noruntime` on every sky1 entry (tested), and keep `EFI_VARS_PSTORE` and `EFI_CAPSULE_LOADER` out of the
   kernel config (tested).

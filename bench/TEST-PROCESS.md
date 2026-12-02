@@ -47,7 +47,7 @@ this boot's folder. The sequence number orders boots; the date can be wrong unti
 RTC battery. Files are fsync'd every minute, so a hard reset loses at most the last minute (a hard reset right after
 heavy writes has zeroed unsynced files before).
 
-The SSD temperature comes from the kernel's NVMe hwmon sensor (`CONFIG_NVME_HWMON`, enabled in our builds after
+The SSD temperature comes from the kernel's NVMe hwmon sensor (`CONFIG_NVME_HWMON`, enabled in my builds after
 v2026.11.25), which needs no tools and no root. The v2026.11.25 kernels and older lack it; there the loggers read the
 SMART log with nvme-cli (`sudo apt install nvme-cli`; the services run as root, pre-flight uses `sudo -n`). With
 neither, pre-flight fails rather than running a set without SSD data. The value is the hottest of the Composite

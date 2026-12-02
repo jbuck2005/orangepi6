@@ -14,12 +14,12 @@ Time needed: about 15 minutes of hands-on work, plus 20-60 minutes of unattended
 
 ## 1. Update the board firmware (if it shipped with V0.8)
 Use **`opi6_bios_image_20261118`**, the newest. The steps are the same for any version, and also apply to a board
-already on 20261019: on our board 20261118 passed 28 of 28 runs of a full-load test that made 20261019 crash in most
+already on 20261019: on my board 20261118 passed 28 of 28 runs of a full-load test that made 20261019 crash in most
 runs (see [Known issues](#known-issues)).
 
 Check the version: in firmware setup (press **Esc** or **F2** at power-on) or under Linux, `cat /sys/class/dmi/id/bios_version`.
 
-If it says `OPI6BiosV0.8...` (April 2026), update it. With that firmware's default memory speed (6400 MT/s), our
+If it says `OPI6BiosV0.8...` (April 2026), update it. With that firmware's default memory speed (6400 MT/s), my
 board logged **1,227 corrected and 1 uncorrectable DDR ECC errors in 3 minutes** of memory stress on stock Armbian, and
 reset itself under load. With the 2026-10-19 firmware, the same board ran a **4-hour combined CPU+RAM+GPU stress at
 6400 with zero errors** (see `bench/MEMORY-AB-REPORT.md`).
@@ -36,9 +36,9 @@ reset itself under load. With the 2026-10-19 firmware, the same board ran a **4-
 
 ## 2. Firmware settings
 In setup (**Esc**): CIX System Manager → Soc Configuration → **Memory Configuration** → **Memory Data Rate**.
-- On the 2026-10-19 firmware, `Auto` (6000 MT/s) or `6400` are both fine. We measured no speed difference for CPU, GPU or LLM work.
-  On 20261118 we have only tested `Auto` (6000 MT/s).
-- If you're stuck on V0.8, set **5500 MT/s**. That was error-free on our board.
+- On the 2026-10-19 firmware, `Auto` (6000 MT/s) or `6400` are both fine. I measured no speed difference for CPU, GPU or LLM work.
+  On 20261118 I have only tested `Auto` (6000 MT/s).
+- If you're stuck on V0.8, set **5500 MT/s**. That was error-free on my board.
 
 Save & Exit with **F10**, then **Y**, and let the board boot.
 
@@ -54,7 +54,7 @@ to `Power On`: the firmware ignores that setting. See
 [bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md).
 
 ## 3. Install Armbian
-Install the generic **Armbian UEFI arm64** image (we used Armbian 26.8.3 "resolute", Ubuntu 26.04 userspace)
+Install the generic **Armbian UEFI arm64** image (I used Armbian 26.8.3 "resolute", Ubuntu 26.04 userspace)
 onto the NVMe the usual way, boot it, and get on the network.
 
 ## 4. Run the setup script
@@ -188,10 +188,10 @@ and look through the result for serial numbers and host names.
   `20261118` this load passed 28 of 28 runs at full speed on both kernels (a swap back to 20261019 to confirm is
   still to do), so update the firmware first; the caps below are the fallback for 20261019. Rebuilding every module of a large kernel tree (each post-processed
   by `pahole`) on all 12 cores at full speed makes build tools crash, and sometimes the kernel, within minutes (2 to 5
-  of 5 runs failed, on both kernels and on Armbian's stock kernel). On our board it comes from one big A720 pair, cpu10-11
+  of 5 runs failed, on both kernels and on Armbian's stock kernel). On my board it comes from one big A720 pair, cpu10-11
   (rated 2.5 GHz), which lacks margin under this load: capped at 2.4 GHz with every other core at full speed
   (cpu0-1 at 2.6 GHz), 64 of 65 runs at that cap were clean on the two kernels (the one failure was a build-tool
-  crash on 6.18, with no kernel crash), while at 2.45 GHz and above it failed 10 of 15. Ordinary use, our own kernel builds and `stress-ng` don't trigger it. If you hit
+  crash on 6.18, with no kernel crash), while at 2.45 GHz and above it failed 10 of 15. Ordinary use, my own kernel builds and `stress-ng` don't trigger it. If you hit
   unexplained crashes under such load, cap that pair until the next boot (same command on both kernel tracks; it
   names CPUs, not cpufreq policies):
   `echo 2400000 | sudo tee /sys/devices/system/cpu/cpu{10,11}/cpufreq/scaling_max_freq`.
@@ -199,7 +199,7 @@ and look through the result for serial numbers and host names.
   all under this load, cap all four big cores (`cpu{0,1,10,11}`) at 2.2 GHz instead.
   Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md).
 - **Cool the NVMe SSD.** On a bare board the M.2 slot gets no airflow. Under heavy disk load (a full kernel build)
-  the controller of a heatsink-less SSD reached 97-100 C on our board, and we saw a hang and a kernel panic during
+  the controller of a heatsink-less SSD reached 97-100 C on my board, and I saw a hang and a kernel panic during
   such builds. With a small fan blowing across the SSD it stayed around 50 C and an 8-hour build-and-memory-stress
   run passed. Fan speed matters: at 5 V (with a heatsink) the controller still reached 80-84 C under the heaviest
   load; at 7.5 V it idles around 61 C. `nvme smart-log /dev/nvme0` shows the sensors; the composite value can look fine while "Sensor 1"
@@ -227,4 +227,4 @@ board TX, and leave the adapter's VCC unconnected. The firmware, GRUB and the sk
 </p>
 
 ## Benchmarks
-`bench/` holds the A/B suite (`ab-test.sh`), the combined soak (`soak.sh`) and the results from our board.
+`bench/` holds the A/B suite (`ab-test.sh`), the combined soak (`soak.sh`) and the results from my board.
