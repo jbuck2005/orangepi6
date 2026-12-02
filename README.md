@@ -301,7 +301,7 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `scripts/02-fetch-patch.sh`, `03-build.sh` | kernel source (signature checked), Sky1 patches, our DTS, config; build at `-j6` |
 | `scripts/install.sh` | `stage`, `verify`, `default`/`undefault`, one-time test boots (`arm acpi\|dt`, `disarm`), `bootlog`, `prune` |
 | `scripts/boot-report.sh` | boot report: GPU/NIC state, GRUB's fallback mark; network fallback for test boots |
-| `tools/reboot-cycle.sh` | board test: N warm reboots at a chosen uptime (120 s or more unless `--quick`; see [docs/UEFI-NVRAM.md](docs/UEFI-NVRAM.md)), logging the GRUB fallback marks (`/var/log/sky1-reboot-cycle.log`) |
+| `tools/reboot-cycle.sh` | board test: N warm reboots at a chosen uptime (120 s or more unless `--quick`, never under 20 s; `stop` ends it; see [docs/UEFI-NVRAM.md](docs/UEFI-NVRAM.md)), logging the GRUB fallback marks (`/var/log/sky1-reboot-cycle.log`) |
 | `scripts/grubenv.sh` | `sky1-grubenv`: confirms the default boot (`sky1-boot-confirm.service`) and makes every grubenv edit in place and flushed, so GRUB sees it after a quick reboot |
 | `scripts/gpu-test.sh` | vulkaninfo, glmark2 and vkmark, results to `/var/log/sky1-gpu-test.txt` |
 | `scripts/package-release.sh` | builds one track's release tarballs, .deb packages and `SHA256SUMS` |
@@ -315,7 +315,7 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `initramfs/`, `scripts/bootlog-area.sh` | early-boot logger: writes the kernel log to a raw disk area before root is mounted; the area has a header with a random id that is checked before every write, and the disk is found by its WWID, not its kernel name |
 | `dts/sky1-orangepi-6.dts` | non-Plus device tree (for the optional DT/`acpi=off` route) |
 | `bench/` | test process ([TEST-PROCESS.md](bench/TEST-PROCESS.md)), boot-persistent loggers, pre-flight and status tools, benchmark and memory-soak suite, crash reproducer, Windows UART logger and log puller, A/B report |
-| `tools/` | netconsole listener and self-test; read-only smart-plug power report (`plug-power.py`); `npu-run` and `npu-prep.py` |
+| `tools/` | netconsole listener (run it as `netconsole-listener.py --bind <this host> --from <board>`, so it takes packets from the board only) and self-test; read-only smart-plug power report (`plug-power.py`); `npu-run` and `npu-prep.py` |
 | `scripts/npu-umd.sh` | builds and installs Arm China's open NPU library (`libaipudrv` 4.1.0); `setup.sh npu` runs it |
 | `scripts/01-toolchain.sh` | unprivileged toolchain from Ubuntu debs (only needed without root; `setup.sh` uses apt instead) |
 

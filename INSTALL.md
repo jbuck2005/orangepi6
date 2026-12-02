@@ -171,7 +171,9 @@ and look through the result for serial numbers and host names.
   doesn't do this. A second warm reboot usually recovers; otherwise cut the power for about 30 s. To automate that, put the board on a smart plug with a local HTTP API (Shelly Gen2+/Gen3
   with its cloud switched off, or a Tasmota plug) and run `tools/plug-watch.ps1` on the PC that logs the serial
   console: it power-cycles the board when the firmware reports the failure (at most 3 times an hour), and
-  `-Once` does a cycle by hand. `tools/plug-powercycle.sh` does a single cycle from Linux. The plug's address
+  `-Once` does a cycle by hand. `tools/plug-powercycle.sh` does a single cycle from Linux (the token is passed to
+  `curl` on stdin, not on its command line, and if the script is killed or its ssh session drops while the plug is
+  off, it turns the plug back on before exiting). The plug's address
   and password live in a JSON file outside the repo. With **Home Assistant** (any plug HA can switch), create a long-lived
   access token and use `{"type":"homeassistant","url":"http://<ha>:8123","entity":"switch.<plug>","token_file":"<file>"}`
   (the file holds just the token, chmod 600; or add `"token_var":"HA_TOKEN"` to read one variable from an env file):

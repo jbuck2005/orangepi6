@@ -9,8 +9,15 @@
 #       force = reboot -f, which skips stopping services; hard = reboot -ff, no unmount). The first reboot comes
 #       as soon as this boot has been up that long. By default a reboot waits for sky1-boot-confirm to finish
 #       if it hasn't by then (a reboot before the confirm is meant to fall back); --before-confirm doesn't wait.
-#       <uptime-s> is 120 or more unless --quick is given (then 5 or more). Quick cycles mean many firmware boots
+#       <uptime-s> is 120 or more unless --quick is given (then 20 or more). Quick cycles mean many firmware boots
 #       in a short time; they are for a specific test only, not routine checks (docs/UEFI-NVRAM.md).
+#       20 s is the floor even with --quick: below that nothing but the end of the cycle can stop it.
+# Stopping a cycle:
+#   - sudo tools/reboot-cycle.sh stop (or sky1-reboot-cycle stop), over ssh or on the console, any time before the
+#     reboot. At 120 s or more there is time to log in; a --quick cycle may reboot before ssh is up.
+#   - without a login: hold Shift or press Esc for the GRUB menu and boot the Armbian entry. A boot that is not a
+#     sky1 kernel ends the cycle (logged as FALLBACK). Then run `install.sh default` to make sky1 the default again.
+#   - it ends by itself after N reboots (N is at most 100).
 #   sudo tools/reboot-cycle.sh stop      end a cycle early: removes the state, disables the unit and stops the one
 #                                        running in this boot, so no further reboot happens (not even the one it
 #                                        was already waiting for)
@@ -23,6 +30,7 @@ UNIT=sky1-reboot-cycle.service
 STATE=${SKY1_CYCLE_STATE:-/var/lib/sky1/reboot-cycle.conf}
 LOG=${SKY1_CYCLE_LOG:-/var/log/sky1-reboot-cycle.log}
 GE=/usr/local/sbin/sky1-grubenv
+QUICK_FLOOR=20   # seconds of uptime before a reboot, the least --quick allows
 LOCK=${SKY1_CYCLE_LOCK:-/run/sky1-reboot-cycle.lock}
 UPTIME=${SKY1_CYCLE_UPTIME:-/proc/uptime}   # test hook
 die() { echo "reboot-cycle: $*" >&2; exit 1; }
@@ -83,17 +91,19 @@ run() {
 }
 
 start() {
-  [ "$(id -u)" = 0 ] || die "run with sudo"
   local n=${1:-} d=${2:-} how=clean wait=1 quick=0 a here; here=$(cd "$(dirname "$0")/.." && pwd)
   shift 2 2>/dev/null || shift $#
   for a in "$@"; do
     case "$a" in --before-confirm) wait=0 ;; --quick) quick=1 ;; *) how=$a ;; esac
   done
   [[ $n =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le 100 ] || die "N must be 1-100"
-  [[ $d =~ ^[0-9]+$ ]] && [ "$d" -ge 5 ] || die "uptime must be a whole number of seconds, 5 or more"
+  [[ $d =~ ^[0-9]+$ ]] || die "uptime must be a whole number of seconds"
   [ "$d" -ge 120 ] || [ "$quick" = 1 ] ||
     die "uptime under 120 s needs --quick: quick cycles are for a specific test only (docs/UEFI-NVRAM.md)"
+  # even with --quick: a cycle that reboots a few seconds into each boot leaves no moment to stop it
+  [ "$d" -ge "$QUICK_FLOOR" ] || die "uptime must be $QUICK_FLOOR s or more, also with --quick (see 'Stopping a cycle' at the top of this script)"
   case "$how" in clean|force|hard) ;; *) die "method must be clean, force or hard";; esac
+  [ "$(id -u)" = 0 ] || die "run with sudo"
   grep -qw 'sky1test=default' /proc/cmdline || die "start this from a sky1 default boot (sky1test=default)"
   [ -x "$GE" ] || die "$GE missing: run install.sh stage (or install the kernel package) first"
   [ ! -f "$STATE" ] || die "a cycle is already running ($STATE); stop it first"
@@ -114,5 +124,5 @@ case "${1:-}" in
     systemctl stop "$UNIT" 2>/dev/null || true ;;
   status) [ -f "$LOG" ] && tail -n 60 "$LOG"; load && echo "running: $LEFT of $TOTAL reboots left, at uptime $DELAY s ($HOW)" || echo "no cycle running" ;;
   run) run ;;
-  *) sed -n '2,17p' "$0"; exit 2 ;;
+  *) sed -n '2,/^set -uo pipefail/{/^set /d;p}' "$0"; exit 2 ;;
 esac

@@ -56,7 +56,9 @@ firmware bug in reclaiming the variable store when it fills. A reboot from Linux
 - Keep `efi=noruntime` on every sky1 entry (tested), and keep `EFI_VARS_PSTORE` and `EFI_CAPSULE_LOADER` out of the
   kernel config (tested).
 - No quick reboot cycles in routine checks. `tools/reboot-cycle.sh` now refuses an uptime under 120 s unless
-  `--quick` is given; use quick cycles only for a test that needs them (the boot-confirm race), and keep them short.
+  `--quick` is given, and under 20 s even with it; use quick cycles only for a test that needs them (the
+  boot-confirm race), and keep them short. To stop a cycle: `sudo tools/reboot-cycle.sh stop` (it also stops the
+  unit already waiting in this boot); without a login, boot the Armbian entry from the GRUB menu, which ends it.
 - Gates count reboots where the rare event needs them; release checks use a few reboots at normal uptime.
 - Cut power (plug or button) only when Linux has shut down or the board is already off, never during POST. If the
   firmware hangs, wait at least a minute before cutting power, and note the last `[UEFI]` line in the serial log.
