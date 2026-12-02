@@ -351,7 +351,7 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   if [ -n "${EXTRA_CMDLINE:-}" ] && [ "${DEFAULT:-0}" != 1 ]; then c="$c $EXTRA_CMDLINE"; fi
   case "$mode" in
     dt)   [ -n "$early" ] || c="$c earlycon"; c="$c acpi=off console=ttyAMA2,115200" ;;
-    acpi) c="$c acpi=force arm-smmu-v3.disable_bypass=0" ;;
+    acpi) c="$c acpi=force" ;;
     *) die "mode must be dt or acpi" ;;
   esac
   # The last console= becomes /dev/console, which gets the initramfs and init messages.

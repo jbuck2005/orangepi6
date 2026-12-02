@@ -111,4 +111,15 @@ for f in stage make_default; do
 done
 grep -q 'why=$(board_problem)' "$SRC_REPO/scripts/setup.sh" && ! grep -q 'dmi/id/board_name' "$SRC_REPO/scripts/setup.sh" "$SRC_REPO/packaging/kernel/preinst" \
   && pass "setup.sh preflight and the preinst use the shared check, not their own" || fail "a second copy of the board check"
+
+echo "-- kernel command line of the entries"
+cl() { PATH=$T/bin:$PATH run "NETCON_CONF=/nonexistent; $1 cmdline $2 1111-root"; }
+for m in "DEFAULT=1:acpi" ":acpi" ":dt"; do
+  c=$(cl "${m%%:*}" "${m##*:}")
+  grep -qw 'clk_ignore_unused' <<<"$c" && grep -qw 'efi=noruntime' <<<"$c" && grep -q '^root=UUID=1111-root ro rootwait rootdelay=180 ' <<<"$c" \
+    && pass "$m: root, clk_ignore_unused and efi=noruntime are there" || fail "$m: $c"
+  # SMMUv3 has no disable_bypass parameter (that is the SMMUv1/v2 driver's): it did nothing
+  ! grep -q 'disable_bypass' <<<"$c" && pass "$m: no dead arm-smmu-v3.disable_bypass" || fail "$m: $c"
+done
+grep -qw 'acpi=force' <<<"$(cl "" acpi)" && grep -qw 'acpi=off' <<<"$(cl "" dt)" && pass "acpi entries force ACPI, dt entries turn it off" || fail "acpi= switch"
 done_testing
