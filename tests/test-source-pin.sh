@@ -50,4 +50,21 @@ if ! command -v gpg >/dev/null; then echo "  skip: gpg not installed"; else
     gpgconf --kill gpg-agent 2>/dev/null || true
   fi
 fi
+
+# downloads: a failed or cut-off download must not leave a file under its final name
+mkdir -p "$T/cbin" "$T/dl"
+cat > "$T/cbin/curl" <<'STUB'
+#!/bin/bash
+# writes half a file, then fails or succeeds as $CURL_RC says
+while [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done
+printf 'partial' > "$out"; exit "${CURL_RC:-0}"
+STUB
+chmod +x "$T/cbin/curl"
+gf() { ( cd "$T/dl" && PATH=$T/cbin:$PATH REPO=$SRC_REPO KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$SRC_REPO/kernel.conf'; . '$SRC_REPO/scripts/lib-guard.sh'; guard_fetch https://example.invalid/x.tar.xz x.tar.xz" ); }
+CURL_RC=18 expect_fail "a download that fails part way stops the script" "download failed" gf
+[ -z "$(ls -A "$T/dl")" ] && pass "  and leaves neither the file nor a partial one" || fail "left behind: $(ls -A "$T/dl")"
+expect_ok "a finished download" gf
+[ "$(ls -A "$T/dl")" = x.tar.xz ] && pass "  is renamed to its final name" || fail "after success: $(ls -A "$T/dl")"
+grep -q 'guard_fetch .*linux-\$KV.tar.xz' "$F" && ! grep -q 'curl -fsSLO' "$F" && pass "02-fetch-patch.sh downloads through guard_fetch" || fail "direct curl -O left"
+grep -q 'delete it to download it afresh' "$F" && pass "a bad signature says that deleting the tarball forces a fresh download" || fail "no hint on a bad signature"
 done_testing

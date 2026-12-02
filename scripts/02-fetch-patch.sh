@@ -15,15 +15,19 @@ git -C linux-sky1 checkout -q "$SKY1_COMMIT"
 # a checkout with local edits would carry them into the patch series
 [ -z "$(git -C linux-sky1 status --porcelain)" ] || guard_die "$WORK/linux-sky1 has local changes (git -C $WORK/linux-sky1 status)"
 [ "$(git -C linux-sky1 rev-parse HEAD)" = "$SKY1_COMMIT" ] || guard_die "linux-sky1 is at $(git -C linux-sky1 rev-parse HEAD), not $SKY1_COMMIT"
-[ -f "linux-$KV.tar.xz" ] || curl -fsSLO "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.xz"
-curl -fsSLO "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.sign"
+# the tarball is kept between runs; it only gets its name once the download finished (guard_fetch)
+[ -f "linux-$KV.tar.xz" ] || guard_fetch "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.xz" "linux-$KV.tar.xz"
+guard_fetch "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.sign" "linux-$KV.tar.sign"
 export GNUPGHOME=$WORK/gnupg; mkdir -p "$GNUPGHOME"; chmod 700 "$GNUPGHOME"
 # The key comes from kernel.org's WKD into a keyring of its own. Whatever arrives there, only a signature by
 # the pinned key counts: gpg's machine-readable status (not its translated messages) must report it valid
 # and name that fingerprint as the primary key (guard_check_sig in lib-guard.sh).
 gpg -q --auto-key-locate wkd --locate-keys gregkh@kernel.org >/dev/null
 SIG=$(xz -dc "linux-$KV.tar.xz" | LC_ALL=C gpg --status-fd 1 --verify "linux-$KV.tar.sign" - 2>"$WORK/gpg-verify.log") || true
-guard_check_sig "$SIG" "$KERNEL_SIGNING_KEY" || { cat "$WORK/gpg-verify.log" >&2; guard_die "linux-$KV.tar.xz: BAD SIGNATURE (no valid signature by $KERNEL_SIGNING_KEY)"; }
+guard_check_sig "$SIG" "$KERNEL_SIGNING_KEY" || { cat "$WORK/gpg-verify.log" >&2; guard_die "linux-$KV.tar.xz: BAD SIGNATURE (no valid signature by $KERNEL_SIGNING_KEY).
+       The tarball is kept and would be checked again as it is. If it may be damaged or incomplete (it was
+       downloaded by an older version of this script, or the disk was full), delete it to download it afresh:
+       rm $WORK/linux-$KV.tar.xz"; }
 rm -rf linux-$KV && tar xf linux-$KV.tar.xz && cd linux-$KV
 apply_sky1_patches ../linux-sky1 "$WORK/patch-$KV.log"
 cp "$REPO/dts/sky1-orangepi-6.dts" arch/arm64/boot/dts/cix/

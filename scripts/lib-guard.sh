@@ -168,6 +168,15 @@ guard_record_build() {  # $1 = tree
   stamp_set "$s" built "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 }
 
+# guard_fetch <url> <file>: download to <file>.part and rename when curl succeeded. An interrupted or failed
+# download leaves no <file>: a partial kernel tarball used to stay under its final name, was taken as already
+# downloaded by the next run, and failed the signature check every time.
+guard_fetch() {
+  rm -f "$2.part"
+  curl -fsSL -o "$2.part" "$1" || { rm -f "$2.part"; guard_die "download failed: $1 (nothing was kept; run again)"; }
+  mv -f "$2.part" "$2"
+}
+
 # A detached signature is accepted only when gpg's status output ($1, from --status-fd with LC_ALL=C) has
 # exactly one VALIDSIG whose primary-key fingerprint (its last field) is $2, a GOODSIG, and nothing that says
 # bad, expired or revoked. The signer's name is never looked at.
