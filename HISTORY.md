@@ -1647,6 +1647,15 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   cycles); its help text no longer prints two lines of code. `tests/test-nvram.sh` keeps `efi=noruntime` on the sky1
   command line and checks no script calls `efibootmgr`, `efivar` or `grub-install`.
 
+## 2026-12-02: work in progress recorded in STATUS
+
+- New STATUS section for work on branches: the 7.3.7/6.18.66 kernel bump passed its full board tests (with the quiet
+  no-sink DisplayPort fix confirmed on both kernels); the HDA boot panic (1 in about 9 boots on 6.18.66; a latent
+  bug in all our kernels, where the firmware's HDA DMA region is ordinary RAM and the kernel image can land on it)
+  has a CMA-based fix under board test; a patch and script audit (2 high, about 20 medium, about 30 low findings) is
+  being fixed; `tools/reboot-cycle.sh stop` misses an already-running cycle service. Details go in each branch's
+  own HISTORY entry when it merges.
+- STATUS headings brought up to date (NVMe fixed and released; upstream state as of 2026-12-02).
 ## 2026-12-02: review of the install, build and test scripts
 
 - **Boot logger wrote to the raw disk on trust.** The initrd carried `DEV=/dev/<kernel name>` and an offset and

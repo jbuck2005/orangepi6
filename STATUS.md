@@ -92,6 +92,20 @@
       and the no-sink DP fix (`0093`), 2026-11-29: HDMI tested with a monitor on 7.3.5. On `main`.
 - [ ] Drop the debug patches `0050`, `0051` once the reboot and AER work is closed.
 
+## Work in progress on branches (2026-12-02, not on main yet)
+
+- [ ] Kernel bump to 7.3.7 and 6.18.66 (branch `kernel/bump-7.3.7-6.18.66`): passed the full board tests on both
+      kernels. It also carries the fixed-regulator ACPI fix and the quiet no-sink DisplayPort fix, which passes the
+      empty-port and power-only-cable cases on 6.18.66 and the empty-port case on 7.3.7: one "HPD high but no sink on
+      AUX" line and no error flood. Merges with the release that ships these kernels.
+- [ ] HDA boot panic, about 1 boot in 9 on 6.18.66: a latent bug in every kernel we ship, not a 6.18.66 change. The
+      firmware's HDA "reserved" DMA region (0xd0700000) is ordinary RAM in the UEFI memory map, and the kernel image
+      sometimes lands on it. Fix on the bump branch (`cb75a46`: 7.3 `0107`, 6.18 `post/0060`) allocates the pool
+      from CMA instead; board test in progress.
+- [ ] Patch and script audit: 2 high findings (the NPU device node is world-accessible with unsafe ioctls; the boot
+      logger can overwrite disk blocks after an interrupted install), about 20 medium and 30 low. All are being fixed.
+- [ ] `tools/reboot-cycle.sh stop` does not stop an already-running `sky1-reboot-cycle.service`; to be fixed.
+
 ## Full-load crash (open, since 2026-11-24)
 Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run follows
 [bench/TEST-PROCESS.md](bench/TEST-PROCESS.md).
@@ -133,7 +147,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       t/s, CPU peak 64 °C (`bench/FIRMWARE-20261118-DIFF.md`).
 - [ ] The same load on 20261019 as a control (A-B-A firmware swap).
 
-## NVMe probe timeout after a warm reboot (open, 2026-11-29)
+## NVMe probe timeout after a warm reboot (fixed 2026-12-01, released in v2026.12.01)
 - [x] Seen on 7.3.5 (v2026.11.29 kernel): 3 of about 60 warm reboots, `I/O QID 0 timeout, disable controller`, NVMe
       probe error -4. The boot fallback recovered to Armbian's kernel, which found the SSD.
 - [x] Symptom: the Kingston NV3 never completes the Set Features (Host Memory Buffer) command sent right after
@@ -224,7 +238,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       programmer is on hand. That image carries the old 20261019 PM firmware, without the VR retry string
       (`bench/FIRMWARE-20261118-DIFF.md`).
 
-## Upstream submissions (state on 2026-11-29)
+## Upstream submissions (state on 2026-12-02)
 - [ ] armbian/build#11597 (open): "cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink"; the 21
       CIX patches this repo carries on 6.18.64, plus the DisplayPort no-sink fix, for Armbian's 6.18 `current`.
       Its review found bugs in the CIX rx8900 RTC, cpuinfo model-name and DP-HDMI bridge code that our copies share;
