@@ -1952,6 +1952,22 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
   `bench/rtc/` were replaced. `bench/RMA-EVIDENCE.md` and `bench/CRASH-ANALYSIS.md` no longer link to the removed
   files; the written summary stays.
 
+## 2026-12-02: setup.sh --prebuilt asks only for what it needs
+
+Script changes from the first-time-user walkthrough of the install guide (`scripts/setup.sh`, tests in
+`tests/test-setup.sh`):
+
+- `--prebuilt` checks github.com instead of kernel.org, asks for 3 GB free instead of 20, and installs only what
+  staging and checking a kernel need (no compiler, kernel build tools or gpg). The `packages` marker records the
+  package list, so a board set up with `--prebuilt` gets the build tools before its first source build.
+- `setup.sh npu` installs its own build tools (`build-essential`, `git`), because a `--prebuilt` board has none.
+- Missing Mali firmware names the package to install (`armbian-firmware-full` on Armbian, `linux-firmware`
+  elsewhere).
+- Running as root says how to make a normal user with `sudo`.
+- Preflight warns (does not stop) on firmware other than 20261118, pointing at INSTALL step 1; the V0.8 warning now
+  points at 20261118 too.
+- `setup.sh` can be loaded for tests without running a step (`SETUP_SH_LIB=1`).
+
 ## Open items
 
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).

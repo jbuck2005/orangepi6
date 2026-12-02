@@ -16,6 +16,8 @@
 #
 #   scripts/setup.sh --prebuilt   skips steps 3-4: downloads the release kernel (same build process),
 #                                 checks its SHA-256 against the release's SHA256SUMS, then steps 5-6.
+#                                 It needs no build tools, about 3 GB free (not 20) and github.com (not
+#                                 kernel.org); a later source build installs the build tools first.
 #
 # Re-running is safe: a step is skipped only when it is done for exactly the current inputs. source and build
 # are redone when the patches, kernel.conf or DTS changed (the tree's stamp, scripts/lib-guard.sh); stage and
@@ -53,13 +55,15 @@ TREE=$WORK/linux-$KV
 image_sha() { sha256sum < "$TREE/arch/arm64/boot/Image" 2>/dev/null | cut -d' ' -f1; }
 # A step's marker holds what it was done for; stage and default record the kernel Image they installed.
 done_mark() {
-  case "$1" in stage|default) image_sha > "$MARK-$1" ;; *) touch "$MARK-$1" ;; esac
+  case "$1" in stage|default) image_sha > "$MARK-$1" ;; packages) apt_packages > "$MARK-$1" ;; *) touch "$MARK-$1" ;; esac
 }
 # Done means done for the current inputs, not "ran once": the tree's stamp decides for source, build and fetch,
 # so a checkout with new patches rebuilds and a different kernel is staged again. Prints why when not done.
 is_done() {
   case "$1" in
-    preflight|packages) [ -f "$MARK-$1" ] ;;
+    preflight) [ -f "$MARK-$1" ] ;;
+    # done for this package list: a board set up with --prebuilt gets the build tools before its first source build
+    packages) [ -f "$MARK-$1" ] && [ "$(cat "$MARK-$1")" = "$(apt_packages)" ] ;;
     source) ( guard_check_tree "$TREE" source ) 2>/dev/null ;;
     build)  ( guard_check_tree "$TREE" built ) 2>/dev/null ;;
     fetch)  [ "$(stamp_get "$TREE/$STAMP_NAME" origin)" = prebuilt ] && [ "$(stamp_get "$TREE/$STAMP_NAME" tag)" = "$RELEASE_TAG" ] \
@@ -69,29 +73,56 @@ is_done() {
   esac
 }
 
+# What each path needs. --prebuilt only unpacks, stages and checks a kernel; a source build also needs the compiler,
+# kernel build tools and gpg (02-fetch-patch.sh checks kernel.org's signature). `setup.sh npu` installs its own.
+RUNTIME_PKGS="curl ca-certificates xz-utils zstd cpio kmod busybox file initramfs-tools device-tree-compiler
+  mesa-vulkan-drivers mesa-utils vulkan-tools"
+BUILD_PKGS="build-essential flex bison bc libssl-dev libelf-dev patch git gnupg dosfstools"
+NPU_PKGS="build-essential git"
+apt_packages() { if [ "$PREBUILT" = 1 ]; then echo $RUNTIME_PKGS; else echo $RUNTIME_PKGS $BUILD_PKGS; fi; }
+# GB free in $HOME that a run needs: a source tree and build take about 20 GB, a release kernel well under 1 GB.
+min_free_gb() { if [ "$PREBUILT" = 1 ]; then echo 3; else echo 20; fi; }
+# The host a run downloads from: GitHub Releases for --prebuilt, kernel.org for a source build.
+net_check_url() { if [ "$PREBUILT" = 1 ]; then echo https://github.com; else echo https://cdn.kernel.org; fi; }
+# firmware_state <bios_version>: tested (20261118), early (V0.x, shipped), other (20261019 or unknown)
+firmware_state() {
+  case "$1" in
+    *W47M261118*) echo tested ;;
+    OPI6BiosV0.*) echo early ;;
+    *) echo other ;;
+  esac
+}
+# The package that ships the Mali CSF firmware on this system.
+mali_fw_package() { if [ -f /etc/armbian-release ]; then echo armbian-firmware-full; else echo linux-firmware; fi; }
+
 preflight() {
   say "preflight"
-  [ "$(id -u)" -ne 0 ] || die "run as your normal user (it uses sudo where needed)"
+  # one line: tests/test-install.sh checks that no script runs adduser/usermod itself, only says how
+  [ "$(id -u)" -ne 0 ] || die "run as your normal user, not root (it uses sudo where needed). No user yet? As root: adduser <name> && usermod -aG sudo <name>, then log in as <name> and run this again"
   sudo true || die "sudo is required"
   [ "$(uname -m)" = aarch64 ] || die "not an arm64 system"
   local why; why=$(board_problem) || die "$why. $BOARD_OVERRIDE_HINT"
   local bios; bios=$(cat /sys/class/dmi/id/bios_version 2>/dev/null || true)
-  case "$bios" in
-    OPI6BiosV0.*) warn "firmware $bios is the early release. Its default memory speed (6400 MT/s) produced
-           DDR ECC errors and resets on my board. Update to opi6_bios_image_20261019 or later first
-           (see INSTALL.md), or set Memory Data Rate to 5500 MT/s in setup." ;;
-    *) ok "firmware $bios" ;;
+  case "$(firmware_state "$bios")" in
+    tested) ok "firmware $bios (20261118)" ;;
+    early) warn "firmware $bios is the early release. Its default memory speed (6400 MT/s) produced
+           DDR ECC errors and resets on my board. Update to opi6_bios_image_20261118 first
+           (INSTALL.md step 1), or set Memory Data Rate to 5500 MT/s in setup." ;;
+    *) warn "firmware ${bios:-unknown} is not 20261118, the version this kernel is tested on. 20261019 crashes under
+           heavy full-chip load on my board; 20261118 does not. Update it (INSTALL.md step 1)." ;;
   esac
   # non-Plus: two RTL8125 NICs and no PCIe x4 port in use. The Plus needs a different DTB (board_problem checked it).
   ok "Orange Pi 6 (non-Plus): $(grep -l 0x8125 /sys/bus/pci/devices/*/device 2>/dev/null | wc -l) RTL8125 port(s)"
   [ -f /etc/armbian-release ] || warn "not Armbian; only tested on Armbian 26.x (Ubuntu 26.04)"
   grep -q '^ID=ubuntu' /etc/os-release && grep -q 'VERSION_ID="26' /etc/os-release || warn "tested on Ubuntu 26.04 userspace only"
 
-  local free; free=$(df --output=avail -BG "$HOME" | tail -1 | tr -dc 0-9)
-  [ "$free" -ge 20 ] || die "need about 20 GB free in $HOME (have ${free} GB)"
-  ok "${free} GB free"
-  curl -fsI https://cdn.kernel.org >/dev/null || die "no internet access (cdn.kernel.org)"
-  ok "internet"
+  local free need url
+  free=$(df --output=avail -BG "$HOME" | tail -1 | tr -dc 0-9); need=$(min_free_gb)
+  [ "$free" -ge "$need" ] || die "need about $need GB free in $HOME (have ${free} GB)"
+  ok "${free} GB free (need $need)"
+  url=$(net_check_url)
+  curl -fsI "$url" >/dev/null || die "no internet access (${url#https://})"
+  ok "internet (${url#https://})"
   case "$WORK" in "$REPO"*) die "WORK must not be inside the repo (kernel would become -sky1+)";; esac
   if git -C "$WORK" rev-parse >/dev/null 2>&1; then die "WORK=$WORK is inside a git repository"; fi
 }
@@ -105,12 +136,11 @@ env_mode() { local f; for f in "$WORK/env.sh" "$WORK/netconsole.conf"; do [ ! -O
 packages() {
   say "packages (apt)"
   sudo apt-get update -q
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
-    build-essential flex bison bc cpio kmod xz-utils zstd libssl-dev libelf-dev patch \
-    git curl gnupg ca-certificates device-tree-compiler dosfstools busybox \
-    mesa-vulkan-drivers mesa-utils vulkan-tools
-  ls /lib/firmware/arm/mali/arch12.8/mali_csffw.bin >/dev/null || die "Mali CSF firmware missing (linux-firmware)"
-  ok "build tools, Mesa, Mali firmware"
+  # shellcheck disable=SC2046  # one word per package
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q $(apt_packages)
+  [ -f /lib/firmware/arm/mali/arch12.8/mali_csffw.bin ] || die "Mali CSF firmware missing (/lib/firmware/arm/mali/arch12.8/mali_csffw.bin).
+         Install it with: sudo apt-get install $(mali_fw_package)    then run this again"
+  if [ "$PREBUILT" = 1 ]; then ok "install tools, Mesa, Mali firmware"; else ok "build tools, Mesa, Mali firmware"; fi
   # The build scripts read $WORK/env.sh; with system gcc it only has to exist.
   mkdir -p "$WORK"
   printf '# system toolchain (setup.sh)\nexport CC=gcc\nexport HOSTCC=gcc\n' > "$WORK/env.sh"
@@ -216,6 +246,10 @@ npu() {
   [ "$kmd" = 6.2.0 ] || die "the NPU driver is ${kmd:-unknown}, not 6.2.0: this kernel predates the driver update
          (patches/6.18.66/post/0012, patches/7.3/0056); build one from this repo"
   ok "NPU driver 6.2.0"
+  # the library is built here, also on a board set up with --prebuilt (which has no build tools)
+  # shellcheck disable=SC2086  # one word per package
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q $NPU_PKGS >/dev/null || die "cannot install $NPU_PKGS"
+  ok "NPU build tools ($NPU_PKGS)"
   "$REPO/scripts/npu-umd.sh" install > "$WORK/npu-umd.log" 2>&1 || { tail -20 "$WORK/npu-umd.log"; die "libaipudrv build failed"; }
   ok "libaipudrv 4.1.0 in /usr/local/lib"
   g++ -std=c++14 -O2 -I/usr/local/include/aipu -o "$WORK/npu-run" "$REPO/tools/npu-run.cpp" -laipudrv \
@@ -231,6 +265,8 @@ run() {  # $1 = step
   "$fn"; [ "$1" = preflight ] || done_mark "$1"
 }
 
+# tests/test-setup.sh loads the functions above without running a step
+[ "${SETUP_SH_LIB:-0}" != 1 ] || return 0
 # Every step that makes or installs a kernel needs the track named once a track is remembered in $WORK.
 case "${1:-all}" in
   all|fetch|source|build|stage|default) guard_track_explicit "setup.sh ${1:-all}"
