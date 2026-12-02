@@ -1862,10 +1862,18 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
   refused to install because the new `/boot` check (`findmnt --target`) could not find the missing directory and
   reported "not on the root filesystem". The board fell back to Armbian, as the new GRUB fallback should. Fixed in
   `e06856e` (the check uses the nearest existing parent); the release was rebuilt from `2a519d4`.
-- Not tested: suspend/resume, a real DP monitor or a dock, HDMI audio playback. The board test of the published
-  release (.deb packages) is still to come.
+- Not tested: suspend/resume, a real DP monitor or a dock, HDMI audio playback.
 - This change points `RELEASE_TAG_DEFAULT` at v2026.12.02 for both tracks and updates README, INSTALL, STATUS and
   the NPU and package docs. Merge it only after the release is published (before that `--prebuilt` would 404).
+- Release board test of the .debs as uploaded (2026-12-02): `apt install` switched 6.18.66 to 7.3.7 and 7.3.7 to
+  6.18.66 cleanly (the kernel-7 prerm no longer warns about the one-time test entry). On each kernel
+  `orangepi6-check` passed; NPU 647 runs/s on 7.3.7 and 585 on 6.18.66 as a `render` member, refused for others;
+  HDA pool from CMA; both NICs, `rtc0`, the cpuinfo model name, `build@orangepi6` in `/proc/version`; no Oops or
+  WARN; 4 of 4 warm reboots at 150 s back on sky1; Unsafe Shutdowns flat at 601. The test also ran 2 reboots at
+  40 s uptime per kernel (all fine), against the rule from the NVRAM audit; later release tests leave them out.
+- **Published 2026-12-02 18:44 UTC and marked latest**, 8 assets. `verify-release.sh --download v2026.12.02`:
+  VERIFIED, 7 assets, tracks 7 and 6.18, commit `2a519d4`, SHA256SUMS
+  `428891a5ddc3d42d9fdc761b653b35ec008d23c44c60b02cb5eff9a1f3ba1816`.
 
 ## Open items
 
@@ -1899,5 +1907,4 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 - Review fixes of 2026-12-02 (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`) and the HDA pool fix (7.3 `0107`, 6.18
   `post/0060`): passed the board test for v2026.12.02; still untested: suspend/resume with GPU and NVMe, DP cold
   plug and unplug with a real monitor and a dock, HDMI audio playback.
-- Release v2026.12.02: board test of the published .deb packages.
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
