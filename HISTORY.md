@@ -1749,6 +1749,10 @@ the fixed-regulator and DP checks; 6.18.66 also showed the HDA pool panic, fixed
 - `verify-release.sh`: the builder-identity checks (user@host in the Image's "Linux version" string, user ids and
   names on tar members) only warn for v2026.12.01 and older, which were published with them; newer tags fail.
   Installing a prebuilt release never ran these checks. The owner check no longer dies of SIGPIPE under pipefail.
+- Found on the board: with umask 002 (the Armbian default) `setup.sh` wrote a group-writable `env.sh`, which the
+  new check in `install.sh stage` refused, so `setup.sh` stopped at its own stage step. `setup.sh` and
+  `01-toolchain.sh` now take the write bit off after writing, and `setup.sh` repairs an existing `env.sh` or
+  `netconsole.conf` of the user's before it calls `install.sh`.
 
 ## 2026-12-02: HDA audio pool sat on unreserved RAM; a 6.18.66 boot panicked on it (7.3 `0107`, 6.18 `post/0060`)
 

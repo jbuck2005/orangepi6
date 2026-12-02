@@ -23,4 +23,5 @@ export HOSTCC="gcc --sysroot=\$P"
 export M4=\$P/usr/bin/m4
 export BISON_PKGDATADIR=\$P/usr/share/bison
 ENV
+chmod go-w "$WORK/env.sh"   # root sources it in install.sh, which refuses a group-writable file (umask 002)
 echo "Toolchain ready: . $WORK/env.sh"
