@@ -92,19 +92,32 @@
       and the no-sink DP fix (`0093`), 2026-11-29: HDMI tested with a monitor on 7.3.5. On `main`.
 - [ ] Drop the debug patches `0050`, `0051` once the reboot and AER work is closed.
 
-## Work in progress on branches (2026-12-02, not on main yet)
+## Kernel 7.3.7 / 6.18.66, HDA fix and review fixes (2026-12-02, released in v2026.12.02)
 
-- [ ] Kernel bump to 7.3.7 and 6.18.66 (branch `kernel/bump-7.3.7-6.18.66`): passed the full board tests on both
-      kernels. It also carries the fixed-regulator ACPI fix and the quiet no-sink DisplayPort fix, which passes the
-      empty-port and power-only-cable cases on 6.18.66 and the empty-port case on 7.3.7: one "HPD high but no sink on
-      AUX" line and no error flood. Merges with the release that ships these kernels.
-- [ ] HDA boot panic, about 1 boot in 9 on 6.18.66: a latent bug in every kernel we ship, not a 6.18.66 change. The
-      firmware's HDA "reserved" DMA region (0xd0700000) is ordinary RAM in the UEFI memory map, and the kernel image
-      sometimes lands on it. Fix on the bump branch (`cb75a46`: 7.3 `0107`, 6.18 `post/0060`) allocates the pool
-      from CMA instead; board test in progress.
-- [ ] Patch and script audit: 2 high findings (the NPU device node is world-accessible with unsafe ioctls; the boot
-      logger can overwrite disk blocks after an interrupted install), about 20 medium and 30 low. All are being fixed.
-- [ ] `tools/reboot-cycle.sh stop` does not stop an already-running `sky1-reboot-cycle.service`; to be fixed.
+- [x] Kernel bump to 7.3.7 and 6.18.66, with the fixed-regulator ACPI fix (7.3 `0106`, 6.18 `post/0059`) and the
+      quiet no-sink DisplayPort fix (7.3 `0105`, 6.18 `post/0058`): passed the full board tests on both kernels. The
+      DP fix passes the power-only-cable and empty-port cases on both kernels and the re-plug case on 6.18.66: one
+      "HPD high but no sink on AUX" line and no error flood.
+- [x] HDA boot panic, about 1 boot in 9 on 6.18.66 (a latent bug in every earlier kernel: the firmware's HDA
+      "reserved" DMA region at 0xd0700000 is ordinary RAM, and the kernel image sometimes lands on it). The pool now
+      comes from CMA (7.3 `0107`, 6.18 `post/0060`): at 0xfe900000 on 7.3.7 and 0xfeb00000 on 6.18.66 on the board.
+- [x] Patch and script review (2 high, about 20 medium, about 30 low findings), fixed: both patch sets (7.3
+      `0108`-`0134`, 6.18 `post/0061`-`0084`) and the install, build and test scripts. `/dev/aipu` is now
+      `root:render 0660`: MobileNetV2, 500 runs as a `render` member, 642 runs/s on 7.3.7 and 583 runs/s on 6.18.66;
+      a user outside `render` is refused. `install.sh stage` over an existing install kept the boot-log area and
+      wrote its header in place; `grub-script-check` passed; with `/boot/sky1/vmlinuz` renamed away the boot reached
+      Armbian (`sky1_failed=1`).
+- [x] `tools/reboot-cycle.sh stop` now stops the unit already waiting in that boot (checked on the board).
+- [x] Board test of `0a67581` (same kernel inputs as the release commit `2a519d4`): both kernels built with every patch
+      applied exactly (7.3: 132 patches; 6.18: 214 Sky1 and `post/` patches); all 12 test suites pass on the board
+      and CI is green; 25 of 25 warm reboots at 150 s on each kernel with no panic, Oops or WARN, and NVMe Unsafe
+      Shutdowns flat.
+- [x] Found in that test and fixed before the release (`0a67581`): `setup.sh` wrote `env.sh` with the user's umask
+      (664 under Ubuntu's 0002), so the new permission check stopped the repo install at `stage`.
+- [x] Found in the .deb test and fixed before the release (`e06856e`): switching from the kernel-7 package to the
+      6.18 package failed in the 6.18 postinst (the new `/boot` check did not handle a missing `/boot/sky1`).
+- [ ] Not tested yet: suspend/resume, a real DP monitor or a dock, HDMI audio playback.
+- [ ] Board test of the published release (.deb packages).
 
 ## Full-load crash (open, since 2026-11-24)
 Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run follows

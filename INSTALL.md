@@ -1,7 +1,7 @@
 # Installing the open GPU stack on an Orange Pi 6
 
 This guide is for the **Orange Pi 6 (non-Plus)**: a 90x90 mm board with a CIX P1 (CD8180), a Mali-G720 and 2x RTL8125.
-The end result runs Armbian userspace on a mainline-based kernel (7.3.5 by default, or 6.18.64 LTS), with the **panthor** GPU driver and Mesa
+The end result runs Armbian userspace on a mainline-based kernel (7.3.7 by default, or 6.18.66 LTS), with the **panthor** GPU driver and Mesa
 (**panvk** Vulkan 1.4, **Panfrost** GLES 3.1). It uses no vendor kernel and no closed Mali blobs. Armbian's own
 kernel stays installed as an automatic fallback.
 
@@ -65,7 +65,7 @@ cd orangepi6
 scripts/setup.sh
 ```
 `setup.sh` checks the board and firmware, installs the build tools and Mesa from the Ubuntu archive, fetches Linux
-7.3.5 (the version in `kernel.conf`) from kernel.org (and checks its signature: it must be valid and made by Greg Kroah-Hartman's release key, whose fingerprint is pinned in `kernel.conf`), applies this repo's port of the Sky1
+7.3.7 (the version in `kernel.conf`) from kernel.org (and checks its signature: it must be valid and made by Greg Kroah-Hartman's release key, whose fingerprint is pinned in `kernel.conf`), applies this repo's port of the Sky1
 patches and its non-Plus device tree, and builds the kernel (`-j6`, 20 minutes to an hour). It then installs the kernel into `/boot/sky1/`
 and makes it the GRUB default. Every step is checked, and the script stops with a clear message on the first failure.
 Re-running it skips a step only when it is done for the same inputs: `source` and `build` run again if the patches,
@@ -89,10 +89,10 @@ scripts/setup.sh check        # panthor, /dev/dri/renderD128, Vulkan = panvk, GL
 scripts/gpu-test.sh           # optional: vulkaninfo, glmark2, vkmark; asks for sudo to read the kernel log
 ```
 
-### Optional: kernel 6.18.64 LTS instead of 7.3.5
-The repo has two kernel tracks (see `kernel.conf`). **7.3.5 is the default** (since v2026.11.24): kernel.org 7.3.5
-with this repo's forward port of the Sky1 patches (`patches/7.3/`). **6.18.64 LTS** is the long-tested alternative,
-with the same GPU and NPU support (see `docs/KERNEL-7.md` for how they compare). To install 6.18.64, put
+### Optional: kernel 6.18.66 LTS instead of 7.3.7
+The repo has two kernel tracks (see `kernel.conf`). **Kernel 7 is the default** (since v2026.11.24): kernel.org 7.3.7
+with this repo's forward port of the Sky1 patches (`patches/7.3/`). **6.18.66 LTS** is the long-tested alternative,
+with the same GPU and NPU support (see `docs/KERNEL-7.md` for how they compare). To install 6.18.66, put
 `KERNEL_TRACK=6.18` in front of the setup command:
 ```bash
 KERNEL_TRACK=6.18 scripts/setup.sh --prebuilt  # or KERNEL_TRACK=6.18 scripts/setup.sh to build it
@@ -101,7 +101,7 @@ scripts/setup.sh check                         # uses the installed track; no pr
 ```
 Only one sky1 kernel is installed at a time; Armbian's kernel stays entry 0 either way. Once a kernel is installed,
 every `setup.sh` step except `check` and `npu` needs the track named again (`KERNEL_TRACK=7` or `KERNEL_TRACK=6.18`);
-without it the script stops rather than guess, so a board set up on 6.18.64 is never switched by surprise. To switch an installed board between the tracks, boot Armbian's kernel, then run
+without it the script stops rather than guess, so a board set up on 6.18.66 is never switched by surprise. To switch an installed board between the tracks, boot Armbian's kernel, then run
 `FORCE=1 KERNEL_TRACK=7 scripts/setup.sh --prebuilt` (or `KERNEL_TRACK=6.18` to go back), reboot, and run
 `scripts/setup.sh check`. Both kernels have display output (HDMI tested) and USB since v2026.11.29; the
 v2026.11.25 7.3.5 kernel had neither.
@@ -111,7 +111,7 @@ Kernels built from this repo carry CIX's 6.2.0 NPU driver. On the sky1 boot, `sc
 installs Arm China's open NPU library (`libaipudrv` 4.1.0, into `/usr/local`) and `npu-run`, and prints what the NPU
 reports. The NPU's device node `/dev/aipu` belongs to the `render` group (mode 0660): add yourself once with
 `sudo usermod -aG render "$USER"` and log in again, or use `sudo npu-run`. Compiled models come from CIX's model hub; see [docs/npu.md](docs/npu.md). No firmware is needed. Releases
-v2026.12.01, v2026.11.29 and v2026.11.25 (both tracks), v2026.11.24 (7.3.5) and v2026.11.22.1 and v2026.11.23 (6.18.64) have it; the earlier releases, including the 7.3.5
+v2026.12.02, v2026.12.01, v2026.11.29 and v2026.11.25 (both tracks), v2026.11.24 (7.3.5) and v2026.11.22.1 and v2026.11.23 (6.18.64) have it; the earlier releases, including the 7.3.5
 pre-release v2026.11.22, have the older driver, which the library does not work with.
 
 ### Other boards

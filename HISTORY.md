@@ -1832,6 +1832,41 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
   then a restart), containers (pass the device and map the `render` GID), new users (not added automatically), group
   changes needing a fresh login, and the "Permission denied" symptom. README gets a known-issue entry.
 
+## 2026-12-02: release v2026.12.02 prepared
+
+- Release v2026.12.02 is built from `2a519d4` (the head of PR #117, docs only on top of PR #115's head `e06856e`;
+  both merge to main with this release), both tracks, 7.3.7 and 6.18.66 (v2026.12.01 had 7.3.5 and 6.18.64). It
+  carries the kernel bump with the fixed-regulator ACPI fix (7.3 `0106`, 6.18 `post/0059`); the quiet no-sink
+  DisplayPort fix (7.3 `0105`, 6.18 `post/0058`); the HDA boot panic fix, which takes the audio DMA pool from CMA
+  instead of the firmware's unreserved RSVL region (7.3 `0107`, 6.18 `post/0060`); the review fixes for both patch
+  sets (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`), including `/dev/aipu` as `root:render 0660`, so NPU users must
+  be in the `render` group; and the review fixes for the install, build and test scripts (boot logger header and
+  disk-id check, GRUB fallback when the kernel or initrd fails to load, exact source pinning with the signature
+  check, one board check, no builder identity in the assets, the `orangepi6-install` command in the packages, the
+  `reboot-cycle.sh stop` fix, the `env.sh` permission fix and the rest of that review).
+- Board test of the tree at `0a67581` (2026-12-02; its kernel inputs are those of the release commit, the later
+  commits change only scripts and docs): both kernels built from it with every patch applied exactly (7.3: 132
+  patches; 6.18: 214 Sky1 and `post/` patches). All 12 test suites pass on the board, and CI is green.
+- HDA pool from CMA on both kernels: at 0xfe900000 on 7.3.7 and 0xfeb00000 on 6.18.66 (firmware suggested
+  0xd0700000).
+- NPU, MobileNetV2, 500 runs as a `render` member: 642 runs/s on 7.3.7 and 583 runs/s on 6.18.66. A user outside
+  `render` is refused.
+- `install.sh stage` over an existing install kept the boot-log area and wrote its header in place;
+  `grub-script-check` passed on the new entries; with `/boot/sky1/vmlinuz` renamed away the boot reached Armbian
+  (`sky1_failed=1`); `reboot-cycle.sh stop` stopped the waiting unit.
+- 25 of 25 warm reboots at 150 s uptime on each kernel, with no panic, Oops or WARN; NVMe Unsafe Shutdowns flat.
+- Found in this test and fixed before the release: `setup.sh` wrote `env.sh` with the user's umask (664 under
+  Ubuntu's 0002), so the new permission check stopped the repo install at `stage`. Fixed in `0a67581`.
+- Found in the .deb test of the first release build (`bcc798b`) and fixed before the release: switching tracks with
+  the packages failed. The kernel-7 package's prerm removes `/boot/sky1`, and the 6.18 package's postinst then
+  refused to install because the new `/boot` check (`findmnt --target`) could not find the missing directory and
+  reported "not on the root filesystem". The board fell back to Armbian, as the new GRUB fallback should. Fixed in
+  `e06856e` (the check uses the nearest existing parent); the release was rebuilt from `2a519d4`.
+- Not tested: suspend/resume, a real DP monitor or a dock, HDMI audio playback. The board test of the published
+  release (.deb packages) is still to come.
+- This change points `RELEASE_TAG_DEFAULT` at v2026.12.02 for both tracks and updates README, INSTALL, STATUS and
+  the NPU and package docs. Merge it only after the release is published (before that `--prebuilt` would 404).
+
 ## Open items
 
 - SPI flash: back it up once a 1.8 V programmer is here; on Armbian, decide on `grub2/update_nvram=false` and
@@ -1851,9 +1886,6 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
   comes from the cpu10-11 pair above 2.4 GHz (workaround: cap that pair at 2.4 GHz); a confidence run with the cap on
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
-- Kernels 7.3.7 and 6.18.66: built and board-tested; release once the HDA pool fix passes its board test.
-- HDA pool fix (7.3 `0107`, 6.18 `post/0060`): board test (audio works, the RSVL line shows a CMA address, no
-  panic over many boots on both kernels) before the bump merges.
 - Drop 0055 (now Chen Yu's SIS_UTIL fix) once it reaches a 7.3.y release; switch Armbian `cix-7.3` and
   cixtech/cix-linux-main#105 from the 4017 stop-gap to it.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
@@ -1864,5 +1896,8 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 - NVMe: drop the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`), or replace
   the hand-off series with its upstream single-patch form, after a board gate on both kernels. The hang itself is
   fixed by PR #71, released in v2026.12.01.
-- Review fixes of 2026-12-02 (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`): board test on both kernels before merge.
+- Review fixes of 2026-12-02 (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`) and the HDA pool fix (7.3 `0107`, 6.18
+  `post/0060`): passed the board test for v2026.12.02; still untested: suspend/resume with GPU and NVMe, DP cold
+  plug and unplug with a real monitor and a dock, HDMI audio playback.
+- Release v2026.12.02: board test of the published .deb packages.
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.

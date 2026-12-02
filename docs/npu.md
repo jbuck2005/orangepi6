@@ -1,7 +1,8 @@
 # NPU (Arm China Zhouyi X2) on the Orange Pi 6
 
-Status: **working** (2026-11-22) on 6.18.64 and 7.3.5 (full builds from `main`, the driver loads at boot).
-Released in **v2026.12.01**, **v2026.11.29** and **v2026.11.25** (both tracks), **v2026.11.24** (7.3.5) and **v2026.11.22.1** and **v2026.11.23** (6.18.64). The 7.3.5
+Status: **working** (2026-11-22) on 6.18.64 and 7.3.5 (full builds from `main`, the driver loads at boot), and on
+7.3.7 and 6.18.66 (2026-12-02). Released in **v2026.12.02** (7.3.7 and 6.18.66; `/dev/aipu` limited to the `render`
+group), **v2026.12.01**, **v2026.11.29** and **v2026.11.25** (both tracks), **v2026.11.24** (7.3.5) and **v2026.11.22.1** and **v2026.11.23** (6.18.64). The 7.3.5
 pre-release v2026.11.22 and earlier releases have the old driver.
 
 ## What the NPU is
@@ -128,6 +129,10 @@ alternating 500-run `npu-run bench` runs gave **655-692 runs/s** (1.44-1.53 ms p
 sha256) and score the same within run-to-run spread. 200-run benches varied by about 15% (556 and 644/s on the same
 setup), so compare with 500 runs or more. On 6.18.64-sky1 the same release gave 555-590 runs/s over 500-run benches
 (the 631/s in the table below was a single 200-run bench).
+
+**Tested tree for v2026.12.02 (`bcc798b`), 7.3.7-sky1 and 6.18.66-sky1:** 500-run `npu-run bench` as a member of
+`render`: **642 runs/s** on 7.3.7 and **583 runs/s** on 6.18.66. The same command as a user outside `render` was
+refused.
 
 `classify` gives the same top 5 on both kernels, each in one family: snakes (61, 62, 54, 60, 66), birds (91, 15,
 16, 133, 95), dogs (173, 172, 166, 169, 161).

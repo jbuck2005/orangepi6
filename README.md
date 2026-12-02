@@ -14,12 +14,12 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
 | Display output (HDMI) | working | since v2026.11.29; CIX display drivers; tested with a 1080p monitor on HDMI on 6.18.64 (5 of 5 replugs) and on 7.3.5 (patches `0091`-`0093`). The USB-C DP output is untested |
 
 - **Base OS:** stock Armbian generic **UEFI arm64** image (Ubuntu 26.04 "resolute" userspace) on an NVMe SSD.
-- **Kernel (default):** Linux **7.3.5** from kernel.org with this repo's forward port of the
+- **Kernel (default):** Linux **7.3.7** from kernel.org with this repo's forward port of the
   [Sky1-Linux/linux-sky1](https://github.com/Sky1-Linux/linux-sky1) patches ([patches/7.3/](patches/7.3/),
-  [docs/KERNEL-7.md](docs/KERNEL-7.md)). It boots in the firmware's **ACPI** mode and matches 6.18.64 on the GPU,
+  [docs/KERNEL-7.md](docs/KERNEL-7.md)). It boots in the firmware's **ACPI** mode and matches 6.18.66 on the GPU,
   the CPU and the NPU. The version is set in [kernel.conf](kernel.conf).
-- **Kernel 6.18 LTS (alternative):** Linux **6.18.64** from kernel.org plus the Sky1-Linux patches (commit `57e018a`, pinned in full in `kernel.conf`;
-  the 5 that needed rebasing for 6.18.64, and our own fixes, are in [patches/6.18.66/](patches/6.18.66/)). The
+- **Kernel 6.18 LTS (alternative):** Linux **6.18.66** from kernel.org plus the Sky1-Linux patches (commit `57e018a`, pinned in full in `kernel.conf`;
+  the 7 that needed rebasing for 6.18.66, and our own fixes, are in [patches/6.18.66/](patches/6.18.66/)). The
   longest-tested kernel; install it with `KERNEL_TRACK=6.18`.
 - **GPU:** mainline **panthor**, with Mesa from Ubuntu 26.04: **panvk** (Vulkan 1.4) and **Panfrost** (GLES 3.1).
   No CIX vendor kernel and no closed Mali (`mali_kbase` / `libmali`) stack.
@@ -52,7 +52,7 @@ The full guide, with every firmware step, is [INSTALL.md](INSTALL.md). In short:
    ```
 
 Hands-on time is about 15 minutes. `--prebuilt` downloads the release kernel and checks it against the release's
-`SHA256SUMS`; the source path fetches kernel.org 7.3.5, checks its signature against the key fingerprint pinned in `kernel.conf`, patches it strictly (no fuzz) and
+`SHA256SUMS`; the source path fetches kernel.org 7.3.7, checks its signature against the key fingerprint pinned in `kernel.conf`, patches it strictly (no fuzz) and
 builds it on the board. Either way the kernel goes into `/boot/sky1/` and every step is verified (`install.sh verify`).
 
 `setup.sh npu` runs on the sky1 boot: it checks that the NPU driver is 6.2.0, builds and installs `libaipudrv` into
@@ -60,7 +60,7 @@ builds it on the board. Either way the kernel goes into `/boot/sky1/` and every 
 from the hub and try it, for example `npu-run bench mobilenet_v2.cix 200`; the commands are in
 [docs/npu.md](docs/npu.md#running-a-model).
 
-For the 6.18.64 LTS kernel instead, put `KERNEL_TRACK=6.18` in front of the setup command
+For the 6.18.66 LTS kernel instead, put `KERNEL_TRACK=6.18` in front of the setup command
 (`KERNEL_TRACK=6.18 scripts/setup.sh --prebuilt`, or without `--prebuilt` to build it). `scripts/setup.sh check`
 needs no prefix: it uses the installed track. Every other step needs the track named again once a kernel is installed
 (`KERNEL_TRACK=7` or `6.18`); without it, `setup.sh` stops instead of guessing. To switch an installed board between
@@ -73,7 +73,8 @@ library as .deb packages (`sudo apt install ./orangepi6-kernel-7_*_arm64.deb`, s
 
 | Release | Kernel | NPU | State |
 |---|---|---|---|
-| [v2026.12.01](../../releases/tag/v2026.12.01) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | **Latest**: NVMe warm-reboot fix, boot fallback fix after a quick reboot, boot logger stall fix, upstream SIS_UTIL fix on 7.3.5; what `setup.sh --prebuilt` installs; also as .deb packages |
+| [v2026.12.02](../../releases/tag/v2026.12.02) | 7.3.7 and 6.18.66 LTS | 6.2.0 driver | **Latest**: new stable kernels, HDA boot panic fix, quiet empty DisplayPort port, review fixes for the patches and scripts, NPU limited to the `render` group; what `setup.sh --prebuilt` installs; also as .deb packages |
+| [v2026.12.01](../../releases/tag/v2026.12.01) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | superseded by v2026.12.02: NVMe warm-reboot fix, boot fallback fix after a quick reboot, boot logger stall fix, upstream SIS_UTIL fix on 7.3.5; also as .deb packages |
 | [v2026.11.29](../../releases/tag/v2026.11.29) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | superseded by v2026.12.01: CIX's fixes, USB on 7.3.5, RTC in Linux, HDMI on both kernels; also as .deb packages |
 | [v2026.11.25](../../releases/tag/v2026.11.25) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | superseded by v2026.11.29 (its 7.3.5 has no USB and no display) |
 | [v2026.11.24](../../releases/tag/v2026.11.24) | 7.3.5 | 6.2.0 driver | superseded by v2026.11.25 |
@@ -90,10 +91,10 @@ and every check it makes are in [docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.m
 # 1. per track, in its own folder: build from source (kernel.org signature checked, strict patching) and package
 export KERNEL_TRACK=7 WORK=~/sky1-build-7      # then the same with KERNEL_TRACK=6.18 WORK=~/sky1-build-6.18
 scripts/setup.sh preflight && scripts/setup.sh packages && scripts/setup.sh source && scripts/setup.sh build
-scripts/package-release.sh v2026.12.01         # into $WORK/release-<track>/; NPU_DEB=0 for the 6.18 track
+scripts/package-release.sh v2026.12.02         # into $WORK/release-<track>/; NPU_DEB=0 for the 6.18 track
 # 2. combine both tracks and check every asset before upload; after publishing, check the published release
-scripts/assemble-release.sh v2026.12.01 ~/release-v2026.12.01 ~/sky1-build-7/release-7 ~/sky1-build-6.18/release-6.18
-scripts/verify-release.sh --download v2026.12.01
+scripts/assemble-release.sh v2026.12.02 ~/release-v2026.12.02 ~/sky1-build-7/release-7 ~/sky1-build-6.18/release-6.18
+scripts/verify-release.sh --download v2026.12.02
 ```
 
 `package-release.sh` refuses to package unless the track is named, the tree was built for it by `setup.sh` from the
@@ -111,9 +112,9 @@ source is the one that was built, then calls `scripts/package-deb.sh`, which wri
 The packages can also be made on their own:
 
 ```bash
-KERNEL_TRACK=7 scripts/package-deb.sh from-release v2026.12.01   # kernel-7 package from a published release tarball
-KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.12.01
-scripts/package-deb.sh npu v2026.12.01                    # NPU package (on the board, arm64)
+KERNEL_TRACK=7 scripts/package-deb.sh from-release v2026.12.02   # kernel-7 package from a published release tarball
+KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.12.02
+scripts/package-deb.sh npu v2026.12.02                    # NPU package (on the board, arm64)
 sha256sum ~/sky1-build/release/*.deb
 ```
 
@@ -220,7 +221,7 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 - **LLMs on the GPU:** llama.cpp on panvk is slow (~1.7 tok/s) and prompt processing fails with
   `ErrorOutOfDeviceMemory`. Use the CPU (`-dev none` in a Vulkan build).
 - **panvk** is not yet a conformant Vulkan driver, and the GPU temperature sensors don't read.
-- **NPU access is limited to the `render` group (from the release after v2026.12.01):** the NPU driver's ioctls are
+- **NPU access is limited to the `render` group (since v2026.12.02):** the NPU driver's ioctls are
   not memory-safe, so `/dev/aipu` is now `root:render 0660` instead of world-writable. Accounts outside `render`
   get "Permission denied": join it with `sudo usermod -aG render <user>` and log in again. Services under their own
   account, containers and new users need the same step; see
@@ -228,6 +229,11 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 - **NPU models:** only precompiled graphs from CIX's model hub run without the closed x86 compiler, and the hub has
   no YOLO graphs. Classification has been checked for consistency (same top 5 on both kernels), not yet against
   ImageNet ground truth. CIX's closed `libnoe` and ONNX Runtime provider are not used or shipped.
+- **Rare panic in the HDA audio probe (v2026.12.01 and earlier, both tracks; fixed in v2026.12.02):** the firmware's
+  HDA DMA region (0xd0700000) is ordinary RAM in the UEFI memory map, and when the kernel image is loaded over it
+  the audio probe panics about 9.5 s into the boot. Seen about 1 boot in 9 on a 6.18.66 test build; 6.18.64 never hit
+  it in hundreds of boots, as it depends on where the kernel is loaded. v2026.12.02 takes the pool from CMA instead
+  (7.3 `0107`, 6.18 `post/0060`).
 - **NVMe missing after a warm reboot (rare; v2026.11.29 and earlier; fixed in v2026.12.01):** 3 of about 60 warm reboots on 7.3.5 failed to bring up the NVMe SSD
   (`nvme ... I/O QID 0 timeout, disable controller`, probe error -4). The boot fallback then started Armbian's
   kernel, which found the SSD, so the board came back by itself; `install.sh default` sets the sky1 default again.
@@ -252,11 +258,11 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   self-test write). On the board the initramfs now finishes in 2.85 s with a fresh log. Released in v2026.12.01.
 - **No USB on 7.3.5 kernels before v2026.11.29:** their USB glue never set up the controller roles, so no USB host
   came up on any port. Fixed in v2026.11.29 (7.3 `0061`); upgrade.
-- **Kernel 7 (7.3.5) is the default but has less time on the board than 6.18.64.** Its proving run on the release
-  build: 10 of 10 warm reboots and 3 of 3 cold boots clean, and 8 hours of full kernel builds and `stress-ng --verify`
+- **Kernel 7 (7.3.7) is the default but has less time on the board than 6.18.66.** Its proving run on the 7.3.5
+  release build: 10 of 10 warm reboots and 3 of 3 cold boots clean, and 8 hours of full kernel builds and `stress-ng --verify`
   with all 16 stress rounds passing and 15 of 16 builds passing. One build failed after 49 s; its log was lost and
   no kernel or memory error was logged, so the cause is not known (logs are now kept per cycle). For the most proven
-  kernel, use 6.18.64 (`KERNEL_TRACK=6.18`). Also:
+  kernel, use 6.18.66 (`KERNEL_TRACK=6.18`). Also:
   - the CIX display drivers are on since v2026.11.29 (patches `0091`-`0093`, HDMI tested); earlier 7.3.5
     releases have no display output;
   - two debug patches (`0050`, `0051`) are still in the series: they add a few log lines on each reboot and a
@@ -283,11 +289,14 @@ pre-flight checks, per-run records and status reports.
 ## Roadmap
 - **Phase 1, GPU:** done (2026-11-18), released as v2026.11.19 and v2026.11.19.1.
 - **Phase 2, NPU:** done (2026-11-22) on an open stack (CIX's 6.2.0 driver, Arm China's open `libaipudrv` 4.1.0),
-  see [docs/npu.md](docs/npu.md). Released in v2026.11.22.1, v2026.11.23, v2026.11.25, v2026.11.29 and v2026.12.01 (6.18.64) and v2026.11.24, v2026.11.25, v2026.11.29 and v2026.12.01 (7.3.5).
+  see [docs/npu.md](docs/npu.md). Released in v2026.11.22.1, v2026.11.23, v2026.11.25, v2026.11.29 and v2026.12.01 (6.18.64) and v2026.11.24, v2026.11.25, v2026.11.29 and v2026.12.01 (7.3.5), and in
+  v2026.12.02 (6.18.66 and 7.3.7; `/dev/aipu` limited to the `render` group).
 - **Kernel 7:** 7.3.5 merged as an optional track on 2026-11-22 (pre-release v2026.11.22), proven on the board and
   made the default on 2026-11-24 in v2026.11.24 (CPU gap fixed, NPU driver 6.2.0). 6.18.64 LTS stays available.
 - **CIX fixes and display (2026-11-29, released in v2026.11.29):** every applicable patch from cixtech/cix-linux-main on both
   tracks; HDMI tested on 6.18.64 and 7.3.5; RTC in Linux on both tracks.
+- **Kernel bump and review fixes (2026-12-02, released in v2026.12.02):** 7.3.7 and 6.18.66 LTS, the HDA boot panic
+  fix, the quiet empty DisplayPort port and the review fixes for both patch sets and the scripts.
 - **Open:** NPU classification checked against ImageNet labels and more hub models;
   the USB-C DP output; confirming firmware 20261118 (A-B-A); auto power-on
   after a power cut (firmware). The full list is at the end of [HISTORY.md](HISTORY.md#open-items).
@@ -315,7 +324,7 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `scripts/package-deb.sh`, `packaging/` | the .deb packages: kernel per track and the NPU library ([docs/packages.md](docs/packages.md)) |
 | `kernel.conf` | the two kernel tracks (`KERNEL_TRACK=7`, the default, or `6.18`): version and patch set used by every script |
 | `patches/6.18.66/` | rebased Sky1 patches; `post/` holds our fixes (syscore API, r8125 netpoll, AER storm, NPU driver 6.2.0) |
-| `patches/7.3/` | kernel 7 track: the Sky1 patches forward-ported to 7.3.5, plus our fixes (`0044`-`0054`) and backports (`0055` onward) |
+| `patches/7.3/` | kernel 7 track: the Sky1 patches forward-ported to 7.3.7, plus our fixes (`0044`-`0054`) and backports (`0055` onward) |
 | `docs/` | kernel 7 notes and board results (`KERNEL-7.md`), the CPU scheduling fix, r8125 vs r8169, the NPU (`npu.md`) |
 | `initramfs/`, `scripts/bootlog-area.sh` | early-boot logger: writes the kernel log to a raw disk area before root is mounted; the area has a header with a random id that is checked before every write, and the disk is found by its WWID, not its kernel name |
 | `dts/sky1-orangepi-6.dts` | non-Plus device tree (for the optional DT/`acpi=off` route) |
