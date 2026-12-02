@@ -1,0 +1,106 @@
+# Exploring kernel 7.4-rc (forward port of the kernel 7 series)
+
+Status (2026-12-02): **exploratory, compile-checked only.** My kernel 7 series (`patches/7.3/`, 132 patches on
+7.3.7) is forward-ported to mainline **v7.4-rc5**, the newest 7.4 release candidate, in `patches/7.4-rc5/` (131
+patches). A full arm64 cross build (`Image`, all modules, the non-Plus DTB) with the kernel 7 config passes. It has
+not been built natively or booted on the board yet. This is not a release track and changes nothing for the 7 and
+6.18 tracks: they keep building 7.3.7 and 6.18.66 exactly as before.
+
+## Building it
+
+```
+KERNEL_TRACK=7.4rc scripts/setup.sh source
+KERNEL_TRACK=7.4rc scripts/setup.sh build
+```
+
+`KERNEL_TRACK=7.4rc` (`kernel.conf`) is like the 7 track with `KV=7.4.0-rc5` (what `make kernelversion` reports for
+v7.4-rc5) and `LOCAL_PATCHES=patches/7.4-rc5`. It is not in `KERNEL_TRACKS`, so release builds and checks never see
+it, and it has no prebuilt kernel.
+
+Release candidates are not published as signed tarballs on cdn.kernel.org. For a track that sets `KERNEL_RC_TAG`,
+`02-fetch-patch.sh` takes the source from Linus Torvalds' git tree (git.kernel.org) at that tag instead, and accepts
+it only when the tag has a valid signature by exactly his key (`KERNEL_RC_SIGNING_KEY`, checked with the same
+`guard_check_sig` as the tarball signature). The tree is exported from a shallow bare clone kept in `$WORK`, so it
+has no `.git` and the kernel release stays `7.4.0-rc5-sky1`. The release tracks keep the tarball path unchanged.
+
+The first boot of this kernel must be a one-shot GRUB entry with the serial console on, as for any new build. It
+must never become the default entry.
+
+## How the port was made
+
+Each patch was committed on 7.3.7 and cherry-picked onto v7.4-rc5 in order (a 3-way merge with the patch's own
+parent as base), as for the 7.3 port. The exported files keep each patch's original author, date and description; a
+bracketed "Forward-ported to v7.4-rc5" note says what changed where the port differs. Applying all 131 files with
+`git apply` to a clean v7.4-rc5 gives the compile-checked tree exactly (same tree hash).
+
+| Result | Count | Patches |
+|---|---|---|
+| Applied as-is (clean 3-way merge) | 118 | everything not listed below, including `0001` (device trees); `0017` then needed a build fix |
+| Only cosmetic drift (7.4 converted allocations to `devm_kzalloc_obj()`; I kept the patch's version) | 4 | `0003`, `0004`, `0007`, `0008` |
+| Hand-merged with a real 7.4 change | 8 | `0006`, `0014`, `0016`, `0018`, `0019`, `0042`, `0085`, `0116` (see below) |
+| Folded into another patch (dropped as files) | 2 | `0130` (into `0042`), `0131` (into `0085`) |
+| New | 1 | `0135` (display drivers on the 7.4 DRM API) |
+| Already in mainline 7.4-rc5, dropped | 0 | none |
+
+`0001` (the Sky1 device trees) applies cleanly on 7.4-rc5. The conflict reported for Sky1-Linux's own `patches-next`
+0001 on 7.4-rc5 does not hit this series, whose `0001` was already rebased to 7.3.
+
+The NVMe debug patches stay, as decided on 2026-12-02: `0050`/`0051` and the link-trace/link-poll patches
+(`0100`/`0101`) apply as-is.
+
+No patch is fully upstream yet. Two are partly covered: 7.4's `hdmi-codec` now skips parsing an empty ELD (half of
+`0042`), and 7.4's SCMI core is fwnode-based with ACPI support for the PCC transport (the plumbing half of `0006`).
+
+### The hand merges
+
+- **`0006` SCMI over ACPI.** 7.4 moved the SCMI core from device-tree nodes to fwnodes and added ACPI support, but
+  only for Arm's PCC transport (`ARML0001`, protocols named in `_DSD`). The CIX firmware uses the mailbox transport
+  (`CIXHA006`) and describes one shared channel. I kept 7.4's fwnode code and macros and ported only the CIX parts
+  onto it: on an ACPI node the mailbox transport gives a channel to the base protocol only (the others fall back to
+  it), and the probe creates devices for every protocol the firmware reports in base-protocol discovery. The old
+  `SCMI_NO_DT_NODE` sentinel and the `bus.c` fwnode fallback are gone (7.4 stores and passes fwnodes itself), and the
+  other transports keep 7.4's five-argument `DEFINE_SCMI_TRANSPORT_DRIVER`.
+- **`0018` SMMU-v3.** 7.4 took option bit 5 for `ARM_SMMU_OPT_OVR_INSTCFG_DATA` and added an `INSTCFG` field to the
+  STE; the CIX `ARM_SMMU_OPT_PCIE_ATS_OVERRIDE` moves to bit 7 and joins the new STE layout. `0116` then uses its
+  `arm_smmu_ats_override()` helper in the same place. **`0018` DMA-350:** the patch's IRQ setup with 7.4's
+  `vchan_chan_name()` for the IRQ name.
+- **`0019` virtio-rpmsg.** 7.4 split the shared buffer pool into separate RX and TX pools (`rx_bufs`/`tx_bufs`,
+  `num_rx_buf`/`num_tx_buf`, `rx_buf_size`/`tx_buf_size`). The CIX DSP code (premapped buffers with
+  device-address translation, TX-ring responses) now uses the new fields.
+- **`0042` hdmi-codec.** 7.4 already skips parsing an empty ELD. I kept that and added only the CIX part: a
+  `-ENODEV` from `get_eld` (no sink) opens the stream without ELD constraints. `snd_parse_eld()` stays in the
+  valid-ELD branch, which is what `0130` restored on 7.3, so `0130` is folded in.
+- **`0085` ACPI thermal.** 7.4 now binds a cooling device to a trip by its parent device's ACPI handle and skips
+  cooling devices without a parent. Devfreq cooling devices (the GPU) are registered without a parent, so they
+  would never bind; the port falls back to the devfreq device's parent. That also covers `0131` (no NULL == NULL
+  match), which no longer applies to 7.4's code.
+- `0014` (Realtek `alc269.c` fixup enum) and `0016` (`drivers/misc/Makefile`) only needed both lines kept.
+
+### Build fixes
+
+- **`0017`**: `genpd_power_on()` takes the device in 7.4; the ACPI attach path now passes it, like the DT path.
+- **`0135`** (new, mine): the CIX display drivers on the 7.4 DRM API, like `0091` was for 7.3.
+  `drm/drm_fb_helper.h` moved to `drm/clients/drm_fbdev_helper.h`; the crtc and plane `.reset` hooks are gone, so
+  linlon-dp gets `.atomic_create_state` hooks; `drm_simple_encoder_init()` is gone (plain `drm_encoder_init()`);
+  `acpi_get_first_physical_node()` is gone (`acpi_bus_get_primary_device()`, reference dropped as the caller keeps
+  only the pointer).
+
+### Configuration
+
+`olddefconfig` on 7.4-rc5 with the kernel 7 config (`config.sky1-next` plus this repo's changes) drops no option
+that matters for this board compared with 7.3.7: what disappears are internal symbols 7.4 made unconditional
+(`PER_VMA_LOCK`, the `MMU_GATHER_*` and `HAVE_KVM_*` helpers), the Google coreboot drivers and one camera serializer.
+
+## What the board test should look at first
+
+1. Boot in ACPI mode on the one-shot entry with serial: SCMI (clocks, power and perf domains, sensors) is the
+   riskiest merge (`0006`). `dmesg | grep -i scmi` should list the same protocols as on 7.3.7.
+2. NVMe and both NICs (pci-sky1 is unchanged), the GPU (`setup.sh check`, Panthor) and HDMI (`0135`).
+3. Thermal zones bind the GPU devfreq cooling device (`0085`): `/sys/class/thermal/thermal_zone*/cdev*`.
+4. HDMI audio and the DSP (`0019`, `0042`) once someone is at the board.
+
+## Next rc or final 7.4
+
+To move to a newer rc: commit `patches/7.4-rc5` on that rc's parent tag, cherry-pick onto the new tag, and export
+again; or, for 7.4 final, start from `patches/7.4-rc5` the same way. The patches I carry from upstream discussions
+(`0055` SIS_UTIL, the AER and NVMe fixes) should be checked against each new rc for an upstream form.

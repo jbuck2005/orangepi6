@@ -15,6 +15,22 @@ git -C linux-sky1 checkout -q "$SKY1_COMMIT"
 # a checkout with local edits would carry them into the patch series
 [ -z "$(git -C linux-sky1 status --porcelain)" ] || guard_die "$WORK/linux-sky1 has local changes (git -C $WORK/linux-sky1 status)"
 [ "$(git -C linux-sky1 rev-parse HEAD)" = "$SKY1_COMMIT" ] || guard_die "linux-sky1 is at $(git -C linux-sky1 rev-parse HEAD), not $SKY1_COMMIT"
+if [ -n "${KERNEL_RC_TAG:-}" ]; then
+  # Release candidate (exploratory tracks only): no signed tarball exists, so take the tree from Linus Torvalds' git
+  # repository at the tag and accept it only if the tag has a valid signature by exactly KERNEL_RC_SIGNING_KEY. The
+  # clone is kept between runs; the source tree is exported from it, so it has no .git (kernelrelease stays $KV-sky1).
+  export GNUPGHOME=$WORK/gnupg; mkdir -p "$GNUPGHOME"; chmod 700 "$GNUPGHOME"
+  gpg -q --auto-key-locate wkd --locate-keys torvalds@kernel.org >/dev/null
+  RC_GIT=linux-$KV.git
+  [ -d "$RC_GIT" ] || git clone -q --bare --depth 1 --branch "$KERNEL_RC_TAG" \
+    https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git "$RC_GIT"
+  [ "$(git -C "$RC_GIT" cat-file -t "$KERNEL_RC_TAG")" = tag ] || guard_die "$WORK/$RC_GIT: $KERNEL_RC_TAG is not a signed (annotated) tag"
+  SIG=$(LC_ALL=C git -C "$RC_GIT" verify-tag --raw "$KERNEL_RC_TAG" 2>&1) || true
+  guard_check_sig "$SIG" "$KERNEL_RC_SIGNING_KEY" || { echo "$SIG" >&2; guard_die "$KERNEL_RC_TAG: BAD SIGNATURE (no valid signature by $KERNEL_RC_SIGNING_KEY).
+       To fetch it afresh: rm -rf $WORK/$RC_GIT"; }
+  rm -rf linux-$KV && git -C "$RC_GIT" archive --prefix="linux-$KV/" "$KERNEL_RC_TAG" | tar x && cd linux-$KV
+else
+# (release tracks: the signed kernel.org tarball; kept unindented so this path reads as before)
 # the tarball is kept between runs; it only gets its name once the download finished (guard_fetch)
 [ -f "linux-$KV.tar.xz" ] || guard_fetch "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.xz" "linux-$KV.tar.xz"
 guard_fetch "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.sign" "linux-$KV.tar.sign"
@@ -29,6 +45,7 @@ guard_check_sig "$SIG" "$KERNEL_SIGNING_KEY" || { cat "$WORK/gpg-verify.log" >&2
        downloaded by an older version of this script, or the disk was full), delete it to download it afresh:
        rm $WORK/linux-$KV.tar.xz"; }
 rm -rf linux-$KV && tar xf linux-$KV.tar.xz && cd linux-$KV
+fi
 apply_sky1_patches ../linux-sky1 "$WORK/patch-$KV.log"
 cp "$REPO/dts/sky1-orangepi-6.dts" arch/arm64/boot/dts/cix/
 if ! grep -q sky1-orangepi-6.dtb arch/arm64/boot/dts/cix/Makefile; then

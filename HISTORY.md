@@ -2296,6 +2296,26 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - The hardening tests ran the code without errexit and pipefail, so they missed it. They now run it under the
   script's own settings, and also source the whole `install.sh` and call it as `arm` does, with no file (both
   checks fail on the old code).
+## 2026-12-02: kernel 7.4-rc5 forward port (exploratory)
+
+- Branch `kernel/7.4-rc-explore`: my kernel 7 series forward-ported from 7.3.7 to mainline v7.4-rc5 in
+  `patches/7.4-rc5/` (131 patches), with an exploratory `KERNEL_TRACK=7.4rc` in `kernel.conf`. Details in
+  [docs/KERNEL-7.4-RC.md](docs/KERNEL-7.4-RC.md). The 7 and 6.18 tracks and the releases are unchanged.
+- Of the 132 patches, 118 applied as-is (including `0001`, the device trees), 4 had only cosmetic drift
+  (`devm_kzalloc_obj()` conversions), 8 needed a hand merge with a real 7.4 change (SCMI's move to fwnodes and
+  ACPI in `0006`, SMMU-v3 option bits and STE layout in `0018`/`0116`, virtio-rpmsg's split RX/TX buffers in
+  `0019`, hdmi-codec's empty-ELD check in `0042`, ACPI thermal's parent-handle binding in `0085`, and two list
+  merges), and 2 are folded into others (`0130`, `0131`). None is fully in mainline yet. The NVMe debug patches
+  stay.
+- Build fixes: `0017` (`genpd_power_on()` takes the device in 7.4) and a new `0135` that moves the CIX display
+  drivers to the 7.4 DRM API (fbdev helper header, crtc/plane `atomic_create_state`, no simple encoder, no
+  `acpi_get_first_physical_node()`).
+- A full arm64 cross build (Image, all modules, the non-Plus DTB) passes. The exported files applied with
+  `git apply` to a clean v7.4-rc5 give exactly the compile-checked tree.
+- Rc sources are not published as signed tarballs, so for this track `02-fetch-patch.sh` takes the signed tag from
+  Linus Torvalds' tree and checks its signature against his pinned key. The tarball path of the release tracks
+  is unchanged.
+- Not built natively or booted yet: that needs the board (one-shot GRUB entry, serial on).
 
 ## 2026-12-04: armbian/build#11672 and #11673 merged
 
@@ -2769,3 +2789,5 @@ track stays at 6.18.66, since it is frozen (entry above).
 - CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
+- Kernel 7.4-rc5 port (branch `kernel/7.4-rc-explore`): native build and a one-shot test boot on the board;
+  SCMI over ACPI (`0006`) is the riskiest merge.

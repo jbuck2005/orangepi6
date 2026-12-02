@@ -15,6 +15,10 @@ echo 6.18 > "$W/.kernel-track"
 [ "$(KERNEL_TRACK=7 resolve "$W")" = "7 env $(kv_of 7)" ] && pass "env beats remembered" || fail "env vs remembered"
 W2=$T/w2; mkdir -p "$W2"; touch "$W2/.setup-stage"
 [ "$(resolve "$W2")" = "6.18 legacy $(kv_of 6.18)" ] && pass "legacy 6.18 marker" || fail "legacy"
+[ "$(KERNEL_TRACK=7.4rc resolve "$W")" = "7.4rc env 7.4.0-rc5" ] && pass "exploratory 7.4rc track resolves" || fail "7.4rc: $(KERNEL_TRACK=7.4rc resolve "$W")"
+[ "$(KERNEL_TRACK=7.4rc WORK="$W" bash -c ". '$R/kernel.conf' && echo \$KERNEL_RC_TAG \$LOCAL_PATCHES")" = "v7.4-rc5 patches/7.4-rc5" ] && pass "7.4rc takes the signed rc tag and its own patches" || fail "7.4rc tag/patches"
+[ -z "$(KERNEL_TRACK=7 WORK="$W" bash -c ". '$R/kernel.conf' && echo \$KERNEL_RC_TAG")" ] && pass "release track 7 has no rc tag" || fail "track 7 rc tag"
+case " $(WORK="$W" bash -c ". '$R/kernel.conf' && echo \$KERNEL_TRACKS") " in *" 7.4rc "*) fail "7.4rc is in KERNEL_TRACKS" ;; *) pass "7.4rc is not a release track" ;; esac
 expect_fail "unknown track is an error" "unknown KERNEL_TRACK" env KERNEL_TRACK=8 WORK="$W" bash -c ". '$R/kernel.conf'"
 
 # The incident: no KERNEL_TRACK, $WORK remembers 6.18. Every step that makes a kernel must refuse.
@@ -36,6 +40,8 @@ expect_fail "package-release.sh refuses a remembered track" "packaging a release
   env -u KERNEL_TRACK WORK="$W" bash "$R/scripts/package-release.sh" v2026.11.29
 expect_fail "package-release.sh refuses the default track" "packaging a release needs the kernel track" \
   env -u KERNEL_TRACK WORK="$T/empty" bash "$R/scripts/package-release.sh" v2026.11.29
+expect_fail "package-release.sh refuses the exploratory 7.4rc track" "not a release track" \
+  env KERNEL_TRACK=7.4rc WORK="$W" bash "$R/scripts/package-release.sh" v2026.11.29
 expect_fail "package-release.sh refuses a malformed tag" "is not vYYYY" \
   env KERNEL_TRACK=7 WORK="$W" bash "$R/scripts/package-release.sh" 2026.11.29
 # an explicit track with no tree for it: refused by the tree check, before any make
