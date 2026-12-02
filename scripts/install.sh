@@ -23,6 +23,9 @@ ok()   { echo "  ok: $*"; }
 need_root() { [ "$(id -u)" -eq 0 ] || die "run with sudo"; }
 # grubenv edits: in place and flushed past the ext4 journal, so GRUB sees them even after a quick reboot
 genv() { bash "$(dirname "${BASH_SOURCE[0]}")/grubenv.sh" "$@" || die "grubenv $1 failed"; }
+# stage and default put a kernel with the non-Plus device tree in the boot path. setup.sh's preflight checks the
+# board, but `setup.sh stage`, `setup.sh default` and this script run by hand never passed through it.
+need_board() { local why; why=$(board_problem) || die "$why. Nothing was installed. $BOARD_OVERRIDE_HINT"; }
 # put <mode> <source> <destination>: replace a file GRUB or the boot depends on. The copy goes to a temporary
 # name in the same directory, is flushed, and is renamed over the old file: a full disk, an error or a power cut
 # leaves either the old file or the new one, never a truncated kernel, initrd, DTB or grub.cfg.
@@ -48,6 +51,8 @@ check_boot_fs() {
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # shellcheck disable=SC1091
 . "$REPO/kernel.conf"
+# shellcheck disable=SC1091
+. "$REPO/scripts/lib-guard.sh"   # board_problem
 DTB_NAME=sky1-orangepi-6.dtb
 BOOTDIR=${BOOTDIR:-/boot/sky1}
 MODROOT=${MODROOT:-}   # test hook: alternate root for /lib/modules
@@ -255,7 +260,7 @@ copy_modules() {  # $1 = module tree unpacked from a release, $2 = where to inst
 }
 
 stage() {
-  need_root; load_build; check_boot_fs
+  need_root; need_board; load_build; check_boot_fs
   echo "== stage $KREL"
   if [ "${SKY1_PKG:-0}" = 1 ]; then
     # .deb package: dpkg owns /lib/modules/$KREL and has already unpacked it
@@ -426,7 +431,7 @@ check_default_cfg() {  # $1 = grub.cfg
 }
 
 make_default() {
-  need_root; load_build; check_boot_fs
+  need_root; need_board; load_build; check_boot_fs
   # the package postinst runs stage (which ends with verify) right before this; don't run every check twice
   [ "${SKY1_VERIFIED:-0}" = 1 ] || verify
   systemctl is-enabled -q sky1-boot-confirm.service || die "sky1-boot-confirm.service not enabled (it confirms boots); run stage"

@@ -113,6 +113,15 @@ reports. Compiled models come from CIX's model hub; see [docs/npu.md](docs/npu.m
 v2026.12.01, v2026.11.29 and v2026.11.25 (both tracks), v2026.11.24 (7.3.5) and v2026.11.22.1 and v2026.11.23 (6.18.64) have it; the earlier releases, including the 7.3.5
 pre-release v2026.11.22, have the older driver, which the library does not work with.
 
+### Other boards
+The kernel carries the device tree of the Orange Pi 6 (non-Plus) and becomes the default boot, so every way of
+installing it checks the board first: `setup.sh` (preflight), `install.sh stage` and `install.sh default` (also when
+run on their own) and the `.deb` (preinst). The check is DMI board name `CIX Board` plus at least one RTL8125 network
+port on PCI; the Plus fails the second part. `SKY1_FORCE=1` in the environment skips the check
+(`SKY1_FORCE=1 scripts/setup.sh stage`, `sudo SKY1_FORCE=1 apt install ./orangepi6-kernel-...deb`). It is meant for
+image builds in a chroot, and for an Orange Pi 6 whose network ports are missing from PCI after a failed link
+training (see Known issues); on any other board the kernel may not boot.
+
 ## How the fallback works
 - Armbian's kernel stays entry 0 in GRUB. The sky1 kernel lives separately in `/boot/sky1/`, so Armbian kernel
   updates don't touch it.

@@ -34,7 +34,10 @@ command -v dpkg-deb >/dev/null || die "dpkg-deb not found"
 check_tag() { [[ "$1" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] || die "release tag '$1' is not vYYYY.MM.DD or vYYYY.MM.DD.N"; }
 
 # $1 = template, $2 = output; replaces @NAME@ with the shell variable NAME
-fill() { local s; s=$(cat "$1"); for v in KREL KV TRACK UMD_COMMIT; do s=${s//@$v@/${!v:-}}; done; printf '%s\n' "$s" > "$2"; }
+# BOARD_CHECK is the board check of scripts/lib-guard.sh, for the preinst (it runs before the package is unpacked)
+BOARD_CHECK=$(sed -n '/^# >>> board-check$/,/^# <<< board-check$/p' "$REPO/scripts/lib-guard.sh")
+grep -q '^board_problem() {' <<<"$BOARD_CHECK" || die "scripts/lib-guard.sh: board check block not found"
+fill() { local s; s=$(cat "$1"); for v in KREL KV TRACK UMD_COMMIT BOARD_CHECK; do s=${s//@$v@/${!v:-}}; done; printf '%s\n' "$s" > "$2"; }
 
 build_deb() {  # $1 = root, $2 = outdir; DEBIAN/control must exist
   local root=$1 out=$2 name ver

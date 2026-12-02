@@ -95,4 +95,20 @@ expect_fail "a source that cannot be copied" "left as it was" run "put 644 '$T/m
 ! grep -nE '^[^#]*(update-grub|grub-mkconfig)[^|]*2>/dev/null' "$I" && pass "grub-mkconfig errors are not thrown away" || fail "grub errors hidden"
 PR=$SRC_REPO/packaging/kernel/prerm
 sed -n '/install.sh undefault/,/^      fi/p' "$PR" | grep -q 'exit 1' && pass "prerm stops when the GRUB default could not be handed back" || fail "prerm deletes the kernel after a failed undefault"
+
+echo "-- board check (setup.sh preflight, install.sh stage and default, the .deb's preinst)"
+mkdir -p "$T/dmi" "$T/pci/0000:61:00.0" "$T/pci/0000:00:00.0" "$T/nopci/0000:00:00.0"
+echo "CIX Board" > "$T/dmi/board_name"; echo 0x8125 > "$T/pci/0000:61:00.0/device"; echo 0x0001 > "$T/pci/0000:00:00.0/device"
+echo 0x8126 > "$T/nopci/0000:00:00.0/device"; mkdir -p "$T/pc"; echo "Some PC" > "$T/pc/board_name"
+bp() { env "$@" KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$I'; need_board"; }
+expect_ok "an Orange Pi 6 passes" bp SKY1_DMI_DIR="$T/dmi" SKY1_PCI_DIR="$T/pci"
+expect_fail "another machine is refused" "not a CIX Sky1 board.*Nothing was installed.*SKY1_FORCE=1" bp SKY1_DMI_DIR="$T/pc" SKY1_PCI_DIR="$T/pci"
+expect_fail "no DMI at all is refused" "not a CIX Sky1 board" bp SKY1_DMI_DIR="$T/none" SKY1_PCI_DIR="$T/pci"
+expect_fail "a CIX board without RTL8125 (the Plus) is refused" "not the Orange Pi 6 \(non-Plus\)" bp SKY1_DMI_DIR="$T/dmi" SKY1_PCI_DIR="$T/nopci"
+expect_ok "SKY1_FORCE=1 overrides" bp SKY1_FORCE=1 SKY1_DMI_DIR="$T/pc" SKY1_PCI_DIR="$T/nopci"
+for f in stage make_default; do
+  sed -n "/^$f() {/,/^}/p" "$I" | grep -q 'need_board' && pass "install.sh $f checks the board" || fail "$f has no board check"
+done
+grep -q 'why=$(board_problem)' "$SRC_REPO/scripts/setup.sh" && ! grep -q 'dmi/id/board_name' "$SRC_REPO/scripts/setup.sh" "$SRC_REPO/packaging/kernel/preinst" \
+  && pass "setup.sh preflight and the preinst use the shared check, not their own" || fail "a second copy of the board check"
 done_testing

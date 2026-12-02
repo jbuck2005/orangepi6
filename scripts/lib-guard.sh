@@ -18,6 +18,35 @@ STAMP_NAME=.orangepi6-stamp
 
 guard_die() { echo "GUARD: $*" >&2; exit 1; }
 
+# >>> board-check
+# One board check for every way a kernel gets installed: setup.sh preflight, install.sh stage and default (also
+# when run as single steps or by hand), and the .deb's preinst. scripts/package-deb.sh copies the lines between
+# the >>> and <<< marks into the preinst, because dpkg runs it before any file of the package is on disk.
+# board_problem prints why this machine is not an Orange Pi 6 (non-Plus, CIX Sky1) and returns 1; on the right
+# board it prints nothing and returns 0. The kernel here carries the non-Plus device tree and is installed as the
+# default boot, so on another machine it must not be installed at all.
+#   - DMI board_name "CIX Board": a CIX Sky1 board
+#   - at least one RTL8125 on PCI: the non-Plus (the Plus has other network chips and needs another device tree)
+# SKY1_FORCE=1 skips the check, for people who know what they are doing: an image build in a chroot (the DMI is
+# the build machine's), or a board whose network ports are missing after a failed PCIe link training.
+# SKY1_DMI_DIR and SKY1_PCI_DIR are test hooks.
+board_problem() {
+  local dmi=${SKY1_DMI_DIR:-/sys/class/dmi/id} pci=${SKY1_PCI_DIR:-/sys/bus/pci/devices} name nics
+  [ "${SKY1_FORCE:-0}" != 1 ] || return 0
+  name=$(cat "$dmi/board_name" 2>/dev/null || true)
+  if [ "$name" != "CIX Board" ]; then
+    echo "this is not a CIX Sky1 board (DMI board_name is '${name:-unknown}', expected 'CIX Board')"; return 1
+  fi
+  nics=$(grep -l 0x8125 "$pci"/*/device 2>/dev/null | wc -l)
+  if [ "$nics" -lt 1 ]; then
+    echo "no RTL8125 network port on PCI: this is not the Orange Pi 6 (non-Plus). The Plus needs another device tree"; return 1
+  fi
+  return 0
+}
+# <<< board-check
+# shellcheck disable=SC2034  # used by setup.sh and install.sh
+BOARD_OVERRIDE_HINT="SKY1_FORCE=1 overrides this check (image builds in a chroot, or network ports missing after a failed link training; see INSTALL.md)"
+
 # The track must come from the environment (KERNEL_TRACK=7 or 6.18), never from state remembered in $WORK.
 # $1 = what is being done, for the message. Used by every step that builds, stages or packages a kernel.
 # With $2 = strict, the built-in default (no KERNEL_TRACK and nothing in $WORK) is refused too: releases always name it.

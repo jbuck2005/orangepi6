@@ -74,7 +74,7 @@ preflight() {
   [ "$(id -u)" -ne 0 ] || die "run as your normal user (it uses sudo where needed)"
   sudo true || die "sudo is required"
   [ "$(uname -m)" = aarch64 ] || die "not an arm64 system"
-  [ "$(cat /sys/class/dmi/id/board_name 2>/dev/null)" = "CIX Board" ] || die "not a CIX Sky1 board (DMI board_name)"
+  local why; why=$(board_problem) || die "$why. $BOARD_OVERRIDE_HINT"
   local bios; bios=$(cat /sys/class/dmi/id/bios_version 2>/dev/null || true)
   case "$bios" in
     OPI6BiosV0.*) warn "firmware $bios is the early release. Its default memory speed (6400 MT/s) produced
@@ -82,10 +82,8 @@ preflight() {
            (see INSTALL.md), or set Memory Data Rate to 5500 MT/s in setup." ;;
     *) ok "firmware $bios" ;;
   esac
-  # non-Plus: two RTL8125 NICs and no PCIe x4 port in use. The Plus needs a different DTB.
-  local nics; nics=$(grep -l 0x8125 /sys/bus/pci/devices/*/device 2>/dev/null | wc -l)
-  [ "$nics" -ge 1 ] || die "no RTL8125 found; this script targets the Orange Pi 6 (non-Plus)"
-  ok "$nics RTL8125 port(s)"
+  # non-Plus: two RTL8125 NICs and no PCIe x4 port in use. The Plus needs a different DTB (board_problem checked it).
+  ok "Orange Pi 6 (non-Plus): $(grep -l 0x8125 /sys/bus/pci/devices/*/device 2>/dev/null | wc -l) RTL8125 port(s)"
   [ -f /etc/armbian-release ] || warn "not Armbian; only tested on Armbian 26.x (Ubuntu 26.04)"
   grep -q '^ID=ubuntu' /etc/os-release && grep -q 'VERSION_ID="26' /etc/os-release || warn "tested on Ubuntu 26.04 userspace only"
 
@@ -156,7 +154,7 @@ stage() {
   if [ -n "$was" ] && [ "$was" != "$KERNEL_TRACK" ] && [ "${FORCE:-0}" != 1 ]; then
     die "track $was is installed from $WORK; switching to $KERNEL_TRACK needs FORCE=1 (see the top of this script)"
   fi
-  sudo WORK="$WORK" KERNEL_TRACK="$KERNEL_TRACK" bash "$REPO/scripts/install.sh" stage
+  sudo WORK="$WORK" KERNEL_TRACK="$KERNEL_TRACK" SKY1_FORCE="${SKY1_FORCE:-0}" bash "$REPO/scripts/install.sh" stage
   echo "$KERNEL_TRACK" > "$WORK/.kernel-track"
   sync
 }
@@ -164,7 +162,7 @@ stage() {
 default_() {
   say "make sky1 the default boot"
   guard_check_tree "$TREE" install
-  sudo WORK="$WORK" KERNEL_TRACK="$KERNEL_TRACK" bash "$REPO/scripts/install.sh" default
+  sudo WORK="$WORK" KERNEL_TRACK="$KERNEL_TRACK" SKY1_FORCE="${SKY1_FORCE:-0}" bash "$REPO/scripts/install.sh" default
   echo
   echo "Done. Reboot now:  sudo reboot"
   echo "Afterwards:        $REPO/scripts/setup.sh check"

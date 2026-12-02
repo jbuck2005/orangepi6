@@ -141,6 +141,17 @@ d7=orangepi6-kernel-7_$(kv_of 7)-${TAG#v}-1_arm64.deb; d6=orangepi6-kernel-6.18_
 V; cp "$OUT/$d6" "$T/v/$d7"; resum
 expect_fail "verify: the 6.18 .deb under the kernel 7 name" "Package is|Version is" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
 
+# the kernel .deb's preinst carries the shared board check (it runs before the package's files exist)
+rm -rf "$T/ctl"; dpkg-deb -e "$OUT/$d7" "$T/ctl"
+mkdir -p "$T/dmi" "$T/pc" "$T/pci/0000:61:00.0" "$T/nopci" "$T/gbin"; echo "CIX Board" > "$T/dmi/board_name"; echo "Some PC" > "$T/pc/board_name"
+echo 0x8125 > "$T/pci/0000:61:00.0/device"; printf '#!/bin/sh\n' > "$T/gbin/grub-mkconfig"; chmod +x "$T/gbin/grub-mkconfig"
+pre() { env PATH="$T/gbin:$PATH" "$@" bash "$T/ctl/preinst" install; }
+! grep -q '@BOARD_CHECK@' "$T/ctl/preinst" && bash -n "$T/ctl/preinst" && pass "preinst: the board check is filled in" || fail "preinst template not filled"
+expect_ok "preinst: an Orange Pi 6 passes" pre SKY1_DMI_DIR="$T/dmi" SKY1_PCI_DIR="$T/pci"
+expect_fail "preinst: another machine is refused" "not a CIX Sky1 board" pre SKY1_DMI_DIR="$T/pc" SKY1_PCI_DIR="$T/pci"
+expect_fail "preinst: a CIX board without RTL8125 (the Plus) is refused" "non-Plus" pre SKY1_DMI_DIR="$T/dmi" SKY1_PCI_DIR="$T/nopci"
+expect_ok "preinst: SKY1_FORCE=1 overrides" pre SKY1_FORCE=1 SKY1_DMI_DIR="$T/pc" SKY1_PCI_DIR="$T/nopci"
+
 # package-release refusals on a real stub tree
 expect_fail "package-release: tree from another commit" "was made from commit" \
   bash -c "echo '# doc' >> '$R/README.md' && git -C '$R' -c user.name=t -c user.email=t@t commit -qam doc && KERNEL_TRACK=7 WORK='$W7' NPU_DEB=0 bash '$R/scripts/package-release.sh' $TAG"
