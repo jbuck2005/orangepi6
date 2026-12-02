@@ -13,6 +13,8 @@ R=${SKY1_ROOT:-}
 # shellcheck disable=SC2154  # $version and $DESTDIR are set by mkinitramfs
 [ "$version" = "$(cat "$R/boot/sky1/kernel.release")" ] || exit 0
 [ -f "$R/etc/sky1-bootlog.conf" ] || { echo "sky1-bootlog: $R/etc/sky1-bootlog.conf missing" >&2; exit 1; }
+# The conf says where the log area is now (disk id, offset, header id). It can be stale by the time this
+# initrd boots; the logger checks the header on the disk before every write and never trusts it alone.
 mkdir -p "$DESTDIR/etc"
 cp "$R/etc/sky1-bootlog.conf" "$DESTDIR/etc/sky1-bootlog.conf"
 if [ -f "$R/etc/sky1-netconsole.conf" ]; then cp "$R/etc/sky1-netconsole.conf" "$DESTDIR/etc/sky1-netconsole.conf"; fi

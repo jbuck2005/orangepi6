@@ -38,6 +38,13 @@
   `copy_exec` pack libcrypto under the build tree, so modprobe/udevd failed and init exited.
 - The initramfs `dd` is klibc's: no `conv=fsync`, and `seek=` reads through the disk (minutes for an area near
   the end of a 1 TB drive). The boot logger uses its own busybox `dd`, which seeks, and flushes explicitly.
+- The boot logger writes to the raw disk, so it must never write to a place that is no longer its log file. The
+  area's first 4 KiB block is a header with a random id; the initrd's conf carries that id and the disk's stable
+  id (WWID or card id from sysfs, not the kernel name `nvme0n1`). At boot the logger finds the disk by that id
+  and reads the header back before every write; if the id is not there (file moved or deleted, another disk,
+  filesystem copied) it writes nothing and says so once in the kernel log. `stage` keeps an existing area where
+  it is, and zeroes the header before it ever removes the file (`scripts/bootlog-area.sh` explains the order).
+  Run `install.sh stage` again after resizing or moving the root filesystem.
 - The NICs (RTL8125B, rev 05) now use mainline r8169, which reads the real MACs. With an r8125 build
   (`NIC_DRIVER=r8125`), that driver can't read them in ACPI mode, so `stage` pins them with `.link` files
   (match `Driver=r8125` + PCI path).

@@ -311,7 +311,7 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `patches/6.18.64/` | rebased Sky1 patches; `post/` holds our fixes (syscore API, r8125 netpoll, AER storm, NPU driver 6.2.0) |
 | `patches/7.3/` | kernel 7 track: the Sky1 patches forward-ported to 7.3.5, plus our fixes (`0044`-`0054`) and backports (`0055` onward) |
 | `docs/` | kernel 7 notes and board results (`KERNEL-7.md`), the CPU scheduling fix, r8125 vs r8169, the NPU (`npu.md`) |
-| `initramfs/`, `scripts/bootlog-area.sh` | early-boot logger: writes the kernel log to a raw disk area before root is mounted |
+| `initramfs/`, `scripts/bootlog-area.sh` | early-boot logger: writes the kernel log to a raw disk area before root is mounted; the area has a header with a random id that is checked before every write, and the disk is found by its WWID, not its kernel name |
 | `dts/sky1-orangepi-6.dts` | non-Plus device tree (for the optional DT/`acpi=off` route) |
 | `bench/` | test process ([TEST-PROCESS.md](bench/TEST-PROCESS.md)), boot-persistent loggers, pre-flight and status tools, benchmark and memory-soak suite, crash reproducer, Windows UART logger and log puller, A/B report |
 | `tools/` | netconsole listener and self-test; read-only smart-plug power report (`plug-power.py`); `npu-run` and `npu-prep.py` |
@@ -330,7 +330,8 @@ before they're installed.
 `install.sh verify` fails loudly if anything is missing or mismatched. It checks the module tree and panthor
 vermagic for the exact release, the built-in boot and network drivers, that `/boot/sky1` matches the build, the DTB
 model, that the initrd's tools run inside the initrd with nothing leaked from the build environment, the boot logger
-(by a self-test with the initrd's own `dd`), the NIC MAC pins, and the Mali firmware.
+(by a self-test with the initrd's own `dd`, including that it writes nothing where the area's header is missing, and
+that the initrd finds the real area by disk id and header), the NIC MAC pins, and the Mali firmware.
 
 ## Device-tree route
 With the Sky1 patches, the GPU is powered through SCMI in ACPI mode, so the `acpi=off` + device-tree route

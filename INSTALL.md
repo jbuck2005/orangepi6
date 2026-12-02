@@ -127,6 +127,10 @@ pre-release v2026.11.22, have the older driver, which the library does not work 
   (`systemctl mask` does not work here: the units are real files in `/etc/systemd/system`, so mask reports
   "File ... already exists".)
 - `scripts/install.sh bootlog` shows the GRUB markers and the raw early-boot log of the last sky1 boot.
+  The log lives in `/var/lib/sky1/bootlog.bin`, which the initramfs writes straight to the disk. Leave that file
+  alone (it is marked immutable): the logger only writes where it finds the file's header, so after the file was
+  deleted or moved, or the root filesystem was resized or copied to another disk, there is no boot log until
+  `scripts/install.sh stage` has run again (`install.sh verify` reports it).
 
 ## Known issues
 - **Network ports missing after a reboot (fixed by the `r8169` default):** with Realtek's `r8125` driver

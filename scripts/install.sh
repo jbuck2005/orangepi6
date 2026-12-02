@@ -166,31 +166,49 @@ verify() {
   [ -z "$missing" ] || { rm -rf "$T"; die "initrd programs cannot run inside the initrd:$missing"; }
   ok "initrd programs (modprobe, udevd, udevadm) run inside the initrd, nothing from /home"
   # Run the initrd's own logger with the initrd's own tools (its busybox dd etc.) against a scratch
-  # file, so a tool incompatibility shows up here and not as an empty log after a test boot.
-  local S; S=$(mktemp -d)
-  head -c 65536 /dev/zero > "$S/area"
-  printf 'DEV=%s\nOFFSET=8192\nSIZE=16384\n' "$S/area" > "$S/conf"
-  env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$S/conf" SKY1_TMP="$S/tmp" \
-    SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" SKY1_KMSG=/dev/null \
-    SKY1_DMESG="echo sky1-selftest-dmesg" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" dump
-  if ! dd if="$S/area" bs=4096 skip=2 count=4 status=none | tr -d '\000' | grep -q 'sky1-selftest-dmesg'; then
+  # disk, so a tool incompatibility shows up here and not as an empty log after a test boot.
+  # The scratch disk is a file found through a stand-in for /sys/block, as the real one is at boot.
+  local S SID=5e1f7e575e1f7e575e1f7e575e1f7e57; S=$(mktemp -d)
+  mkdir -p "$S/sys/t0" "$S/dev"; echo sky1-selftest > "$S/sys/t0/wwid"
+  st_area() {  # $1 = offset, $2 = id in the header: a sparse disk with an area header at $1, and its conf
+    rm -f "$S/dev/t0" "$S/stop"; truncate -s $(($1 + 65536)) "$S/dev/t0"
+    printf 'SKY1BOOTLOG-AREA %s\n' "$2" | dd of="$S/dev/t0" bs=4096 seek=$(($1 / 4096)) conv=notrunc status=none
+    printf 'DEV=/dev/t0\nDISKID=wwid:sky1-selftest\nOFFSET=%s\nSIZE=16384\nID=%s\n' "$1" "$SID" > "$S/conf"
+  }
+  st_run() {  # $1 = dmesg text, $2... = logger arguments
+    env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$S/conf" SKY1_TMP="$S/tmp" \
+      SKY1_BOOTLOG_STOP="$S/stop" SKY1_SYSBLOCK="$S/sys" SKY1_DEVDIR="$S/dev" SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" \
+      SKY1_KMSG=/dev/null SKY1_DMESG="echo $1" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" "${@:2}"
+  }
+  st_area 8192 "$SID"; st_run sky1-selftest-dmesg dump
+  if ! dd if="$S/dev/t0" bs=4096 skip=3 count=3 status=none | tr -d '\000' | grep -q 'sky1-selftest-dmesg'; then
     rm -rf "$S" "$T"; die "initrd's boot logger, run with the initrd's own tools, wrote nothing"
   fi
-  [ "$(head -c 8192 "$S/area" | tr -d '\000' | wc -c)" -eq 0 ] || { rm -rf "$S" "$T"; die "initrd's boot logger wrote outside its area"; }
+  [ "$(head -c 8192 "$S/dev/t0" | tr -d '\000' | wc -c)" -eq 0 ] || { rm -rf "$S" "$T"; die "initrd's boot logger wrote outside its area"; }
+  [ "$(dd if="$S/dev/t0" bs=4096 skip=2 count=1 status=none | tr -d '\000')" = "SKY1BOOTLOG-AREA $SID" ] \
+    || { rm -rf "$S" "$T"; die "initrd's boot logger wrote over the area's header"; }
+  # The header check must hold with the initrd's tools too: another id at that place, and nothing is written.
+  st_area 8192 00000000000000000000000000000000; cp "$S/dev/t0" "$S/before"; st_run sky1-selftest-stale dump 2>/dev/null || true
+  cmp -s "$S/dev/t0" "$S/before" || { rm -rf "$S" "$T"; die "initrd's boot logger wrote to a place that is not its area (header check failed)"; }
   # The writer must seek: klibc dd reads through the disk up to the area, which stalled boots
   # for minutes with the area ~900 GiB in. Check the choice, then time a write 1 TiB into a sparse file.
-  local W; W=$(env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$S/conf" \
-    SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" writer)
+  local W; W=$(st_run x writer)
   case "$W" in "$IR/usr/lib/sky1/busybox dd") ;; *) rm -rf "$S" "$T"; die "initrd's boot logger has no seeking dd (writer: '$W'); install busybox and rebuild the initrd";; esac
-  rm -f "$S/area"; truncate -s $((1024 * 1024 * 1024 * 1024 + 65536)) "$S/area"
-  printf 'DEV=%s\nOFFSET=%s\nSIZE=16384\n' "$S/area" $((1024 * 1024 * 1024 * 1024)) > "$S/conf"
+  st_area $((1024 * 1024 * 1024 * 1024)) "$SID"
   if ! timeout 20 env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$S/conf" SKY1_TMP="$S/tmp" \
-      SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" SKY1_KMSG=/dev/null SKY1_DMESG="echo sky1-selftest-far" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" dump \
-    || ! tail -c 65536 "$S/area" | tr -d '\000' | grep -q 'sky1-selftest-far'; then
+      SKY1_BOOTLOG_STOP="$S/stop" SKY1_SYSBLOCK="$S/sys" SKY1_DEVDIR="$S/dev" SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" \
+      SKY1_KMSG=/dev/null SKY1_DMESG="echo sky1-selftest-far" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" dump \
+    || ! tail -c 65536 "$S/dev/t0" | tr -d '\000' | grep -q 'sky1-selftest-far'; then
     rm -rf "$S" "$T"; die "initrd's boot logger cannot write 1 TiB into a disk within 20 s (dd does not seek)"
   fi
+  ok "initrd's boot logger works with the initrd's own seeking dd (self-test, near and 1 TiB in), and only where its header is"
+  # And the real thing, read-only: with the conf in the initrd and the initrd's tools, the logger finds the
+  # disk by its id and the area's header on it. This is the check every boot makes before it writes.
+  env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$IR/etc/sky1-bootlog.conf" SKY1_BOOTLOG_STOP="$S/stop2" \
+    SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" SKY1_KMSG=/dev/null "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" check \
+    || { rm -rf "$S" "$T"; die "initrd's boot logger does not find the boot-log area (disk id or header); run stage"; }
   rm -rf "$S"
-  ok "initrd's boot logger works with the initrd's own seeking dd (self-test, near and 1 TiB in)"
+  ok "initrd's boot logger finds the disk by its id and the area's header on it"
   ( verify_links "$IR" ) || { rm -rf "$T"; die "NIC MAC pin check failed"; }
   rm -rf "$T"
   ok "initrd has modules for $KREL and the boot logger wired into init-top/init-bottom"
