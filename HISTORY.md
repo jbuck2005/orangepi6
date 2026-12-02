@@ -1707,6 +1707,12 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   new check in `install.sh stage` refused, so `setup.sh` stopped at its own stage step. `setup.sh` and
   `01-toolchain.sh` now take the write bit off after writing, and `setup.sh` repairs an existing `env.sh` or
   `netconsole.conf` of the user's before it calls `install.sh`.
+- Found in the .deb board test: the new separate-/boot check asked `findmnt` about `/boot/sky1`, which does not
+  exist on a first install or after another kernel package's prerm removed it, so the package was left half
+  installed. It now asks about the nearest directory that exists; a separate /boot is still refused.
+- `install.sh disarm` run from a sky1 kernel (a package removal) stopped at "first entry is not the running Armbian
+  kernel" before it cleared `next_entry`. It now clears `next_entry` first, and from a sky1 kernel only requires
+  entry 0 to be an Armbian kernel. The prerm shows disarm's own message instead of hiding it.
 
 ## Open items
 
