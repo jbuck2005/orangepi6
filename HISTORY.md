@@ -1908,10 +1908,24 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 - The missing-bus check that is the other half of our `0113`/`post/0066` is left out of this upstream patch, to keep
   it small; it can follow on its own.
 
+## 2026-12-02: Armbian edge update, decisions, and a spec check of 20261118
+
+- armbian/build#11652 opened: it updates the `cix-7.3` (edge) copies of 4016 (AER storm guard) and 4022 (NVMe
+  hand-off) to v2.
+- Decisions (James): signed release checksums are a later objective; the CIX thermal patches and the built-in
+  display support on 7.3 stay; a low-risk kernel hardening subset is approved for both tracks once a benchmark shows
+  its cost; `grub2/update_nvram=false` plus `efi=noruntime` on Armbian's own boot entries is approved and being
+  applied on the board.
+- Spec check of firmware 20261118 against 20261019: same CPU clocks, voltages and 6000 MT/s memory rate; the one
+  new ceiling is the 32 W / 28 W, 90 C limiter, which has not throttled anything measured so far. Summary in
+  `bench/FIRMWARE-20261118-DIFF.md`.
+
 ## Open items
 
-- On Armbian, decide on `grub2/update_nvram=false` and
-  `efi=noruntime` for its own entries; measure whether the firmware writes variables every boot (docs/UEFI-NVRAM.md).
+- On Armbian: `grub2/update_nvram=false` and `efi=noruntime` on its own entries are approved (2026-12-02) and being
+  applied on the board; measure whether the firmware writes variables every boot (docs/UEFI-NVRAM.md).
+- Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost.
+- Signed release checksums: a later objective.
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (cases A and B on both kernels, D on 6.18.66);
   case C needs a real DP monitor.
