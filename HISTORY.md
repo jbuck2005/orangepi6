@@ -2156,6 +2156,24 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Docs in docs/BOOT-PREFLIGHT.md; tests in `tests/test-test-kernel.sh` and `tests/test-preflight-boot.sh`. Not yet
   run on the board.
 
+## 2026-12-03: kernel hardening options, with a benchmark to prove the cost
+
+- Both tracks get a low-cost hardening set (listed once in `kernel.conf`, applied by `scripts/02-fetch-patch.sh`):
+  `SLAB_FREELIST_HARDENED`, `SLAB_FREELIST_RANDOM`, `SHUFFLE_PAGE_ALLOCATOR` (switched on with `page_alloc.shuffle=1`,
+  now on every sky1 GRUB entry), `INIT_ON_ALLOC_DEFAULT_ON`, `HARDENED_USERCOPY`, `LIST_HARDENED`, `SECURITY_YAMA`,
+  and `LEGACY_TIOCSTI` off. All were off in both Sky1 configs.
+- Kept as they are, and checked after `olddefconfig`: debugfs and panic-on-oops on; module signing, lockdown,
+  `FORTIFY_SOURCE` and `INIT_ON_FREE_DEFAULT_ON` off. The build stops if any option ends up other than intended.
+- Config check against kernel.org 7.3.7 and 6.18.66 with the Sky1 configs: on both, exactly the eight options above
+  change (plus `HARDENED_USERCOPY_DEFAULT_ON`, which comes with `HARDENED_USERCOPY`). Not built or booted yet.
+- `KERNEL_HARDENING=0` builds without them (benchmark baseline only); it is part of the tree's input hash.
+- `bench/harden-ab.sh`: kernel build time, hackbench (3 modes), page faults, fork, loopback TCP, memory bandwidth,
+  GPU and NPU, 5 runs per boot on two boots per kernel, then a comparison with spread and 95% intervals. Acceptance:
+  at most 3% slower overall and no test more than 5% slower. Plan and option list: `docs/HARDENING.md`.
+- New test `tests/test-hardening.sh`.
+- The A/B runs the hardened kernel in the test slot (`SKY1_TEST=1`, `<KV>-sky1t` in `/boot/sky1-test`), so the
+  release kernel stays the default and the way back.
+
 ## Open items
 
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
@@ -2163,7 +2181,6 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Armbian: follow armbian/build#11672 (edge UART naming, 4026) and #11673 (GPU not DMA-coherent, 4024/4025)
   through review.
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
-- Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost.
 - Signed release checksums: a later objective.
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (cases A and B on both kernels, D on 6.18.66);
@@ -2194,3 +2211,5 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   plug and unplug with a real monitor and a dock, HDMI audio playback (hands-on; wait until James is at the board).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
+- Kernel hardening (docs/HARDENING.md): build the hardened 7.3 kernel, run the `bench/harden-ab.sh` sessions
+  (base and hard, two boots each, then a short 6.18 check), record the results; release only if it passes.

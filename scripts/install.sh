@@ -405,6 +405,9 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   c="root=UUID=$uuid ro rootwait rootdelay=180 panic=$panic sky1test=$tag$dbg clk_ignore_unused efi=noruntime$early"
   # No netconsole= here: on these kernels it starts before the NIC exists and gives up, and it would put the log
   # host's and the board's addresses into grub.cfg and /proc/cmdline. sky1-netcon.service sets the target up instead.
+  # page_alloc.shuffle=1: turns on the page allocator shuffling built in by the hardening options (kernel.conf
+  # HARDEN_Y, docs/HARDENING.md); a kernel without CONFIG_SHUFFLE_PAGE_ALLOCATOR ignores it.
+  c="$c page_alloc.shuffle=1"
   # EXTRA_CMDLINE: extra parameters for a one-shot debug boot (e.g. initcall_debug). Not used
   # by the default entry.
   if [ -n "${EXTRA_CMDLINE:-}" ] && [ "${DEFAULT:-0}" != 1 ]; then c="$c $EXTRA_CMDLINE"; fi
