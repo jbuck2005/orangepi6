@@ -1822,6 +1822,16 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 - Board tests needed: NPU inference as a non-root user in the node's group; warm reboots and the NVMe hand-off
   log lines; suspend/resume with GPU and NVMe; DP cold plug, unplug and a dock; HDMI audio.
 
+## 2026-12-02: NPU access stays limited to the render group (decision and documentation)
+
+- Decision (James, 2026-12-02): keep `/dev/aipu` at `root:render 0660` (udev rule `60-sky1-npu.rules`, from the
+  audit work) rather than reopening it to every account. Reason: the NPU driver's ioctls are not memory-safe, so with
+  the old `0666` node any local account could crash or compromise the kernel through it.
+- `docs/npu.md` now explains why, what it means (only `render` members and root can use the NPU) and the possible
+  issues with their fixes: services under their own account (`usermod -aG render` or `SupplementaryGroups=render`,
+  then a restart), containers (pass the device and map the `render` GID), new users (not added automatically), group
+  changes needing a fresh login, and the "Permission denied" symptom. README gets a known-issue entry.
+
 ## Open items
 
 - SPI flash: back it up once a 1.8 V programmer is here; on Armbian, decide on `grub2/update_nvram=false` and

@@ -220,6 +220,11 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 - **LLMs on the GPU:** llama.cpp on panvk is slow (~1.7 tok/s) and prompt processing fails with
   `ErrorOutOfDeviceMemory`. Use the CPU (`-dev none` in a Vulkan build).
 - **panvk** is not yet a conformant Vulkan driver, and the GPU temperature sensors don't read.
+- **NPU access is limited to the `render` group (from the release after v2026.12.01):** the NPU driver's ioctls are
+  not memory-safe, so `/dev/aipu` is now `root:render 0660` instead of world-writable. Accounts outside `render`
+  get "Permission denied": join it with `sudo usermod -aG render <user>` and log in again. Services under their own
+  account, containers and new users need the same step; see
+  [docs/npu.md](docs/npu.md#access-to-devaipu) for each case.
 - **NPU models:** only precompiled graphs from CIX's model hub run without the closed x86 compiler, and the hub has
   no YOLO graphs. Classification has been checked for consistency (same top 5 on both kernels), not yet against
   ImageNet ground truth. CIX's closed `libnoe` and ONNX Runtime provider are not used or shipped.
