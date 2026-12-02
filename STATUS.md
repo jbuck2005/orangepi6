@@ -296,6 +296,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       (https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/; not yet in tip or mainline). 6.18
       doesn't need it (no SIS_UTIL limit in `select_idle_capacity()` there). Armbian `cix-7.3` and
       cixtech/cix-linux-main#105 still carry the stop-gap (4017).
+- [ ] Probe-thread error fix (the Sky1 PCIe probe returned 0 when its kthread failed), posted 2026-12-02, both open:
+      cixtech/cix-linux-main#107 (`4023` in patches-6.18, -7.0 and -7.3) and Sky1-Linux/linux-sky1#50 (`0142` and
+      `0046`, linking #107).
 - [ ] Sky1-Linux/linux-sky1: PR #47 (AER storm fix; v2 since 2026-12-02), issue #48 (r8125 warm reboot), comment on
       #27 (7.3.5 port). Sky1's `patches-next` 0001 (device tree) no longer applies to 7.4-rc5 because of upstream
       drift, and the repository has had no pushes since 2026-02-28. My 7.3 series is not affected; I rebase my
