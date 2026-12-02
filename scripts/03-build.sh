@@ -12,6 +12,8 @@ cd "$WORK/linux-$KV"
 echo "== kernel track $KERNEL_TRACK: building Linux $KV in $WORK/linux-$KV"
 # shellcheck disable=SC1091
 . "$WORK/env.sh"
+# fixed, neutral builder identity (kernel.conf) instead of this machine's user and host name
+export KBUILD_BUILD_USER=$BUILD_USER KBUILD_BUILD_HOST=$BUILD_HOST
 make HOSTCC="$HOSTCC" CC="$CC" -j"${JOBS:-6}" Image modules dtbs 2>&1 | tee "$WORK/build-$KV.log"
 # a reset soon after a build once left every .ko zero-length (ext4 delayed allocation): flush now
 sync
@@ -20,6 +22,8 @@ ls -la arch/arm64/boot/Image arch/arm64/boot/dts/cix/sky1-orangepi-6.dtb
 KREL=$(cat include/config/kernel.release)
 [ "$KREL" = "$KV-sky1" ] || guard_die "built kernel.release is $KREL, expected $KV-sky1"
 [ "$(guard_image_release arch/arm64/boot/Image)" = "$KREL" ] || guard_die "the Image's version string is not $KREL"
+[ "$(guard_image_builder arch/arm64/boot/Image)" = "$BUILD_USER@$BUILD_HOST" ] \
+  || guard_die "the Image says it was built by '$(guard_image_builder arch/arm64/boot/Image)', not $BUILD_USER@$BUILD_HOST (KBUILD_BUILD_USER/HOST not applied)"
 m=$(sed -n '1{s/\.o$/.ko/;p}' modules.order)
 if [ -z "$m" ] || ! LC_ALL=C grep -aq "vermagic=$KREL " "$m"; then guard_die "module ${m:-?} is not built for $KREL"; fi
 guard_record_build "$WORK/linux-$KV"

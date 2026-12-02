@@ -49,7 +49,7 @@ build_track() {
       echo 'CONFIG_LOCALVERSION=\"-sky1\"' > .config
       mkdir -p include/config; echo $kv-sky1 > include/config/kernel.release
       guard_write_source_stamp '$w/$L' '$w/linux-sky1'
-      printf 'MZ\0Linux version %s (t@t) #1 SMP\0' $kv-sky1 > arch/arm64/boot/Image
+      printf 'MZ\0Linux version %s ($(builder)) #1 SMP\0' $kv-sky1 > arch/arm64/boot/Image
       echo dtb > arch/arm64/boot/dts/cix/sky1-orangepi-6.dtb
       guard_record_build '$w/$L'" ) || return 1
   [ "$t" != 7 ] || [ -f "$w/$L/seven.c" ] || return 1
@@ -108,14 +108,21 @@ retar() {  # $1 = asset, $2 = sed on BUILDINFO or "" , $3 = file to replace with
   rm -rf "$T/x"; mkdir "$T/x"; tar -C "$T/x" -xJf "$T/v/$a"
   [ -z "$2" ] || sed -i "$2" "$T/x/$L/BUILDINFO"
   [ -z "${3:-}" ] || printf '%s' "$4" > "$T/x/$L/$3"
-  tar -C "$T/x" -cJf "$T/v/$a" "$L"; resum
+  tar -C "$T/x" ${RETAR_OWNER---owner=0 --group=0 --numeric-owner} -cJf "$T/v/$a" "$L"; resum
 }
 V; rm "$T/v/$k7"; cp "$OUT/$k6" "$T/v/$k7"; resum
 expect_fail "verify: a 6.18 kernel under the kernel 7 name" "missing files|kernel.release is" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
 V; retar "$k7" "" include/config/kernel.release "$(kv_of 6.18)-sky1"
 expect_fail "verify: wrong kernel.release in a tarball" "kernel.release is" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
-V; retar "$k7" "" arch/arm64/boot/Image "Linux version $(kv_of 6.18)-sky1 (t@t)"
+V; retar "$k7" "" arch/arm64/boot/Image "Linux version $(kv_of 6.18)-sky1 ($(builder))"
 expect_fail "verify: wrong Image version string" "the Image says" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+# privacy: the builder's user@host in the Image, the builder's uid or login name on tar members
+V; retar "$k7" "" arch/arm64/boot/Image "Linux version $(kv_of 7)-sky1 (alice@workstation) #1 SMP"
+expect_fail "verify: an Image with a builder's user@host" "built by 'alice@workstation'" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+V; RETAR_OWNER="--owner=1000 --group=1000 --numeric-owner" retar "$k7" ""
+expect_fail "verify: tar members owned by a user id" "not owned by 0/0" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
+V; RETAR_OWNER="--owner=alice:0 --group=alice:0" retar "linux-$(kv_of 6.18)-sky1-$TAG-source.tar.xz" ""
+expect_fail "verify: tar members carrying a login name" "carries a user or group name" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
 V; retar "$k7" 's/^track: .*/track: 6.18/'
 expect_fail "verify: BUILDINFO names the wrong track" "BUILDINFO track is" bash "$R/scripts/verify-release.sh" "$T/v" "$TAG"
 V; retar "$k6" 's/^commit: .*/commit: 1111111111111111111111111111111111111111/'
@@ -143,7 +150,7 @@ expect_fail "package-release: dirty checkout" "local changes" env KERNEL_TRACK=7
 git -C "$R" checkout -q -- README.md
 expect_fail "package-release: EXPECT_COMMIT mismatch" "not EXPECT_COMMIT" env EXPECT_COMMIT=deadbeef KERNEL_TRACK=7 WORK="$W7" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG"
 expect_fail "package-release: KERNEL_TRACK=7 in a folder with only 6.18" "no kernel tree" env KERNEL_TRACK=7 WORK="$W6" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG"
-printf 'MZ\0Linux version %s-sky1 (t@t) #2\0' "$(kv_of 7)" > "$W7/linux-$(kv_of 7)/arch/arm64/boot/Image"
+printf 'MZ\0Linux version %s-sky1 (%s) #2\0' "$(kv_of 7)" "$(builder)" > "$W7/linux-$(kv_of 7)/arch/arm64/boot/Image"
 expect_fail "package-release: Image rebuilt outside setup.sh" "Image changed after" env KERNEL_TRACK=7 WORK="$W7" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG"
 expect_fail "package-deb: KERNEL_TRACK disagrees with the tree" "but .* is $(kv_of 6.18)-sky1" \
   env KERNEL_TRACK=7 bash "$R/scripts/package-deb.sh" kernel "$W6/linux-$(kv_of 6.18)" "$TAG" "$T/debout"

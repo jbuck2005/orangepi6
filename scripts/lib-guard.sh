@@ -86,6 +86,11 @@ guard_image_release() {  # $1 = Image
   LC_ALL=C grep -aom1 'Linux version [^ ]*' "$1" 2>/dev/null | sed 's/^Linux version //'
 }
 
+# The builder identity compiled into an Image: the "user@host" of "Linux version 7.3.5-sky1 (user@host) ...".
+guard_image_builder() {  # $1 = Image
+  LC_ALL=C grep -aom1 'Linux version [^ ]* ([^)]*)' "$1" 2>/dev/null | sed 's/^.* (\(.*\))$/\1/'
+}
+
 # Check a kernel tree against the current track and repository.
 #   $1 = tree, $2 = phase:
 #     source   made by 02-fetch-patch.sh for this track from the current repository inputs (before a build)

@@ -70,7 +70,7 @@ is_done_stage() { KERNEL_TRACK=7 WORK=$W REPO=$R bash -c "
 is_done_stage && fail "an empty stage marker counts as done" || pass "an empty (old) stage marker is not done"
 sha256sum < "$W/linux-$kv/arch/arm64/boot/Image" | cut -d' ' -f1 > "$W/.setup-$kv-stage"
 is_done_stage && pass "a stage marker with the current Image is done" || fail "current stage marker not done"
-make_tree "$W" 7 "$kv-sky1"; printf 'Linux version %s-sky1 (t@t) #2\n' "$kv" > "$W/linux-$kv/arch/arm64/boot/Image"
+make_tree "$W" 7 "$kv-sky1"; printf 'Linux version %s-sky1 (%s) #2\n' "$kv" "$(builder)" > "$W/linux-$kv/arch/arm64/boot/Image"
 is_done_stage && fail "a new Image still counts as staged" || pass "a new Image means stage runs again"
 # switching the installed track needs FORCE=1
 W=$T/switch; mkdir -p "$W"; make_tree "$W" 6.18; echo 7 > "$W/.kernel-track"
