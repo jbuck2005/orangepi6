@@ -185,14 +185,14 @@ versions). Then there is no network at all, even on Armbian. The fix is a **~30 
 `/dev/mem` under Armbian **froze the board** three times. `scripts/nic-power.sh` is kept as an experimental probe,
 gated behind `NIC_POWER_EXPERIMENTAL=1`.
 
-Workaround on branch `claude/project-thread-kimygu` (not merged): a smart-plug power cycle. `tools/plug-watch.ps1`
+Workaround on an unmerged work branch: a smart-plug power cycle. `tools/plug-watch.ps1`
 watches the serial log for "Link Up Fail" and runs `tools/plug-powercycle.sh` (at most 3 cycles an hour), which turns
 the plug off and on through the Home Assistant REST API, with retries and a loud failure. No scripts or automations
 live in Home Assistant itself. Credentials stay in a local config outside the repo.
 
 ## 2026-11-19: kernel 7 track (7.3.5)
 
-Branch `kernel-7` (named `claude/project-thread-cxukj3` until 2026-11-21), **experimental**, built from source only (no release). Details:
+Branch `kernel-7` (given that name on 2026-11-21), **experimental**, built from source only (no release). Details:
 `docs/KERNEL-7.md` on that branch.
 
 - `193c5c5` Linux 7.3.5 with a forward port of the Sky1 patches. Sky1-Linux has no 7.x set: its `patches-next`
@@ -1924,6 +1924,11 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 
 - Repo prose now says "my" and "I" instead of "our" and "we" (README, INSTALL, STATUS, HISTORY, bench and docs pages,
   and the old-firmware warning in `setup.sh`). Quoted upstream text and patch files are unchanged.
+
+## 2026-12-02: old work-branch names removed from HISTORY
+
+- Two early entries named their work branches by their temporary names; they now say "an unmerged work branch" and
+  "given that name on 2026-11-21" (`kernel-7`).
 
 ## Open items
 
