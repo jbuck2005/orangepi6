@@ -1900,12 +1900,12 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 ## 2026-12-02: probe-thread error fix prepared for upstream
 
 - The Sky1 PCIe host driver's probe returns 0 when `kthread_run()` fails, so the device stays bound with nothing set
-  up behind it. Our trees already fix this (7.3 `0113`, 6.18 `post/0066`, from the 2026-12-01 audit).
+  up behind it. My trees already fix this (7.3 `0113`, 6.18 `post/0066`, from the 2026-12-01 audit).
 - The same bug is in every upstream copy of the driver: `pci-sky1-cix.c` in cixtech/cix-linux-main (patches-6.18,
   -7.0, -7.3) and `pci-sky1.c` in Sky1-Linux/linux-sky1 (patches, -latest, -rc, -next). A one-line standalone fix
   (return `PTR_ERR(tsk)`) is drafted for each, as cix-linux-main `4023` and Sky1 `0142` (LTS) / `0046` (next).
-  Each applies to the current tree and on top of our open NVMe and AER PRs (v1 and v2). Not posted yet.
-- The missing-bus check that is the other half of our `0113`/`post/0066` is left out of this upstream patch, to keep
+  Each applies to the current tree and on top of my open NVMe and AER PRs (v1 and v2). Not posted yet.
+- The missing-bus check that is the other half of my `0113`/`post/0066` is left out of this upstream patch, to keep
   it small; it can follow on its own.
 
 ## Open items
