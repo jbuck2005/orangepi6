@@ -1609,8 +1609,8 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   carried on the kernel bump branch below (the 6.18 patch lives in `patches/6.18.66/post/`), since the board tests
   the two together.
 - Board test (2026-12-02, on the 7.3.7/6.18.66 bump builds): passed case A (monitor's power-only USB-C cable in: no
-  AUX or DPCD error lines, one "no sink" info line, DP connector disconnected, HDMI fine) on both kernels, and case D
-  (re-plug: one new info line per insert, no errors) on 6.18.66. Case C (a real DP monitor) not run: none available.
+  AUX or DPCD error lines, one "no sink" info line, DP connector disconnected, HDMI fine) and case B (USB-C port
+  empty: no DP error lines) on both kernels, and case D (re-plug: one new info line per insert, no errors) on 6.18.66. Case C (a real DP monitor) not run: none available.
 
 ## 2026-12-01: kernels bumped to 7.3.7 and 6.18.66
 
@@ -1664,7 +1664,7 @@ the fixed-regulator and DP checks; 6.18.66 also showed the HDA pool panic, fixed
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
-- Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (case A both kernels, D on 6.18.66);
+- Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (cases A and B on both kernels, D on 6.18.66);
   case C needs a real DP monitor.
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
