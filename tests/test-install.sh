@@ -26,7 +26,8 @@ echo "-- the default GRUB entry: a kernel that cannot be loaded leads to Armbian
 mkdir -p "$T/bin"
 cat > "$T/bin/findmnt" <<'EOF2'
 #!/bin/bash
-case "$*" in *--target*) echo "${BOOT_UUID:-1111-root}" ;; *) echo 1111-root ;; esac
+# like the real one, --target fails on a path that does not exist
+case "$*" in *--target*) [ -e "${*: -1}" ] || exit 1; echo "${BOOT_UUID:-1111-root}" ;; *) echo 1111-root ;; esac
 EOF2
 chmod +x "$T/bin/findmnt"
 runp() { PATH=$T/bin:$PATH run "$1"; }
@@ -79,6 +80,10 @@ grep -A12 'boot_returned' "$I" | grep -q 'configfile' && pass "test entries relo
 
 echo "-- a separate /boot partition is refused"
 expect_ok "/boot on the root filesystem passes" runp "check_boot_fs"
+# before the first install, or after another kernel package's prerm removed it, /boot/sky1 does not exist
+mkdir -p "$T/boot"
+expect_ok "a /boot/sky1 that does not exist yet passes (its parent is on the root filesystem)" runp "BOOTDIR='$T/boot/sky1/deeper'; check_boot_fs"
+expect_fail "  and is still refused when its parent is another filesystem" "not on the root filesystem" env BOOT_UUID=2222-boot PATH="$T/bin:$PATH" KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$I'; BOOTDIR='$T/boot/sky1'; check_boot_fs"
 expect_fail "/boot/sky1 on another filesystem" "not on the root filesystem" env BOOT_UUID=2222-boot PATH="$T/bin:$PATH" KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$I'; check_boot_fs"
 for f in stage make_default arm; do
   sed -n "/^$f() {/,/^}/p" "$I" | grep -q 'check_boot_fs' && pass "$f checks it" || fail "$f does not call check_boot_fs"
@@ -112,6 +117,20 @@ done
 grep -q 'why=$(board_problem)' "$SRC_REPO/scripts/setup.sh" && ! grep -q 'dmi/id/board_name' "$SRC_REPO/scripts/setup.sh" "$SRC_REPO/packaging/kernel/preinst" \
   && pass "setup.sh preflight and the preinst use the shared check, not their own" || fail "a second copy of the board check"
 
+echo "-- disarm from a sky1 kernel (package removal)"
+cat > "$T/bin/grub-script-check" <<'EOF2'
+#!/bin/sh
+exit 0
+EOF2
+chmod +x "$T/bin/grub-script-check"
+printf "menuentry 'Armbian GNU/Linux, with Linux 6.12.1-current-arm64' {\n}\n" > "$T/armbian.cfg"
+printf "menuentry 'Armbian GNU/Linux, with Linux 9.9.9-sky1' {\n}\n" > "$T/sky1first.cfg"
+cd_() { PATH=$T/bin:$PATH run "uname() { echo $1; }; KV=0.0.0; check_disarmed '$2'"; }
+expect_ok "from a sky1 kernel, an Armbian first entry passes" cd_ 7.3.7-sky1 "$T/armbian.cfg"
+expect_ok "from Armbian's kernel, its own first entry passes" cd_ 6.12.1-current-arm64 "$T/armbian.cfg"
+expect_fail "from Armbian's kernel, another first entry is refused" "not the running Armbian kernel" cd_ 6.12.9-current-arm64 "$T/armbian.cfg"
+expect_fail "a sky1 first entry is refused" "not an Armbian kernel|still referenced" cd_ 7.3.7-sky1 "$T/sky1first.cfg"
+sed -n '/^disarm() {/,/^}/p' "$I" | grep -A1 'genv unset next_entry' | grep -q check_disarmed && pass "disarm clears next_entry before the check can stop it" || fail "disarm checks before clearing next_entry"
 echo "-- kernel command line of the entries"
 cl() { PATH=$T/bin:$PATH run "NETCON_CONF=/nonexistent; $1 cmdline $2 1111-root"; }
 for m in "DEFAULT=1:acpi" ":acpi" ":dt"; do
