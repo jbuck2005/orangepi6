@@ -1904,7 +1904,8 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 - The same bug is in every upstream copy of the driver: `pci-sky1-cix.c` in cixtech/cix-linux-main (patches-6.18,
   -7.0, -7.3) and `pci-sky1.c` in Sky1-Linux/linux-sky1 (patches, -latest, -rc, -next). A one-line standalone fix
   (return `PTR_ERR(tsk)`) is drafted for each, as cix-linux-main `4023` and Sky1 `0142` (LTS) / `0046` (next).
-  Each applies to the current tree and on top of my open NVMe and AER PRs (v1 and v2). Not posted yet.
+  Each applies to the current tree and on top of my open NVMe and AER PRs (v1 and v2). Posted later the same day
+  (see below).
 - The missing-bus check that is the other half of my `0113`/`post/0066` is left out of this upstream patch, to keep
   it small; it can follow on its own.
 
@@ -1929,6 +1930,11 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 
 - Two early entries named their work branches by their temporary names; they now say "an unmerged work branch" and
   "given that name on 2026-11-21" (`kernel-7`).
+
+## 2026-12-02: probe-thread error fix posted upstream
+
+- Opened cixtech/cix-linux-main#107 (`4023` in patches-6.18, -7.0 and -7.3) and Sky1-Linux/linux-sky1#50 (`0142` and
+  `0046`, linking #107) for the probe-thread error fix. STATUS updated.
 
 ## Open items
 
@@ -1964,4 +1970,4 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
   `post/0060`): passed the board test for v2026.12.02; still untested: suspend/resume with GPU and NVMe, DP cold
   plug and unplug with a real monitor and a dock, HDMI audio playback (hands-on; wait until James is at the board).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
-- Probe-thread error fix (cix-linux-main `4023`, Sky1 `0142`/`0046`): post after a build check; then follow it.
+- Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
