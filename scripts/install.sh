@@ -387,6 +387,9 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   # rootdelay=180: initramfs-tools waits up to 180 s (default 30) for the root disk, so a failed NVMe probe at about
   # 86 s still gets its retry (initramfs/sky1-nvme-retry). Only a boot whose root disk never comes falls back later.
   c="root=UUID=$uuid ro rootwait rootdelay=180 panic=$panic sky1test=$tag$dbg clk_ignore_unused efi=noruntime$early"
+  # page_alloc.shuffle=1: turns on the page allocator shuffling built in by the hardening options (kernel.conf
+  # HARDEN_Y, docs/HARDENING.md); a kernel without CONFIG_SHUFFLE_PAGE_ALLOCATOR ignores it.
+  c="$c page_alloc.shuffle=1"
   if [ -f "$NETCON_CONF" ]; then
     local REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC
     netcon_load "$NETCON_CONF"

@@ -1,0 +1,209 @@
+#!/bin/bash
+# Cost of the kernel hardening options (kernel.conf HARDEN_Y/HARDEN_N, docs/HARDENING.md): the same benchmark set,
+# several times per boot, on a kernel without and a kernel with them, then a comparison with the spread of each.
+# Runs ON THE BOARD, as the normal user (sudo is used for dmesg and drop_caches). Follows bench/TEST-PROCESS.md:
+# pre-flight first, one folder per session that is never reused, one log per run, loggers running.
+#
+#   bench/harden-ab.sh setup                      one time: tools check, kernel source for the build test
+#   EXPECT_KERNEL=7.3.7-sky1 EXPECT_CAPS="..." FAN=on \
+#     bench/harden-ab.sh run <label> [runs]       one session on the running kernel (default 5 runs + 1 warm-up)
+#   bench/harden-ab.sh compare <A-glob> <B-glob>  e.g. compare 'base-*' 'hard-*': mean, spread and change per test
+#
+# Labels: base-<boot> for the kernel without hardening, hard-<boot> for the hardened one (base-b1, base-b2, hard-b1,
+# hard-b2). Each session records the kernel's hardening state, and `compare` refuses a "base" session that has the
+# options on or a "hard" session that has them off, so a mix-up cannot pass as a result.
+#
+# Tests (each run does all of them, in this order; the warm-up run is kept in its log but left out of the numbers):
+#   kbuild     seconds to build a kernel (tinyconfig vmlinux, make -j6) from a fixed source tree  lower is better
+#   hb-proc    hackbench, processes over sockets (scheduler + slab + usercopy)                   lower is better
+#   hb-pipe    hackbench, processes over pipes                                                   lower is better
+#   hb-thr     hackbench, threads over sockets                                                   lower is better
+#   fault      stress-ng --fault: page faults (page allocator + init_on_alloc zeroing), ops/s    higher is better
+#   fork       stress-ng --fork: process creation and exit, ops/s                                higher is better
+#   sock       stress-ng --sock: TCP over loopback (skb allocation + usercopy), ops/s            higher is better
+#   mem-rd     stress-ng --memrate read64, MB/s (memory bandwidth, should not move at all)        higher is better
+#   mem-wr     stress-ng --memrate write64, MB/s                                                 higher is better
+#   gpu        glmark2-es2-drm off-screen score (GPU sanity and throughput; skipped if missing)  higher is better
+#   npu        npu-run bench, runs per second (NPU sanity and throughput; needs NPU_MODEL)      higher is better
+# Any GPU or NPU failure, and any new kernel error or warning during the session, is reported as a FAIL.
+#
+# Environment:
+#   BENCH_LOG_BASE   log root (default /var/log/opi6-bench); sessions go to $BENCH_LOG_BASE/harden-ab/<label>-<time>/
+#   HARDEN_SRC       kernel source tree for kbuild (default ~/bench/harden-src/linux, made by `setup`)
+#   NPU_MODEL        a .cix graph for `npu-run bench` (docs/npu.md: mobilenet_v2.cix); unset = NPU test skipped
+#   KBUILD_TARGET    make target of the build test (default vmlinux), KBUILD_CONFIG its config (default tinyconfig)
+#   SECS             seconds per stress-ng test (default 20)
+set -uo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd)
+BASE=${BENCH_LOG_BASE:-/var/log/opi6-bench}/harden-ab
+HARDEN_SRC=${HARDEN_SRC:-$HOME/bench/harden-src/linux}
+KBUILD_TARGET=${KBUILD_TARGET:-vmlinux}; KBUILD_CONFIG=${KBUILD_CONFIG:-tinyconfig}; SECS=${SECS:-20}
+die() { echo "harden-ab: $*" >&2; exit 1; }
+now() { date +%s.%N; }
+klog() { echo "harden-ab: $*" | sudo -n tee /dev/kmsg >/dev/null 2>&1 || true; }  # marks on the serial capture
+
+# Hardening state of the running kernel, one key=value per line (also used by `compare` to check the labels).
+state() {
+  local cfg o v
+  cfg=/boot/config-$(uname -r)
+  # shellcheck disable=SC1090  # the hardening lists from kernel.conf
+  . <(sed -n '/^# Kernel hardening/,/^HARDEN_KEEP_N=/p' "$REPO/kernel.conf")
+  echo "kernel=$(uname -r)"; echo "version=$(cat /proc/version)"; echo "cmdline=$(cat /proc/cmdline)"
+  if [ -r /proc/config.gz ]; then cfg=/proc/config.gz; fi
+  [ -r "$cfg" ] || { echo "config=unreadable"; return; }
+  for o in $HARDEN_Y $HARDEN_N $HARDEN_KEEP_Y $HARDEN_KEEP_N; do
+    v=$(zgrep -E "^(# )?CONFIG_${o}[= ]" "$cfg" 2>/dev/null | head -1)
+    case $v in "CONFIG_$o="*) v=${v#*=} ;; *) v=n ;; esac
+    echo "cfg_$o=$v"
+  done
+  echo "ptrace_scope=$(cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || echo none)"
+  echo "legacy_tiocsti=$(cat /proc/sys/dev/tty/legacy_tiocsti 2>/dev/null || echo none)"
+  echo "shuffle=$(cat /sys/module/page_alloc/parameters/shuffle 2>/dev/null || echo none)"
+  echo "mem_auto_init=$(sudo -n dmesg 2>/dev/null | sed -n 's/.*mem auto-init: //p' | head -1)"
+  echo "governors=$(cat /sys/devices/system/cpu/cpufreq/policy*/scaling_governor 2>/dev/null | sort | uniq -c | xargs)"
+}
+
+setup() {
+  local miss="" t
+  for t in stress-ng hackbench make gcc flex bison bc python3 zgrep; do command -v $t >/dev/null || miss+=" $t"; done
+  [ -z "$miss" ] || die "missing:$miss  (sudo apt install stress-ng rt-tests build-essential flex bison bc libelf-dev libssl-dev python3)"
+  command -v glmark2-es2-drm >/dev/null || echo "note: no glmark2-es2-drm, the GPU test will be skipped (sudo apt install glmark2-es2-drm)"
+  command -v npu-run >/dev/null || echo "note: no npu-run, the NPU test will be skipped (scripts/setup.sh npu)"
+  if [ ! -f "$HARDEN_SRC/Makefile" ]; then
+    # shellcheck disable=SC1091
+    . "$REPO/kernel.conf"
+    local tb=${WORK:-$HOME/sky1-build}/linux-$KV.tar.xz
+    [ -f "$tb" ] || die "no $tb (the signed kernel.org tarball scripts/02-fetch-patch.sh keeps); any kernel tarball will do: HARDEN_SRC=<tree>"
+    local top; top=$(dirname "$HARDEN_SRC")
+    if ! { mkdir -p "$top" && tar -xf "$tb" -C "$top" && mv "$top/linux-$KV" "$HARDEN_SRC"; }; then die "could not unpack $tb"; fi
+  fi
+  echo "setup OK: build test tree $HARDEN_SRC ($(make -s -C "$HARDEN_SRC" kernelversion)), target $KBUILD_TARGET of $KBUILD_CONFIG"
+}
+
+# stress-ng bogo ops/s (real time) of one stressor
+sng() {  # $1 = stressor, $2 = instances
+  stress-ng --"$1" "$2" --timeout "${SECS}s" --metrics 2>&1 | tee -a "$RUNLOG" \
+    | awk -v s="$1" '$4 == s && $5 ~ /^[0-9]+$/ { print $9; exit }'
+}
+hb() {  # hackbench options; prints seconds
+  hackbench "$@" 2>&1 | tee -a "$RUNLOG" | sed -n 's/^Time: *//p' | tail -1
+}
+
+one_run() {  # $1 = run number, $2 = results file
+  local n=$1 out=$2 t0 v m
+  RUNLOG=$DIR/run-$n.log; : > "$RUNLOG"
+  rec() { echo "$n $1 ${2:-NA}" >> "$out"; echo "  run $n  $(printf '%-8s' "$1") ${2:-FAILED}"; }
+  klog "run $n start"; echo "== run $n $(date +%T)  temps $(temps)" | tee -a "$RUNLOG"
+  # kbuild: the same tree, config and target every time; caches dropped so each run reads the source alike
+  ( cd "$HARDEN_SRC" && make -s mrproper && make -s "$KBUILD_CONFIG" ) >> "$RUNLOG" 2>&1
+  sync; echo 3 | sudo -n tee /proc/sys/vm/drop_caches >/dev/null 2>&1
+  t0=$(now)
+  if make -s -C "$HARDEN_SRC" -j6 "$KBUILD_TARGET" >> "$RUNLOG" 2>&1; then rec kbuild "$(echo "$(now) - $t0" | bc)"; else rec kbuild; fi
+  rec hb-proc "$(hb -s 512 -l 2000 -g 10 -f 20 -P)"
+  rec hb-pipe "$(hb -s 512 -l 2000 -g 10 -f 20 -P -p)"
+  rec hb-thr  "$(hb -s 512 -l 2000 -g 10 -f 20 -T)"
+  rec fault "$(sng fault 6)"
+  rec fork  "$(sng fork 6)"
+  rec sock  "$(sng sock 4)"
+  m=$(stress-ng --memrate 4 --memrate-bytes 256M --timeout "${SECS}s" --metrics 2>&1 | tee -a "$RUNLOG")
+  rec mem-rd "$(sed -nE 's/.*memrate +([0-9.]+) read64.*/\1/p' <<<"$m" | head -1)"
+  rec mem-wr "$(sed -nE 's/.*memrate +([0-9.]+) write64.*/\1/p' <<<"$m" | head -1)"
+  if command -v glmark2-es2-drm >/dev/null; then
+    v=$(timeout 300 glmark2-es2-drm --off-screen -b build:duration=5 -b texture:duration=5 -b shading:duration=5 2>&1 \
+      | tee -a "$RUNLOG" | sed -nE 's/.*glmark2 Score: *([0-9]+).*/\1/p')
+    rec gpu "$v"
+  fi
+  if [ -n "${NPU_MODEL:-}" ]; then
+    v=$(timeout 300 npu-run bench "$NPU_MODEL" 500 2>&1 | tee -a "$RUNLOG" | sed -nE 's/.*\(([0-9.]+) per second\).*/\1/p')
+    rec npu "$v"
+  fi
+  klog "run $n end"
+}
+
+temps() {  # hottest thermal zone and the NVMe sensor, C
+  local c s
+  c=$(cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -n | tail -1)
+  s=$(for h in /sys/class/hwmon/hwmon*; do [ "$(cat "$h/name" 2>/dev/null)" = nvme ] && cat "$h"/temp1_input; done 2>/dev/null | head -1)
+  echo "cpu ${c:+$((c / 1000))}C nvme ${s:+$((s / 1000))}C"
+}
+
+run() {
+  local label=${1:?label, e.g. base-b1 or hard-b1} runs=${2:-5} i e0 e1
+  [[ $label =~ ^(base|hard)-[A-Za-z0-9_.-]+$ ]] || die "label must be base-<boot> or hard-<boot>, not '$label'"
+  [[ $runs =~ ^[1-9][0-9]*$ ]] || die "runs must be a number"
+  [ -f "$HARDEN_SRC/Makefile" ] || die "no build test tree: run '$0 setup' first"
+  DIR=$BASE/$label-$(date +%Y%m%d-%H%M%S)
+  [ -e "$DIR" ] && die "$DIR exists"   # never reused (TEST-PROCESS.md rule 1)
+  mkdir -p "$DIR" || die "cannot create $DIR (sudo mkdir -p $BASE && sudo chown $(id -un) $BASE)"
+  echo "== harden-ab $label: $runs runs + 1 warm-up into $DIR"
+  OUT="$DIR/preflight.txt" "$HERE/preflight.sh" || die "pre-flight failed; fix it first (TEST-PROCESS.md rule 5). Report: $DIR/preflight.txt"
+  state > "$DIR/state.txt"; grep -E '^(kernel|cfg_|ptrace|legacy|shuffle|mem_auto)' "$DIR/state.txt" | paste -sd' ' | fold -w 160
+  e0=$(sudo -n dmesg --level=err,crit,alert,emerg,warn 2>/dev/null | wc -l)
+  klog "session $label start ($runs runs)"
+  one_run 0 "$DIR/warmup.txt"
+  for ((i = 1; i <= runs; i++)); do one_run "$i" "$DIR/results.txt"; done
+  e1=$(sudo -n dmesg --level=err,crit,alert,emerg,warn 2>/dev/null | wc -l)
+  sudo -n dmesg --level=err,crit,alert,emerg,warn 2>/dev/null | tail -n +"$((e0 + 1))" > "$DIR/kernel-errors.txt"
+  klog "session $label end"
+  { echo "end=$(date -Is)"; echo "kernel_errors_new=$((e1 - e0))"; echo "temps_end=$(temps)"; } >> "$DIR/state.txt"
+  grep -q ' NA$' "$DIR/results.txt" && echo "FAIL: a test failed in some run (NA in $DIR/results.txt; see run-<n>.log)"
+  [ "$((e1 - e0))" = 0 ] && echo "PASS: no new kernel errors or warnings" || echo "FAIL: $((e1 - e0)) new kernel error/warning lines ($DIR/kernel-errors.txt)"
+  echo "== done: $DIR"
+}
+
+compare() {
+  [ $# = 2 ] || die "usage: compare '<A-glob>' '<B-glob>'  (folder name patterns under $BASE)"
+  python3 -I - "$BASE" "$1" "$2" <<'EOF'
+import glob, math, os, re, statistics as st, sys
+base, ga, gb = sys.argv[1:]
+LOWER = {"kbuild", "hb-proc", "hb-pipe", "hb-thr"}          # seconds: lower is better
+ORDER = ["kbuild", "hb-proc", "hb-pipe", "hb-thr", "fault", "fork", "sock", "mem-rd", "mem-wr", "gpu", "npu"]
+def load(pattern):
+    dirs = sorted(d for d in glob.glob(os.path.join(base, pattern)) if os.path.isdir(d))
+    if not dirs: sys.exit(f"no sessions match {pattern} in {base}")
+    data, kernels, bad = {}, set(), []
+    for d in dirs:
+        stt = dict(l.rstrip("\n").split("=", 1) for l in open(os.path.join(d, "state.txt")) if "=" in l)
+        kernels.add(stt.get("kernel", "?"))
+        on = stt.get("cfg_SLAB_FREELIST_HARDENED") == "y" and stt.get("cfg_INIT_ON_ALLOC_DEFAULT_ON") == "y"
+        want = os.path.basename(d).startswith("hard-")
+        if on != want: bad.append(f"{os.path.basename(d)}: label says {'hard' if want else 'base'}, kernel has hardening {'on' if on else 'off'}")
+        if stt.get("kernel_errors_new", "0") != "0": bad.append(f"{os.path.basename(d)}: {stt['kernel_errors_new']} new kernel error lines")
+        for line in open(os.path.join(d, "results.txt")):
+            n, test, v = line.split()
+            if v == "NA": bad.append(f"{os.path.basename(d)}: run {n} {test} failed"); continue
+            data.setdefault(test, []).append(float(v))
+    return dirs, data, kernels, bad
+da, A, ka, badA = load(ga); db, B, kb, badB = load(gb)
+print(f"A: {len(da)} sessions ({', '.join(map(os.path.basename, da))}), kernel {', '.join(sorted(ka))}")
+print(f"B: {len(db)} sessions ({', '.join(map(os.path.basename, db))}), kernel {', '.join(sorted(kb))}")
+for b in badA + badB: print("FAIL", b)
+print(f"\n{'test':8} {'A mean':>11} {'A cv%':>6} {'B mean':>11} {'B cv%':>6} {'n':>5} {'B vs A':>8} {'95% CI of change':>18}  verdict")
+costs = []
+for t in ORDER:
+    if t not in A or t not in B: continue
+    a, b = A[t], B[t]
+    ma, mb = st.mean(a), st.mean(b)
+    sa = st.stdev(a) if len(a) > 1 else 0.0; sb = st.stdev(b) if len(b) > 1 else 0.0
+    # cost in % (positive = B slower), and its 95% interval (Welch, normal approximation)
+    cost = (mb / ma - 1) * 100 if t in LOWER else (ma / mb - 1) * 100
+    se = math.sqrt(sa**2 / len(a) + sb**2 / len(b)) / ma * 100 if ma else 0
+    lo, hi = cost - 1.96 * se, cost + 1.96 * se
+    noise = "within noise" if lo <= 0 <= hi else ("B slower" if lo > 0 else "B faster")
+    costs.append(cost)
+    print(f"{t:8} {ma:11.2f} {sa/ma*100 if ma else 0:6.1f} {mb:11.2f} {sb/mb*100 if mb else 0:6.1f} {len(a):>2}/{len(b):<2} {cost:+7.2f}% {lo:+8.2f} .. {hi:+6.2f}%  {noise}")
+if costs:
+    g = (math.exp(st.mean([math.log(1 + c / 100) for c in costs])) - 1) * 100
+    print(f"\noverall cost (geometric mean of all tests): {g:+.2f}%   worst single test: {max(costs):+.2f}%")
+    print("acceptance (docs/HARDENING.md): overall <= 3% and no single test above 5%:",
+          "PASS" if g <= 3 and max(costs) <= 5 and not (badA or badB) else "FAIL")
+EOF
+}
+
+case ${1:-} in
+  setup) setup ;;
+  run) shift; run "$@" ;;
+  compare) shift; compare "$@" ;;
+  state) state ;;
+  *) sed -n '2,/^set -uo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2 ;;
+esac

@@ -1,0 +1,81 @@
+# Kernel hardening
+
+Both kernel tracks (7.3 and 6.18) are built with a small set of hardening options on top of the Sky1 configs. The
+set was picked to cost little speed; the cost is measured on the board, before and after, with
+[`bench/harden-ab.sh`](../bench/harden-ab.sh), and the numbers go in the results table below.
+
+## What changes
+
+All of these are off in both Sky1 configs. They are listed once, in `kernel.conf` (`HARDEN_Y`, `HARDEN_N`), and
+`scripts/02-fetch-patch.sh` applies them and checks the final `.config`: the build stops if `olddefconfig` dropped
+one.
+
+| Option | What it does | Turn it off for one boot |
+|---|---|---|
+| `SLAB_FREELIST_HARDENED` | Free-list pointers in the slab allocator are obfuscated and checked: a double free or an overwritten free pointer is caught instead of being exploitable | (build option) |
+| `SLAB_FREELIST_RANDOM` | Slab objects are handed out in random order, so heap layouts are not predictable | (build option) |
+| `SHUFFLE_PAGE_ALLOCATOR` | The page allocator's free lists are shuffled; active only with `page_alloc.shuffle=1`, which `scripts/install.sh` adds to every sky1 GRUB entry | `page_alloc.shuffle=0` |
+| `INIT_ON_ALLOC_DEFAULT_ON` | Heap and page memory is zeroed when it is allocated, so stale data never leaks into a new allocation (the usual way kernel memory reaches user space) | `init_on_alloc=0` |
+| `HARDENED_USERCOPY` | Copies to and from user space are checked against the bounds of the kernel object they touch | `hardened_usercopy=off` |
+| `LIST_HARDENED` | Cheap checks on linked-list operations; a corrupted list is reported instead of followed | (build option) |
+| `SECURITY_YAMA` | A process can only ptrace its own descendants (`kernel.yama.ptrace_scope=1`). `gdb -p <pid>` on another process needs sudo; `gdb ./prog` and `strace ./prog` work as before. Yama was already in the Sky1 `CONFIG_LSM` list, just not built | `sysctl kernel.yama.ptrace_scope=0` |
+| `LEGACY_TIOCSTI` off | No faking keyboard input into a terminal with the `TIOCSTI` ioctl (a classic way out of a sandbox) | `sysctl dev.tty.legacy_tiocsti=1` |
+
+## What stays as it is, on purpose
+
+Checked by `02-fetch-patch.sh` after `olddefconfig` (`HARDEN_KEEP_Y`, `HARDEN_KEEP_N` in `kernel.conf`):
+
+- `DEBUG_FS` on: the benchmarks and the NVMe link diagnostics read it.
+- `PANIC_ON_OOPS` on: a kernel oops reboots, so GRUB's fallback can act.
+- `MODULE_SIG` and `SECURITY_LOCKDOWN_LSM` off: kept off for the NPU module (decision of 2026-12-02). Lockdown
+  would also close `/dev/mem`, which `scripts/nic-power.sh` uses.
+- `FORTIFY_SOURCE` off (decision of 2026-12-02).
+- `INIT_ON_FREE_DEFAULT_ON` off: zeroing on free as well costs noticeably more for little gain once memory is
+  zeroed on allocation.
+
+## Building without them
+
+`KERNEL_HARDENING=0` (with the usual `KERNEL_TRACK=...`) builds the kernel without the options, for a benchmark
+baseline only. The setting is part of the tree's input hash (`scripts/lib-guard.sh`), so a tree configured one way
+is never built, staged or packaged as the other.
+
+## Measuring the cost
+
+The acceptance rule, set before the numbers are in: **the hardened kernel is at most 3% slower overall (geometric
+mean of all tests) and no single test is more than 5% slower**, with no new kernel errors and the GPU and NPU
+working. A result where a test's 95% interval includes zero counts as no change.
+
+`bench/harden-ab.sh` runs, per session, one warm-up and then 5 runs of each test:
+
+| Test | What it stresses | Why it is here |
+|---|---|---|
+| `kbuild` | Time to build a kernel (`tinyconfig` `vmlinux`, `make -j6`) from a fixed tree | A real workload: thousands of compiler processes, page faults, file I/O |
+| `hb-proc`, `hb-pipe`, `hb-thr` | hackbench (rt-tests): groups of tasks passing messages over sockets or pipes | Scheduler plus slab allocation and user copies on every message |
+| `fault` | stress-ng page faults | The page allocator and `init_on_alloc` zeroing, the most likely place for a cost |
+| `fork` | stress-ng process creation | Allocation-heavy kernel path |
+| `sock` | stress-ng TCP over loopback | Socket buffers and `HARDENED_USERCOPY` |
+| `mem-rd`, `mem-wr` | stress-ng memrate read64/write64 | Memory bandwidth; a control that should not move |
+| `gpu` | glmark2 off-screen score | GPU sanity (panthor) and throughput |
+| `npu` | `npu-run bench` runs per second | NPU sanity (the driver allocates and copies job descriptors) and throughput |
+
+Plan on the board, one session per boot so boot-to-boot differences (KASLR, shuffled memory) are part of the spread:
+
+1. `bench/harden-ab.sh setup` (once).
+2. On the current release kernel (v2026.12.02, the same source without the options): session `base-b1`, reboot,
+   `base-b2`.
+3. Build and install the hardened kernel from this branch (`KERNEL_TRACK=7`): `hard-b1`, reboot, `hard-b2`.
+4. `bench/harden-ab.sh compare 'base-*' 'hard-*'` prints each test's mean, spread (cv%), change and its 95%
+   interval, the overall cost and the verdict.
+5. If a test fails the rule, one more hardened session with `init_on_alloc=0` (`EXTRA_CMDLINE`, one-shot entry)
+   shows how much of the cost is the zeroing, the only option with a real price in published measurements.
+6. 6.18 track: the same options; one `base` and one `hard` session (3 runs) to confirm it behaves like 7.3.
+
+Every session needs the bench loggers and pre-flight (`bench/TEST-PROCESS.md`): `EXPECT_KERNEL`, `EXPECT_CAPS` and
+`FAN` as for any test set; the session folder is `/var/log/opi6-bench/harden-ab/<label>-<time>/`, with
+`preflight.txt`, `state.txt` (kernel, command line and the state of every option), `results.txt`, one log per run
+and the kernel errors seen during the session. `compare` refuses a session whose label does not match its kernel.
+Set `NPU_MODEL=<path to mobilenet_v2.cix>` (see [npu.md](npu.md)) to include the NPU test.
+
+## Results
+
+Not measured yet.

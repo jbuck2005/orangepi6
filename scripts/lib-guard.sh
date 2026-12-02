@@ -77,6 +77,8 @@ guard_inputs_hash() {
       printf '%s  %s\n' "$(sha256sum < "$f" | cut -d' ' -f1)" "$f"
     done
     printf 'track=%s kv=%s sky1=%s config=%s extra=%s\n' "$KERNEL_TRACK" "$KV" "$SKY1_COMMIT" "$SKY1_CONFIG" "${KCONFIG_EXTRA:-}"
+    # a baseline build without the hardening options (KERNEL_HARDENING=0) is a different kernel
+    echo "hardening=${KERNEL_HARDENING:-1}"
   ) | sha256sum | cut -c1-16
 }
 guard_repo_commit() { git -C "${REPO:?}" rev-parse HEAD 2>/dev/null || echo unknown; }

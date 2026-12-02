@@ -1908,6 +1908,22 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 - The missing-bus check that is the other half of our `0113`/`post/0066` is left out of this upstream patch, to keep
   it small; it can follow on its own.
 
+## 2026-12-02: kernel hardening options, with a benchmark to prove the cost
+
+- Both tracks get a low-cost hardening set (listed once in `kernel.conf`, applied by `scripts/02-fetch-patch.sh`):
+  `SLAB_FREELIST_HARDENED`, `SLAB_FREELIST_RANDOM`, `SHUFFLE_PAGE_ALLOCATOR` (switched on with `page_alloc.shuffle=1`,
+  now on every sky1 GRUB entry), `INIT_ON_ALLOC_DEFAULT_ON`, `HARDENED_USERCOPY`, `LIST_HARDENED`, `SECURITY_YAMA`,
+  and `LEGACY_TIOCSTI` off. All were off in both Sky1 configs.
+- Kept as they are, and checked after `olddefconfig`: debugfs and panic-on-oops on; module signing, lockdown,
+  `FORTIFY_SOURCE` and `INIT_ON_FREE_DEFAULT_ON` off. The build stops if any option ends up other than intended.
+- Config check against kernel.org 7.3.7 and 6.18.66 with the Sky1 configs: on both, exactly the eight options above
+  change (plus `HARDENED_USERCOPY_DEFAULT_ON`, which comes with `HARDENED_USERCOPY`). Not built or booted yet.
+- `KERNEL_HARDENING=0` builds without them (benchmark baseline only); it is part of the tree's input hash.
+- `bench/harden-ab.sh`: kernel build time, hackbench (3 modes), page faults, fork, loopback TCP, memory bandwidth,
+  GPU and NPU, 5 runs per boot on two boots per kernel, then a comparison with spread and 95% intervals. Acceptance:
+  at most 3% slower overall and no test more than 5% slower. Plan and option list: `docs/HARDENING.md`.
+- New test `tests/test-hardening.sh`.
+
 ## Open items
 
 - On Armbian, decide on `grub2/update_nvram=false` and
@@ -1941,3 +1957,5 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
   plug and unplug with a real monitor and a dock, HDMI audio playback (hands-on; wait until James is at the board).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix (cix-linux-main `4023`, Sky1 `0142`/`0046`): post after a build check; then follow it.
+- Kernel hardening (docs/HARDENING.md): build the hardened 7.3 kernel, run the `bench/harden-ab.sh` sessions
+  (base and hard, two boots each, then a short 6.18 check), record the results; release only if it passes.

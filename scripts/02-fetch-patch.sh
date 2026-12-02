@@ -65,9 +65,26 @@ esac
 # per-track config changes from kernel.conf (word splitting intended)
 # shellcheck disable=SC2086
 [ -z "${KCONFIG_EXTRA:-}" ] || ./scripts/config $KCONFIG_EXTRA
+# Hardening, the same on both tracks (docs/HARDENING.md, cost measured with bench/harden-ab.sh). All are off in both
+# Sky1 configs. KERNEL_HARDENING=0 builds without them, for A/B benchmarks only (release kernels have them; the
+# setting is part of the tree's input hash, so a tree built one way is never taken for the other).
+case ${KERNEL_HARDENING:=1} in
+  1) # shellcheck disable=SC2086  # option list from kernel.conf, word splitting intended
+     ./scripts/config $HARDEN_ON ;;
+  0) echo "== KERNEL_HARDENING=0: building WITHOUT the hardening options (benchmark baseline only)" ;;
+  *) guard_die "KERNEL_HARDENING must be 0 or 1, not '$KERNEL_HARDENING'" ;;
+esac
 make HOSTCC="$HOSTCC" CC="$CC" olddefconfig >/dev/null
 # olddefconfig must not have turned the NVRAM writers back on (a new `select` or default in a later kernel)
 ! grep -qE '^CONFIG_(EFI_VARS_PSTORE|EFI_CAPSULE_LOADER)=' .config || guard_die "the config has EFI_VARS_PSTORE or EFI_CAPSULE_LOADER on (docs/UEFI-NVRAM.md)"
+# ... nor dropped a hardening option (a missing dependency), nor changed what must stay as it is for the NPU module
+# and for debugging: debugfs and panic-on-oops on; module signing, lockdown and FORTIFY_SOURCE off.
+if [ "$KERNEL_HARDENING" = 1 ]; then
+  for o in $HARDEN_Y; do grep -qx "CONFIG_$o=y" .config || guard_die "hardening: CONFIG_$o did not stay =y after olddefconfig"; done
+  for o in $HARDEN_N; do ! grep -q "^CONFIG_$o=" .config || guard_die "hardening: CONFIG_$o is on after olddefconfig"; done
+fi
+for o in $HARDEN_KEEP_Y; do grep -qx "CONFIG_$o=y" .config || guard_die "CONFIG_$o must stay =y (docs/HARDENING.md)"; done
+for o in $HARDEN_KEEP_N; do ! grep -q "^CONFIG_$o=" .config || guard_die "CONFIG_$o must stay off (docs/HARDENING.md)"; done
 KREL=$(make -s kernelrelease)
 [ "$KREL" = "$KV-sky1" ] || { echo "unexpected kernel release $KREL (is $WORK inside a git repo?)"; exit 1; }
 # the kernel.org Makefile must be the version this track asks for
