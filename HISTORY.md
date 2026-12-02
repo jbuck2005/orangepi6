@@ -1607,15 +1607,18 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
   the message (the error exit sat inside the ratelimit test), returning the full size with an unfilled buffer.
 - Not in v2026.12.01; targets the next release. Developed on branch `fix/dptx-quiet-no-sink-aux` against 6.18.64;
   carried on the kernel bump branch below (the 6.18 patch lives in `patches/6.18.66/post/`), since the board tests
-  the two together. Board test pending: empty port and power-only cable give one info line and no errors; a real DP
-  monitor still comes up.
+  the two together.
+- Board test (2026-12-02, on the 7.3.7/6.18.66 bump builds): passed case A (monitor's power-only USB-C cable in: no
+  AUX or DPCD error lines, one "no sink" info line, DP connector disconnected, HDMI fine) on both kernels, and case D
+  (re-plug: one new info line per insert, no errors) on 6.18.66. Case C (a real DP monitor) not run: none available.
 
-## 2026-12-01: kernels bumped to 7.3.7 and 6.18.66 (not yet built or board-tested)
+## 2026-12-01: kernels bumped to 7.3.7 and 6.18.66
 
 The newest stable kernels when this was prepared were 7.3.7 and 6.18.66, one past the planned 7.3.6/6.18.65.
 Every patch now applies exactly on both (7.3: 106 patches; 6.18: the 139 Sky1 patches, 7 of them rebased here, and
-52 `post/` patches); the files each fix touches were compiled for arm64 with the track's config, with no warnings. Not yet
-built in full or tested on the board.
+52 `post/` patches); the files each fix touches were compiled for arm64 with the track's config, with no warnings.
+Both kernels were then built on the board and passed the full release-level board test (2026-12-01/02), including
+the fixed-regulator and DP checks; 6.18.66 also showed the HDA pool panic, fixed in the 2026-12-02 entry below.
 
 - Fixed regulators under ACPI (both tracks): stable 7.3.6 and 6.18.65 picked up "regulator: fixed: reject
   incompatible platform devices" (upstream f7396c2dbbc1). It turns away any device without a DT node not named
@@ -1656,12 +1659,13 @@ built in full or tested on the board.
   allocation for the device (CMA through dma-direct, kept inside the controller's DMA window by the probe's
   `dma_range_map`) and declare that as the pool. The probe fails, rather than use memory the driver does not own, if
   none is available. The boot log line is now "RSVL: 7MB DMA pool at ... (bus ...; firmware suggested 0xd0700000)".
-  Compiled for arm64 on both trees with W=1, no warnings; board test pending.
+  Compiled for arm64 on both trees with W=1, no warnings; under board test (commit cb75a46).
 
 ## Open items
 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
-- Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): board test on the next build.
+- Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (case A both kernels, D on 6.18.66);
+  case C needs a real DP monitor.
 - CIX batch A on the board: USB-C data and a watchdog reset are untested.
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
   HDMI) on the next board build.
@@ -1674,7 +1678,7 @@ built in full or tested on the board.
   comes from the cpu10-11 pair above 2.4 GHz (workaround: cap that pair at 2.4 GHz); a confidence run with the cap on
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
-- Kernels 7.3.7 and 6.18.66 (with the fixed-regulator ACPI fix): full build and board test, then release.
+- Kernels 7.3.7 and 6.18.66: built and board-tested; release once the HDA pool fix passes its board test.
 - HDA pool fix (7.3 `0107`, 6.18 `post/0060`): board test (audio works, the RSVL line shows a CMA address, no
   panic over many boots on both kernels) before the bump merges.
 - Drop 0055 (now Chen Yu's SIS_UTIL fix) once it reaches a 7.3.y release; switch Armbian `cix-7.3` and
