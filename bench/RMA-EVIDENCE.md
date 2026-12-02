@@ -43,25 +43,9 @@ Everything below is unchanged and was recorded on firmware 20261019, the latest 
 
 ## Images
 
-Text excerpts from the serial console and the test logs, rendered as images. Each one has its text file next to
-it in [rma-evidence/](rma-evidence/).
-
-**1. Kernel panic (Oops - FPAC) on Armbian's stock kernel 6.18.45** ([text](rma-evidence/01-panic.txt))
-
-![Kernel panic on the stock Armbian kernel](rma-evidence/01-panic.png)
-
-**2. Hard lockup on three CPUs at once, kernel 7.3.5** ([text](rma-evidence/02-lockup.txt))
-
-![Hard lockup on three CPUs at once](rma-evidence/02-lockup.png)
-
-**3. Memory corruption in the build tools (glibc aborts)** ([text](rma-evidence/03-heap.txt))
-
-![Memory corruption in build tools](rma-evidence/03-heap.png)
-
-**4. Same test, only the clock caps changed: cpu10-11 slowed passes 5 of 5, cpu10-11 at rated clock passes 1 of 5**
-([text](rma-evidence/04-runs.txt))
-
-![Run results with cpu10-11 slowed and at rated clock](rma-evidence/04-runs.png)
+The serial-console excerpts and their rendered images (a stock-kernel panic, a hard lockup, the heap corruption and
+the capped/uncapped run set) were removed from the repo on 2026-12-02. The summary above stands; the raw logs are
+kept offline.
 
 ## Workaround
 
