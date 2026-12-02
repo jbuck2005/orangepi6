@@ -2029,8 +2029,15 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   the addresses stay off the command line; INSTALL, README, bench/TEST-PROCESS.md and `bootlog-area.sh` updated.
 - Script, unit and test comments say "my", "this script's" or "this repo's" instead of "our"/"we".
 
+## 2026-12-02: STATUS section for the first-time install path
+
+- STATUS now has a section for the newcomer walkthrough (PR #132) and the leaner `setup.sh --prebuilt` (PR #131),
+  with the open board check of `setup.sh --prebuilt packages`, also listed in the open items. README needed no change.
+
 ## Open items
 
+- Install path: a board run of `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` to confirm the shorter
+  `--prebuilt` package list is enough on real Armbian (queued after the stress campaign).
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
 - Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost.
 - Signed release checksums: a later objective.

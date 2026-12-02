@@ -122,6 +122,18 @@
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 
+## Install path for a first-time user (2026-12-02, on main)
+- [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto
+      the SSD (an M.2-to-USB adapter, or a USB stick and `dd`), the step that stops GRUB writing UEFI variables right
+      after the Armbian install, prerequisites, and a "Reboot and check" step. README quick start and docs/packages.md
+      follow.
+- [x] `setup.sh --prebuilt` asks only for what it needs (PR #131): checks github.com instead of kernel.org, needs
+      3 GB free instead of 20, installs no build tools (`setup.sh npu` installs its own), names the Mali firmware
+      package when it is missing, explains how to make a normal user when run as root, and warns on firmware other
+      than 20261118. Tests: `tests/test-setup.sh`.
+- [ ] Board check that the shorter package list is enough on real Armbian:
+      `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` (queued after the stress campaign).
+
 ## Full-load crash (open, since 2026-11-24)
 Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run follows
 [bench/TEST-PROCESS.md](bench/TEST-PROCESS.md).
