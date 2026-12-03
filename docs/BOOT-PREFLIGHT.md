@@ -11,7 +11,7 @@ the firmware (2026-12-01). A person would remember these most of the time; a scr
 | Before every kernel build | `scripts/03-build.sh` runs `scripts/preflight-build.sh` itself | nothing is built |
 | Before a kernel change is pushed | `scripts/preflight-build.sh --both-tracks` | fix it first |
 | While configuring a tree | `scripts/02-fetch-patch.sh` checks the config rules below | the tree is not stamped as ready |
-| Arming a one-time test boot | `sudo SERIAL_CAPTURE=on scripts/install.sh arm acpi` runs `scripts/preflight-boot.sh` on the armed entry | it is disarmed again |
+| Arming a one-time test boot | `sudo SERIAL_CAPTURE=on scripts/install.sh arm acpi` runs `scripts/preflight-boot.sh` on the armed entry (`SERIAL_CAPTURE` goes after `sudo`, which drops variables set before it; arm stops before changing anything without it) | it is disarmed again |
 | Before every reboot into a new or test kernel | `sudo SERIAL_CAPTURE=on scripts/preflight-boot.sh --reboot` | no reboot |
 | Checking an entry before arming it (a hand-made one too) | `sudo SERIAL_CAPTURE=on scripts/preflight-boot.sh --entry '<title>'` | fix the entry |
 
@@ -76,7 +76,11 @@ and checks that entry, the way back, and the board. It changes nothing in GRUB.
   kernel known to boot. A kernel never seen booting on this board as the default is refused. This repository's
   "Sky1 (acpi)" default with its automatic fallback is a warning only (a hang still needs a reset either way).
 - The one-time entry is not also the default (no way back otherwise).
-- The way-back kernel exists and has booted on this board. "Booted here" means: in
+- The way-back kernel exists and has booted on this board. One exception, a warning: `install.sh stage` replaces
+  `/boot/sky1`, so after staging a test kernel the "Sky1 (acpi)" default boots that same kernel. That is accepted
+  when the default's automatic fallback is in `grub.cfg` and entry 0 (Armbian) is a kernel seen booting here: a hang
+  then costs up to two resets (back to the Sky1 default, then GRUB falls back to Armbian). With no proven fallback
+  behind an untested way back, the boot is refused. "Booted here" means: in
   `/var/lib/sky1/preflight/booted-kernels` (every run records the running kernel once it is up 120 s), running now,
   in a bench logger's per-boot kernel log, or in a persistent journal. A distribution kernel not yet seen is a warning.
 - Every GRUB entry, the fallbacks included, has `efi=noruntime`, and `grub2/update_nvram` is false, so GRUB package

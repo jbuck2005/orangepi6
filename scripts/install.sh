@@ -588,6 +588,12 @@ check_disarmed() {  # $1 = grub.cfg
 arm() {  # $1 = mode
   local mode=${1:?usage: arm dt|acpi}
   [ "$mode" = dt ] || [ "$mode" = acpi ] || die "mode must be dt or acpi"
+  # the boot checklist at the end needs the operator's word on the serial capture; ask before anything is changed.
+  # sudo drops variables set before it, so they go after it: sudo SERIAL_CAPTURE=on scripts/install.sh arm acpi
+  case "${SERIAL_CAPTURE:-}" in on|none) ;; *)
+    die "SERIAL_CAPTURE is not set (sudo drops it when it is set before sudo). Run: sudo SERIAL_CAPTURE=on $0 arm $mode
+       (on: the serial capture of the debug UART is running; none: no serial adapter). Nothing was changed" ;;
+  esac
   need_root; load_build; check_boot_fs; verify
   local tmpcfg; tmpcfg=$(mktemp)
   write_snippet "$GRUB_SNIPPET" "$mode"
@@ -603,11 +609,11 @@ arm() {  # $1 = mode
   grep -A20 "menuentry \"$ENTRY_PREFIX ($mode)\"" /boot/grub/grub.cfg | sed 's/^/    /'
   ok "armed for ONE boot; afterwards GRUB falls back to entry 0 (Armbian)"
   # the pre-boot checklist (docs/BOOT-PREFLIGHT.md) on the armed entry; a boot it refuses is not left armed
-  if ! bash "$REPO/scripts/preflight-boot.sh" --entry "$ENTRY_PREFIX ($mode)"; then
+  if ! SERIAL_CAPTURE=$SERIAL_CAPTURE NETCONSOLE=${NETCONSOLE:-} bash "$REPO/scripts/preflight-boot.sh" --entry "$ENTRY_PREFIX ($mode)"; then
     genv unset next_entry
     die "boot preflight failed (above): disarmed again, the next boot is the default. Fix the failures and arm again"
   fi
-  echo "  reboot with: sudo SERIAL_CAPTURE=on $REPO/scripts/preflight-boot.sh --reboot"
+  echo "  reboot with: sudo SERIAL_CAPTURE=$SERIAL_CAPTURE $REPO/scripts/preflight-boot.sh --reboot"
 }
 
 prune() {  # remove module trees of sky1 releases other than the one running now

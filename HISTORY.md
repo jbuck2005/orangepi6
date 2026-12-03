@@ -2134,6 +2134,16 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   6.18.66 and edge 7.3.7.
 - STATUS upstream list updated; open items now track both PRs through review.
 
+## 2026-12-03: boot checklist: a staged test kernel with a proven fallback; `install.sh arm` and `SERIAL_CAPTURE`
+
+- From the board's first `install.sh arm acpi`: `install.sh stage` replaces `/boot/sky1`, so the "Sky1 (acpi)" default
+  (the way back from the one-time test boot) boots the same untested kernel, and the check refused the boot. It is now
+  a warning when the default's automatic fallback is in `grub.cfg` and entry 0 is a kernel seen booting here (a hang
+  costs up to two resets); with no proven fallback it is still refused.
+- `install.sh arm` stops before changing anything when `SERIAL_CAPTURE` is not set (sudo drops it when it is set
+  before `sudo`), and passes `SERIAL_CAPTURE` and `NETCONSOLE` to the boot check explicitly. The package's
+  `orangepi6-install` help and postinst hint say so.
+
 ## Open items
 
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
