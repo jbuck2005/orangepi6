@@ -2144,6 +2144,14 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   before `sudo`), and passes `SERIAL_CAPTURE` and `NETCONSOLE` to the boot check explicitly. The package's
   `orangepi6-install` help and postinst hint say so.
 
+## 2026-12-03: `orangepi6-check` names a repo-staged kernel instead of failing with "mkdir: Permission denied"
+
+- On the board the kernel-7 package was installed while a 6.18 kernel staged from the repository sat in `/boot/sky1`.
+  `orangepi6-check` took the build folder from `/boot/sky1/kernel.release` (`/usr/lib/orangepi6/6.18.66-sky1`, which
+  the package does not have) and stopped with a bare "mkdir: Permission denied". It now checks that the package has
+  that kernel, and otherwise says the kernel was not installed from a package, which kernel the package has, and to
+  use `scripts/setup.sh check` from the checkout. Test in `tests/test-tools.sh`.
+
 ## 2026-12-03: test kernels get their own release name and boot folder (`SKY1_TEST=1`, `-sky1t`, `/boot/sky1-test`)
 
 - From the board's first `install.sh arm acpi`: staging a test kernel replaced the release kernel in `/boot/sky1`, so
@@ -2153,8 +2161,11 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   `/boot/sky1` stays the default and a way back that has booted here. `install.sh unstage-test` removes a test kernel
   again. A test kernel is refused by `install.sh default`, `setup.sh` (except `source` and `build`) and
   `package-release.sh`; a test tree's input stamp differs from a release tree's (release stamps are unchanged).
-- Docs in docs/BOOT-PREFLIGHT.md; tests in `tests/test-test-kernel.sh` and `tests/test-preflight-boot.sh`. Not yet
-  run on the board.
+- Docs in docs/BOOT-PREFLIGHT.md; tests in `tests/test-test-kernel.sh` and `tests/test-preflight-boot.sh`.
+- First board run: `install.sh stage` with `SKY1_TEST=1` failed "initrd lacks the boot logger". The initramfs hook only
+  ran for the kernel in `/boot/sky1`, so a `-sky1t` initrd had no boot logger, its conf, busybox or the NVMe probe
+  retry. The hook now takes the kernel in `/boot/sky1-test` too (tested by running the hook for both kernels).
+  `setup.sh preflight` and `packages` are allowed with `SKY1_TEST=1` (they install nothing kernel-specific).
 
 ## 2026-12-03: kernel hardening options, with a benchmark to prove the cost
 
