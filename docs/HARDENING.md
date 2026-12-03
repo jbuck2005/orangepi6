@@ -122,39 +122,58 @@ Set `NPU_MODEL=<path to mobilenet_v2.cix>` (see [npu.md](npu.md)) to include the
 
 ## Results
 
-### 7.3.7, first A/B (2026-12-03)
+### Kernel 7 (7.3.7): verdict
 
-Two base sessions on the v2026.12.02 kernel and two hard sessions on the same source with the options, 10 runs per
-kernel. Change = how much slower the hardened kernel is.
+**Accepted (2026-12-03).** The full set costs **+2.81% overall** with the NPU number, about **+1.9% without it**
+(the NPU-only sessions show no NPU cost). Only loopback TCP is over 5%. With zeroing on allocation switched off
+(`init_on_alloc=0`) it is about +1.3% and every test is at or under 5%; `HARDENING=speed` also switches off the
+user-copy checks and page shuffling, so it costs that or less. Both are within the cost accepted on 2026-12-03 (about 3.5%, with a
+documented way back).
 
-| Test | Change | Note |
-|---|---|---|
-| overall (geometric mean) | +3.46% | over the original 3% bar |
-| `sock` (TCP over loopback) | +7.0% (95%: +6.4 .. +7.7) | the largest real cost: socket buffers zeroed on allocation, user copies checked |
-| `hb-proc` (hackbench, sockets) | +4.75% | same causes |
-| `fork` | +3.6% | allocation-heavy |
-| `fault` (page faults) | +2.9% | zeroing of new page-cache pages, page shuffling |
-| `npu` | +17.8% | not conclusive: the base sessions alone spread by 14.8% (cv); NPU-only sessions to follow |
+Sessions (`bench/harden-ab.sh` at `aa5d75b`, each in its own boot): 3 base sessions on the v2026.12.02 kernel, 3
+hard sessions on the same source with the options (test slot, `7.3.7-sky1t`), 2 `diag-noinit` sessions (the hardened
+kernel with `init_on_alloc=0`), and 20-run NPU-only sessions on each kernel. Change = how much slower than base;
+the interval is the 95% interval of the change.
 
-### 7.3.7, hardened with `init_on_alloc=0` (2026-12-03, `diag-noinit-b1`)
+| Test | Full set | 95% interval | With `init_on_alloc=0` | 95% interval |
+|---|---|---|---|---|
+| `kbuild` (kernel build) | +0.44% | noise | | |
+| `hb-proc` (hackbench, sockets) | +4.06% | +2.39 .. +5.73 | +3.43% | |
+| `hb-pipe` (hackbench, pipes) | -1.18% | noise | | |
+| `hb-thr` (hackbench, threads) | +4.03% | +2.58 .. +5.48 | +3.99% | |
+| `fault` (page faults) | +3.00% | +1.44 .. +4.56 | +2.28% | |
+| `fork` | +3.51% | +2.57 .. +4.44 | +2.54% | |
+| `sock` (TCP over loopback) | **+6.58%** | +6.07 .. +7.09 | +1.89% | +1.15 .. +2.64 |
+| `mem-rd` (memory read bandwidth) | -4.76% | noise (hard cv 6.2%, base 0.8%) | -5.15% | |
+| `mem-wr` (memory write bandwidth) | +1.73% | | +1.43% | |
+| `gpu` (glmark2) | +1.90% | noise | +2.13% | noise |
+| `npu` (in the full sessions) | +12.52% | noise (base cv 14.8%) | +6.06% | noise |
+| `npu`, NPU-only sessions (20 runs each) | **-3.48%** | -11.10 .. +4.15: no cost | | |
+| **overall** (geometric mean) | **+2.81%** (about +1.9% without `npu`) | | **+1.68%** (about +1.3% without `npu`) | |
 
-One session (5 runs) of the hardened kernel booted with zeroing on allocation switched off, against the same 10
-base runs. Overall **+1.92%**.
+Empty cells: not reported for that set. Spread between runs: cv 0.4-3.5% for the CPU and memory tests, about
+2.8% for the GPU, 11-15% for the NPU (why the NPU number in the full sessions says nothing; the NPU-only sessions
+settle it).
 
-| Test | Change | Against the full set |
-|---|---|---|
-| `sock` | +2.80% (95%: +2.30 .. +3.30) | was +7.0%: zeroing is most of the TCP cost |
-| `hb-proc` | +0.19% (noise) | was +4.75% |
-| `fork` | +0.98% (noise) | was +3.6% |
-| `fault` | +2.52% (95%: +0.38 .. +4.66) | was +2.9%: not zeroing; page shuffling is the likely rest |
-| `hb-thr` | +7.26% (95%: +5.72 .. +8.80) | not seen with the full set; read as session-to-session spread |
-| `gpu` | +4.69% (95%: +1.79 .. +7.59) | none of the options touch the GPU, so this also shows the spread between sessions |
-| `npu` | +5.34% (95%: -6.45 .. +17.13) | not conclusive |
-| `kbuild`, `hb-pipe`, `mem-rd` | within noise | |
+What it means:
 
-So `INIT_ON_ALLOC_DEFAULT_ON` costs most of the 3.5%, and `HARDENING=speed` takes it away. With only one session,
-the `hb-thr` and `gpu` results show that single sessions differ by up to about 5% on their own; the spread runs
-below decide the final numbers.
+- **Zeroing on allocation (`INIT_ON_ALLOC_DEFAULT_ON`) is the TCP cost**: switched off, loopback TCP goes from
+  +6.6% to +1.9%. Its share of fork and page faults is about one percentage point each.
+- **The rest (about 2-4% on hackbench, fork and page faults)** comes from the options that stay on with
+  `init_on_alloc=0`: user-copy checks, slab free-list checks and randomisation, page shuffling.
+- **Memory read bandwidth** is not slower: the hard sessions are faster on average but much less even (cv 6.2%
+  against 0.8%), most likely because page shuffling changes which physical pages each run gets.
+- **GPU and NPU**: no cost beyond the noise; both work on the hardened kernel.
+- **Real workloads**: the kernel build, the closest test to everyday use, is +0.4% (noise). The costs show up in
+  system-call-heavy loops (messaging, process creation, loopback networking).
 
-Still to come: a third base and hard session, NPU-only sessions (`base-npu1`, `hard-npu1`), a second
-`diag-noinit` session, then the 6.18 track.
+### Kernel 7: the first sessions (2026-12-03, for the record)
+
+The first A/B (2 base and 2 hard sessions) gave +3.46% overall, `sock` +7.0%, `hb-proc` +4.75%, `fork` +3.6%,
+`fault` +2.9%, `npu` +17.8% (noise). One early `diag-noinit` session gave +1.92% overall, with `hb-thr` +7.3% and
+`gpu` +4.7%: single sessions differ by up to about 5% on their own, which is why the verdict above uses three
+sessions per kernel, each in its own boot.
+
+### 6.18 (6.18.66)
+
+Not measured yet: one base and one hard session follow.
