@@ -175,6 +175,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       cixtech/bios#7.
 - [x] That `llama-bench` load on 20261118, uncapped, 7.3.5: 3 of 3 clean over about 17 minutes, pp512 47.2-47.3
       t/s, CPU peak 64 °C (`bench/FIRMWARE-20261118-DIFF.md`).
+- [x] Crash-hunt campaign on 20261118, release 7.3.7 kernel, uncapped (2026-12-03): 0 crashes in 11.7 hours. Crash
+      reproducer 20 of 20; everything at once (reproducer, GPU, memory test and NPU, governor pinned) 12 of 12;
+      overnight soak 15 of 15 rounds (a full kernel build plus memory stress each), 0 memory errors. Every core held
+      its rated clock (cpu10-11 at 2.5 GHz), no throttle or cap events, the 32/28 W limiter never engaged. Peaks 70 C
+      CPU, 37 W at the wall. These sets are the "before" baseline for an A/B of re-pasting the SoC.
 - [x] ~~The same load on 20261019 as a control~~ Dropped with the A-B-A swap (2026-12-02).
 
 ## NVMe probe timeout after a warm reboot (fixed 2026-12-01, released in v2026.12.01)
