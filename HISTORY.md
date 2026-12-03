@@ -2044,10 +2044,24 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - These sets are the "before" baseline for an A/B of re-pasting the SoC. STATUS and
   `bench/FIRMWARE-20261118-DIFF.md` updated.
 
+## 2026-12-03: armbian/build#11652 merged; board notes
+
+- armbian/build#11652 was approved by igorpecovnik and merged by EvilOlaf (04:45 UTC). Armbian's `cix-7.3` (edge)
+  set now carries the v2 AER storm guard (4016) and NVMe warm-reboot fix (4022).
+- The bench logger was reinstalled on the board from main (`sudo bench/benchlog.sh install`); the per-CPU clock
+  fields are now filled in, so the 7.3.7 sensors fix (PR #130) is confirmed on hardware.
+- `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` passed on Armbian 26.04. That board already had every
+  package, so a freshly flashed image is still untested (open item kept).
+- The GPU `_CCA` question for Armbian's `cix-p1` kernel is unverified on hardware: the Armbian kernel installed as
+  the board's fallback is the generic 6.18.45 (`current-arm64`), which has `CONFIG_DRM_PANTHOR` off, so it cannot
+  show how panthor behaves with the firmware's coherent `_CCA`. Added as an open item.
+
 ## Open items
 
-- Install path: a board run of `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` to confirm the shorter
-  `--prebuilt` package list is enough on real Armbian (queued after the stress campaign).
+- Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
+  2026-12-03 run passed on a board that already had every package).
+- Armbian GPU `_CCA`: confirm on hardware that Armbian's `cix-p1` kernel needs the GPU non-coherent override (the
+  firmware DSDT says coherent). Needs an Armbian `cix-p1` kernel with panthor on the board.
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
 - Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost.
 - Signed release checksums: a later objective.

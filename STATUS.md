@@ -131,8 +131,9 @@
       3 GB free instead of 20, installs no build tools (`setup.sh npu` installs its own), names the Mali firmware
       package when it is missing, explains how to make a normal user when run as root, and warns on firmware other
       than 20261118. Tests: `tests/test-setup.sh`.
-- [ ] Board check that the shorter package list is enough on real Armbian:
-      `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` (queued after the stress campaign).
+- [x] Board check on Armbian 26.04 (2026-12-03): `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` passed,
+      but that board already had every package, so it proves no missing-package path.
+- [ ] Same check on a freshly flashed Armbian image, to confirm the shorter package list is enough from scratch.
 
 ## Full-load crash (open, since 2026-11-24)
 Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run follows
@@ -303,7 +304,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [ ] NVMe warm-reboot fix (shut the firmware's NVMe down at the ACPI scan, then quiesce), posted 2026-12-01:
       armbian/build#11628 approved by igorpecovnik and merged into Armbian main the same day;
       cixtech/cix-linux-main#106 and Sky1-Linux/linux-sky1#49 open, both at v2 since 2026-12-02.
-      armbian/build#11652 (open, 2026-12-02): updates the `cix-7.3` (edge) copies of 4016 (AER) and 4022 (NVMe) to v2.
+      armbian/build#11652 (merged 2026-12-03 04:45 UTC, approved by igorpecovnik, merged by EvilOlaf): updates the
+      `cix-7.3` (edge) copies of 4016 (AER) and 4022 (NVMe) to v2, so Armbian edge now carries both v2 fixes.
 - [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
       32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
       Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. K Prateek Nayak (AMD) added a
