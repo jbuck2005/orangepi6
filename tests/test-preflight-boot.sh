@@ -10,7 +10,8 @@ ARM=6.18.45-current-arm64 CIX=6.18.66-current-cix-p1 SKY=7.3.7-sky1
 mkdir -p "$RD/boot/grub" "$RD/boot/sky1" "$RD/etc/default" "$T/bin"
 # a kernel image: the banner as /proc/version prints it
 banner() { echo "Linux version $1 (build@orangepi6) (gcc 15) #1 SMP PREEMPT"; }
-printf 'MZ\0\0%s\n\0pad' "$(banner $SKY)" > "$RD/boot/sky1/vmlinuz"
+# a real Image also holds the banner's template (no build number, no date) before the banner itself
+printf 'MZ\0\0Linux version %s (build@orangepi6) (gcc 15) # SMP PREEMPT \n\0%s\n\0pad' $SKY "$(banner $SKY)" > "$RD/boot/sky1/vmlinuz"
 printf 'MZ\0\0pad\0' > "$RD/boot/vmlinuz-$ARM"; printf 'xx%s\n\0' "$(banner $ARM)" | gzip -c >> "$RD/boot/vmlinuz-$ARM"
 printf 'MZ\0\0%s\n\0' "$(banner $CIX)" > "$RD/boot/vmlinuz-$CIX"
 # modules: the Sky1 kernel has NVMe and ext4 built in; the Armbian kernels have them as modules
@@ -91,9 +92,10 @@ arm() {
 }
 command -v grub-editenv >/dev/null || { echo "  skip: grub-editenv not installed"; done_testing; exit; }
 # pre <args...>: the preflight against the stand-in root, the Armbian 6.18.45 kernel known to boot (it is running)
+# shellcheck disable=SC2120  # called with --reboot and --entry through expect_ok/expect_fail
 pre() {
   env SKY1_PF_ROOTDIR="$RD" SKY1_PF_SYSTEM=0 SKY1_FORCE=1 SKY1_PF_ROOT_UUID=$U SKY1_PF_BOOT_UUID=$U SKY1_PF_ROOT_FSTYPE=ext4 \
-    SKY1_PF_UPTIME="${UPT:-600}" SKY1_PF_PROC_VERSION="$(banner $ARM)" SKY1_PF_STATE="$T/state" SERIAL_CAPTURE="${SC-on}" \
+    SKY1_PF_UPTIME="${UPT:-600}" SKY1_PF_PROC_VERSION="$(banner "${RUNNING:-$ARM}")" SKY1_PF_STATE="$T/state" SERIAL_CAPTURE="${SC-on}" \
     bash "$P" "$@"
 }
 
@@ -150,6 +152,16 @@ grep -q "way back if this boot fails: 'Armbian GNU/Linux'" "$T/out" && pass "the
 WITH_DEFAULT=1 mkcfg "$CIXLINE"; arm '' sky1_failed=1
 expect_ok "after a failed Sky1 boot, the default is Armbian again" pre
 grep -q "next boot: the default entry '0'" "$T/out" && pass "default resolved to entry 0" || fail "default not entry 0"
+
+echo "-- the running Sky1 kernel as the way back"
+WITH_DEFAULT=1 mkcfg "$CIXLINE"; arm 'cix-p1 test'
+RUNNING=$SKY expect_ok "passes" pre
+grep -q 'way-back kernel (7.3.7-sky1) has booted' "$T/out" && pass "matched against /proc/version past the banner template" || fail "running Sky1 kernel not recognised as the way back"
+
+echo "-- addresses stay out of the output"
+mkcfg "$CIXLINE netconsole=6665@192.0.2.10/end0,6666@192.0.2.1/02:00:5e:00:53:01"; arm 'cix-p1 test'
+pre > "$T/out" 2>&1
+! grep -qE '192\.0\.2\.|02:00:5e' "$T/out" && grep -q 'netconsole=6665@<ip>/end0,6666@<ip>/<mac>' "$T/out" && pass "IP and MAC addresses masked" || fail "addresses printed"
 
 echo "-- the board right now"
 mkcfg "$CIXLINE"; arm 'cix-p1 test'

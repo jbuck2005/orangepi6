@@ -7,9 +7,15 @@
 # as "probably not needed".
 
 PF_FAILS=0 PF_WARNS=0 PF_N=0 PF_REPORT=""
+# pf_mask: IPv4 addresses and MAC addresses out of a line (command lines can carry netconsole= or ip= with the
+# board's and the log host's addresses; reports get posted).
+pf_mask() {
+  sed -E 's/(^|[^0-9.])([0-9]{1,3}\.){3}[0-9]{1,3}([^0-9.]|$)/\1<ip>\3/g; s/[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}/<mac>/g'
+}
 # pf <PASS|FAIL|WARN|INFO> <text>: print and record one result.
 pf() {
   local st=$1; shift
+  set -- "$(pf_mask <<<"$*")"
   PF_N=$((PF_N + 1))
   case "$st" in FAIL) PF_FAILS=$((PF_FAILS + 1)) ;; WARN) PF_WARNS=$((PF_WARNS + 1)) ;; esac
   printf '[%02d] %-4s %s\n' "$PF_N" "$st" "$*"

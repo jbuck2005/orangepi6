@@ -63,17 +63,25 @@ resolve() {
   else return 1; fi
 }
 
+# pick_banner: from every "Linux version ..." string in an image, the real banner. An Image also holds the banner's
+# template from init/version.c ("... # SMP PREEMPT", no build number or date), often first; /proc/version is the
+# one with "#<number>" and the build date.
+pick_banner() {
+  local all; all=$(LC_ALL=C grep -ao 'Linux version [0-9][^[:cntrl:]]*' 2>/dev/null)
+  [ -n "$all" ] || return 1
+  grep -m1 ' #[0-9]' <<<"$all" || head -n1 <<<"$all"
+}
 # image_banner <kernel file>: the "Linux version ..." line compiled into it, from a plain arm64 Image or from a
 # gzip, zstd or xz payload inside it (Armbian's vmlinuz files are compressed).
 image_banner() {
   local f=$1 b off magic dec
-  b=$(LC_ALL=C grep -aom1 'Linux version [0-9][^[:cntrl:]]*' "$f" 2>/dev/null)
+  b=$(pick_banner < "$f")
   if [ -n "$b" ]; then echo "$b"; return 0; fi
   for magic in '\x1f\x8b\x08' '\x28\xb5\x2f\xfd' '\xfd\x37\x7a\x58\x5a\x00'; do
     case $magic in '\x1f'*) dec="gzip -dc" ;; '\x28'*) dec="zstd -dcq" ;; *) dec="xz -dcq" ;; esac
     command -v "${dec%% *}" >/dev/null || continue
     for off in $(LC_ALL=C grep -obUaP "$magic" "$f" 2>/dev/null | cut -d: -f1 | head -5); do
-      b=$(tail -c +"$((off + 1))" "$f" | $dec 2>/dev/null | LC_ALL=C grep -aom1 'Linux version [0-9][^[:cntrl:]]*')
+      b=$(tail -c +"$((off + 1))" "$f" | $dec 2>/dev/null | pick_banner)
       if [ -n "$b" ]; then echo "$b"; return 0; fi
     done
   done
@@ -327,8 +335,9 @@ if [ "$SYSTEM" = 1 ]; then
   [ -z "$busy" ] && pf PASS "no build, package install or stress run in progress" || pf FAIL "still running (a reboot would kill it mid-run): $busy"
   sync; dirty=$(awk '/^Dirty:/ {print $2}' /proc/meminfo)
   [ "${dirty:-0}" -lt 10240 ] && pf PASS "sync done (${dirty} kB dirty)" || pf WARN "sync done but ${dirty} kB still dirty; wait and sync again"
-  bios=$(cat /sys/class/dmi/id/bios_version 2>/dev/null)
-  case "$bios" in *W47M261118*) pf PASS "firmware $bios (20261118)" ;; *) pf WARN "firmware '${bios:-unknown}' is not 20261118, the tested firmware" ;; esac
+  # the SMBIOS version string says nothing useful ("v1.0_for_opi6_linux"); the release date tells the builds apart
+  bdate=$(cat /sys/class/dmi/id/bios_date 2>/dev/null); [ -n "$bdate" ] || bdate=$(dmidecode -s bios-release-date 2>/dev/null)
+  case "$bdate" in 11/18/2026) pf PASS "firmware dated $bdate (20261118)" ;; *) pf WARN "firmware dated '${bdate:-unknown}', not 11/18/2026 (20261118, the tested firmware)" ;; esac
   np=$(find /sys/fs/pstore -type f 2>/dev/null | wc -l)
   [ "$np" = 0 ] || pf INFO "pstore holds $np crash records from an earlier boot; save them before rebooting"
 fi
