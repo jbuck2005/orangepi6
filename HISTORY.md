@@ -2089,8 +2089,10 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   entries that way (`keep_bootcon`, the UART last); the everyday default entry is unchanged.
 - The checklist and the reason for each rule: [docs/BOOT-PREFLIGHT.md](docs/BOOT-PREFLIGHT.md). Tests:
   `tests/test-preflight-boot.sh` (this morning's entry is refused, the corrected one passes, and the other mistakes)
-  and `tests/test-preflight-build.sh`. Not yet run on the board, and `--both-tracks` not yet run against the real
-  tarballs.
+  and `tests/test-preflight-build.sh`.
+- Board runs (merged as PR #139): `preflight-boot.sh` passed on the Armbian test entries; the serial-console rule
+  caught the silent-serial case; `preflight-build.sh --both-tracks` correctly fails on trees still stamped with the
+  v2026.12.02 release commit (2a519d4).
 
 ## 2026-12-03: `setup.sh` recognises firmware 20261118 by its date
 
@@ -2115,16 +2117,21 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Preflight scripts are in PR #139 (open). The firmware-date fix for `setup.sh` (PR #140) is merged; see the entry
   above.
 
+## 2026-12-03: preflight checklist passes on the board; cause of the Armbian edge 7.3.7 stall
+
+- The boot and build checklist (PR #139) is merged and ran live on the board: see the board-run line in its entry.
+- The Armbian `cix-p1` edge 7.3.7 stall at 1.44 s: `ARMH0011:02` (the debug UART at 0x040d0000) probes late, most
+  likely because of Armbian's 4005 ACPI pinctrl deferral. `ARMH0011:03` then registers first and takes `ttyAMA2`,
+  the name the `console=` option points to, so the console lands on a UART with nothing attached and
+  `pl011_console_write` spins. Fix: `cix-7.3/4026` on branch `fix/cix-edge-uart-names` of my Armbian fork; board
+  test in progress.
+
 ## Open items
 
-- Pre-boot and pre-build checklist (2026-12-03): first run on the board (`preflight-boot.sh` before the next test
-  boot) and on the build machine (`preflight-build.sh --both-tracks`).
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
 - Armbian GPU coherency fix (4024): open the Armbian PR (verified on 6.18.66, 2026-12-03).
-- Armbian `cix-p1` edge 7.3.7: find why `ARMH0011:02` (debug UART, earlycon) never registers and the boot stalls at
-  1.44 s, then report it to Armbian.
-- Preflight scripts (PR #139): merge.
+- Armbian `cix-p1` edge 7.3.7 UART stall: finish the board test of `cix-7.3/4026`, then send it to Armbian.
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
 - Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost.
 - Signed release checksums: a later objective.

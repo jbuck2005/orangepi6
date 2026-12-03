@@ -312,7 +312,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       and glmark2 `--validate` gives the same per-scene results as my 7.3.7 kernel.
 - [ ] Armbian `cix-p1` edge 7.3.7 stalls at 1.44 s on my board (2026-12-03): `ARMH0011:00`, `:01` and `:03`
       register, but `ARMH0011:02` (the debug UART at 0x040d0000, which is also the earlycon) never does, and the
-      boot goes no further. Not yet reported.
+      boot goes no further. Cause found: `ARMH0011:02` probes late (most likely Armbian's 4005 ACPI pinctrl defer),
+      so `:03` takes the name `ttyAMA2` that the command line's console points to, and `pl011_console_write` spins.
+      Fix: `cix-7.3/4026` on branch `fix/cix-edge-uart-names` of my Armbian fork; board test in progress.
 - [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
       32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
       Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. K Prateek Nayak (AMD) added a
