@@ -135,6 +135,18 @@
       but that board already had every package, so it proves no missing-package path.
 - [ ] Same check on a freshly flashed Armbian image, to confirm the shorter package list is enough from scratch.
 
+## Kernel hardening cost (open, 2026-12-03, branch `feat/kernel-hardening-v2`)
+A small hardening set (slab free-list hardening and randomisation, page allocator shuffle, zeroing on allocation,
+hardened user copies, list checks, Yama, no `TIOCSTI`) is approved for both tracks if a before/after benchmark on
+the board shows it is cheap. Bar, set before measuring: at most 3% slower overall (geometric mean) and at most 5%
+slower on any single test.
+- [x] Kernel 7 (7.3.7) A/B: **fails the bar.** Overall cost 3.5% (limit 3%). TCP sockets over loopback were 7%
+      slower and the NPU 18% slower, but the NPU baseline runs were noisy, so that figure is not firm. Most other
+      tests were 0-5% slower.
+- [ ] More short runs on both kernels to measure the run-to-run spread, so the cost can be told apart from noise.
+- [ ] 6.18.66 A/B: results still to come.
+- Nothing is merged; the release kernels carry none of these options.
+
 ## Full-load crash (open, since 2026-11-24)
 Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run follows
 [bench/TEST-PROCESS.md](bench/TEST-PROCESS.md).
@@ -293,7 +305,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       `cix-p1.conf` already passes `clk_ignore_unused` (with `efi=noruntime nowatchdog` and others). Without it,
       `clk_disable_unused` gates the SCMI clocks, which have no ACPI consumers, including the live DDR, CI-700, DSU
       and CPU PLL clocks. That fragility is real on both tracks; a cleaner fix (mark ACPI SCMI clocks
-      `CLK_IGNORE_UNUSED`; cix-6.18 `2011`, cix-7.3 `4021`) is drafted, with confirmation boots pending. Also seen:
+      `CLK_IGNORE_UNUSED`; cix-6.18 `2011`, cix-7.3 `4021`) is in my kernels (7.3 `0135`, 6.18 `post/0085`, PR #138):
+      both boot fully without `clk_ignore_unused` (2026-12-03), where they hung at about 4.6 s before. Also seen:
       installing it made `update-grub` put 6.18.65 at GRUB entry 0, the sky1 fallback slot. Side effect to know when testing Armbian kernels:
       `update-grub` put 6.18.65 at GRUB entry 0, which is the slot the sky1 boot falls back to, so a failed sky1 boot
       would land on the hanging kernel.
@@ -306,7 +319,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       cixtech/cix-linux-main#106 and Sky1-Linux/linux-sky1#49 open, both at v2 since 2026-12-02.
       armbian/build#11652 (merged 2026-12-03 04:45 UTC, approved by igorpecovnik, merged by EvilOlaf): updates the
       `cix-7.3` (edge) copies of 4016 (AER) and 4022 (NVMe) to v2, so Armbian edge now carries both v2 fixes.
-- [ ] armbian/build#11673 (open, 2026-12-03): Armbian GPU coherency fix (`cix-p1` patches 4024/4025): the firmware DSDT marks the GPU coherent (`_CCA` = 1); 4024 overrides it to non-coherent, as my kernels
+- [ ] armbian/build#11673 (opened 2026-12-03; approved by igorpecovnik 19:12 UTC, labelled Ready to merge, not yet merged): Armbian GPU coherency fix (`cix-p1` patches 4024/4025): the firmware DSDT marks the GPU coherent (`_CCA` = 1); 4024 overrides it to non-coherent, as my kernels
       do. Verified 2026-12-03 on Armbian `cix-p1` current 6.18.66: the override applies, panthor binds, vkmark 3687,
       and glmark2 `--validate` gives the same per-scene results as my 7.3.7 kernel. The GPU checks also pass on edge
       7.3.7.
@@ -314,7 +327,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       register, but `ARMH0011:02` (the debug UART at 0x040d0000, which is also the earlycon) never does, and the
       boot goes no further. Cause found: `ARMH0011:02` probes late (most likely Armbian's 4005 ACPI pinctrl defer),
       so `:03` takes the name `ttyAMA2` that the command line's console points to, and `pl011_console_write` spins.
-      Fix: `cix-7.3/4026`, posted as armbian/build#11672 (open, 2026-12-03); board-tested, the edge kernel now boots.
+      Fix: `cix-7.3/4026`, posted as armbian/build#11672 (opened 2026-12-03; approved by igorpecovnik 19:12 UTC, labelled Ready to
+      merge, not yet merged); board-tested, the edge kernel now boots.
 - [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
       32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
       Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. K Prateek Nayak (AMD) added a

@@ -2152,6 +2152,50 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   that kernel, and otherwise says the kernel was not installed from a package, which kernel the package has, and to
   use `scripts/setup.sh check` from the checkout. Test in `tests/test-tools.sh`.
 
+## 2026-12-03: SCMI clocks kept on under ACPI without relying on the command line (7.3 `0135`, 6.18 `post/0085`)
+
+- New patch on both tracks: `clk-scmi` marks its clocks `CLK_IGNORE_UNUSED` when the provider is an ACPI device. In
+  ACPI mode about 250 firmware-owned SCMI clocks (DDR controllers and PHY, CI-700 and DSU PLLs, CPU PLLs, PCIe
+  reference, UART and I2C APB) never get a Linux consumer, and `clk_disable_unused()` gating them locks the board up
+  a few seconds after init. Until now only `clk_ignore_unused` on the command line prevented that, so a GRUB or
+  systemd-boot entry without it hung (the 2026-11-29 #11597 test entry). The command line keeps `clk_ignore_unused`;
+  clocks that drivers enable and disable behave as before.
+- This is the drafted cix-6.18 `2011` / cix-7.3 `4021` fix, with `<linux/acpi.h>` included explicitly. Both series
+  apply exactly (133 patches on 7.3.7, 215 on 6.18.66) and `drivers/clk/clk-scmi.o` builds without warnings at
+  `W=1` on both.
+- Board result (PR #138, merged): 7.3.7-sky1 and 6.18.66-sky1 both boot fully from a test entry without
+  `clk_ignore_unused`, where they hung at about 4.6 s before. Normal boots, GPU, NPU and both NICs are fine on both.
+
+## 2026-12-03: SCMI clock fix boots on both tracks; checklist PRs merged; hardening A/B started
+
+- The SCMI clock fix (PR #138) is merged and board-tested: both kernels boot without `clk_ignore_unused` (see its
+  entry above).
+- Merged: PR #144 (boot checklist accepts a staged test kernel with a proven fallback) and PR #146
+  (`orangepi6-check` on a repo-staged kernel); both have entries above.
+- Open: PR #145 (a separate slot for test kernels), waiting for its board run.
+- The kernel hardening A/B benchmark started on `feat/kernel-hardening-v2`.
+
+## 2026-12-03: kernel 7 hardening A/B: 3.5% overall, over the 3% bar
+
+- The hardening set on `feat/kernel-hardening-v2` was measured on the board against the release 7.3.7 kernel with
+  `bench/harden-ab.sh` (on that branch). Result: 3.5% slower overall (geometric mean), over the 3% limit. TCP sockets
+  over loopback were 7% slower and the NPU 18% slower (its baseline runs were noisy, so that number is soft). Most
+  other tests were 0-5% slower.
+- Plan (James): record the cost, then a few more short runs to see how much of it is run-to-run variability. The
+  6.18 results are still to come. Nothing is merged. STATUS has a new "Kernel hardening cost" section.
+
+## 2026-12-03: armbian/build#11672 and #11673 approved
+
+- igorpecovnik approved both Armbian PRs at 19:12 UTC: #11672 (the `cix-p1` edge UART name fix, 4026) and #11673
+  (the GPU not DMA-coherent fix, 4024/4025). Both are labelled Ready to merge; neither is merged yet.
+
+## 2026-12-03: `install.sh disarm` names the default it leaves
+
+- `install.sh disarm` always printed "GRUB default is Armbian", also when the "Sky1 (acpi)" default was installed and
+  is what boots next (seen on the board). It now names the real default: "Sky1 (acpi)" (with its fallback to Armbian)
+  when the default entry is installed and the last default boot did not fail, Armbian (entry 0) otherwise. Test in
+  `tests/test-install.sh`.
+
 ## 2026-12-03: test kernels get their own release name and boot folder (`SKY1_TEST=1`, `-sky1t`, `/boot/sky1-test`)
 
 - From the board's first `install.sh arm acpi`: staging a test kernel replaced the release kernel in `/boot/sky1`, so
@@ -2171,10 +2215,12 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
-- Armbian: follow armbian/build#11672 (edge UART naming, 4026) and #11673 (GPU not DMA-coherent, 4024/4025)
-  through review.
+- Armbian: armbian/build#11672 (edge UART naming, 4026) and #11673 (GPU not DMA-coherent, 4024/4025) are approved
+  and labelled Ready to merge; record the merge.
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
-- Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost.
+- Kernel hardening (branch `feat/kernel-hardening-v2`): kernel 7 failed the bar (3.5% overall against 3%); run a
+  few more short A/B sessions to measure run-to-run spread, and finish the 6.18 A/B, before deciding.
+- Test-kernel slot (PR #145, open): merge after its board run.
 - Signed release checksums: a later objective.
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (cases A and B on both kernels, D on 6.18.66);
