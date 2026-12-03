@@ -119,8 +119,8 @@ and checks that entry, the way back, and the board. It changes nothing in GRUB.
   `systemd-run`, and never stop a running build.
 - On the board itself: the SSD under 70 C before a build starts (warning 75 C, critical 80 C on the Kingston NV3), and
   its fan on.
-- `--both-tracks`: needs no `KERNEL_TRACK` (it sets each track from `kernel.conf`; with `KERNEL_TRACK` and `WORK`
-  it also runs that build's tree and config checks). For each track it unpacks kernel.org's source into a scratch
+- `--both-tracks`: needs no `KERNEL_TRACK` (it sets each track from `kernel.conf`). It runs the tree and config
+  checks on each track's own tree when one exists in that track's build folder, so a stale tree fails here too. For each track it unpacks kernel.org's source into a scratch
   folder and applies the whole series exactly, the way `02-fetch-patch.sh` does. Each track's build folder is the
   first of `WORK7` / `WORK618`, `$WORK`, `$WORK-<track>`, `~/sky1-build-<track>`, `~/sky1-build` that holds its
   `linux-<KV>.tar.xz` (02-fetch-patch.sh downloads and checks it), so one folder per track and one shared folder both

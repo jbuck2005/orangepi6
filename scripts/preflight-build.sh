@@ -44,8 +44,43 @@ for t in 7 6.18; do
   pf INFO "track $t: $n patch files in this repository"
 done
 
+# track_work <track> <KV>: the build folder that holds that track's tarball or tree (see the top of this file)
+track_work() {
+  local t=$1 kv=$2 v d
+  v=WORK${t//./}; v=${!v:-}
+  if [ -n "$v" ]; then echo "$v"; return; fi
+  for d in ${WORK_GIVEN:+"$WORK_GIVEN" "$WORK_GIVEN-$t"} "$HOME/sky1-build-$t" "$HOME/sky1-build"; do
+    { [ -f "$d/linux-$kv.tar.xz" ] || [ -d "$d/linux-$kv" ]; } && { echo "$d"; return; }
+  done
+  echo "${WORK_GIVEN:-$HOME/sky1-build-$t}"
+}
+# sky1_checkout <dir...>: the first linux-sky1 at the pinned commit in those folders
+sky1_checkout() {
+  local d
+  for d in "$@"; do
+    [ "$(git -C "$d/linux-sky1" rev-parse HEAD 2>/dev/null)" = "$SKY1_COMMIT" ] && { echo "$d/linux-sky1"; return 0; }
+  done
+  return 1
+}
+
+# check_tree <track> <work>: the tree checks of one track's build folder, in a shell of its own (kernel.conf sets the
+# track's variables); prints pf-style "STATUS text" lines
+check_tree() {
+  ( KERNEL_TRACK=$1 WORK=$2; . "$REPO/kernel.conf"; . "$REPO/scripts/lib-guard.sh"; . "$REPO/scripts/lib-preflight.sh"
+    t=$WORK/linux-$KV
+    if [ ! -d "$t" ]; then echo "INFO track $1: no tree $t (02-fetch-patch.sh makes it)"; exit 0; fi
+    if err=$( ( guard_check_tree "$t" source ) 2>&1 ); then echo "PASS track $1: $t was made for this track from this checkout's patches"
+    else echo "FAIL track $1: $(sed 's/^GUARD: //' <<<"$err" | head -1)"; fi
+    pf() { echo "$1 track $KERNEL_TRACK: ${*:2}"; }
+    pf_check_config "$t/.config" "$KERNEL_TRACK" "${NIC_DRIVER:-r8169}" || true
+  )
+}
 pf_section "the kernel tree"
-if [ "$SINGLE" = 0 ]; then pf INFO "no single build named: tree and config checks skipped (run with KERNEL_TRACK and WORK for them)"
+if [ "$SINGLE" = 0 ]; then
+  for t in 7 6.18; do
+    kv=$(KERNEL_TRACK=$t WORK=/nonexistent bash -c ". '$REPO/kernel.conf' && echo \$KV")
+    while read -r st rest; do [ -n "$st" ] && pf "$st" "$rest"; done < <(check_tree "$t" "$(track_work "$t" "$kv")")
+  done
 elif [ -d "$TREE" ]; then
   if err=$( ( guard_check_tree "$TREE" source ) 2>&1 ); then pf PASS "$TREE was made for track $KERNEL_TRACK from this checkout's patches"
   else pf FAIL "$(sed 's/^GUARD: //' <<<"$err" | head -1)"; fi
@@ -73,25 +108,6 @@ if why=$(board_problem); then
 else pf INFO "not on the board ($why)"; fi
 sy=$(timedatectl show -p NTPSynchronized --value 2>/dev/null)
 [ "$sy" = yes ] && pf PASS "clock synced" || pf WARN "clock not NTP-synced: make compares file times"
-
-# track_work <track> <KV>: the build folder that holds that track's tarball (see the top of this file)
-track_work() {
-  local t=$1 kv=$2 v d
-  v=WORK${t//./}; v=${!v:-}
-  if [ -n "$v" ]; then echo "$v"; return; fi
-  for d in ${WORK_GIVEN:+"$WORK_GIVEN" "$WORK_GIVEN-$t"} "$HOME/sky1-build-$t" "$HOME/sky1-build"; do
-    [ -f "$d/linux-$kv.tar.xz" ] && { echo "$d"; return; }
-  done
-  echo "${WORK_GIVEN:-$HOME/sky1-build-$t}"
-}
-# sky1_checkout <dir...>: the first linux-sky1 at the pinned commit in those folders
-sky1_checkout() {
-  local d
-  for d in "$@"; do
-    [ "$(git -C "$d/linux-sky1" rev-parse HEAD 2>/dev/null)" = "$SKY1_COMMIT" ] && { echo "$d/linux-sky1"; return 0; }
-  done
-  return 1
-}
 
 if [ "$BOTH" = 1 ]; then
   pf_section "both tracks' patch series apply exactly"

@@ -74,4 +74,13 @@ grep -qE "FAIL track 7: .*patch failed" "$T/out" && grep -qE "FAIL track 6.18: .
 mkdir -p "$T/w618"; mv "$H/sky1-build-6.18/linux-$(kv_of 6.18).tar.xz" "$T/w618/"
 run_both WORK618="$T/w618" > "$T/out" 2>&1
 grep -q "PASS track 6.18: kernel.org source $T/w618/" "$T/out" && pass "WORK618 names the 6.18 folder" || fail "WORK618 not used"
+echo "-- --both-tracks checks each track's own tree"
+make_tree "$H/sky1-build-7" 7; cfg "$H/sky1-build-7/linux-$(kv_of 7)/.config" 7
+run_both > "$T/out" 2>&1
+grep -q "PASS track 7: $H/sky1-build-7/linux-$(kv_of 7) was made for this track" "$T/out" && pass "a current tree passes" || { fail "tree not checked"; sed 's/^/      | /' "$T/out" | sed -n '/kernel tree/,/machine/p'; }
+grep -q "PASS track 7: kernel config: all" "$T/out" && pass "its config is checked" || fail "config not checked"
+grep -q "INFO track 6.18: no tree" "$T/out" && pass "a track without a tree is noted" || fail "missing 6.18 tree not noted"
+echo "# changed after the tree was made" >> "$R/kernel.conf"
+run_both > "$T/out" 2>&1
+grep -q "FAIL track 7: .*was made from other kernel inputs" "$T/out" && pass "a stale tree fails in --both-tracks mode" || { fail "stale tree not caught"; sed 's/^/      | /' "$T/out" | sed -n '/kernel tree/,/machine/p'; }
 done_testing
