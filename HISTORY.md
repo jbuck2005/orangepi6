@@ -2126,12 +2126,20 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   `pl011_console_write` spins. Fix: `cix-7.3/4026` on branch `fix/cix-edge-uart-names` of my Armbian fork; board
   test in progress.
 
+## 2026-12-03: Armbian PRs for the edge UART stall and the GPU coherency fix
+
+- armbian/build#11672: `cix-7.3/4026`, the fix for the `cix-p1` edge 7.3.7 stall at 1.44 s (UART names). Board-tested:
+  the edge kernel boots past the stall.
+- armbian/build#11673: 4024/4025, which mark the GPU not DMA-coherent. Board-tested: the GPU checks pass on `current`
+  6.18.66 and edge 7.3.7.
+- STATUS upstream list updated; open items now track both PRs through review.
+
 ## Open items
 
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
-- Armbian GPU coherency fix (4024): open the Armbian PR (verified on 6.18.66, 2026-12-03).
-- Armbian `cix-p1` edge 7.3.7 UART stall: finish the board test of `cix-7.3/4026`, then send it to Armbian.
+- Armbian: follow armbian/build#11672 (edge UART naming, 4026) and #11673 (GPU not DMA-coherent, 4024/4025)
+  through review.
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
 - Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost.
 - Signed release checksums: a later objective.
