@@ -639,7 +639,18 @@ disarm() {
   check_disarmed /boot/grub/grub.cfg
   local E; E=$(grub-editenv list)
   ! grep -q '^next_entry=.' <<<"$E" || die "next_entry still set"
-  ok "disarmed; GRUB default is Armbian"
+  ok "disarmed; the next boot is the GRUB default: $(default_boot_name)"
+}
+
+# default_boot_name: what GRUB boots when no one-time entry is armed: this repository's "Sky1 (acpi)" when its default
+# snippet is installed and the last default boot did not fail (sky1_failed), Armbian (entry 0) otherwise.
+default_boot_name() {
+  if [ -f "$DEFAULT_SNIPPET" ] && grep -q "menuentry \"$DEFAULT_ENTRY\"" "${SKY1_GRUB_CFG:-/boot/grub/grub.cfg}" 2>/dev/null \
+     && ! grub-editenv list 2>/dev/null | grep -qx 'sky1_failed=1'; then
+    echo "'$DEFAULT_ENTRY' (falls back to Armbian if it never comes up)"
+  else
+    echo "Armbian (entry 0)"
+  fi
 }
 
 [[ "${BASH_SOURCE[0]}" == "$0" ]] || return 0   # allow sourcing for tests
