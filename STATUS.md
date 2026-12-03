@@ -293,7 +293,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       `cix-p1.conf` already passes `clk_ignore_unused` (with `efi=noruntime nowatchdog` and others). Without it,
       `clk_disable_unused` gates the SCMI clocks, which have no ACPI consumers, including the live DDR, CI-700, DSU
       and CPU PLL clocks. That fragility is real on both tracks; a cleaner fix (mark ACPI SCMI clocks
-      `CLK_IGNORE_UNUSED`; cix-6.18 `2011`, cix-7.3 `4021`) is drafted, with confirmation boots pending. Also seen:
+      `CLK_IGNORE_UNUSED`; cix-6.18 `2011`, cix-7.3 `4021`) is in my kernels (7.3 `0135`, 6.18 `post/0085`, PR #138):
+      both boot fully without `clk_ignore_unused` (2026-12-03), where they hung at about 4.6 s before. Also seen:
       installing it made `update-grub` put 6.18.65 at GRUB entry 0, the sky1 fallback slot. Side effect to know when testing Armbian kernels:
       `update-grub` put 6.18.65 at GRUB entry 0, which is the slot the sky1 boot falls back to, so a failed sky1 boot
       would land on the hanging kernel.
