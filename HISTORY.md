@@ -2056,6 +2056,18 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   the board's fallback is the generic 6.18.45 (`current-arm64`), which has `CONFIG_DRM_PANTHOR` off, so it cannot
   show how panthor behaves with the firmware's coherent `_CCA`. Added as an open item.
 
+## 2026-12-03: SCMI clocks kept on under ACPI without relying on the command line (7.3 `0135`, 6.18 `post/0085`)
+
+- New patch on both tracks: `clk-scmi` marks its clocks `CLK_IGNORE_UNUSED` when the provider is an ACPI device. In
+  ACPI mode about 250 firmware-owned SCMI clocks (DDR controllers and PHY, CI-700 and DSU PLLs, CPU PLLs, PCIe
+  reference, UART and I2C APB) never get a Linux consumer, and `clk_disable_unused()` gating them locks the board up
+  a few seconds after init. Until now only `clk_ignore_unused` on the command line prevented that, so a GRUB or
+  systemd-boot entry without it hung (the 2026-11-29 #11597 test entry). The command line keeps `clk_ignore_unused`;
+  clocks that drivers enable and disable behave as before.
+- This is the drafted cix-6.18 `2011` / cix-7.3 `4021` fix, with `<linux/acpi.h>` included explicitly. Both series
+  apply exactly (133 patches on 7.3.7, 215 on 6.18.66) and `drivers/clk/clk-scmi.o` builds without warnings at
+  `W=1` on both. Not yet booted: it goes on the board after the re-paste A/B runs.
+
 ## Open items
 
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
@@ -2069,6 +2081,8 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (cases A and B on both kernels, D on 6.18.66);
   case C needs a real DP monitor.
 - CIX batch A on the board: USB-C data and a watchdog reset are untested (wait until James is at the board).
+- SCMI clocks under ACPI (7.3 `0135`, 6.18 `post/0085`): boot both kernels on the board, once with the normal
+  command line and once from a test entry without `clk_ignore_unused` (after the re-paste A/B runs).
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
   HDMI) on the next board build.
 - NPU: check classification against ImageNet ground truth; more hub models.
