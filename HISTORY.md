@@ -2162,7 +2162,18 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   clocks that drivers enable and disable behave as before.
 - This is the drafted cix-6.18 `2011` / cix-7.3 `4021` fix, with `<linux/acpi.h>` included explicitly. Both series
   apply exactly (133 patches on 7.3.7, 215 on 6.18.66) and `drivers/clk/clk-scmi.o` builds without warnings at
-  `W=1` on both. Not yet booted: it goes on the board after the re-paste A/B runs.
+  `W=1` on both.
+- Board result (PR #138, merged): 7.3.7-sky1 and 6.18.66-sky1 both boot fully from a test entry without
+  `clk_ignore_unused`, where they hung at about 4.6 s before. Normal boots, GPU, NPU and both NICs are fine on both.
+
+## 2026-12-03: SCMI clock fix boots on both tracks; checklist PRs merged; hardening A/B started
+
+- The SCMI clock fix (PR #138) is merged and board-tested: both kernels boot without `clk_ignore_unused` (see its
+  entry above).
+- Merged: PR #144 (boot checklist accepts a staged test kernel with a proven fallback) and PR #146
+  (`orangepi6-check` on a repo-staged kernel); both have entries above.
+- Open: PR #145 (a separate slot for test kernels), waiting for its board run.
+- The kernel hardening A/B benchmark started on `feat/kernel-hardening-v2`.
 
 ## Open items
 
@@ -2171,14 +2182,14 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Armbian: follow armbian/build#11672 (edge UART naming, 4026) and #11673 (GPU not DMA-coherent, 4024/4025)
   through review.
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
-- Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost.
+- Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost; the A/B is running
+  (branch `feat/kernel-hardening-v2`; pass: at most 3% overall and 5% per test).
+- Test-kernel slot (PR #145, open): merge after its board run.
 - Signed release checksums: a later objective.
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (cases A and B on both kernels, D on 6.18.66);
   case C needs a real DP monitor.
 - CIX batch A on the board: USB-C data and a watchdog reset are untested (wait until James is at the board).
-- SCMI clocks under ACPI (7.3 `0135`, 6.18 `post/0085`): boot both kernels on the board, once with the normal
-  command line and once from a test entry without `clk_ignore_unused` (after the re-paste A/B runs).
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
   HDMI) on the next board build.
 - NPU: check classification against ImageNet ground truth; more hub models.
