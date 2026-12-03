@@ -297,6 +297,9 @@ The **2x2 "DEBUG" header** sits just below the left network jack. The row neares
 (right), and the far row is GND. It's UART2: 3.3 V, 115200 8N1. Connect adapter TX to board RX and adapter RX to
 board TX, and leave the adapter's VCC unconnected. The firmware, GRUB and the sky1 kernel all log there.
 `scripts/install.sh arm acpi` with `SERIAL=1` arms a one-time test boot that keeps all output on the serial console.
+Arming runs the boot checklist ([docs/BOOT-PREFLIGHT.md](docs/BOOT-PREFLIGHT.md)), so say whether the capture is
+running: `sudo SERIAL=1 SERIAL_CAPTURE=on scripts/install.sh arm acpi`, then reboot with
+`sudo SERIAL_CAPTURE=on scripts/preflight-boot.sh --reboot`.
 `bench/serial-log.ps1` is a timestamping logger for Windows.
 
 <p>

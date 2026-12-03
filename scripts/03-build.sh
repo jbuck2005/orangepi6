@@ -8,6 +8,8 @@ WORK=${WORK:-$HOME/sky1-build}
 guard_track_explicit "building the kernel"
 # the tree must be the one 02-fetch-patch.sh made for this track from this checkout's patches
 guard_check_tree "$WORK/linux-$KV" source
+# the pre-build checklist (docs/BOOT-PREFLIGHT.md): config, patches kept on both tracks, -j6, one build at a time
+bash "$REPO/scripts/preflight-build.sh" || guard_die "build preflight failed (above); nothing was built"
 cd "$WORK/linux-$KV"
 echo "== kernel track $KERNEL_TRACK: building Linux $KV in $WORK/linux-$KV"
 # shellcheck disable=SC1091

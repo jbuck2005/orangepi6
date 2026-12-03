@@ -384,8 +384,10 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   # board's DEBUG header; the firmware has no SPCR table, so a bare "earlycon" prints nothing in
   # ACPI mode). efi=debug makes the EFI stub report each step. Stop on panic, keep the text.
   if [ "${SERIAL:-0}" = 1 ]; then panic=0; early=" earlycon=pl011,mmio32,0x040d0000 keep_bootcon efi=debug"; fi
-  # One-shot test boots without SERIAL/SCREEN get the debug-UART early console too (as the default entry has).
-  [ -n "$early" ] || early=" earlycon=pl011,mmio32,0x040d0000"
+  # One-shot test boots without SERIAL/SCREEN get the debug-UART early console too, kept (keep_bootcon) after the real
+  # consoles register: without it the early console is dropped the moment tty1 registers, and the serial log of a
+  # boot that hangs later is empty (2026-12-03, silent from 0.02 s). scripts/preflight-boot.sh requires both.
+  [ -n "$early" ] || early=" earlycon=pl011,mmio32,0x040d0000 keep_bootcon"
   local tag=$mode dbg=" ignore_loglevel printk.devkmsg=on"
   # DEFAULT=1: the everyday boot entry. Normal log level, panic reboots (so GRUB's fallback can
   # act), early console on the debug UART, sky1test=default (boot-report confirms, never reboots).
@@ -403,12 +405,11 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
     acpi) c="$c acpi=force" ;;
     *) die "mode must be dt or acpi" ;;
   esac
-  # The last console= becomes /dev/console, which gets the initramfs and init messages.
-  # With SERIAL=1 that is the debug UART (ttyAMA2), so they reach the serial log.
-  # Every other entry (the default and one-shot test boots) also logs to the debug UART, so a test boot that fails
-  # still leaves its kernel messages in the serial log; tty1 stays /dev/console for the initramfs and init.
-  if [ "${SERIAL:-0}" = 1 ]; then echo "$c console=tty1 console=ttyAMA2,115200"
-  else echo "$c console=ttyAMA2,115200 console=tty1"; fi
+  # The last console= becomes /dev/console (the primary console), which gets the initramfs and init messages.
+  # One-time test boots put the debug UART (ttyAMA2) last, so everything reaches the serial log; the screen still
+  # shows the kernel messages. The everyday default entry keeps tty1 as /dev/console and also logs to the UART.
+  if [ "${DEFAULT:-0}" = 1 ]; then echo "$c console=ttyAMA2,115200 console=tty1"
+  else echo "$c console=tty1 console=ttyAMA2,115200"; fi
 }
 
 # ---- Sky1 as the default boot, with automatic fallback to Armbian ----
@@ -587,6 +588,12 @@ check_disarmed() {  # $1 = grub.cfg
 arm() {  # $1 = mode
   local mode=${1:?usage: arm dt|acpi}
   [ "$mode" = dt ] || [ "$mode" = acpi ] || die "mode must be dt or acpi"
+  # the boot checklist at the end needs the operator's word on the serial capture; ask before anything is changed.
+  # sudo drops variables set before it, so they go after it: sudo SERIAL_CAPTURE=on scripts/install.sh arm acpi
+  case "${SERIAL_CAPTURE:-}" in on|none) ;; *)
+    die "SERIAL_CAPTURE is not set (sudo drops it when it is set before sudo). Run: sudo SERIAL_CAPTURE=on $0 arm $mode
+       (on: the serial capture of the debug UART is running; none: no serial adapter). Nothing was changed" ;;
+  esac
   need_root; load_build; check_boot_fs; verify
   local tmpcfg; tmpcfg=$(mktemp)
   write_snippet "$GRUB_SNIPPET" "$mode"
@@ -601,6 +608,12 @@ arm() {  # $1 = mode
   ! grep -qE '^sky1_(picked|stage)=' <<<"$E" || die "sky1_picked/sky1_stage markers not cleared"
   grep -A20 "menuentry \"$ENTRY_PREFIX ($mode)\"" /boot/grub/grub.cfg | sed 's/^/    /'
   ok "armed for ONE boot; afterwards GRUB falls back to entry 0 (Armbian)"
+  # the pre-boot checklist (docs/BOOT-PREFLIGHT.md) on the armed entry; a boot it refuses is not left armed
+  if ! SERIAL_CAPTURE=$SERIAL_CAPTURE NETCONSOLE=${NETCONSOLE:-} bash "$REPO/scripts/preflight-boot.sh" --entry "$ENTRY_PREFIX ($mode)"; then
+    genv unset next_entry
+    die "boot preflight failed (above): disarmed again, the next boot is the default. Fix the failures and arm again"
+  fi
+  echo "  reboot with: sudo SERIAL_CAPTURE=$SERIAL_CAPTURE $REPO/scripts/preflight-boot.sh --reboot"
 }
 
 prune() {  # remove module trees of sky1 releases other than the one running now

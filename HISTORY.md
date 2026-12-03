@@ -42,6 +42,7 @@ Kernel lines:
 | RTC battery fitted and holds time; "Restore AC Power Loss" has no effect | [2026-11-28](#2026-11-28-rtc-battery-fitted-restore-ac-power-loss-has-no-effect) |
 | Firmware 20261118 passes the full-load reproducer (28 of 28, both kernels); now the recommended firmware | [2026-11-29](#2026-11-29-docs-firmware-20261118-recommended-fixes-on-main-listed) |
 | A "kernel 7" release build silently built 6.18; builds now need the track named and assets are verified | [2026-11-29](#2026-11-29-build-guardrails-a-wrong-track-wrong-version-or-wrong-commit-kernel-cant-be-built-or-published) |
+| A failed test boot (no `clk_ignore_unused`) leads to a checklist script before every build and boot | [2026-12-03](#2026-12-03-a-checklist-before-every-kernel-build-and-boot-preflight-bootsh-preflight-buildsh) |
 
 ---
 
@@ -2056,6 +2057,93 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   the board's fallback is the generic 6.18.45 (`current-arm64`), which has `CONFIG_DRM_PANTHOR` off, so it cannot
   show how panthor behaves with the firmware's coherent `_CCA`. Added as an open item.
 
+## 2026-12-03: a checklist before every kernel build and boot (`preflight-boot.sh`, `preflight-build.sh`)
+
+- Why: the Armbian `cix-p1` 6.18.66 GPU test boot this morning used a hand-made GRUB entry with the generic Armbian
+  arm64 command line, without `clk_ignore_unused`. It hung at 4.6 s, in the middle of the xHCI probes, and looked like
+  a PCIe bug. The same mistake cost the 2026-11-29 review of armbian/build#11597. Other avoidable failures before it:
+  the wrong-track release build and the quick reboot cycles. I now run a written checklist before every build and
+  every test boot, and a script enforces it.
+- `scripts/preflight-boot.sh` reads `grub.cfg` and `grubenv` the way GRUB does and checks the entry that boots next
+  (or `--entry`): kernel, modules and initrd for the same release, NVMe and the root filesystem driver built in or in
+  the initrd, the non-Plus DTB or ACPI, the whole required command line (`clk_ignore_unused`, `efi=noruntime`,
+  `console=ttyAMA2,115200`, `rootwait`, the root UUID; the `cix-p1` family's `nowatchdog
+  watchdog_dev.handle_boot_enabled=0`; `rootdelay=180` for my kernels), a diff against the entry known to boot, a
+  one-time first boot with the default on a kernel known to boot here, `efi=noruntime` on every entry and
+  `update_nvram` off, serial capture (the operator states it) and netconsole, at least 120 s of uptime, no reboot
+  cycle, no build or package install running, and `sync`. Each check prints PASS, FAIL, WARN or INFO as it runs; any
+  FAIL exits 1, and `--reboot` reboots only after a pass. The report goes to `/var/log/sky1-preflight/` and a verdict
+  line to the kernel log.
+- `scripts/preflight-build.sh`: the track named, strict patching, the AER and NVMe fix and debug patches present on
+  both tracks, the tree stamp, the required kernel config symbols (both v2026.12.02 release configs pass), `-j6` at
+  most, one build at a time, disk space, the SSD temperature when building on the board; `--both-tracks` applies both
+  patch series to scratch copies of kernel.org's source.
+- Wired in: `03-build.sh` runs the build check before `make`; `02-fetch-patch.sh` refuses a config that lacks a
+  required symbol; `install.sh arm` runs the boot check on the armed entry and disarms it on a failure (so it now needs
+  `SERIAL_CAPTURE=on` or `none`); `setup.sh` suggests the checked reboot.
+- Same day, from the first board runs: the real kernel banner is read from an Image (not the template that comes
+  first), firmware 20261118 is recognised by its SMBIOS date, IP and MAC addresses are masked in all output, and a
+  new rule for one-time test boots: the last `console=` is `ttyAMA2,115200`, with `earlycon=pl011,...` and
+  `keep_bootcon`. An Armbian edge 7.3.7 test entry with `console=tty1` last had passed the checklist, then went
+  silent on serial at 0.02 s ("bootconsole [pl11] disabled") and hung with no log. `install.sh arm` now writes test
+  entries that way (`keep_bootcon`, the UART last); the everyday default entry is unchanged.
+- The checklist and the reason for each rule: [docs/BOOT-PREFLIGHT.md](docs/BOOT-PREFLIGHT.md). Tests:
+  `tests/test-preflight-boot.sh` (this morning's entry is refused, the corrected one passes, and the other mistakes)
+  and `tests/test-preflight-build.sh`.
+- Board runs (merged as PR #139): `preflight-boot.sh` passed on the Armbian test entries; the serial-console rule
+  caught the silent-serial case; `preflight-build.sh --both-tracks` correctly fails on trees still stamped with the
+  v2026.12.02 release commit (2a519d4).
+
+## 2026-12-03: `setup.sh` recognises firmware 20261118 by its date
+
+- On my board the SMBIOS version of firmware 20261118 reads only `v1.0_for_opi6_linux`, without the `W47M261118`
+  build tag, so `setup.sh preflight` warned that the firmware was not 20261118 when it was (found by the first board
+  run of the boot checklist). `firmware_state()` now also takes the BIOS release date (`/sys/class/dmi/id/bios_date`,
+  else `dmidecode -s bios-release-date`): 11/18/2026 is the tested firmware, and the build tag still counts when it is
+  there. The preflight line shows both the version and the date. Tests in `tests/test-setup.sh`.
+
+## 2026-12-03: Armbian GPU coherency fix verified; Armbian edge 7.3.7 stalls at 1.44 s
+
+- Armbian GPU coherency fix (`cix-p1` patch 4024, on my Armbian fork): verified on Armbian `cix-p1` current
+  6.18.66. The firmware's coherent `_CCA` on the GPU is overridden to non-coherent, panthor binds, vkmark scores
+  3687, and glmark2 `--validate` per-scene results are identical to my 7.3.7 kernel. This closes the open item
+  from earlier today; next step is the Armbian PR.
+- Armbian `cix-p1` edge 7.3.7 stalls at 1.44 s: the SBSA UARTs `ARMH0011:00`, `:01` and `:03` register, but
+  `ARMH0011:02` (0x040d0000, the debug UART and earlycon) never does, and nothing follows. The command line already
+  has `clk_ignore_unused`. Open item added.
+- Correction: the earlier "PCIe failure" on an Armbian 6.18 `cix-p1` kernel was not a PCIe fault. It was the
+  missing `clk_ignore_unused` on my test GRUB entry (the same cause as the #11597 lockup in STATUS); with Armbian's
+  full `cix-p1` command line the kernel boots.
+- Preflight scripts are in PR #139 (open). The firmware-date fix for `setup.sh` (PR #140) is merged; see the entry
+  above.
+
+## 2026-12-03: preflight checklist passes on the board; cause of the Armbian edge 7.3.7 stall
+
+- The boot and build checklist (PR #139) is merged and ran live on the board: see the board-run line in its entry.
+- The Armbian `cix-p1` edge 7.3.7 stall at 1.44 s: `ARMH0011:02` (the debug UART at 0x040d0000) probes late, most
+  likely because of Armbian's 4005 ACPI pinctrl deferral. `ARMH0011:03` then registers first and takes `ttyAMA2`,
+  the name the `console=` option points to, so the console lands on a UART with nothing attached and
+  `pl011_console_write` spins. Fix: `cix-7.3/4026` on branch `fix/cix-edge-uart-names` of my Armbian fork; board
+  test in progress.
+
+## 2026-12-03: Armbian PRs for the edge UART stall and the GPU coherency fix
+
+- armbian/build#11672: `cix-7.3/4026`, the fix for the `cix-p1` edge 7.3.7 stall at 1.44 s (UART names). Board-tested:
+  the edge kernel boots past the stall.
+- armbian/build#11673: 4024/4025, which mark the GPU not DMA-coherent. Board-tested: the GPU checks pass on `current`
+  6.18.66 and edge 7.3.7.
+- STATUS upstream list updated; open items now track both PRs through review.
+
+## 2026-12-03: boot checklist: a staged test kernel with a proven fallback; `install.sh arm` and `SERIAL_CAPTURE`
+
+- From the board's first `install.sh arm acpi`: `install.sh stage` replaces `/boot/sky1`, so the "Sky1 (acpi)" default
+  (the way back from the one-time test boot) boots the same untested kernel, and the check refused the boot. It is now
+  a warning when the default's automatic fallback is in `grub.cfg` and entry 0 is a kernel seen booting here (a hang
+  costs up to two resets); with no proven fallback it is still refused.
+- `install.sh arm` stops before changing anything when `SERIAL_CAPTURE` is not set (sudo drops it when it is set
+  before `sudo`), and passes `SERIAL_CAPTURE` and `NETCONSOLE` to the boot check explicitly. The package's
+  `orangepi6-install` help and postinst hint say so.
+
 ## 2026-12-03: SCMI clocks kept on under ACPI without relying on the command line (7.3 `0135`, 6.18 `post/0085`)
 
 - New patch on both tracks: `clk-scmi` marks its clocks `CLK_IGNORE_UNUSED` when the provider is an ACPI device. In
@@ -2072,8 +2160,8 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
-- Armbian GPU `_CCA`: confirm on hardware that Armbian's `cix-p1` kernel needs the GPU non-coherent override (the
-  firmware DSDT says coherent). Needs an Armbian `cix-p1` kernel with panthor on the board.
+- Armbian: follow armbian/build#11672 (edge UART naming, 4026) and #11673 (GPU not DMA-coherent, 4024/4025)
+  through review.
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
 - Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost.
 - Signed release checksums: a later objective.
