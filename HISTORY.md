@@ -2175,6 +2175,15 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Open: PR #145 (a separate slot for test kernels), waiting for its board run.
 - The kernel hardening A/B benchmark started on `feat/kernel-hardening-v2`.
 
+## 2026-12-03: kernel 7 hardening A/B: 3.5% overall, over the 3% bar
+
+- The hardening set on `feat/kernel-hardening-v2` was measured on the board against the release 7.3.7 kernel with
+  `bench/harden-ab.sh` (on that branch). Result: 3.5% slower overall (geometric mean), over the 3% limit. TCP sockets
+  over loopback were 7% slower and the NPU 18% slower (its baseline runs were noisy, so that number is soft). Most
+  other tests were 0-5% slower.
+- Plan (James): record the cost, then a few more short runs to see how much of it is run-to-run variability. The
+  6.18 results are still to come. Nothing is merged. STATUS has a new "Kernel hardening cost" section.
+
 ## Open items
 
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
@@ -2182,8 +2191,8 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Armbian: follow armbian/build#11672 (edge UART naming, 4026) and #11673 (GPU not DMA-coherent, 4024/4025)
   through review.
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
-- Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost; the A/B is running
-  (branch `feat/kernel-hardening-v2`; pass: at most 3% overall and 5% per test).
+- Kernel hardening (branch `feat/kernel-hardening-v2`): kernel 7 failed the bar (3.5% overall against 3%); run a
+  few more short A/B sessions to measure run-to-run spread, and finish the 6.18 A/B, before deciding.
 - Test-kernel slot (PR #145, open): merge after its board run.
 - Signed release checksums: a later objective.
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
