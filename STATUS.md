@@ -319,7 +319,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       cixtech/cix-linux-main#106 and Sky1-Linux/linux-sky1#49 open, both at v2 since 2026-12-02.
       armbian/build#11652 (merged 2026-12-03 04:45 UTC, approved by igorpecovnik, merged by EvilOlaf): updates the
       `cix-7.3` (edge) copies of 4016 (AER) and 4022 (NVMe) to v2, so Armbian edge now carries both v2 fixes.
-- [ ] armbian/build#11673 (open, 2026-12-03): Armbian GPU coherency fix (`cix-p1` patches 4024/4025): the firmware DSDT marks the GPU coherent (`_CCA` = 1); 4024 overrides it to non-coherent, as my kernels
+- [ ] armbian/build#11673 (opened 2026-12-03; approved by igorpecovnik 19:12 UTC, labelled Ready to merge, not yet merged): Armbian GPU coherency fix (`cix-p1` patches 4024/4025): the firmware DSDT marks the GPU coherent (`_CCA` = 1); 4024 overrides it to non-coherent, as my kernels
       do. Verified 2026-12-03 on Armbian `cix-p1` current 6.18.66: the override applies, panthor binds, vkmark 3687,
       and glmark2 `--validate` gives the same per-scene results as my 7.3.7 kernel. The GPU checks also pass on edge
       7.3.7.
@@ -327,7 +327,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       register, but `ARMH0011:02` (the debug UART at 0x040d0000, which is also the earlycon) never does, and the
       boot goes no further. Cause found: `ARMH0011:02` probes late (most likely Armbian's 4005 ACPI pinctrl defer),
       so `:03` takes the name `ttyAMA2` that the command line's console points to, and `pl011_console_write` spins.
-      Fix: `cix-7.3/4026`, posted as armbian/build#11672 (open, 2026-12-03); board-tested, the edge kernel now boots.
+      Fix: `cix-7.3/4026`, posted as armbian/build#11672 (opened 2026-12-03; approved by igorpecovnik 19:12 UTC, labelled Ready to
+      merge, not yet merged); board-tested, the edge kernel now boots.
 - [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
       32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
       Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. K Prateek Nayak (AMD) added a
