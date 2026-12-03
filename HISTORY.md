@@ -2184,12 +2184,17 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Plan (James): record the cost, then a few more short runs to see how much of it is run-to-run variability. The
   6.18 results are still to come. Nothing is merged. STATUS has a new "Kernel hardening cost" section.
 
+## 2026-12-03: armbian/build#11672 and #11673 approved
+
+- igorpecovnik approved both Armbian PRs at 19:12 UTC: #11672 (the `cix-p1` edge UART name fix, 4026) and #11673
+  (the GPU not DMA-coherent fix, 4024/4025). Both are labelled Ready to merge; neither is merged yet.
+
 ## Open items
 
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
-- Armbian: follow armbian/build#11672 (edge UART naming, 4026) and #11673 (GPU not DMA-coherent, 4024/4025)
-  through review.
+- Armbian: armbian/build#11672 (edge UART naming, 4026) and #11673 (GPU not DMA-coherent, 4024/4025) are approved
+  and labelled Ready to merge; record the merge.
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
 - Kernel hardening (branch `feat/kernel-hardening-v2`): kernel 7 failed the bar (3.5% overall against 3%); run a
   few more short A/B sessions to measure run-to-run spread, and finish the 6.18 A/B, before deciding.
