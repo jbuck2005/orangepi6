@@ -28,6 +28,11 @@ grep -q 'pf_check_config .config "$KERNEL_TRACK"' "$SRC_REPO/scripts/02-fetch-pa
 grep -q 'preflight-build.sh" || guard_die' "$SRC_REPO/scripts/03-build.sh" && pass "03-build.sh stops when the build preflight fails" || fail "03-build.sh does not run the build preflight"
 grep -q 'preflight-boot.sh" --entry' "$SRC_REPO/scripts/install.sh" && pass "install.sh arm runs the boot preflight on the armed entry" || fail "install.sh arm does not run the boot preflight"
 
+expect_fail "install.sh arm asks for SERIAL_CAPTURE before changing anything" "SERIAL_CAPTURE is not set" \
+  env -u SERIAL_CAPTURE KERNEL_TRACK=7 WORK=/nonexistent bash "$SRC_REPO/scripts/install.sh" arm acpi
+grep -q 'SERIAL_CAPTURE=$SERIAL_CAPTURE NETCONSOLE=${NETCONSOLE:-} bash "$REPO/scripts/preflight-boot.sh"' "$SRC_REPO/scripts/install.sh" \
+  && pass "install.sh arm passes SERIAL_CAPTURE and NETCONSOLE to the boot check" || fail "not passed through"
+
 echo "-- patches that must stay on both tracks"
 make_repo
 expect_ok "this repository keeps them on both tracks" bash -c ". '$R/scripts/lib-preflight.sh'; pf_check_keep_patches '$R'; [ \$PF_FAILS = 0 ]"

@@ -124,6 +124,20 @@ default_selector() {
 # entry_field <entry line> <n>: field n of a grubcfg_entries line (1 = "E").
 entry_field() { awk -F'\t' -v n="$2" '{print $n}' <<<"$1"; }
 
+# proven_fallback <entry line>: when that entry is this repository's "Sky1 (acpi)" default with its automatic fallback
+# in grub.cfg (sky1_pending marks each boot, an unconfirmed one sets sky1_failed and GRUB boots entry 0), and entry 0's
+# kernel has booted on this board, print entry 0's title. Otherwise fail.
+proven_fallback() {
+  local z zk zb
+  [ "$(entry_field "$1" 3)" = "Sky1 (acpi)" ] || return 1
+  grep -q 'set fallback=0' "$CFG" && grep -q 'set sky1_failed=1' "$CFG" && grep -q 'save_env sky1_pending' "$CFG" || return 1
+  [ "$(grubenv_get "$ENV_FILE" sky1_failed)" != 1 ] || return 1
+  z=$(grubcfg_find "$CFG" 0); [ -n "$z" ] || return 1
+  zk=$(resolve "$(entry_field "$z" 6)" "$(entry_field "$z" 5)") || return 1
+  [ -s "$zk" ] && zb=$(image_banner "$zk") && is_known "$zb" || return 1
+  entry_field "$z" 3
+}
+
 # ---- 1. what boots next ----
 pf_section "what GRUB boots next"
 [ -f "$CFG" ] && pf PASS "grub.cfg $CFG" || { pf FAIL "no $CFG"; pf_result boot; exit 1; }
@@ -298,7 +312,11 @@ if [ -n "$RET" ]; then
   elif [ -z "$RK" ] || [ ! -s "$RK" ]; then pf FAIL "the way-back kernel $(entry_field "$RET" 6) is missing"
   elif is_known "$RB"; then pf PASS "the way-back kernel ($(banner_release "$RB")) has booted on this board"
   elif is_packaged "$RK"; then pf WARN "the way-back kernel ${RK#"$RD"} is a distribution package not yet seen booting by this check"
-  else pf FAIL "the way-back kernel ${RK#"$RD"} (${RB:-no version}) has not been seen booting on this board"; fi
+  elif fb=$(proven_fallback "$RET"); then
+    # install.sh stage replaces /boot/sky1, so after staging a test kernel the Sky1 default runs it too. The way back
+    # is then two steps: the Sky1 default, and if that boot never comes up, GRUB's own fallback to a known kernel.
+    pf WARN "the way-back kernel ${RK#"$RD"} (${RB:-no version}) has not booted here, but its entry falls back to '$fb', which has: a hang costs up to two resets"
+  else pf FAIL "the way-back kernel ${RK#"$RD"} (${RB:-no version}) has not been seen booting on this board, and nothing proven is behind it"; fi
   RA=$(entry_field "$RET" 7)
   pf_has_param "$RA" clk_ignore_unused || case "$(banner_release "$RB")" in *-sky1*|*cix*) pf FAIL "the way-back entry lacks clk_ignore_unused" ;; esac
 fi

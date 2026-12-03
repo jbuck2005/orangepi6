@@ -20,7 +20,7 @@ case "$1" in
       SKY1_VERIFIED=1 run default   # stage has just run every verify check
     else
       echo "orangepi6-kernel: SKY1_MAKE_DEFAULT=no, GRUB default left unchanged"
-      echo "  one test boot: sudo orangepi6-install arm acpi    make it the default: sudo orangepi6-install default"
+      echo "  one test boot: sudo SERIAL_CAPTURE=on orangepi6-install arm acpi    make it the default: sudo orangepi6-install default"
     fi
     echo
     if [ "$(uname -r)" = "$KREL" ]; then
