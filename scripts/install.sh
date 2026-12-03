@@ -573,6 +573,8 @@ check_grub_cfg() {  # $1 = grub.cfg to check, $2 = mode
   grep -qE '^GRUB_DEFAULT=0$' /etc/default/grub || die "GRUB_DEFAULT is not 0"
   grep -q 'next_entry' "$cfg" || die "grub.cfg lacks next_entry (no one-shot support)"
   grep -A3 "menuentry \"$entry\"" "$cfg" | grep -q 'save_env sky1_picked' || die "test entry lacks the sky1_picked marker"
+  # the hardening options' page shuffling is only active with this parameter (docs/HARDENING.md)
+  grep -A20 "menuentry \"$entry\"" "$cfg" | grep -q 'page_alloc.shuffle=1' || die "test entry lacks page_alloc.shuffle=1"
   ! grep -E "^menuentry 'Armbian.*sky1" "$cfg" >/dev/null || die "10_linux generated Armbian entries for the sky1 kernel"
   if [ "$2" = dt ]; then
     grep -A20 "menuentry \"$entry\"" "$cfg" | grep -q "devicetree $BOOTDIR/$DTB_NAME" || die "dt entry lacks devicetree line"
@@ -597,6 +599,12 @@ check_disarmed() {  # $1 = grub.cfg
   esac
 }
 
+default_name() {  # what GRUB boots when no one-shot entry is set
+  if [ -x "$DEFAULT_SNIPPET" ] && grep -q "$DEFAULT_ENTRY" /boot/grub/grub.cfg 2>/dev/null; then
+    echo "$DEFAULT_ENTRY, the release kernel in /boot/sky1"
+  else echo "entry 0, Armbian"; fi
+}
+
 arm() {  # $1 = mode
   local mode=${1:?usage: arm dt|acpi}
   [ "$mode" = dt ] || [ "$mode" = acpi ] || die "mode must be dt or acpi"
@@ -619,7 +627,7 @@ arm() {  # $1 = mode
   grep -qx "next_entry=$ENTRY_PREFIX ($mode)" <<<"$E" || die "next_entry not set"
   ! grep -qE '^sky1_(picked|stage)=' <<<"$E" || die "sky1_picked/sky1_stage markers not cleared"
   grep -A20 "menuentry \"$ENTRY_PREFIX ($mode)\"" /boot/grub/grub.cfg | sed 's/^/    /'
-  ok "armed for ONE boot; afterwards GRUB falls back to entry 0 (Armbian)"
+  ok "armed for ONE boot; afterwards GRUB boots its default entry again ($(default_name))"
   # the pre-boot checklist (docs/BOOT-PREFLIGHT.md) on the armed entry; a boot it refuses is not left armed
   if ! SERIAL_CAPTURE=$SERIAL_CAPTURE NETCONSOLE=${NETCONSOLE:-} bash "$REPO/scripts/preflight-boot.sh" --entry "$ENTRY_PREFIX ($mode)"; then
     genv unset next_entry

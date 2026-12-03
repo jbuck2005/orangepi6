@@ -71,7 +71,9 @@ state() {
   done
   echo "ptrace_scope=$(cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || echo none)"
   echo "legacy_tiocsti=$(cat /proc/sys/dev/tty/legacy_tiocsti 2>/dev/null || echo none)"
-  echo "shuffle=$(cat /sys/module/page_alloc/parameters/shuffle 2>/dev/null || echo none)"
+  # the parameter file is root-only (0400): read as the user it looked missing ("none") on a shuffling kernel
+  echo "shuffle=$(cat /sys/module/page_alloc/parameters/shuffle 2>/dev/null || sudo -n cat /sys/module/page_alloc/parameters/shuffle 2>/dev/null || echo none)"
+  echo "cmdline_shuffle=$(tr ' ' '\n' < /proc/cmdline | grep -m1 '^page_alloc.shuffle=' || echo none)"
   echo "mem_auto_init=$(sudo -n dmesg 2>/dev/null | sed -n 's/.*mem auto-init: //p' | head -1)"
   echo "governors=$(cat /sys/devices/system/cpu/cpufreq/policy*/scaling_governor 2>/dev/null | sort | uniq -c | xargs)"
 }
@@ -168,6 +170,26 @@ gpu_card() {
   for c in /sys/class/drm/card[0-9]*-*/status; do [ -r "$c" ] && { c=${c#/sys/class/drm/}; echo "/dev/dri/${c%%-*}"; return; }; done
 }
 
+# check_state <label> <state file>: a hard session needs every hardening option active, a base session none of them.
+check_state() {
+  local label=$1 f=$2 o bad=0 v
+  state > "$f"
+  # shellcheck disable=SC1090
+  . <(sed -n '/^# Kernel hardening/,/^HARDEN_KEEP_N=/p' "$REPO/kernel.conf")
+  get() { sed -n "s/^$1=//p" "$f" | head -1; }
+  if [[ $label == hard-* ]]; then
+    for o in $HARDEN_Y; do [ "$(get "cfg_$o")" = y ] || { echo "REFUSED: CONFIG_$o is not =y on $(uname -r)"; bad=1; }; done
+    for o in $HARDEN_N; do [ "$(get "cfg_$o")" = n ] || { echo "REFUSED: CONFIG_$o is on"; bad=1; }; done
+    v=$(get shuffle); [ "$v" = Y ] || { echo "REFUSED: page shuffling is not active (page_alloc shuffle=$v, $(get cmdline_shuffle) on the command line)"; bad=1; }
+    v=$(get ptrace_scope); [ "$v" = 1 ] || { echo "REFUSED: Yama ptrace_scope=$v, expected 1"; bad=1; }
+    v=$(get legacy_tiocsti); [ "$v" = 0 ] || [ "$v" = none ] || { echo "REFUSED: dev.tty.legacy_tiocsti=$v, expected 0"; bad=1; }
+    v=$(get mem_auto_init); [[ $v == *"heap alloc:on"* ]] || { echo "REFUSED: init_on_alloc is not on (mem auto-init: ${v:-unknown})"; bad=1; }
+  else
+    for o in $HARDEN_Y; do [ "$(get "cfg_$o")" = n ] || { echo "REFUSED: base session, but CONFIG_$o is on"; bad=1; }; done
+  fi
+  [ $bad = 0 ]
+}
+
 temps() {  # hottest thermal zone and the NVMe sensor, C
   local c s
   c=$(cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -n | tail -1)
@@ -191,8 +213,9 @@ run() {
   mkdir "$DIR" || die "cannot create $DIR"
   echo "== harden-ab $label: $runs runs + 1 warm-up into $DIR"
   OUT="$DIR/preflight.txt" "$HERE/preflight.sh" || die "pre-flight failed; fix it first (TEST-PROCESS.md rule 5). Report: $DIR/preflight.txt"
+  check_state "$label" "$DIR/state.txt" || { mv "$DIR" "$DIR.refused"; die "not starting: the running kernel does not match the label (above); folder kept as $DIR.refused"; }
   GPU_CARD=$(gpu_card); echo "GPU test card: ${GPU_CARD:-none found (glmark2 default)}"
-  state > "$DIR/state.txt"; echo "gpu_card=${GPU_CARD:-}" >> "$DIR/state.txt"; grep -E '^(kernel|cfg_|ptrace|legacy|shuffle|mem_auto)' "$DIR/state.txt" | paste -sd' ' | fold -w 160
+  echo "gpu_card=${GPU_CARD:-}" >> "$DIR/state.txt"; grep -E '^(kernel|cfg_|ptrace|legacy|shuffle|mem_auto)' "$DIR/state.txt" | paste -sd' ' | fold -w 160
   e0=$(kerr | wc -l)
   klog "session $label start ($runs runs)"
   one_run 0 "$DIR/warmup.txt"
@@ -229,7 +252,8 @@ def kernel_lines(d):
 def load(pattern):
     # sessions moved to invalid/ (or below it) are never compared
     dirs = sorted(d for d in glob.glob(os.path.join(base, pattern))
-                  if os.path.isdir(d) and "invalid" not in os.path.relpath(d, base).split(os.sep))
+                  if os.path.isdir(d) and "invalid" not in os.path.relpath(d, base).split(os.sep)
+                  and not d.endswith(".refused"))
     if not dirs: sys.exit(f"no sessions match {pattern} in {base}")
     data, kernels, bad = {}, set(), []
     for d in dirs:
