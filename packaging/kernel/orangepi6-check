@@ -2,6 +2,15 @@
 # After rebooting into the packaged sky1 kernel: confirm the boot, the GPU (panthor, panvk, Panfrost) and the
 # NPU driver version, and drop module trees of older sky1 releases. Same as `scripts/setup.sh check`.
 set -e
-KREL=$(cat /boot/sky1/kernel.release 2>/dev/null) || { echo "no sky1 kernel in /boot/sky1" >&2; exit 1; }
+LIB=${ORANGEPI6_LIB:-/usr/lib/orangepi6}; BOOT=${ORANGEPI6_BOOT:-/boot/sky1}; SHARE=${ORANGEPI6_SHARE:-/usr/share/orangepi6}   # test hooks
+KREL=$(cat "$BOOT/kernel.release" 2>/dev/null) || { echo "no sky1 kernel in $BOOT" >&2; exit 1; }
+# The kernel in /boot/sky1 must be the one the package installed. A kernel staged from a repository checkout
+# (scripts/setup.sh stage or scripts/install.sh stage) replaces it there, and the package has no files for it.
+if [ ! -d "$LIB/$KREL" ]; then
+  pkg=$(cd "$LIB" 2>/dev/null && ls -d -- *-sky1 2>/dev/null | paste -sd, -)
+  echo "orangepi6-check: the kernel in $BOOT ($KREL) was not installed from a package (the package has: ${pkg:-none})." >&2
+  echo "  It was staged from a repository checkout; check it from there: scripts/setup.sh check" >&2
+  exit 1
+fi
 case "$KREL" in 7.*) T=7 ;; *) T=6.18 ;; esac
-WORK=/usr/lib/orangepi6/$KREL KERNEL_TRACK=$T exec bash /usr/share/orangepi6/scripts/setup.sh check
+WORK=$LIB/$KREL KERNEL_TRACK=$T exec bash "$SHARE/scripts/setup.sh" check
