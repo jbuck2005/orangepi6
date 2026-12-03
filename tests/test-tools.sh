@@ -101,4 +101,13 @@ expect_fail "no packaged kernel" "found 0" oi "$T/nolib" default
 grep -q 'orangepi6-install" "\$R/usr/sbin/orangepi6-install"' "$SRC_REPO/scripts/package-deb.sh" && pass "the kernel .deb ships it" || fail "not packaged"
 ! grep -rn 'sudo /usr/share/orangepi6/scripts/install.sh' "$SRC_REPO/packaging" "$SRC_REPO/docs" "$SRC_REPO/INSTALL.md" "$SRC_REPO/tools" | grep -v 'does not work' \
   && pass "no text tells .deb users to run the bare install.sh" || fail "bare install.sh still documented"
+echo "-- orangepi6-check (the .deb's check)"
+C=$SRC_REPO/packaging/kernel/orangepi6-check
+printf '#!/bin/bash\necho "WORK=$WORK TRACK=$KERNEL_TRACK ARGS=$*"\n' > "$T/share/scripts/setup.sh"
+oc() { ORANGEPI6_LIB=$1 ORANGEPI6_BOOT=$2 ORANGEPI6_SHARE=$T/share bash "$C"; }
+k7=$(kv_of 7)-sky1; k6=$(kv_of 6.18)-sky1
+mkdir -p "$T/boot7" "$T/boot6"; echo "$k7" > "$T/boot7/kernel.release"; echo "$k6" > "$T/boot6/kernel.release"
+[ "$(oc "$T/lib7" "$T/boot7")" = "WORK=$T/lib7/$k7 TRACK=7 ARGS=check" ] && pass "the packaged kernel is checked through setup.sh check" || fail "$(oc "$T/lib7" "$T/boot7" 2>&1)"
+expect_fail "a repo-staged kernel in /boot/sky1 is named, not a bare mkdir error" "was not installed from a package \(the package has: $k7\).*" oc "$T/lib7" "$T/boot6"
+grep -q 'scripts/setup.sh check' "$T/out" && pass "and says to check it with scripts/setup.sh check" || fail "no hint"
 done_testing
