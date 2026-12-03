@@ -2210,6 +2210,10 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   ran for the kernel in `/boot/sky1`, so a `-sky1t` initrd had no boot logger, its conf, busybox or the NVMe probe
   retry. The hook now takes the kernel in `/boot/sky1-test` too (tested by running the hook for both kernels).
   `setup.sh preflight` and `packages` are allowed with `SKY1_TEST=1` (they install nothing kernel-specific).
+- Second board run: `setup.sh check` was refused on the test kernel ("only ever booted once"), though that one boot
+  is when the check is run. `check` and `npu` are allowed with `SKY1_TEST=1` and expect the running kernel to be
+  `<KV>-sky1t`; on a test kernel `check` skips the boot confirmation and the pruning of older module trees, which
+  belong to the release kernel's default boot.
 
 ## Open items
 
