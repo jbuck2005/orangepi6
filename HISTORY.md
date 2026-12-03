@@ -2193,7 +2193,9 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   sessions): **accepted**. Full set +2.81% overall (about +1.9% without the noisy NPU number); loopback TCP +6.6% is
   the only test over 5%; hackbench, fork and page faults +3-4%; kernel build +0.4% (noise); GPU noise; NPU-only
   sessions show no NPU cost (-3.5%, within noise). With `init_on_alloc=0`: +1.68% overall, TCP +1.9%. Table in
-  `docs/HARDENING.md`. The 6.18 sessions follow.
+  `docs/HARDENING.md`.
+- 6.18.66 verdict (one base and one hard session, 5 runs each): **accepted**, +2.54% overall; loopback TCP +6.3% the
+  only test over 5%; page faults +3.1%, fork +2.6%, kernel build +0.9%; no new kernel messages.
 - `bench/harden-ab.sh`: one session at a time (flock), `diag-` sessions for variants, `TESTS=` for NPU-only sessions,
   a hard session refuses to start unless every option is active, and the bench loggers' lines are not counted as
   kernel messages.
@@ -2235,5 +2237,5 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   plug and unplug with a real monitor and a dock, HDMI audio playback (hands-on; wait until James is at the board).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
-- Kernel hardening (docs/HARDENING.md): kernel 7 measured and accepted (+2.8% overall, 2026-12-03); run the 6.18
-  base and hard sessions, record them, then open the PR for `feat/kernel-hardening-v2`.
+- Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
+  +2.5%); goes out with the next release. `HARDENING=speed` itself (all three switches off) is not measured.

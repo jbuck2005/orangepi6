@@ -174,6 +174,28 @@ The first A/B (2 base and 2 hard sessions) gave +3.46% overall, `sock` +7.0%, `h
 `gpu` +4.7%: single sessions differ by up to about 5% on their own, which is why the verdict above uses three
 sessions per kernel, each in its own boot.
 
-### 6.18 (6.18.66)
+### 6.18 (6.18.66): verdict
 
-Not measured yet: one base and one hard session follow.
+**Accepted (2026-12-03), same picture as kernel 7: +2.54% overall**, loopback TCP the only test over 5%. One base
+session on the v2026.12.02 6.18.66 kernel and one hard session (test slot, page shuffling on), 5 runs each; no
+`init_on_alloc=0` session on this track. No kernel message appeared on the hardened kernel that the base kernel did
+not also show.
+
+| Test | Full set | 95% interval |
+|---|---|---|
+| `kbuild` (kernel build) | +0.94% | +0.60 .. +1.27 |
+| `hb-proc` (hackbench, sockets) | +3.51% | noise |
+| `hb-pipe` (hackbench, pipes) | -2.88% | noise |
+| `hb-thr` (hackbench, threads) | +2.86% | noise |
+| `fault` (page faults) | +3.12% | +1.11 .. +5.12 |
+| `fork` | +2.57% | +1.04 .. +4.10 |
+| `sock` (TCP over loopback) | **+6.30%** | +5.58 .. +7.02 |
+| `mem-rd` | -0.92% | noise |
+| `mem-wr` | +0.69% | noise |
+| `gpu` (glmark2) | +3.13% | noise |
+| `npu` | +9.12% | noise (cv 10-12%) |
+| **overall** (geometric mean) | **+2.54%** | |
+
+With one session per kernel the intervals are wider than on kernel 7, so the hackbench results read as noise here;
+the costs that are clear (TCP, page faults, fork, a 1% slower kernel build) match kernel 7's. The NPU number is
+inside its spread, as on kernel 7, where the NPU-only sessions showed no cost.
