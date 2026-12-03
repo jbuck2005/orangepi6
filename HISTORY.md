@@ -2317,6 +2317,15 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   is unchanged.
 - Not built natively or booted yet: that needs the board (one-shot GRUB entry, serial on).
 
+## 2026-12-03: kernel 7.4-rc5 first boot; SCMI perf domains fixed
+
+- First boot of the 7.4.0-rc5 build (branch `kernel/7.4-rc-explore`): it boots to login; NVMe hand-off, Panthor
+  (vkmark 3808), both NICs, USB, RTC and cpufreq work, with no oops or warning.
+- One failure: the SCMI perf protocol was never used (7.3.7 logs `Failed to get FC for protocol 13`, 7.4 nothing),
+  so the NPU failed with `Failed to get perf domain` (no `/dev/aipu`) and the GPU devfreq got no perf domain.
+  Cause: 7.4's SCMI bus creates the `perf` device only for a node with `#power-domain-cells`, and the CIX ACPI SCMI
+  node has none. `0006` now keeps the perf device on ACPI nodes. Compile-checked; waiting for the next boot.
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
@@ -2361,5 +2370,5 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); goes out with the next release. `HARDENING=speed` itself (all three switches off) is not measured.
-- Kernel 7.4-rc5 port (branch `kernel/7.4-rc-explore`): native build and a one-shot test boot on the board;
-  SCMI over ACPI (`0006`) is the riskiest merge.
+- Kernel 7.4-rc5 port (branch `kernel/7.4-rc-explore`): boot again with the SCMI perf fix (2026-12-03); check
+  `/dev/aipu`, the NPU test and GPU devfreq.

@@ -1,9 +1,10 @@
 # Exploring kernel 7.4-rc (forward port of the kernel 7 series)
 
-Status (2026-12-02): **exploratory, compile-checked only.** My kernel 7 series (`patches/7.3/`, 132 patches on
+Status (2026-12-03): **exploratory.** First board boot on 2026-12-03: it boots to login, and NVMe hand-off,
+Panthor (vkmark 3808), both NICs, USB, RTC and cpufreq work with no oops or warning. SCMI perf domains were missing
+(NPU and GPU devfreq); fixed in `0006` the same day and waiting for the next boot. My kernel 7 series (`patches/7.3/`, 132 patches on
 7.3.7) is forward-ported to mainline **v7.4-rc5**, the newest 7.4 release candidate, in `patches/7.4-rc5/` (131
-patches). A full arm64 cross build (`Image`, all modules, the non-Plus DTB) with the kernel 7 config passes. It has
-not been built natively or booted on the board yet. This is not a release track and changes nothing for the 7 and
+patches). A full arm64 cross build (`Image`, all modules, the non-Plus DTB) with the kernel 7 config passes. This is not a release track and changes nothing for the 7 and
 6.18 tracks: they keep building 7.3.7 and 6.18.66 exactly as before.
 
 ## Building it
@@ -60,6 +61,11 @@ No patch is fully upstream yet. Two are partly covered: 7.4's `hdmi-codec` now s
   it), and the probe creates devices for every protocol the firmware reports in base-protocol discovery. The old
   `SCMI_NO_DT_NODE` sentinel and the `bus.c` fwnode fallback are gone (7.4 stores and passes fwnodes itself), and the
   other transports keep 7.4's five-argument `DEFINE_SCMI_TRANSPORT_DRIVER`.
+  7.4's SCMI bus also creates the `perf` device only when the SCMI node has `#power-domain-cells`. The CIX ACPI
+  node has none (the perf domain driver registers its provider on the `DVFS` protocol child), so on the first boot
+  (2026-12-03) the perf protocol was never used: no `Failed to get FC for protocol 13` lines as on 7.3.7, the NPU
+  failed with `Failed to get perf domain` (no `/dev/aipu`) and the GPU devfreq had no perf domain either. `0006`
+  now keeps the perf device on ACPI nodes.
 - **`0018` SMMU-v3.** 7.4 took option bit 5 for `ARM_SMMU_OPT_OVR_INSTCFG_DATA` and added an `INSTCFG` field to the
   STE; the CIX `ARM_SMMU_OPT_PCIE_ATS_OVERRIDE` moves to bit 7 and joins the new STE layout. `0116` then uses its
   `arm_smmu_ats_override()` helper in the same place. **`0018` DMA-350:** the patch's IRQ setup with 7.4's
