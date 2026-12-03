@@ -95,7 +95,7 @@ command -v grub-editenv >/dev/null || { echo "  skip: grub-editenv not installed
 # shellcheck disable=SC2120  # called with --reboot and --entry through expect_ok/expect_fail
 pre() {
   env SKY1_PF_ROOTDIR="$RD" SKY1_PF_SYSTEM=0 SKY1_FORCE=1 SKY1_PF_ROOT_UUID=$U SKY1_PF_BOOT_UUID=$U SKY1_PF_ROOT_FSTYPE=ext4 \
-    SKY1_PF_UPTIME="${UPT:-600}" SKY1_PF_PROC_VERSION="$(banner "${RUNNING:-$ARM}")" SKY1_PF_STATE="$T/state" SERIAL_CAPTURE="${SC-on}" \
+    SKY1_PF_UPTIME="${UPT:-600}" SKY1_PF_PROC_VERSION="$(banner "${RUNNING:-$ARM}")" SKY1_PF_STATE="${PFSTATE:-$T/state}" SERIAL_CAPTURE="${SC-on}" \
     bash "$P" "$@"
 }
 
@@ -174,6 +174,17 @@ echo "-- addresses stay out of the output"
 mkcfg "$CIXLINE netconsole=6665@192.0.2.10/end0,6666@192.0.2.1/02:00:5e:00:53:01"; arm 'cix-p1 test'
 pre > "$T/out" 2>&1
 ! grep -qE '192\.0\.2\.|02:00:5e' "$T/out" && grep -q 'netconsole=6665@<ip>/end0,6666@<ip>/<mac>' "$T/out" && pass "IP and MAC addresses masked" || fail "addresses printed"
+
+echo "-- a staged test kernel is also the Sky1 default's kernel (install.sh stage replaces /boot/sky1)"
+WITH_DEFAULT=1 mkcfg "$CIXLINE" "$T/45"; arm 'Sky1 test (acpi)'
+# a fresh record each time: only the running kernel counts as booted here
+PFSTATE=$T/st1 expect_ok "allowed when the Sky1 default falls back to a kernel known to boot" pre
+grep -q "WARN .*falls back to 'Armbian GNU/Linux', which has" "$T/out" && pass "with a warning (two resets)" || fail "no two-step warning"
+WITH_DEFAULT=1 mkcfg "$CIXLINE" "$T/45"; arm 'Sky1 test (acpi)'
+PFSTATE=$T/st2 RUNNING=$CIX expect_fail "refused when entry 0 has not been seen booting either" "nothing proven is behind it" pre
+WITH_DEFAULT=1 mkcfg "$CIXLINE" "$T/45"; arm 'Sky1 test (acpi)' sky1_failed=1
+PFSTATE=$T/st3 expect_ok "after a failed Sky1 boot the way back is Armbian itself" pre
+grep -q "way back if this boot fails: 'Armbian GNU/Linux'" "$T/out" && pass "way back is entry 0" || fail "way back not entry 0"
 
 echo "-- a test kernel (SKY1_TEST=1) in /boot/sky1-test: the release kernel stays the way back"
 TK=7.3.7-sky1t; mkdir -p "$RD/boot/sky1-test" "$RD/lib/modules/$TK"
