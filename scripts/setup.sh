@@ -84,8 +84,11 @@ apt_packages() { if [ "$PREBUILT" = 1 ]; then echo $RUNTIME_PKGS; else echo $RUN
 min_free_gb() { if [ "$PREBUILT" = 1 ]; then echo 3; else echo 20; fi; }
 # The host a run downloads from: GitHub Releases for --prebuilt, kernel.org for a source build.
 net_check_url() { if [ "$PREBUILT" = 1 ]; then echo https://github.com; else echo https://cdn.kernel.org; fi; }
-# firmware_state <bios_version>: tested (20261118), early (V0.x, shipped), other (20261019 or unknown)
+# firmware_state <bios_version> <bios_date>: tested (20261118), early (V0.x, shipped), other (20261019 or unknown).
+# The SMBIOS version of 20261118 can read only "v1.0_for_opi6_linux" (the same as 20261019's), so the release date
+# (11/18/2026) decides; the build tag W47M261118, when the version has it, counts too.
 firmware_state() {
+  [ "${2:-}" != 11/18/2026 ] || { echo tested; return; }
   case "$1" in
     *W47M261118*) echo tested ;;
     OPI6BiosV0.*) echo early ;;
@@ -102,8 +105,11 @@ preflight() {
   sudo true || die "sudo is required"
   [ "$(uname -m)" = aarch64 ] || die "not an arm64 system"
   local why; why=$(board_problem) || die "$why. $BOARD_OVERRIDE_HINT"
-  local bios; bios=$(cat /sys/class/dmi/id/bios_version 2>/dev/null || true)
-  case "$(firmware_state "$bios")" in
+  local bios bdate; bios=$(cat /sys/class/dmi/id/bios_version 2>/dev/null || true)
+  bdate=$(cat /sys/class/dmi/id/bios_date 2>/dev/null || true)
+  [ -n "$bdate" ] || bdate=$(sudo -n dmidecode -s bios-release-date 2>/dev/null || true)
+  bios="${bios:-unknown}, dated ${bdate:-unknown}"
+  case "$(firmware_state "${bios%%, dated*}" "$bdate")" in
     tested) ok "firmware $bios (20261118)" ;;
     early) warn "firmware $bios is the early release. Its default memory speed (6400 MT/s) produced
            DDR ECC errors and resets on my board. Update to opi6_bios_image_20261118 first

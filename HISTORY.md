@@ -2092,14 +2092,39 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   and `tests/test-preflight-build.sh`. Not yet run on the board, and `--both-tracks` not yet run against the real
   tarballs.
 
+## 2026-12-03: `setup.sh` recognises firmware 20261118 by its date
+
+- On my board the SMBIOS version of firmware 20261118 reads only `v1.0_for_opi6_linux`, without the `W47M261118`
+  build tag, so `setup.sh preflight` warned that the firmware was not 20261118 when it was (found by the first board
+  run of the boot checklist). `firmware_state()` now also takes the BIOS release date (`/sys/class/dmi/id/bios_date`,
+  else `dmidecode -s bios-release-date`): 11/18/2026 is the tested firmware, and the build tag still counts when it is
+  there. The preflight line shows both the version and the date. Tests in `tests/test-setup.sh`.
+
+## 2026-12-03: Armbian GPU coherency fix verified; Armbian edge 7.3.7 stalls at 1.44 s
+
+- Armbian GPU coherency fix (`cix-p1` patch 4024, on my Armbian fork): verified on Armbian `cix-p1` current
+  6.18.66. The firmware's coherent `_CCA` on the GPU is overridden to non-coherent, panthor binds, vkmark scores
+  3687, and glmark2 `--validate` per-scene results are identical to my 7.3.7 kernel. This closes the open item
+  from earlier today; next step is the Armbian PR.
+- Armbian `cix-p1` edge 7.3.7 stalls at 1.44 s: the SBSA UARTs `ARMH0011:00`, `:01` and `:03` register, but
+  `ARMH0011:02` (0x040d0000, the debug UART and earlycon) never does, and nothing follows. The command line already
+  has `clk_ignore_unused`. Open item added.
+- Correction: the earlier "PCIe failure" on an Armbian 6.18 `cix-p1` kernel was not a PCIe fault. It was the
+  missing `clk_ignore_unused` on my test GRUB entry (the same cause as the #11597 lockup in STATUS); with Armbian's
+  full `cix-p1` command line the kernel boots.
+- Preflight scripts are in PR #139 (open). The firmware-date fix for `setup.sh` (PR #140) is merged; see the entry
+  above.
+
 ## Open items
 
 - Pre-boot and pre-build checklist (2026-12-03): first run on the board (`preflight-boot.sh` before the next test
   boot) and on the build machine (`preflight-build.sh --both-tracks`).
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
-- Armbian GPU `_CCA`: confirm on hardware that Armbian's `cix-p1` kernel needs the GPU non-coherent override (the
-  firmware DSDT says coherent). Needs an Armbian `cix-p1` kernel with panthor on the board.
+- Armbian GPU coherency fix (4024): open the Armbian PR (verified on 6.18.66, 2026-12-03).
+- Armbian `cix-p1` edge 7.3.7: find why `ARMH0011:02` (debug UART, earlycon) never registers and the boot stalls at
+  1.44 s, then report it to Armbian.
+- Preflight scripts (PR #139): merge.
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
 - Kernel hardening: a low-risk subset is approved for both tracks once a benchmark shows its cost.
 - Signed release checksums: a later objective.
