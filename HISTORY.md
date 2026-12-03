@@ -2144,6 +2144,14 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   before `sudo`), and passes `SERIAL_CAPTURE` and `NETCONSOLE` to the boot check explicitly. The package's
   `orangepi6-install` help and postinst hint say so.
 
+## 2026-12-03: `orangepi6-check` names a repo-staged kernel instead of failing with "mkdir: Permission denied"
+
+- On the board the kernel-7 package was installed while a 6.18 kernel staged from the repository sat in `/boot/sky1`.
+  `orangepi6-check` took the build folder from `/boot/sky1/kernel.release` (`/usr/lib/orangepi6/6.18.66-sky1`, which
+  the package does not have) and stopped with a bare "mkdir: Permission denied". It now checks that the package has
+  that kernel, and otherwise says the kernel was not installed from a package, which kernel the package has, and to
+  use `scripts/setup.sh check` from the checkout. Test in `tests/test-tools.sh`.
+
 ## Open items
 
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
