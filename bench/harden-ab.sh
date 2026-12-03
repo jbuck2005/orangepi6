@@ -12,6 +12,8 @@
 # Labels: base-<boot> for the kernel without hardening, hard-<boot> for the hardened one (base-b1, base-b2, hard-b1,
 # hard-b2). Each session records the kernel's hardening state, and `compare` refuses a "base" session that has the
 # options on or a "hard" session that has them off, so a mix-up cannot pass as a result.
+# diag-<name>: a diagnostic variant (e.g. the hardened kernel with init_on_alloc=0), recorded without the checks:
+#   compare 'base-*' 'diag-noinit*'.
 #
 # Tests (each run does all of them, in this order; the warm-up run is kept in its log but left out of the numbers):
 #   kbuild     seconds to build a kernel (tinyconfig vmlinux, make -j6) from a fixed source tree  lower is better
@@ -33,6 +35,7 @@
 #   NPU_MODEL        a .cix graph for `npu-run bench` (docs/npu.md: mobilenet_v2.cix); unset = NPU test skipped
 #   KBUILD_TARGET    make target of the build test (default vmlinux), KBUILD_CONFIG its config (default tinyconfig)
 #   SECS             seconds per stress-ng test (default 20)
+#   TESTS            only these tests, e.g. TESTS=npu for NPU-only sessions (default: all); NPU_ITERS (default 500)
 #   GLMARK_DEVICE    DRM card for glmark2, e.g. /dev/dri/card5 (default: the one driving the HDMI monitor, found in /sys/class/drm)
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd)
@@ -44,7 +47,8 @@ now() { date +%s.%N; }
 # marks on the serial capture, at info level (<6>): written plainly they are warnings and counted as kernel errors
 klog() { echo "<6>harden-ab: $*" | sudo -n tee /dev/kmsg >/dev/null 2>&1 || true; }
 # kernel errors and warnings, without this script's own marks (older sessions wrote them at warning level)
-kerr() { sudo -n dmesg --level=err,crit,alert,emerg,warn 2>/dev/null | grep -v 'harden-ab: ' || true; }
+# and without the bench loggers' lines (bench-t: temperatures, bench-flag: clock and heat notes, bench/benchlog.sh)
+kerr() { sudo -n dmesg --level=err,crit,alert,emerg,warn 2>/dev/null | grep -vE 'harden-ab: |bench-(t|flag): ' || true; }
 # the log root, owned by the user who runs the sessions (sudo -n mkdir/chown, or say what to run)
 need_base() {
   [ -d "$BASE" ] && [ -w "$BASE" ] && return 0
@@ -129,28 +133,33 @@ one_run() {  # $1 = run number, $2 = results file
   local n=$1 out=$2 t0 v m
   RUNLOG=$DIR/run-$n.log; : > "$RUNLOG"
   rec() { echo "$n $1 ${2:-NA}" >> "$out"; echo "  run $n  $(printf '%-8s' "$1") ${2:-FAILED}"; }
+  want() { [ -z "${TESTS:-}" ] || [[ " $TESTS " == *" $1 "* ]]; }   # TESTS="npu gpu": only those tests
   klog "run $n start"; echo "== run $n $(date +%T)  temps $(temps)" | tee -a "$RUNLOG"
+  if want kbuild; then
   # kbuild: the same tree, config and target every time; caches dropped so each run reads the source alike
   ( cd "$HARDEN_SRC" && make -s mrproper && make -s "$KBUILD_CONFIG" ) >> "$RUNLOG" 2>&1
   sync; echo 3 | sudo -n tee /proc/sys/vm/drop_caches >/dev/null 2>&1
   t0=$(now)
   if make -s -C "$HARDEN_SRC" -j6 "$KBUILD_TARGET" >> "$RUNLOG" 2>&1; then rec kbuild "$(echo "$(now) - $t0" | bc)"; else rec kbuild; fi
-  rec hb-proc "$(hb -s 512 -l 2000 -g 10 -f 20 -P)"
-  rec hb-pipe "$(hb -s 512 -l 2000 -g 10 -f 20 -P -p)"
-  rec hb-thr  "$(hb -s 512 -l 2000 -g 10 -f 20 -T)"
-  rec fault "$(sng fault 6)"
-  rec fork  "$(sng fork 6)"
-  rec sock  "$(sng sock 4)"
+  fi
+  ! want hb-proc || rec hb-proc "$(hb -s 512 -l 2000 -g 10 -f 20 -P)"
+  ! want hb-pipe || rec hb-pipe "$(hb -s 512 -l 2000 -g 10 -f 20 -P -p)"
+  ! want hb-thr  || rec hb-thr  "$(hb -s 512 -l 2000 -g 10 -f 20 -T)"
+  ! want fault || rec fault "$(sng fault 6)"
+  ! want fork  || rec fork  "$(sng fork 6)"
+  ! want sock  || rec sock  "$(sng sock 4)"
+  if want mem-rd || want mem-wr; then
   m=$(stress-ng --memrate 4 --memrate-bytes 256M --timeout "${SECS}s" --metrics 2>&1 | tee -a "$RUNLOG")
   rec mem-rd "$(sed -nE 's/.*memrate +([0-9.]+) read64.*/\1/p' <<<"$m" | head -1)"
   rec mem-wr "$(sed -nE 's/.*memrate +([0-9.]+) write64.*/\1/p' <<<"$m" | head -1)"
-  if command -v glmark2-es2-drm >/dev/null; then
+  fi
+  if want gpu && command -v glmark2-es2-drm >/dev/null; then
     v=$(timeout 300 glmark2-es2-drm --off-screen ${GPU_CARD:+--winsys-options "drm-device=$GPU_CARD"} -b build:duration=5 -b texture:duration=5 -b shading:duration=5 2>&1 \
       | tee -a "$RUNLOG" | sed -nE 's/.*glmark2 Score: *([0-9]+).*/\1/p')
     rec gpu "$v"
   fi
-  if [ -n "${NPU_MODEL:-}" ]; then
-    v=$(timeout 300 npu-run bench "$NPU_MODEL" 500 2>&1 | tee -a "$RUNLOG" | sed -nE 's/.*\(([0-9.]+) per second\).*/\1/p')
+  if want npu && [ -n "${NPU_MODEL:-}" ]; then
+    v=$(timeout 300 npu-run bench "$NPU_MODEL" "${NPU_ITERS:-500}" 2>&1 | tee -a "$RUNLOG" | sed -nE 's/.*\(([0-9.]+) per second\).*/\1/p')
     rec npu "$v"
   fi
   klog "run $n end"
@@ -177,7 +186,12 @@ check_state() {
   # shellcheck disable=SC1090
   . <(sed -n '/^# Kernel hardening/,/^HARDEN_KEEP_N=/p' "$REPO/kernel.conf")
   get() { sed -n "s/^$1=//p" "$f" | head -1; }
-  if [[ $label == hard-* ]]; then
+  if [[ $label == diag-* ]]; then
+    # a diagnostic variant (e.g. a hardened kernel booted with init_on_alloc=0): recorded, not checked
+    echo "diag session: state recorded without the base/hard checks: $(grep -E '^(cmdline_shuffle|shuffle|mem_auto_init)=' "$f" | paste -sd' ')"
+    v=$(tr ' ' '\n' < /proc/cmdline | grep -E '^(init_on_alloc|init_on_free|hardened_usercopy|page_alloc\.shuffle|slub_debug)=' | paste -sd' ')
+    echo "  hardening switches on the command line: ${v:-none}"
+  elif [[ $label == hard-* ]]; then
     for o in $HARDEN_Y; do [ "$(get "cfg_$o")" = y ] || { echo "REFUSED: CONFIG_$o is not =y on $(uname -r)"; bad=1; }; done
     for o in $HARDEN_N; do [ "$(get "cfg_$o")" = n ] || { echo "REFUSED: CONFIG_$o is on"; bad=1; }; done
     v=$(get shuffle); [ "$v" = Y ] || { echo "REFUSED: page shuffling is not active (page_alloc shuffle=$v, $(get cmdline_shuffle) on the command line)"; bad=1; }
@@ -199,7 +213,7 @@ temps() {  # hottest thermal zone and the NVMe sensor, C
 
 run() {
   local label=${1:?label, e.g. base-b1 or hard-b1} runs=${2:-5} i e0 e1
-  [[ $label =~ ^(base|hard)-[A-Za-z0-9_.-]+$ ]] || die "label must be base-<boot> or hard-<boot>, not '$label'"
+  [[ $label =~ ^(base|hard|diag)-[A-Za-z0-9_.-]+$ ]] || die "label must be base-<boot>, hard-<boot> or diag-<name>, not '$label'"
   [[ $runs =~ ^[1-9][0-9]*$ ]] || die "runs must be a number"
   [ -f "$HARDEN_SRC/Makefile" ] || die "no build test tree: run '$0 setup' first"
   DIR=$BASE/$label-$(date +%Y%m%d-%H%M%S)
@@ -248,7 +262,8 @@ def norm(line):
 def kernel_lines(d):
     f = os.path.join(d, "kernel-errors.txt")
     if not os.path.exists(f): return []
-    return [l.rstrip("\n") for l in open(f) if l.strip() and "harden-ab: " not in l]
+    skip = ("harden-ab: ", "bench-t: ", "bench-flag: ")   # this script's marks and the bench loggers' lines
+    return [l.rstrip("\n") for l in open(f) if l.strip() and not any(k in l for k in skip)]
 def load(pattern):
     # sessions moved to invalid/ (or below it) are never compared
     dirs = sorted(d for d in glob.glob(os.path.join(base, pattern))
@@ -261,7 +276,10 @@ def load(pattern):
         kernels.add(stt.get("kernel", "?"))
         on = stt.get("cfg_SLAB_FREELIST_HARDENED") == "y" and stt.get("cfg_INIT_ON_ALLOC_DEFAULT_ON") == "y"
         want = os.path.basename(d).startswith("hard-")
-        if on != want: bad.append(f"{os.path.basename(d)}: label says {'hard' if want else 'base'}, kernel has hardening {'on' if on else 'off'}")
+        if os.path.basename(d).startswith("diag-"):   # a diagnostic variant: no label check, its command line shown
+            sw = [w for w in stt.get("cmdline", "").split() if re.match(r"(init_on_alloc|init_on_free|hardened_usercopy|page_alloc\.shuffle|slub_debug)=", w)]
+            print(f"note: {os.path.basename(d)} is a diag session (hardening {'built in' if on else 'not built in'}; switches: {' '.join(sw) or 'none'})")
+        elif on != want: bad.append(f"{os.path.basename(d)}: label says {'hard' if want else 'base'}, kernel has hardening {'on' if on else 'off'}")
         kmsg[os.path.basename(d)] = kernel_lines(d)
         for line in open(os.path.join(d, "results.txt")):
             n, test, v = line.split()
