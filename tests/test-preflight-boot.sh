@@ -34,7 +34,7 @@ initrd "$RD/boot/initrd.img-$CIX" $CIX $NV
 echo 'GRUB_DEFAULT=0' > "$RD/etc/default/grub"
 
 GOODARM="root=UUID=$U ro rootwait console=ttyAMA2,115200 efi=noruntime clk_ignore_unused panic=10 console=tty1"
-CIXLINE="root=UUID=$U ro rootwait panic=10 console=ttyAMA2,115200 console=tty0 efi=noruntime clk_ignore_unused nowatchdog watchdog_dev.handle_boot_enabled=0"
+CIXLINE="root=UUID=$U ro rootwait panic=10 console=tty0 console=ttyAMA2,115200 earlycon=pl011,mmio32,0x040d0000 keep_bootcon efi=noruntime clk_ignore_unused nowatchdog watchdog_dev.handle_boot_enabled=0"
 # the 2026-12-03 mistake: the generic Armbian command line on a cix-p1 kernel
 BADCIX="root=UUID=$U ro console=ttyAMA2,115200 efi=noruntime panic=10 console=tty1 splash"
 # The Sky1 entries come from install.sh itself, so a change there is tested here too.
@@ -116,7 +116,19 @@ grep -q 'way-back kernel (6.18.45-current-arm64) has booted' "$T/out" && pass "t
 grep -q '^== boot PREFLIGHT PASS' "$T/out" && pass "verdict line" || fail "no verdict line"
 grep -qxF "$(banner $ARM)" "$T/state/booted-kernels" && pass "the running kernel is recorded as booting here" || fail "running kernel not recorded"
 
+echo "-- serial evidence (2026-12-03: the edge 7.3.7 test boot went quiet at 0.02 s)"
+mkcfg "${CIXLINE/console=tty0 console=ttyAMA2,115200/console=ttyAMA2,115200 console=tty0}"; arm 'cix-p1 test'
+expect_fail "the screen as the last console= on a test boot is refused" "FAIL .*last console= is 'console=tty0'" pre
+mkcfg "${CIXLINE/ keep_bootcon/}"; arm 'cix-p1 test'
+expect_fail "a test boot without keep_bootcon is refused" "FAIL .*missing keep_bootcon" pre
+mkcfg "${CIXLINE/ earlycon=pl011,mmio32,0x040d0000/}"; arm 'cix-p1 test'
+expect_fail "a test boot without earlycon is refused" "FAIL .*no earlycon" pre
+mkcfg "${CIXLINE/ keep_bootcon/}"; echo 'GRUB_DEFAULT=cix-p1 test' > "$RD/etc/default/grub"; arm ''
+pre > "$T/out" 2>&1; grep -q 'WARN .*missing keep_bootcon' "$T/out" && pass "on the everyday default boot it is a warning" || fail "no warning on the default boot"
+echo 'GRUB_DEFAULT=0' > "$RD/etc/default/grub"
+
 echo "-- the initrd lacks nvme (a module kernel)"
+mkcfg "$CIXLINE"; arm 'cix-p1 test'
 # shellcheck disable=SC2086
 initrd "$RD/boot/initrd.img-$CIX" $CIX kernel/fs/ext4/ext4.ko.zst
 expect_fail "refused" "nvme is neither built into" pre
@@ -181,8 +193,9 @@ echo 'GRUB_DEFAULT=0' > "$RD/etc/default/grub"
 mkcfg "$CIXLINE"; arm 'no such entry'
 expect_fail "an armed entry that is not in grub.cfg is refused" "matches 0 entries" pre
 mkcfg "$CIXLINE"; arm 'Advanced options for Armbian GNU/Linux>Armbian GNU/Linux, with Linux 6.18.45-current-arm64'
-expect_ok "a submenu path resolves (title>title)" pre
+# (the Armbian entry fails as a test boot: its tty1 is the last console; only the lookup is checked here)
+pre > "$T/out" 2>&1; grep -q "PASS entry .* found once: 'Advanced options" "$T/out" && pass "a submenu path resolves (title>title)" || fail "title path not resolved"
 mkcfg "$CIXLINE"; arm '1>0'
-expect_ok "a submenu path resolves (number>number)" pre
+pre > "$T/out" 2>&1
 grep -q "found once: 'Advanced options for Armbian GNU/Linux>Armbian GNU/Linux, with Linux $ARM'" "$T/out" && pass "by numbers too" || fail "number path not resolved"
 done_testing

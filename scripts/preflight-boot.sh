@@ -245,6 +245,16 @@ case "$KREL" in
   *cix-p1*) for p in $PF_CMDLINE_CIXP1; do pf_has_param "$ARGS" "$p" && pf PASS "has $p (Armbian cix-p1 family command line)" || pf FAIL "missing $p (Armbian cix-p1.conf sets it; copy the family's whole command line)"; done ;;
   *-sky1*)  for p in $PF_CMDLINE_SKY1; do pf_has_param "$ARGS" "$p" && pf PASS "has $p (NVMe probe retry)" || pf FAIL "missing $p (the initramfs NVMe probe retry needs it)"; done ;;
 esac
+# serial evidence: the debug UART as the primary console, and the early console kept until it registers
+LC=$(pf_last_console "$ARGS"); EC=$(pf_param_value "$ARGS" earlycon)
+if [ "$ONESHOT" = 1 ]; then sev=FAIL; else sev=WARN; fi
+[ "$LC" = "$PF_SERIAL_CONSOLE" ] && pf PASS "the last console= is ttyAMA2,115200 (serial is /dev/console)" \
+  || pf "$sev" "the last console= is '${LC:-none}', not $PF_SERIAL_CONSOLE: put console=tty1 (or tty0) BEFORE console=ttyAMA2,115200, or the serial log goes quiet once the screen console registers"
+if [ -z "$EC" ] && ! pf_has_param "$ARGS" earlycon; then pf "$sev" "no earlycon: nothing reaches the serial capture before the UART driver probes (add $PF_EARLYCON)"
+elif [ "earlycon=$EC" != "$PF_EARLYCON" ]; then pf WARN "earlycon=${EC:-(bare)} is not $PF_EARLYCON (a bare earlycon prints nothing in ACPI mode: no SPCR table)"
+else pf PASS "has $PF_EARLYCON"; fi
+pf_has_param "$ARGS" keep_bootcon && pf PASS "has keep_bootcon (the early console stays after the real consoles register)" \
+  || pf "$sev" "missing keep_bootcon: the early serial console is dropped the moment another console registers (silent from 0.02 s on 2026-12-03)"
 pf_has_param "$ARGS" console=ttyAMA0,115200 && pf WARN "console=ttyAMA0 is not this board's debug UART (ttyAMA2); harmless only if ttyAMA2 is there too"
 PV=$(pf_param_value "$ARGS" panic)
 case "$PV" in

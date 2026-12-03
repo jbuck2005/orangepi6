@@ -185,6 +185,17 @@ PF_CMDLINE_REQUIRED="clk_ignore_unused efi=noruntime console=ttyAMA2,115200 ro r
 PF_CMDLINE_CIXP1="nowatchdog watchdog_dev.handle_boot_enabled=0"
 # This repository's own kernels (*-sky1): the NVMe probe retry needs the initramfs to wait that long.
 PF_CMDLINE_SKY1="rootdelay=180"
+# One-time test boots must leave evidence on the serial capture (2026-12-03: an Armbian edge 7.3.7 test entry had
+# console=tty1 last; "legacy console [tty1] enabled", "bootconsole [pl11] disabled" at 0.0176 s, then silence and a
+# hang with no log). The last console= must be the debug UART, and the early console must be kept.
+PF_SERIAL_CONSOLE=console=ttyAMA2,115200
+PF_EARLYCON=earlycon=pl011,mmio32,0x040d0000
+# pf_last_console <cmdline>: the last console= word (the kernel's primary console, /dev/console).
+pf_last_console() {
+  local w l=""
+  for w in $1; do case "$w" in console=*) l=$w ;; esac; done
+  printf '%s' "$l"
+}
 # Parameters that may differ from the known-good entry without a warning (debug and console noise).
 PF_CMDLINE_FREE='^(BOOT_IMAGE=.*|panic=.*|sky1test=.*|earlycon(=.*)?|keep_bootcon|efi=debug|ignore_loglevel|printk\.devkmsg=.*|initcall_debug|loglevel=.*|quiet|splash|plymouth\..*|console=tty[0-9]*|acpi=.*|rootdelay=.*|root=.*)$'
 

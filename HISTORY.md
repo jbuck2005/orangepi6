@@ -2081,6 +2081,12 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Wired in: `03-build.sh` runs the build check before `make`; `02-fetch-patch.sh` refuses a config that lacks a
   required symbol; `install.sh arm` runs the boot check on the armed entry and disarms it on a failure (so it now needs
   `SERIAL_CAPTURE=on` or `none`); `setup.sh` suggests the checked reboot.
+- Same day, from the first board runs: the real kernel banner is read from an Image (not the template that comes
+  first), firmware 20261118 is recognised by its SMBIOS date, IP and MAC addresses are masked in all output, and a
+  new rule for one-time test boots: the last `console=` is `ttyAMA2,115200`, with `earlycon=pl011,...` and
+  `keep_bootcon`. An Armbian edge 7.3.7 test entry with `console=tty1` last had passed the checklist, then went
+  silent on serial at 0.02 s ("bootconsole [pl11] disabled") and hung with no log. `install.sh arm` now writes test
+  entries that way (`keep_bootcon`, the UART last); the everyday default entry is unchanged.
 - The checklist and the reason for each rule: [docs/BOOT-PREFLIGHT.md](docs/BOOT-PREFLIGHT.md). Tests:
   `tests/test-preflight-boot.sh` (this morning's entry is refused, the corrected one passes, and the other mistakes)
   and `tests/test-preflight-build.sh`. Not yet run on the board, and `--both-tracks` not yet run against the real

@@ -59,6 +59,12 @@ and checks that entry, the way back, and the board. It changes nothing in GRUB.
   family's command line. A hand-made entry copies the family's whole line and only adds debug options
   (`earlycon keep_bootcon loglevel=8 initcall_debug`); it never drops one.
 - This repository's kernels (`*-sky1`): also `rootdelay=180`, which the initramfs NVMe probe retry needs.
+- Serial evidence on a one-time test boot (a warning on the everyday default boot): the **last** `console=` is
+  `ttyAMA2,115200`, so the debug UART is the primary console (`/dev/console`), with `console=tty1` or `tty0` before
+  it; `earlycon=pl011,mmio32,0x040d0000` (a bare `earlycon` prints nothing in ACPI mode, there is no SPCR table); and
+  `keep_bootcon`. On 2026-12-03 an Armbian edge 7.3.7 test entry had `console=tty1` last: at 0.0176 s the log says
+  "legacy console [tty1] enabled" and "bootconsole [pl11] disabled", then the serial capture went silent and the
+  board hung with no log. That entry had passed the checklist before this rule.
 - `panic=` unset or 0 is a warning: a panic then stops the board instead of rebooting to the way back.
 - `quiet` or `loglevel=` on a one-time test boot is a warning: the serial capture would miss most of the boot.
 - Diff against the way-back entry (the one known to boot): any parameter it has that the new entry drops is a warning,
