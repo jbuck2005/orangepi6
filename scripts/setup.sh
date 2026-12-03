@@ -276,9 +276,10 @@ run() {  # $1 = step
 
 # tests/test-setup.sh loads the functions above without running a step
 [ "${SETUP_SH_LIB:-0}" != 1 ] || return 0
-# A test kernel (SKY1_TEST=1) is built here at most; it is staged and booted with install.sh (stage, arm), never by
+# A test kernel (SKY1_TEST=1) is prepared and built here at most (preflight, packages, source, build); it is staged and booted with install.sh (stage, arm), never by
 # setup.sh, which installs the release kernel as the default.
-case "${1:-all}" in source|build) ;; *) guard_no_test_kernel "setup.sh ${1:-all}" ;; esac
+# preflight and packages install nothing kernel-specific (packages only writes $WORK/env.sh), so they are allowed too.
+case "${1:-all}" in preflight|packages|source|build) ;; *) guard_no_test_kernel "setup.sh ${1:-all}" ;; esac
 # Every step that makes or installs a kernel needs the track named once a track is remembered in $WORK.
 case "${1:-all}" in
   all|fetch|source|build|stage|default) guard_track_explicit "setup.sh ${1:-all}"

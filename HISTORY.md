@@ -2161,8 +2161,11 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   `/boot/sky1` stays the default and a way back that has booted here. `install.sh unstage-test` removes a test kernel
   again. A test kernel is refused by `install.sh default`, `setup.sh` (except `source` and `build`) and
   `package-release.sh`; a test tree's input stamp differs from a release tree's (release stamps are unchanged).
-- Docs in docs/BOOT-PREFLIGHT.md; tests in `tests/test-test-kernel.sh` and `tests/test-preflight-boot.sh`. Not yet
-  run on the board.
+- Docs in docs/BOOT-PREFLIGHT.md; tests in `tests/test-test-kernel.sh` and `tests/test-preflight-boot.sh`.
+- First board run: `install.sh stage` with `SKY1_TEST=1` failed "initrd lacks the boot logger". The initramfs hook only
+  ran for the kernel in `/boot/sky1`, so a `-sky1t` initrd had no boot logger, its conf, busybox or the NVMe probe
+  retry. The hook now takes the kernel in `/boot/sky1-test` too (tested by running the hook for both kernels).
+  `setup.sh preflight` and `packages` are allowed with `SKY1_TEST=1` (they install nothing kernel-specific).
 
 ## Open items
 

@@ -33,4 +33,22 @@ expect_ok "a test tree passes as a test tree" chk 1 built
 expect_fail "a test tree is not taken for a release tree" "kernel.release is $KV-sky1t, expected $KV-sky1" chk 0 built
 h() { ( REPO=$R KERNEL_TRACK=7 WORK=$W SKY1_TEST=$1; . "$R/kernel.conf"; . "$R/scripts/lib-guard.sh"; guard_inputs_hash ); }
 [ "$(h 0)" != "$(h 1)" ] && pass "test and release trees have different input stamps" || fail "same input stamp"
+echo "-- the initramfs hook takes a staged test kernel too"
+if [ -f /usr/share/initramfs-tools/hook-functions ]; then
+  hk() {  # hk <version>: run the hook for that kernel against a stand-in root; prints what landed in the initrd
+    rm -rf "$T/d"; mkdir -p "$T/d"
+    env SKY1_ROOT="$T/r" version="$1" DESTDIR="$T/d" verbose=n sh "$SRC_REPO/initramfs/hook-sky1-bootlog" >/dev/null 2>&1
+    ( cd "$T/d" && find . -type f | sort | tr '\n' ' ' )
+  }
+  mkdir -p "$T/r/boot/sky1" "$T/r/boot/sky1-test" "$T/r/etc" "$T/r/usr/sbin"
+  echo "7.3.7-sky1" > "$T/r/boot/sky1/kernel.release"; echo "7.3.7-sky1t" > "$T/r/boot/sky1-test/kernel.release"
+  echo "DEV=x" > "$T/r/etc/sky1-bootlog.conf"; printf '#!/bin/sh\n' > "$T/r/usr/sbin/sky1-bootlog"; printf '#!/bin/sh\n' > "$T/r/usr/sbin/sky1-nvme-retry"
+  chmod +x "$T/r/usr/sbin/"*
+  for v in 7.3.7-sky1 7.3.7-sky1t; do
+    o=$(hk $v)
+    case "$o" in *etc/sky1-bootlog.conf*bin/sky1-bootlog*|*bin/sky1-bootlog*etc/sky1-bootlog.conf*) ;; *) o="missing: $o" ;; esac
+    case "$o" in missing*) fail "$v: boot logger not added ($o)" ;; *bin/sky1-nvme-retry*) pass "$v: boot logger, its conf and the NVMe retry go into the initrd" ;; *) fail "$v: no NVMe retry ($o)" ;; esac
+  done
+  [ -z "$(hk 6.18.45-current-arm64)" ] && pass "another kernel (Armbian's) gets nothing" || fail "the hook ran for Armbian's kernel"
+else echo "  skip: initramfs-tools not installed"; fi
 done_testing
