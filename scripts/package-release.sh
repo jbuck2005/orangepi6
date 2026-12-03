@@ -20,6 +20,7 @@ WORK=${WORK:-$HOME/sky1-build}
 TAG=${1:?release tag}
 guard_check_tag "$TAG"
 guard_track_explicit "packaging a release" strict
+guard_no_test_kernel "packaging a release"
 SRC=$WORK/linux-$KV
 guard_check_tree "$SRC" built
 guard_check_release_commit "$SRC"

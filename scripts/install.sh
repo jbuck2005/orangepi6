@@ -9,6 +9,12 @@
 #   sudo                              scripts/install.sh prune      # after a passed check: drop older sky1 module trees
 #   sudo                              scripts/install.sh bootlog    # print the raw boot log written by the last test boot
 #
+# A test kernel (SKY1_TEST=1, release <KV>-sky1t, built in its own WORK) goes to /boot/sky1-test instead, so the release
+# kernel in /boot/sky1 stays the default and the way back:
+#   sudo SKY1_TEST=1 WORK=<test build folder> scripts/install.sh stage
+#   sudo SKY1_TEST=1 WORK=<test build folder> SERIAL_CAPTURE=on scripts/install.sh arm acpi
+#   sudo                              scripts/install.sh unstage-test   # remove it again (disarm first)
+#
 # The .deb kernel packages (scripts/package-deb.sh) ship a copy of this script and run `stage` and `default` from
 # their postinst with SKY1_PKG=1: WORK then points at the package's files, and dpkg has already put the modules in
 # /lib/modules/<release>.
@@ -83,7 +89,9 @@ REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # shellcheck disable=SC1091
 . "$REPO/scripts/lib-guard.sh"   # board_problem
 DTB_NAME=sky1-orangepi-6.dtb
-BOOTDIR=${BOOTDIR:-/boot/sky1}
+# A test kernel (SKY1_TEST=1, release <KV>-sky1t) has its own boot folder, so the release kernel in /boot/sky1 stays
+# the default and the way back from its one-time boot.
+if [ "$SKY1_TEST" = 1 ]; then BOOTDIR=${BOOTDIR:-/boot/sky1-test}; else BOOTDIR=${BOOTDIR:-/boot/sky1}; fi
 MODROOT=${MODROOT:-}   # test hook: alternate root for /lib/modules
 GRUB_SNIPPET=/etc/grub.d/45_sky1
 ENTRY_PREFIX="Sky1 test"
@@ -481,6 +489,7 @@ check_default_cfg() {  # $1 = grub.cfg
 }
 
 make_default() {
+  guard_no_test_kernel "install.sh default"
   need_root; need_board; load_build; check_boot_fs
   # the package postinst runs stage (which ends with verify) right before this; don't run every check twice
   [ "${SKY1_VERIFIED:-0}" = 1 ] || verify
@@ -610,6 +619,17 @@ arm() {  # $1 = mode
   echo "  reboot with: sudo SERIAL_CAPTURE=on $REPO/scripts/preflight-boot.sh --reboot"
 }
 
+# unstage-test: remove a staged test kernel (/boot/sky1-test and its /lib/modules/<KV>-sky1t), once it is not running
+# and no GRUB entry uses it
+unstage_test() {
+  need_root
+  local cur; cur=$(uname -r)
+  case "$cur" in *-sky1t) die "running the test kernel $cur: boot the release kernel first" ;; esac
+  ! grep -q "/boot/sky1-test/" /boot/grub/grub.cfg 2>/dev/null || die "a GRUB entry still boots /boot/sky1-test: sudo SKY1_TEST=1 $0 disarm first"
+  rm -rf /boot/sky1-test "$MODROOT"/lib/modules/*-sky1t
+  ok "test kernel removed (/boot/sky1-test, /lib/modules/*-sky1t); the release kernel in /boot/sky1 is untouched"
+}
+
 prune() {  # remove module trees of sky1 releases other than the one running now
   need_root
   local cur old n=0; cur=$(uname -r)
@@ -645,9 +665,10 @@ case "${1:-}" in
   default) make_default ;;
   undefault) unmake_default ;;
   prune) prune ;;
+  unstage-test) unstage_test ;;
   bootlog)
     echo "== GRUB markers: $(grub-editenv list | grep -E '^sky1_(picked|stage|pending|failed)=' | tr '\n' ' ' || true)"
     grub-editenv list | grep -q '^sky1_picked=' || echo "   (none: GRUB has not booted the test entry since arming)"
     "$REPO/scripts/bootlog-area.sh" read "$BOOTLOG_CONF" ;;
-  *) echo "usage: $0 stage|verify|arm dt|arm acpi|disarm|default|undefault|prune|bootlog"; exit 2 ;;
+  *) echo "usage: $0 stage|verify|arm dt|arm acpi|disarm|default|undefault|prune|unstage-test|bootlog"; exit 2 ;;
 esac

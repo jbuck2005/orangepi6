@@ -2134,6 +2134,18 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   6.18.66 and edge 7.3.7.
 - STATUS upstream list updated; open items now track both PRs through review.
 
+## 2026-12-03: test kernels get their own release name and boot folder (`SKY1_TEST=1`, `-sky1t`, `/boot/sky1-test`)
+
+- From the board's first `install.sh arm acpi`: staging a test kernel replaced the release kernel in `/boot/sky1`, so
+  the "Sky1 (acpi)" default, the way back from the test boot, ran the untested kernel too.
+- `SKY1_TEST=1` (kernel.conf) builds a test kernel as `<KV>-sky1t` (LOCALVERSION), so its modules live in their own
+  `/lib/modules/<KV>-sky1t`, and `install.sh stage` and `arm` use `/boot/sky1-test`. The release kernel in
+  `/boot/sky1` stays the default and a way back that has booted here. `install.sh unstage-test` removes a test kernel
+  again. A test kernel is refused by `install.sh default`, `setup.sh` (except `source` and `build`) and
+  `package-release.sh`; a test tree's input stamp differs from a release tree's (release stamps are unchanged).
+- Docs in docs/BOOT-PREFLIGHT.md; tests in `tests/test-test-kernel.sh` and `tests/test-preflight-boot.sh`. Not yet
+  run on the board.
+
 ## Open items
 
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the

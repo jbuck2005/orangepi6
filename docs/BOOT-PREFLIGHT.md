@@ -126,6 +126,26 @@ and checks that entry, the way back, and the board. It changes nothing in GRUB.
   `linux-<KV>.tar.xz` (02-fetch-patch.sh downloads and checks it), so one folder per track and one shared folder both
   work. A `linux-sky1` checkout at the pinned commit in any of them serves both tracks. Progress every 15 s.
 
+## Test kernels (`SKY1_TEST=1`)
+
+A kernel under test never replaces the release kernel. Built with `SKY1_TEST=1` its release is `<KV>-sky1t`, with
+its own `/lib/modules/<KV>-sky1t`, and `install.sh` stages it in `/boot/sky1-test`. The "Sky1 (acpi)" default keeps
+booting the release kernel in `/boot/sky1`, a kernel known to boot, so the way back from the test boot is proven in
+one step.
+
+```
+SKY1_TEST=1 KERNEL_TRACK=7 WORK=~/sky1-build-test-7 scripts/setup.sh source      # its own build folder
+SKY1_TEST=1 KERNEL_TRACK=7 WORK=~/sky1-build-test-7 scripts/setup.sh build
+sudo SKY1_TEST=1 KERNEL_TRACK=7 WORK=~/sky1-build-test-7 scripts/install.sh stage
+sudo SKY1_TEST=1 KERNEL_TRACK=7 WORK=~/sky1-build-test-7 SERIAL_CAPTURE=on scripts/install.sh arm acpi
+sudo SERIAL_CAPTURE=on scripts/preflight-boot.sh --reboot
+# afterwards, back on the release kernel:
+sudo scripts/install.sh disarm; sudo scripts/install.sh unstage-test
+```
+
+A test kernel is refused by `install.sh default`, by `setup.sh` (except `source` and `build`) and by
+`package-release.sh`; its tree's stamp differs from a release tree's, so neither is taken for the other.
+
 ## Adding a rule
 
 A new way for a build or boot to go wrong gets a check here, in the same change as its fix: the rule in

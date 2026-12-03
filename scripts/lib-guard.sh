@@ -77,6 +77,8 @@ guard_inputs_hash() {
       printf '%s  %s\n' "$(sha256sum < "$f" | cut -d' ' -f1)" "$f"
     done
     printf 'track=%s kv=%s sky1=%s config=%s extra=%s\n' "$KERNEL_TRACK" "$KV" "$SKY1_COMMIT" "$SKY1_CONFIG" "${KCONFIG_EXTRA:-}"
+    # a test kernel's tree is never taken for a release tree (only added for tests: release stamps stay as they were)
+    [ "${LOCALVER:--sky1}" = -sky1 ] || printf 'localversion=%s\n' "$LOCALVER"
   ) | sha256sum | cut -c1-16
 }
 guard_repo_commit() { git -C "${REPO:?}" rev-parse HEAD 2>/dev/null || echo unknown; }
@@ -132,7 +134,7 @@ guard_check_tree() {
        Rebuild it: KERNEL_TRACK=$KERNEL_TRACK FORCE=1 scripts/setup.sh source && KERNEL_TRACK=$KERNEL_TRACK FORCE=1 scripts/setup.sh build"
   v=$(stamp_get "$s" track); [ "$v" = "$KERNEL_TRACK" ] || guard_die "$t was made for track '$v', not $KERNEL_TRACK"
   v=$(stamp_get "$s" kv);    [ "$v" = "$KV" ]           || guard_die "$t is kernel $v, track $KERNEL_TRACK is $KV"
-  want=$KV-sky1
+  want=$KV$LOCALVER
   if [ -f "$t/include/config/kernel.release" ]; then
     krel=$(cat "$t/include/config/kernel.release")
     [ "$krel" = "$want" ] || guard_die "$t/include/config/kernel.release is $krel, expected $want"
@@ -148,7 +150,7 @@ guard_check_tree() {
   [ "$phase" = source ] && return 0
   [ -f "$t/arch/arm64/boot/Image" ] || guard_die "$t: no arch/arm64/boot/Image"
   v=$(guard_image_release "$t/arch/arm64/boot/Image")
-  [ "$v" = "$KV-sky1" ] || guard_die "$t/arch/arm64/boot/Image says 'Linux version ${v:-?}', expected $KV-sky1"
+  [ "$v" = "$KV$LOCALVER" ] || guard_die "$t/arch/arm64/boot/Image says 'Linux version ${v:-?}', expected $KV$LOCALVER"
   [ -f "$t/arch/arm64/boot/dts/cix/sky1-orangepi-6.dtb" ] || guard_die "$t: non-Plus DTB missing"
   if [ "$phase" = built ]; then
     v=$(stamp_get "$s" image_sha256)
@@ -189,6 +191,11 @@ guard_check_sig() {  # $1 = status text, $2 = pinned primary-key fingerprint (40
   [ "$n" = 1 ] || return 1
   primary=$(awk '$1 == "[GNUPG:]" && $2 == "VALIDSIG" { print $NF }' <<<"$st")
   [ "${primary^^}" = "$want" ]
+}
+
+# Releases, packages and the default boot carry release kernels only, never a SKY1_TEST=1 one.
+guard_no_test_kernel() {  # $1 = what is being done
+  [ "${SKY1_TEST:-0}" = 0 ] || guard_die "$1 with SKY1_TEST=1: a test kernel ($KV$LOCALVER) is only ever booted once (install.sh arm), never released or made the default"
 }
 
 # Release tags look like v2026.11.29 or v2026.11.29.1.

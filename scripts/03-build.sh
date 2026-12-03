@@ -22,7 +22,7 @@ sync
 ls -la arch/arm64/boot/Image arch/arm64/boot/dts/cix/sky1-orangepi-6.dtb
 # the Image must be the kernel this track asks for, and the modules must carry the same release
 KREL=$(cat include/config/kernel.release)
-[ "$KREL" = "$KV-sky1" ] || guard_die "built kernel.release is $KREL, expected $KV-sky1"
+[ "$KREL" = "$KV$LOCALVER" ] || guard_die "built kernel.release is $KREL, expected $KV$LOCALVER"
 [ "$(guard_image_release arch/arm64/boot/Image)" = "$KREL" ] || guard_die "the Image's version string is not $KREL"
 [ "$(guard_image_builder arch/arm64/boot/Image)" = "$BUILD_USER@$BUILD_HOST" ] \
   || guard_die "the Image says it was built by '$(guard_image_builder arch/arm64/boot/Image)', not $BUILD_USER@$BUILD_HOST (KBUILD_BUILD_USER/HOST not applied)"
