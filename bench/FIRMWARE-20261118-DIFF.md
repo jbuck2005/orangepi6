@@ -116,7 +116,8 @@ From the diff and the runs above, with no new board runs:
   so the memory rate is not what fixed it. Whether 6400 MT/s is still selectable and stable on 20261118 is not
   checked. DRAM timings were not decoded (BL2 differs only in build strings).
 - **Power limit: one new ceiling.** The 32 W fast / 28 W slow, 90 C limiter is new. It has not throttled anything in
-  the compile load or `llama-bench`; a combined CPU, GPU and memory load has not been tried.
+  the compile load or `llama-bench`, nor in the 2026-12-03 campaign with everything at once (crash reproducer, GPU,
+  memory test and NPU, governor pinned): no throttle or cap events, peaks 70 C CPU and 37 W at the wall.
 - Fan tables changed; the direction was not decoded.
 
 ## Status
@@ -126,6 +127,7 @@ From the diff and the runs above, with no new board runs:
 | 20261118 clean under the compile-load reproducer | 28/28 uncapped (both kernels) |
 | A-B-A (20261019 -> 20261118 -> 20261019) | dropped (2026-12-02): flash soldered, no recovery |
 | Delivered big-core clock under load on 20261118 | 98-100% of max (limiter not throttling) |
+| Crash-hunt campaign on 20261118, 7.3.7 (2026-12-03) | 0 crashes in 11.7 h uncapped: reproducer 20/20, everything at once 12/12, overnight soak 15/15 |
 | O6N `llama-bench` load on 20261118 | 3/3 clean, about 17 min, pp512 47.2-47.3 t/s (O6N's own resets were its PSU) |
 | What in 20261118 fixes it | open: VR retry or limiter (Radxa 1.3.3 has the retry, limiter appears disabled) |
 | Same load on 20261019 (control) | dropped with the A-B-A swap |

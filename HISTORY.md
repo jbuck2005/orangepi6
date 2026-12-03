@@ -2034,6 +2034,16 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - STATUS now has a section for the newcomer walkthrough (PR #132) and the leaner `setup.sh --prebuilt` (PR #131),
   with the open board check of `setup.sh --prebuilt packages`, also listed in the open items. README needed no change.
 
+## 2026-12-03: firmware 20261118 crash-hunt campaign: 0 crashes in 11.7 hours
+
+- On firmware 20261118 with the release 7.3.7 kernel, uncapped: the crash reproducer passed 20 of 20; everything at
+  once (crash reproducer, GPU, memory test and NPU, CPU governor pinned) passed 12 of 12; the overnight soak passed 15
+  of 15 rounds, each a full kernel build plus memory stress, with 0 memory errors.
+- All cores held their rated clocks, cpu10-11 at 2.5 GHz. No throttle or cap events; the 32 W / 28 W limiter never
+  engaged, even under the combined load. Peaks: 70 C CPU, 37 W at the wall.
+- These sets are the "before" baseline for an A/B of re-pasting the SoC. STATUS and
+  `bench/FIRMWARE-20261118-DIFF.md` updated.
+
 ## Open items
 
 - Install path: a board run of `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` to confirm the shorter
