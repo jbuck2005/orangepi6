@@ -136,6 +136,25 @@ kernel. Change = how much slower the hardened kernel is.
 | `fault` (page faults) | +2.9% | zeroing of new page-cache pages, page shuffling |
 | `npu` | +17.8% | not conclusive: the base sessions alone spread by 14.8% (cv); NPU-only sessions to follow |
 
-Still to come: the same hardened kernel with `init_on_alloc=0`, and if needed with `hardened_usercopy=off` and
-`page_alloc.shuffle=0`, as `diag-` sessions (which option costs what), NPU-only sessions with more iterations, and
-the 6.18 track.
+### 7.3.7, hardened with `init_on_alloc=0` (2026-12-03, `diag-noinit-b1`)
+
+One session (5 runs) of the hardened kernel booted with zeroing on allocation switched off, against the same 10
+base runs. Overall **+1.92%**.
+
+| Test | Change | Against the full set |
+|---|---|---|
+| `sock` | +2.80% (95%: +2.30 .. +3.30) | was +7.0%: zeroing is most of the TCP cost |
+| `hb-proc` | +0.19% (noise) | was +4.75% |
+| `fork` | +0.98% (noise) | was +3.6% |
+| `fault` | +2.52% (95%: +0.38 .. +4.66) | was +2.9%: not zeroing; page shuffling is the likely rest |
+| `hb-thr` | +7.26% (95%: +5.72 .. +8.80) | not seen with the full set; read as session-to-session spread |
+| `gpu` | +4.69% (95%: +1.79 .. +7.59) | none of the options touch the GPU, so this also shows the spread between sessions |
+| `npu` | +5.34% (95%: -6.45 .. +17.13) | not conclusive |
+| `kbuild`, `hb-pipe`, `mem-rd` | within noise | |
+
+So `INIT_ON_ALLOC_DEFAULT_ON` costs most of the 3.5%, and `HARDENING=speed` takes it away. With only one session,
+the `hb-thr` and `gpu` results show that single sessions differ by up to about 5% on their own; the spread runs
+below decide the final numbers.
+
+Still to come: a third base and hard session, NPU-only sessions (`base-npu1`, `hard-npu1`), a second
+`diag-noinit` session, then the 6.18 track.
