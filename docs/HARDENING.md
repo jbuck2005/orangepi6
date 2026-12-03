@@ -42,7 +42,8 @@ is never built, staged or packaged as the other.
 ## Measuring the cost
 
 The acceptance rule, set before the numbers are in: **the hardened kernel is at most 3% slower overall (geometric
-mean of all tests) and no single test is more than 5% slower**, with no new kernel errors and the GPU and NPU
+mean of all tests) and no single test is more than 5% slower**, with no kernel error or warning that the release kernel does not also
+show, and the GPU and NPU
 working. A result where a test's 95% interval includes zero counts as no change.
 
 `bench/harden-ab.sh` runs, per session, one warm-up and then 5 runs of each test:
@@ -86,6 +87,10 @@ Every session needs the bench loggers and pre-flight (`bench/TEST-PROCESS.md`): 
 `FAN` as for any test set; the session folder is `/var/log/opi6-bench/harden-ab/<label>-<time>/`, with
 `preflight.txt`, `state.txt` (kernel, command line and the state of every option), `results.txt`, one log per run
 and the kernel errors seen during the session. `compare` refuses a session whose label does not match its kernel.
+It lists every kernel error and warning of every session; only a message that appears on the hardened kernel and in
+no base session counts against it (the release kernel has known messages, such as devfreq `CIXH5000:00: Couldn't
+update frequency transition information.` while glmark2 runs). The log root is created by `setup` (with sudo) or
+`setup` prints the one command to run.
 Set `NPU_MODEL=<path to mobilenet_v2.cix>` (see [npu.md](npu.md)) to include the NPU test.
 
 ## Results

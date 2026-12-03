@@ -41,7 +41,19 @@ HARDEN_SRC=${HARDEN_SRC:-$HOME/bench/harden-src/linux}
 KBUILD_TARGET=${KBUILD_TARGET:-vmlinux}; KBUILD_CONFIG=${KBUILD_CONFIG:-tinyconfig}; SECS=${SECS:-20}
 die() { echo "harden-ab: $*" >&2; exit 1; }
 now() { date +%s.%N; }
-klog() { echo "harden-ab: $*" | sudo -n tee /dev/kmsg >/dev/null 2>&1 || true; }  # marks on the serial capture
+# marks on the serial capture, at info level (<6>): written plainly they are warnings and counted as kernel errors
+klog() { echo "<6>harden-ab: $*" | sudo -n tee /dev/kmsg >/dev/null 2>&1 || true; }
+# kernel errors and warnings, without this script's own marks (older sessions wrote them at warning level)
+kerr() { sudo -n dmesg --level=err,crit,alert,emerg,warn 2>/dev/null | grep -v 'harden-ab: ' || true; }
+# the log root, owned by the user who runs the sessions (sudo -n mkdir/chown, or say what to run)
+need_base() {
+  [ -d "$BASE" ] && [ -w "$BASE" ] && return 0
+  if sudo -n mkdir -p "$BASE" 2>/dev/null && sudo -n chown "$(id -un):$(id -gn)" "$BASE" 2>/dev/null; then
+    echo "created $BASE (owner $(id -un))"; return 0
+  fi
+  die "$BASE is missing or not writable. Run once:
+  sudo mkdir -p $BASE && sudo chown $(id -un):$(id -gn) $BASE"
+}
 
 # Hardening state of the running kernel, one key=value per line (also used by `compare` to check the labels).
 state() {
@@ -98,6 +110,7 @@ setup() {
     if ! { mkdir -p "$top" && rm -rf "$top/.unpack" && mkdir "$top/.unpack" && tar -xf "$tb" -C "$top/.unpack" \
            && mv "$top/.unpack"/linux-* "$HARDEN_SRC" && rmdir "$top/.unpack"; }; then die "could not unpack $tb"; fi
   fi
+  need_base
   echo "setup OK: build test tree $HARDEN_SRC ($(make -s -C "$HARDEN_SRC" kernelversion)), target $KBUILD_TARGET of $KBUILD_CONFIG"
 }
 
@@ -169,21 +182,24 @@ run() {
   [ -f "$HARDEN_SRC/Makefile" ] || die "no build test tree: run '$0 setup' first"
   DIR=$BASE/$label-$(date +%Y%m%d-%H%M%S)
   [ -e "$DIR" ] && die "$DIR exists"   # never reused (TEST-PROCESS.md rule 1)
-  mkdir -p "$DIR" || die "cannot create $DIR (sudo mkdir -p $BASE && sudo chown $(id -un) $BASE)"
+  need_base; mkdir "$DIR" || die "cannot create $DIR"
   echo "== harden-ab $label: $runs runs + 1 warm-up into $DIR"
   OUT="$DIR/preflight.txt" "$HERE/preflight.sh" || die "pre-flight failed; fix it first (TEST-PROCESS.md rule 5). Report: $DIR/preflight.txt"
   GPU_CARD=$(gpu_card); echo "GPU test card: ${GPU_CARD:-none found (glmark2 default)}"
   state > "$DIR/state.txt"; echo "gpu_card=${GPU_CARD:-}" >> "$DIR/state.txt"; grep -E '^(kernel|cfg_|ptrace|legacy|shuffle|mem_auto)' "$DIR/state.txt" | paste -sd' ' | fold -w 160
-  e0=$(sudo -n dmesg --level=err,crit,alert,emerg,warn 2>/dev/null | wc -l)
+  e0=$(kerr | wc -l)
   klog "session $label start ($runs runs)"
   one_run 0 "$DIR/warmup.txt"
   for ((i = 1; i <= runs; i++)); do one_run "$i" "$DIR/results.txt"; done
-  e1=$(sudo -n dmesg --level=err,crit,alert,emerg,warn 2>/dev/null | wc -l)
-  sudo -n dmesg --level=err,crit,alert,emerg,warn 2>/dev/null | tail -n +"$((e0 + 1))" > "$DIR/kernel-errors.txt"
+  kerr | tail -n +"$((e0 + 1))" > "$DIR/kernel-errors.txt"; e1=$((e0 + $(wc -l < "$DIR/kernel-errors.txt")))
   klog "session $label end"
   { echo "end=$(date -Is)"; echo "kernel_errors_new=$((e1 - e0))"; echo "temps_end=$(temps)"; } >> "$DIR/state.txt"
   grep -q ' NA$' "$DIR/results.txt" && echo "FAIL: a test failed in some run (NA in $DIR/results.txt; see run-<n>.log)"
-  [ "$((e1 - e0))" = 0 ] && echo "PASS: no new kernel errors or warnings" || echo "FAIL: $((e1 - e0)) new kernel error/warning lines ($DIR/kernel-errors.txt)"
+  # a session alone cannot tell known messages from new ones: `compare` judges a hard session's lines against the
+  # base sessions'. Here they are only counted and shown.
+  if [ "$((e1 - e0))" = 0 ]; then echo "kernel log: no new errors or warnings"
+  else echo "kernel log: $((e1 - e0)) new error/warning lines ($DIR/kernel-errors.txt; judged against base by compare):"
+       sed -E 's/^\[ *[0-9.]+\] //' "$DIR/kernel-errors.txt" | sort | uniq -c | sort -rn | head -10; fi
   echo "== done: $DIR"
 }
 
@@ -194,6 +210,16 @@ import glob, math, os, re, statistics as st, sys
 base, ga, gb = sys.argv[1:]
 LOWER = {"kbuild", "hb-proc", "hb-pipe", "hb-thr"}          # seconds: lower is better
 ORDER = ["kbuild", "hb-proc", "hb-pipe", "hb-thr", "fault", "fork", "sock", "mem-rd", "mem-wr", "gpu", "npu"]
+kmsg = {}
+def norm(line):
+    # one message, without its time stamp and with numbers, addresses and pids made generic, so the same message on
+    # another boot or run matches
+    line = re.sub(r"^\[ *[0-9.]+\] ", "", line.rstrip("\n"))
+    return re.sub(r"0x[0-9a-fA-F]+|\b[0-9a-fA-F]{8,}\b|\d+", "N", line)
+def kernel_lines(d):
+    f = os.path.join(d, "kernel-errors.txt")
+    if not os.path.exists(f): return []
+    return [l.rstrip("\n") for l in open(f) if l.strip() and "harden-ab: " not in l]
 def load(pattern):
     dirs = sorted(d for d in glob.glob(os.path.join(base, pattern)) if os.path.isdir(d))
     if not dirs: sys.exit(f"no sessions match {pattern} in {base}")
@@ -204,7 +230,7 @@ def load(pattern):
         on = stt.get("cfg_SLAB_FREELIST_HARDENED") == "y" and stt.get("cfg_INIT_ON_ALLOC_DEFAULT_ON") == "y"
         want = os.path.basename(d).startswith("hard-")
         if on != want: bad.append(f"{os.path.basename(d)}: label says {'hard' if want else 'base'}, kernel has hardening {'on' if on else 'off'}")
-        if stt.get("kernel_errors_new", "0") != "0": bad.append(f"{os.path.basename(d)}: {stt['kernel_errors_new']} new kernel error lines")
+        kmsg[os.path.basename(d)] = kernel_lines(d)
         for line in open(os.path.join(d, "results.txt")):
             n, test, v = line.split()
             if v == "NA": bad.append(f"{os.path.basename(d)}: run {n} {test} failed"); continue
@@ -213,6 +239,19 @@ def load(pattern):
 da, A, ka, badA = load(ga); db, B, kb, badB = load(gb)
 print(f"A: {len(da)} sessions ({', '.join(map(os.path.basename, da))}), kernel {', '.join(sorted(ka))}")
 print(f"B: {len(db)} sessions ({', '.join(map(os.path.basename, db))}), kernel {', '.join(sorted(kb))}")
+# kernel errors and warnings: everything is listed; only a message in B that no A session had counts against B
+seenA = {norm(l) for d in da for l in kmsg[os.path.basename(d)]}
+newB = {}
+print("\nkernel errors/warnings during the sessions (message: count per session; NEW = not in any A session):")
+for d in da + db:
+    name = os.path.basename(d); counts = {}
+    for l in kmsg[name]: counts[norm(l)] = counts.get(norm(l), 0) + 1
+    if not counts: print(f"  {name}: none"); continue
+    for m, c in sorted(counts.items(), key=lambda x: -x[1]):
+        new = d in db and m not in seenA
+        if new: newB.setdefault(m, []).append(name)
+        print(f"  {name}: {c:4}x {'NEW ' if new else ''}{m[:140]}")
+for m, names in newB.items(): badB.append(f"kernel message only on B ({', '.join(names)}): {m[:140]}")
 for b in badA + badB: print("FAIL", b)
 print(f"\n{'test':8} {'A mean':>11} {'A cv%':>6} {'B mean':>11} {'B cv%':>6} {'n':>5} {'B vs A':>8} {'95% CI of change':>18}  verdict")
 costs = []
