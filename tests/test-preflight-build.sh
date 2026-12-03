@@ -50,7 +50,28 @@ run_pb KERNEL_TRACK=7 > "$T/out" 2>&1
 grep -q 'PASS kernel config: all' "$T/out" && pass "the tree's config is checked" || { fail "config not checked"; sed 's/^/      | /' "$T/out"; }
 grep -q 'PASS track 6.18 keeps all' "$T/out" && pass "both tracks' patches are checked" || fail "patch check missing"
 grep -q '^== build PREFLIGHT' "$T/out" && pass "verdict line" || fail "no verdict line"
-expect_fail "--both-tracks needs both kernel.org tarballs" "FAIL track 7: .*linux-$(kv_of 7).tar.xz missing" \
-  env WORK="$W" KERNEL_TRACK=7 bash "$R/scripts/preflight-build.sh" --both-tracks
-grep -q "FAIL track 6.18: .*linux-$(kv_of 6.18).tar.xz missing" "$T/out" && pass "and checks the other track too" || fail "the other track not checked"
+echo "-- --both-tracks: no KERNEL_TRACK needed, one build folder per track"
+H=$T/home; mkdir -p "$H"
+run_both() { env -u KERNEL_TRACK -u WORK HOME="$H" "$@" bash "$R/scripts/preflight-build.sh" --both-tracks; }
+run_both > "$T/out" 2>&1
+grep -q 'INFO both tracks: each is set from kernel.conf' "$T/out" && ! grep -q 'track is not named' "$T/out" && pass "the track is not asked for" || fail "track still required"
+grep -q "FAIL track 7: $H/sky1-build-7/linux-$(kv_of 7).tar.xz missing" "$T/out" && grep -q "FAIL track 6.18: $H/sky1-build-6.18/linux-$(kv_of 6.18).tar.xz missing" "$T/out" \
+  && pass "a missing tarball is reported in that track's own folder" || { fail "tarball paths"; sed 's/^/      | /' "$T/out" | tail -8; }
+# stub kernel.org tarballs in ~/sky1-build-7 and ~/sky1-build-6.18, and a linux-sky1 checkout the copy is pinned to
+for t in 7 6.18; do
+  kv=$(kv_of $t); d=$H/sky1-build-$t; mkdir -p "$d/x/linux-$kv"; echo "VERSION = stub" > "$d/x/linux-$kv/Makefile"
+  tar cJf "$d/linux-$kv.tar.xz" -C "$d/x" "linux-$kv"; rm -rf "$d/x"
+done
+make_linux_sky1 "$H/sky1-build-7"
+sed -i "s/^SKY1_COMMIT=.*/SKY1_COMMIT=$(git -C "$H/sky1-build-7/linux-sky1" rev-parse HEAD)/" "$R/kernel.conf"
+run_both > "$T/out" 2>&1
+grep -q "PASS track 7: kernel.org source $H/sky1-build-7/" "$T/out" && grep -q "PASS track 6.18: kernel.org source $H/sky1-build-6.18/" "$T/out" \
+  && pass "each track's tarball found in its own folder" || { fail "tarballs not found"; sed 's/^/      | /' "$T/out" | tail -12; }
+grep -q "PASS track 6.18: linux-sky1 at" "$T/out" && pass "the one linux-sky1 checkout serves both tracks" || fail "linux-sky1 not found for 6.18"
+# the stub source is not Linux, so the series cannot apply: the run reaches the apply step and fails it
+grep -qE "FAIL track 7: .*patch failed" "$T/out" && grep -qE "FAIL track 6.18: .*(patch failed|no patches)" "$T/out" \
+  && pass "both series are applied (and fail on a stub tree)" || { fail "apply step not reached"; sed 's/^/      | /' "$T/out" | tail -12; }
+mkdir -p "$T/w618"; mv "$H/sky1-build-6.18/linux-$(kv_of 6.18).tar.xz" "$T/w618/"
+run_both WORK618="$T/w618" > "$T/out" 2>&1
+grep -q "PASS track 6.18: kernel.org source $T/w618/" "$T/out" && pass "WORK618 names the 6.18 folder" || fail "WORK618 not used"
 done_testing

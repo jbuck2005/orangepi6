@@ -9,7 +9,7 @@ the firmware (2026-12-01). A person would remember these most of the time; a scr
 | When | Run | What happens on a failure |
 |---|---|---|
 | Before every kernel build | `scripts/03-build.sh` runs `scripts/preflight-build.sh` itself | nothing is built |
-| Before a kernel change is pushed | `KERNEL_TRACK=7 scripts/preflight-build.sh --both-tracks` | fix it first |
+| Before a kernel change is pushed | `scripts/preflight-build.sh --both-tracks` | fix it first |
 | While configuring a tree | `scripts/02-fetch-patch.sh` checks the config rules below | the tree is not stamped as ready |
 | Arming a one-time test boot | `sudo SERIAL_CAPTURE=on scripts/install.sh arm acpi` runs `scripts/preflight-boot.sh` on the armed entry | it is disarmed again |
 | Before every reboot into a new or test kernel | `sudo SERIAL_CAPTURE=on scripts/preflight-boot.sh --reboot` | no reboot |
@@ -119,10 +119,12 @@ and checks that entry, the way back, and the board. It changes nothing in GRUB.
   `systemd-run`, and never stop a running build.
 - On the board itself: the SSD under 70 C before a build starts (warning 75 C, critical 80 C on the Kingston NV3), and
   its fan on.
-- `--both-tracks`: unpacks kernel.org's source for both tracks into scratch folders in the build folder and applies
-  each track's whole series exactly, the way `02-fetch-patch.sh` does. It needs `linux-<KV>.tar.xz` for both tracks
-  in the build folder (02-fetch-patch.sh downloads and checks them) and `linux-sky1` at the pinned commit. Progress
-  is printed every 15 s.
+- `--both-tracks`: needs no `KERNEL_TRACK` (it sets each track from `kernel.conf`; with `KERNEL_TRACK` and `WORK`
+  it also runs that build's tree and config checks). For each track it unpacks kernel.org's source into a scratch
+  folder and applies the whole series exactly, the way `02-fetch-patch.sh` does. Each track's build folder is the
+  first of `WORK7` / `WORK618`, `$WORK`, `$WORK-<track>`, `~/sky1-build-<track>`, `~/sky1-build` that holds its
+  `linux-<KV>.tar.xz` (02-fetch-patch.sh downloads and checks it), so one folder per track and one shared folder both
+  work. A `linux-sky1` checkout at the pinned commit in any of them serves both tracks. Progress every 15 s.
 
 ## Adding a rule
 

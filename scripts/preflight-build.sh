@@ -3,24 +3,34 @@
 # make, and stops when it fails. Each check prints PASS, FAIL, WARN or INFO the moment it is done; any FAIL exits 1.
 #
 #   KERNEL_TRACK=7 scripts/preflight-build.sh                 the build about to run (track named, as for a build)
-#   KERNEL_TRACK=7 scripts/preflight-build.sh --both-tracks   also apply both tracks' patch series to scratch copies
-#                                                             of kernel.org's source (needs both tarballs in $WORK,
-#                                                             which 02-fetch-patch.sh leaves there; a few minutes)
+#   scripts/preflight-build.sh --both-tracks                  apply both tracks' patch series to scratch copies of
+#                                                             kernel.org's source (a few minutes); with KERNEL_TRACK
+#                                                             (and WORK) also the checks of that track's build
+#
+# --both-tracks needs each track's kernel.org tarball (linux-<KV>.tar.xz) and a linux-sky1 checkout at the pinned
+# commit, as 02-fetch-patch.sh leaves them in a build folder. Each track's folder is the first of: WORK7 / WORK618
+# (WORK for that track), $WORK, $WORK-<track>, ~/sky1-build-<track>, ~/sky1-build that has the tarball. So one
+# folder per track (~/sky1-build-7, ~/sky1-build-6.18) and one shared folder both work.
 #
 # What it checks and why is in docs/BOOT-PREFLIGHT.md. The kernel config is only checked when the tree exists
 # (02-fetch-patch.sh configures it, and checks the same rules itself).
 set -uo pipefail
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+WORK_GIVEN=${WORK:-}
 WORK=${WORK:-$HOME/sky1-build}
 # shellcheck disable=SC1091
 . "$REPO/kernel.conf"; . "$REPO/scripts/lib-guard.sh"; . "$REPO/scripts/lib-patch.sh"; . "$REPO/scripts/lib-preflight.sh"
 BOTH=0
 case "${1:-}" in --both-tracks) BOTH=1 ;; "") ;; *) echo "usage: KERNEL_TRACK=7|6.18 $0 [--both-tracks]" >&2; exit 2 ;; esac
 TREE=$WORK/linux-$KV
-echo "== build preflight, $(date '+%Y-%m-%d %H:%M:%S %Z'), track ${KERNEL_TRACK} (Linux $KV) in $WORK"
+# --both-tracks without KERNEL_TRACK: no single build is about to run, so its tree and track checks are left out
+SINGLE=1; [ "$BOTH" = 1 ] && [ "${KERNEL_TRACK_FROM:-}" != env ] && SINGLE=0
+if [ "$SINGLE" = 1 ]; then echo "== build preflight, $(date '+%Y-%m-%d %H:%M:%S %Z'), track ${KERNEL_TRACK} (Linux $KV) in $WORK"
+else echo "== build preflight, $(date '+%Y-%m-%d %H:%M:%S %Z'), both tracks"; fi
 
 pf_section "what is being built"
-if ( guard_track_explicit "a kernel build" ) 2>/dev/null; then pf PASS "track $KERNEL_TRACK named (KERNEL_TRACK, from ${KERNEL_TRACK_FROM:-?})"
+if [ "$SINGLE" = 0 ]; then pf INFO "both tracks: each is set from kernel.conf below (KERNEL_TRACK not needed)"
+elif ( guard_track_explicit "a kernel build" ) 2>/dev/null; then pf PASS "track $KERNEL_TRACK named (KERNEL_TRACK, from ${KERNEL_TRACK_FROM:-?})"
 else pf FAIL "the track is not named: run with KERNEL_TRACK=7 or KERNEL_TRACK=6.18 (a remembered track once built the wrong kernel)"; fi
 [[ "$SKY1_COMMIT" =~ ^[0-9a-f]{40}$ ]] && pf PASS "Sky1 commit pinned in full (${SKY1_COMMIT:0:12})" || pf FAIL "kernel.conf SKY1_COMMIT is not a full commit"
 d=$(guard_repo_dirty)
@@ -35,7 +45,8 @@ for t in 7 6.18; do
 done
 
 pf_section "the kernel tree"
-if [ -d "$TREE" ]; then
+if [ "$SINGLE" = 0 ]; then pf INFO "no single build named: tree and config checks skipped (run with KERNEL_TRACK and WORK for them)"
+elif [ -d "$TREE" ]; then
   if err=$( ( guard_check_tree "$TREE" source ) 2>&1 ); then pf PASS "$TREE was made for track $KERNEL_TRACK from this checkout's patches"
   else pf FAIL "$(sed 's/^GUARD: //' <<<"$err" | head -1)"; fi
   pf_check_config "$TREE/.config" "$KERNEL_TRACK" "${NIC_DRIVER:-r8169}"
@@ -46,8 +57,10 @@ J=${JOBS:-6}
 [ "$J" -le 6 ] 2>/dev/null && pf PASS "make -j$J (6 or fewer)" || pf FAIL "JOBS=$J: builds run with -j6 at most (a full 12-core build hard-crashed the board)"
 others=$(pgrep -a -x 'make|cc1|cc1plus' 2>/dev/null | grep -v "^$$ " | head -3 | paste -sd';' -)
 [ -z "$others" ] && pf PASS "no other build running" || pf FAIL "another build is running (one build at a time): $others"
-free=$(df -P -BG "$WORK" 2>/dev/null | awk 'NR==2 {print $4+0}')
-[ "${free:-0}" -ge 20 ] && pf PASS "${free} GB free in $WORK (20 needed)" || pf FAIL "only ${free:-?} GB free in $WORK (a tree and build need about 20)"
+if [ "$SINGLE" = 1 ]; then
+  free=$(df -P -BG "$WORK" 2>/dev/null | awk 'NR==2 {print $4+0}')
+  [ "${free:-0}" -ge 20 ] && pf PASS "${free} GB free in $WORK (20 needed)" || pf FAIL "only ${free:-?} GB free in $WORK (a tree and build need about 20)"
+fi
 if [ -n "${TMUX:-}${STY:-}${INVOCATION_ID:-}" ] || ! [ -t 0 ]; then pf PASS "not tied to an interactive terminal (tmux, screen, systemd or a script)"
 else pf WARN "running in an interactive terminal: a dropped ssh session kills the build mid-run; use tmux or systemd-run"; fi
 if why=$(board_problem); then
@@ -61,28 +74,51 @@ else pf INFO "not on the board ($why)"; fi
 sy=$(timedatectl show -p NTPSynchronized --value 2>/dev/null)
 [ "$sy" = yes ] && pf PASS "clock synced" || pf WARN "clock not NTP-synced: make compares file times"
 
+# track_work <track> <KV>: the build folder that holds that track's tarball (see the top of this file)
+track_work() {
+  local t=$1 kv=$2 v d
+  v=WORK${t//./}; v=${!v:-}
+  if [ -n "$v" ]; then echo "$v"; return; fi
+  for d in ${WORK_GIVEN:+"$WORK_GIVEN" "$WORK_GIVEN-$t"} "$HOME/sky1-build-$t" "$HOME/sky1-build"; do
+    [ -f "$d/linux-$kv.tar.xz" ] && { echo "$d"; return; }
+  done
+  echo "${WORK_GIVEN:-$HOME/sky1-build-$t}"
+}
+# sky1_checkout <dir...>: the first linux-sky1 at the pinned commit in those folders
+sky1_checkout() {
+  local d
+  for d in "$@"; do
+    [ "$(git -C "$d/linux-sky1" rev-parse HEAD 2>/dev/null)" = "$SKY1_COMMIT" ] && { echo "$d/linux-sky1"; return 0; }
+  done
+  return 1
+}
+
 if [ "$BOTH" = 1 ]; then
   pf_section "both tracks' patch series apply exactly"
-  [ -d "$WORK/linux-sky1" ] && [ "$(git -C "$WORK/linux-sky1" rev-parse HEAD 2>/dev/null)" = "$SKY1_COMMIT" ] \
-    && pf PASS "linux-sky1 at ${SKY1_COMMIT:0:12}" || pf FAIL "$WORK/linux-sky1 is missing or not at $SKY1_COMMIT (run 02-fetch-patch.sh once)"
   for t in 7 6.18; do
+    kv=$(KERNEL_TRACK=$t WORK=/nonexistent bash -c ". '$REPO/kernel.conf' && echo \$KV")
+    tw=$(track_work "$t" "$kv")
+    if [ -f "$tw/linux-$kv.tar.xz" ]; then pf PASS "track $t: kernel.org source $tw/linux-$kv.tar.xz"
+    else pf FAIL "track $t: $tw/linux-$kv.tar.xz missing (KERNEL_TRACK=$t WORK=$tw scripts/02-fetch-patch.sh downloads and checks it; or set WORK${t//./} to the folder that has it)"; continue; fi
+    if sky=$(sky1_checkout "$tw" ${WORK_GIVEN:+"$WORK_GIVEN"} "$HOME/sky1-build-7" "$HOME/sky1-build-6.18" "$HOME/sky1-build"); then pf PASS "track $t: linux-sky1 at ${SKY1_COMMIT:0:12} ($sky)"
+    else pf FAIL "track $t: no linux-sky1 at $SKY1_COMMIT in $tw (run 02-fetch-patch.sh once)"; continue; fi
+    out=$tw/preflight-apply-$t.out
     ( # each track in its own shell: kernel.conf sets the track's variables
       KERNEL_TRACK=$t; . "$REPO/kernel.conf"
-      tb=$WORK/linux-$KV.tar.xz; s=$(mktemp -d "$WORK/preflight-apply.XXXXXX")
+      s=$(mktemp -d "$tw/preflight-apply.XXXXXX") || { echo "FAIL track $t: cannot make a scratch folder in $tw"; exit 1; }
       trap 'rm -rf "$s"' EXIT
-      [ -f "$tb" ] || { echo "FAIL track $t: $tb missing (KERNEL_TRACK=$t scripts/02-fetch-patch.sh downloads and checks it)"; exit 1; }
-      echo "   track $t: unpacking $tb ..."
-      tar xf "$tb" -C "$s" || { echo "FAIL track $t: cannot unpack $tb"; exit 1; }
+      echo "   track $t: unpacking linux-$KV.tar.xz ..."
+      tar xf "$tw/linux-$KV.tar.xz" -C "$s" || { echo "FAIL track $t: cannot unpack $tw/linux-$KV.tar.xz"; exit 1; }
       cd "$s/linux-$KV" || exit 1
       echo "   track $t: applying patches ..."
-      if out=$(ALLOW_FUZZ=0 apply_sky1_patches "$WORK/linux-sky1" "$s/patch.log" 2>&1); then echo "PASS track $t: $out"
-      else echo "FAIL track $t: $(tail -3 <<<"$out" | paste -sd' ' -)"; exit 1; fi
-    ) > "$WORK/preflight-apply-$t.out" 2>&1 &
+      if res=$(ALLOW_FUZZ=0 apply_sky1_patches "$sky" "$s/patch.log" 2>&1); then echo "PASS track $t: $res"
+      else echo "FAIL track $t: $(head -2 <<<"$res" | paste -sd' ' -)"; exit 1; fi
+    ) > "$out" 2>&1 &
     pid=$!
-    while kill -0 "$pid" 2>/dev/null; do sleep 15; [ -s "$WORK/preflight-apply-$t.out" ] && tail -1 "$WORK/preflight-apply-$t.out"; done
+    i=0; while kill -0 "$pid" 2>/dev/null; do sleep 1; i=$((i + 1)); [ $((i % 15)) = 0 ] && [ -s "$out" ] && tail -1 "$out"; done
     wait "$pid"
-    r=$(grep -E '^(PASS|FAIL) ' "$WORK/preflight-apply-$t.out" | tail -1)
-    [ -n "$r" ] || r="FAIL track $t: no result (see $WORK/preflight-apply-$t.out)"
+    r=$(grep -E '^(PASS|FAIL) ' "$out" | tail -1)
+    [ -n "$r" ] || r="FAIL track $t: no result (see $out)"
     pf "${r%% *}" "${r#* }"
   done
 fi
