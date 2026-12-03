@@ -2526,6 +2526,14 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   README, INSTALL and STATUS name v2026.12.07 as the latest release and the `--prebuilt` default, and the USB items
   agree. Updated two stale "untested" lines: suspend/resume passed on 2026-12-06. HDMI audio stays untested
   (playback runs without errors, not yet heard on a monitor), as does a real DP monitor or dock. Tidied blank lines in the open items.
+## 2026-12-03: kernel 7.4-rc5 first boot; SCMI perf domains fixed
+
+- First boot of the 7.4.0-rc5 build (branch `kernel/7.4-rc-explore`): it boots to login; NVMe hand-off, Panthor
+  (vkmark 3808), both NICs, USB, RTC and cpufreq work, with no oops or warning.
+- One failure: the SCMI perf protocol was never used (7.3.7 logs `Failed to get FC for protocol 13`, 7.4 nothing),
+  so the NPU failed with `Failed to get perf domain` (no `/dev/aipu`) and the GPU devfreq got no perf domain.
+  Cause: 7.4's SCMI bus creates the `perf` device only for a node with `#power-domain-cells`, and the CIX ACPI SCMI
+  node has none. `0006` now keeps the perf device on ACPI nodes. Compile-checked; waiting for the next boot.
 
 ## 2026-12-07: USB shutdown fix posted upstream
 
@@ -2789,5 +2797,5 @@ track stays at 6.18.66, since it is frozen (entry above).
 - CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
-- Kernel 7.4-rc5 port (branch `kernel/7.4-rc-explore`): native build and a one-shot test boot on the board;
-  SCMI over ACPI (`0006`) is the riskiest merge.
+- Kernel 7.4-rc5 port (branch `kernel/7.4-rc-explore`): boot again with the SCMI perf fix (2026-12-03); check
+  `/dev/aipu`, the NPU test and GPU devfreq.

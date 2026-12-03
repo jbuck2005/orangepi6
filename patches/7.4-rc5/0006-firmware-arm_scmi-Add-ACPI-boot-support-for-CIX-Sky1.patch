@@ -9,15 +9,16 @@ and ACPI boot support for the SCMI firmware transport on Sky1.
 [Forward-ported from Sky1-Linux linux-sky1 57e018a patches-next (base v7.0-rc1)
  to v7.3.5: merged with the transport supplier handles in common.h, of_node_get() in bus.c, and the -EEXIST check in scmi_chan_setup().]
 
-[Forward-ported to v7.4-rc5: SCMI: 7.4 moved SCMI to fwnode with ACPI (PCC) support; ported the CIX mailbox ACPI path onto it: mailbox chan_available gives ACPI only a base channel, probe enumerates every firmware protocol on ACPI, dropped the SCMI_NO_DT_NODE sentinel and bus.c fwnode fallback (upstream does both), transports keep the upstream 5-arg macro.]
+[Forward-ported to v7.4-rc5: SCMI: 7.4 moved SCMI to fwnode with ACPI (PCC) support; ported the CIX mailbox ACPI path onto it: mailbox chan_available gives ACPI only a base channel, probe enumerates every firmware protocol on ACPI, dropped the SCMI_NO_DT_NODE sentinel and bus.c fwnode fallback (upstream does both), transports keep the upstream 5-arg macro; bus.c keeps the perf device on ACPI nodes, which carry no #power-domain-cells (without it the perf domain provider never probed and the NPU and GPU devfreq found no perf domain).]
 ---
  drivers/firmware/Kconfig                      |  1 +
  drivers/firmware/Makefile                     |  1 +
+ drivers/firmware/arm_scmi/bus.c               |  8 +-
  drivers/firmware/arm_scmi/driver.c            | 25 +++++
  drivers/firmware/arm_scmi/shmem.c             | 98 ++++++++++++++++++-
  .../firmware/arm_scmi/transports/mailbox.c    | 64 ++++++++++--
  drivers/firmware/arm_scmi/transports/smc.c    | 14 ++-
- 6 files changed, 191 insertions(+), 12 deletions(-)
+ 7 files changed, 198 insertions(+), 13 deletions(-)
 
 diff --git a/drivers/firmware/Kconfig b/drivers/firmware/Kconfig
 index 43e2e2a64..92c210bd2 100644
@@ -39,6 +40,26 @@ index 50b338313..8e6f95141 100644
  obj-y				+= tegra/
  obj-y				+= xilinx/
 +obj-y				+= cix/
+diff --git a/drivers/firmware/arm_scmi/bus.c b/drivers/firmware/arm_scmi/bus.c
+index 7613ea289..a48551b3a 100644
+--- a/drivers/firmware/arm_scmi/bus.c
++++ b/drivers/firmware/arm_scmi/bus.c
+@@ -570,8 +570,14 @@ _scmi_device_create(struct fwnode_handle *fwnode, struct device *parent,
+ {
+ 	struct scmi_device *sdev;
+ 
+-	/* The perf device is only needed when it provides power domains. */
++	/*
++	 * The perf device is only needed when it provides power domains. Under
++	 * ACPI (CIX Sky1) the SCMI node carries no "#power-domain-cells": the
++	 * perf domain driver registers its provider on the protocol child node,
++	 * and the NPU and GPU look their perf domains up through it, so keep it.
++	 */
+ 	if (protocol == SCMI_PROTOCOL_PERF && !strcmp(name, "perf") &&
++	    !is_acpi_node(fwnode) &&
+ 	    !fwnode_property_present(fwnode, "#power-domain-cells"))
+ 		return NULL;
+ 
 diff --git a/drivers/firmware/arm_scmi/driver.c b/drivers/firmware/arm_scmi/driver.c
 index b753a02f1..55ec56e74 100644
 --- a/drivers/firmware/arm_scmi/driver.c
