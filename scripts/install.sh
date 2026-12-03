@@ -13,7 +13,7 @@
 # kernel in /boot/sky1 stays the default and the way back:
 #   sudo SKY1_TEST=1 WORK=<test build folder> scripts/install.sh stage
 #   sudo SKY1_TEST=1 WORK=<test build folder> SERIAL_CAPTURE=on scripts/install.sh arm acpi
-#   sudo                              scripts/install.sh unstage-test   # remove it again (disarm first)
+#   sudo                              scripts/install.sh unstage-test   # remove it again (and its GRUB entry, if any)
 #
 # The .deb kernel packages (scripts/package-deb.sh) ship a copy of this script and run `stage` and `default` from
 # their postinst with SKY1_PKG=1: WORK then points at the package's files, and dpkg has already put the modules in
@@ -583,6 +583,7 @@ check_disarmed() {  # $1 = grub.cfg
   grub-script-check "$1" || die "grub-script-check failed on $1"
   ! grep -q "$ENTRY_PREFIX" "$1" || die "test entry still in $1"
   ! grep -q "$KV-sky1" "$1" || die "sky1 kernel still referenced in $1"
+  ! grep -q "/boot/sky1-test/" "$1" || die "the test kernel (/boot/sky1-test) is still referenced in $1"
   first=$(grep -m1 -E '^[[:space:]]*(menuentry|submenu) ' "$1")
   case "$(uname -r)" in
     *-sky1*)  # run from a sky1 kernel (a package removal): entry 0 cannot be the running kernel, it must be Armbian's
@@ -625,13 +626,22 @@ arm() {  # $1 = mode
   echo "  reboot with: sudo SERIAL_CAPTURE=$SERIAL_CAPTURE $REPO/scripts/preflight-boot.sh --reboot"
 }
 
-# unstage-test: remove a staged test kernel (/boot/sky1-test and its /lib/modules/<KV>-sky1t), once it is not running
-# and no GRUB entry uses it
+# unstage-test: remove a staged test kernel (/boot/sky1-test and its /lib/modules/<KV>-sky1t), once it is not running.
+# A test entry still in GRUB is removed first (with a plain disarm forgotten or failed, the board found it left there):
+# its snippet, a one-time boot armed for it, and grub.cfg regenerated; the files go only once nothing boots them.
 unstage_test() {
   need_root
-  local cur; cur=$(uname -r)
+  local cur cfg=${SKY1_GRUB_CFG:-/boot/grub/grub.cfg}; cur=$(uname -r)
   case "$cur" in *-sky1t) die "running the test kernel $cur: boot the release kernel first" ;; esac
-  ! grep -q "/boot/sky1-test/" /boot/grub/grub.cfg 2>/dev/null || die "a GRUB entry still boots /boot/sky1-test: sudo SKY1_TEST=1 $0 disarm first"
+  if grep -q "/boot/sky1-test/" "$cfg" 2>/dev/null; then
+    echo "   a GRUB entry boots /boot/sky1-test: removing the test entry first"
+    if grep -qs "/boot/sky1-test/" "$GRUB_SNIPPET"; then rm -f "$GRUB_SNIPPET"; fi
+    case "$(grub-editenv list 2>/dev/null | sed -n 's/^next_entry=//p')" in "$ENTRY_PREFIX"*) genv unset next_entry ;; esac
+    regen_cfg
+    ! grep -q "/boot/sky1-test/" "$cfg" || die "$cfg still boots /boot/sky1-test after the test entry was removed
+       (grep -n sky1-test $cfg shows where it comes from). Nothing was removed"
+    ok "test entry removed from GRUB; the next boot is the GRUB default: $(default_boot_name)"
+  fi
   rm -rf /boot/sky1-test "$MODROOT"/lib/modules/*-sky1t
   ok "test kernel removed (/boot/sky1-test, /lib/modules/*-sky1t); the release kernel in /boot/sky1 is untouched"
 }
