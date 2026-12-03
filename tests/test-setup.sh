@@ -34,11 +34,13 @@ grep -q 'curl -fsI "$url"' "$S" && ! grep -q 'curl -fsI https://cdn.kernel.org' 
   && pass "preflight uses the checked host" || fail "preflight still checks a fixed host"
 
 echo "-- firmware"
-fw() { [ "$(lib 0 "firmware_state '$1'")" = "$2" ] && pass "firmware '$1' is $2" || fail "firmware '$1' is $(lib 0 "firmware_state '$1'"), not $2"; }
-fw "v1.0_for_opi6_linux-W47M261118" tested
-fw "OPI6BiosV0.8_20260415" early
-fw "v1.0_for_opi6_linux-W43M261019" other
-fw "" other
+fw() { local r; r=$(lib 0 "firmware_state '$1' '$2'"); [ "$r" = "$3" ] && pass "firmware '$1' dated '$2' is $3" || fail "firmware '$1' dated '$2' is $r, not $3"; }
+fw "v1.0_for_opi6_linux-W47M261118" "" tested
+fw "v1.0_for_opi6_linux" 11/18/2026 tested
+fw "v1.0_for_opi6_linux" 10/19/2026 other
+fw "OPI6BiosV0.8_20260415" 04/15/2026 early
+fw "v1.0_for_opi6_linux-W43M261019" "" other
+fw "" "" other
 grep -q 'is not 20261118' "$S" && pass "preflight warns on firmware other than 20261118" || fail "no warning for other firmware"
 case "$(lib 0 mali_fw_package)" in armbian-firmware-full|linux-firmware) pass "Mali firmware package named" ;; *) fail "no Mali firmware package" ;; esac
 grep -q 'sudo apt-get install $(mali_fw_package)' "$S" && pass "missing Mali firmware says what to install" || fail "no install hint for Mali firmware"

@@ -2056,6 +2056,14 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   the board's fallback is the generic 6.18.45 (`current-arm64`), which has `CONFIG_DRM_PANTHOR` off, so it cannot
   show how panthor behaves with the firmware's coherent `_CCA`. Added as an open item.
 
+## 2026-12-03: `setup.sh` recognises firmware 20261118 by its date
+
+- On my board the SMBIOS version of firmware 20261118 reads only `v1.0_for_opi6_linux`, without the `W47M261118`
+  build tag, so `setup.sh preflight` warned that the firmware was not 20261118 when it was (found by the first board
+  run of the boot checklist). `firmware_state()` now also takes the BIOS release date (`/sys/class/dmi/id/bios_date`,
+  else `dmidecode -s bios-release-date`): 11/18/2026 is the tested firmware, and the build tag still counts when it is
+  there. The preflight line shows both the version and the date. Tests in `tests/test-setup.sh`.
+
 ## Open items
 
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
