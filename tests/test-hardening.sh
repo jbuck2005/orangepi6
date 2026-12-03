@@ -23,6 +23,17 @@ grep -q "printf 'hardening=%s" "$SRC_REPO/scripts/lib-guard.sh" && pass "KERNEL_
 # shellcheck disable=SC2016
 h() { ( cd "$SRC_REPO" && KERNEL_TRACK=7 KERNEL_HARDENING=$1 WORK=/nonexistent bash -c '. kernel.conf; REPO=$PWD; . scripts/lib-guard.sh; guard_inputs_hash' ); }
 [ "$(h 0)" != "$(h 1)" ] && pass "hash differs with and without hardening" || fail "same hash for KERNEL_HARDENING=0 and 1"
-grep -qE '^[[:space:]]*c="\$c page_alloc\.shuffle=1"' "$SRC_REPO/scripts/install.sh" && pass "install.sh turns on page shuffling" || fail "no page_alloc.shuffle=1 in install.sh"
+# the command line: shuffling on by default; HARDENING=speed (or /etc/sky1-hardening.conf) switches the costly ones off
+I="$SRC_REPO/scripts/install.sh"
+FUNCS=$(sed -n '/^die() /p;/^hardening_mode() {/,/^}/p;/^cmdline() {/,/^}/p' "$I")
+cmd() {  # $1 = config file, $2 = HARDENING from the environment (or empty)
+  # shellcheck disable=SC2016
+  HARDENING_CONF=$1 HARDENING=$2 NETCON_CONF=/nonexistent bash -c 'eval "$1"; cmdline acpi 1111' _ "$FUNCS" 2>&1
+}
+c=$(cmd /nonexistent ""); grep -qw 'page_alloc.shuffle=1' <<<"$c" && ! grep -q 'init_on_alloc=0' <<<"$c" && pass "default: page_alloc.shuffle=1" || fail "default cmdline: $c"
+c=$(cmd /nonexistent speed); grep -qw 'init_on_alloc=0' <<<"$c" && grep -qw 'hardened_usercopy=off' <<<"$c" && grep -qw 'page_alloc.shuffle=0' <<<"$c" && pass "HARDENING=speed switches the three off" || fail "speed cmdline: $c"
+echo 'HARDENING=speed' > "$T/h.conf"; c=$(cmd "$T/h.conf" ""); grep -qw 'init_on_alloc=0' <<<"$c" && pass "speed from the config file" || fail "conf speed: $c"
+echo 'HARDENING=$(touch /tmp/x)' > "$T/h.conf"; c=$(cmd "$T/h.conf" ""); grep -qw 'page_alloc.shuffle=1' <<<"$c" && pass "a config line that is not a plain word is ignored (never sourced)" || fail "conf injection: $c"
+c=$(cmd /nonexistent off); grep -q 'must be on or speed' <<<"$c" && pass "an unknown mode is refused" || fail "unknown mode: $c"
 bash -n "$SRC_REPO/bench/harden-ab.sh" && pass "bench/harden-ab.sh parses" || fail "bench/harden-ab.sh syntax"
 done_testing

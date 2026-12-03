@@ -99,6 +99,8 @@ CONFDIR=/etc/sky1/initramfs-tools
 BOOTLOG_FILE=/var/lib/sky1/bootlog.bin
 BOOTLOG_CONF=/etc/sky1-bootlog.conf
 NETCON_CONF=/etc/sky1-netconsole.conf
+# HARDENING=on (default) or speed: speed boots with the costly hardening options switched off (docs/HARDENING.md)
+HARDENING_CONF=${HARDENING_CONF:-/etc/sky1-hardening.conf}
 
 load_build() {
   : "${WORK:?set WORK to the build directory}"
@@ -383,6 +385,14 @@ stage() {
   verify
 }
 
+# hardening_mode: HARDENING from the environment, else the HARDENING= line of $HARDENING_CONF (read, never sourced),
+# else on. Anything but on or speed stops the script.
+hardening_mode() {
+  local m=${HARDENING:-}
+  [ -n "$m" ] || m=$(sed -n 's/^[[:space:]]*HARDENING=[[:space:]]*"\{0,1\}\([a-z]*\)"\{0,1\}[[:space:]]*$/\1/p' "$HARDENING_CONF" 2>/dev/null | tail -1)
+  case ${m:-on} in on|speed) echo "${m:-on}" ;; *) die "HARDENING must be on or speed, not '$m' ($HARDENING_CONF)" ;; esac
+}
+
 cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   local mode=$1 uuid=$2 c panic=10 early=""
   # SCREEN=1 (someone at the monitor): print from the very first instruction on the EFI
@@ -405,9 +415,15 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   c="root=UUID=$uuid ro rootwait rootdelay=180 panic=$panic sky1test=$tag$dbg clk_ignore_unused efi=noruntime$early"
   # No netconsole= here: on these kernels it starts before the NIC exists and gives up, and it would put the log
   # host's and the board's addresses into grub.cfg and /proc/cmdline. sky1-netcon.service sets the target up instead.
-  # page_alloc.shuffle=1: turns on the page allocator shuffling built in by the hardening options (kernel.conf
-  # HARDEN_Y, docs/HARDENING.md); a kernel without CONFIG_SHUFFLE_PAGE_ALLOCATOR ignores it.
-  c="$c page_alloc.shuffle=1"
+  # Hardening switches (docs/HARDENING.md). on: page_alloc.shuffle=1 turns on the page allocator shuffling the
+  # hardening options build in (a kernel without CONFIG_SHUFFLE_PAGE_ALLOCATOR ignores it). speed: the three options
+  # that cost speed are switched off at boot, for whoever wants it back: zeroing on allocation, the user-copy checks
+  # and shuffling. The rest (slab free-list checks, Yama, no TIOCSTI) cannot be switched off and cost under 1%.
+  local hm; hm=$(hardening_mode) || exit 1   # its message is already out; an entry is never written without it
+  case "$hm" in
+    on)    c="$c page_alloc.shuffle=1" ;;
+    speed) c="$c init_on_alloc=0 hardened_usercopy=off page_alloc.shuffle=0" ;;
+  esac
   # EXTRA_CMDLINE: extra parameters for a one-shot debug boot (e.g. initcall_debug). Not used
   # by the default entry.
   if [ -n "${EXTRA_CMDLINE:-}" ] && [ "${DEFAULT:-0}" != 1 ]; then c="$c $EXTRA_CMDLINE"; fi
@@ -494,6 +510,7 @@ check_default_cfg() {  # $1 = grub.cfg
 make_default() {
   guard_no_test_kernel "install.sh default"
   need_root; need_board; load_build; check_boot_fs
+  local hm; hm=$(hardening_mode) || exit 1; ok "hardening: $hm ($HARDENING_CONF, docs/HARDENING.md)"
   # the package postinst runs stage (which ends with verify) right before this; don't run every check twice
   [ "${SKY1_VERIFIED:-0}" = 1 ] || verify
   systemctl is-enabled -q sky1-boot-confirm.service || die "sky1-boot-confirm.service not enabled (it confirms boots); run stage"
@@ -574,7 +591,7 @@ check_grub_cfg() {  # $1 = grub.cfg to check, $2 = mode
   grep -q 'next_entry' "$cfg" || die "grub.cfg lacks next_entry (no one-shot support)"
   grep -A3 "menuentry \"$entry\"" "$cfg" | grep -q 'save_env sky1_picked' || die "test entry lacks the sky1_picked marker"
   # the hardening options' page shuffling is only active with this parameter (docs/HARDENING.md)
-  grep -A20 "menuentry \"$entry\"" "$cfg" | grep -q 'page_alloc.shuffle=1' || die "test entry lacks page_alloc.shuffle=1"
+  grep -A20 "menuentry \"$entry\"" "$cfg" | grep -q 'page_alloc.shuffle=' || die "test entry lacks its page_alloc.shuffle= switch"
   ! grep -E "^menuentry 'Armbian.*sky1" "$cfg" >/dev/null || die "10_linux generated Armbian entries for the sky1 kernel"
   if [ "$2" = dt ]; then
     grep -A20 "menuentry \"$entry\"" "$cfg" | grep -q "devicetree $BOOTDIR/$DTB_NAME" || die "dt entry lacks devicetree line"
@@ -615,6 +632,7 @@ arm() {  # $1 = mode
        (on: the serial capture of the debug UART is running; none: no serial adapter). Nothing was changed" ;;
   esac
   need_root; load_build; check_boot_fs; verify
+  hardening_mode >/dev/null   # a bad HARDENING stops here, not half-way through writing the entry
   local tmpcfg; tmpcfg=$(mktemp)
   write_snippet "$GRUB_SNIPPET" "$mode"
   gen_cfg "$tmpcfg" || { rm -f "$GRUB_SNIPPET" "$tmpcfg"; die "grub-mkconfig failed"; }

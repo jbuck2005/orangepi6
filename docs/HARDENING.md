@@ -33,6 +33,27 @@ Checked by `02-fetch-patch.sh` after `olddefconfig` (`HARDEN_KEEP_Y`, `HARDEN_KE
 - `INIT_ON_FREE_DEFAULT_ON` off: zeroing on free as well costs noticeably more for little gain once memory is
   zeroed on allocation.
 
+## Getting the speed back
+
+The three options that cost speed can be switched off at boot, with no rebuild. Set this once, then let the
+installer write the GRUB entries again:
+
+```
+echo HARDENING=speed | sudo tee /etc/sky1-hardening.conf
+sudo orangepi6-install default            # kernel from the .deb package
+sudo scripts/install.sh default           # or: kernel built from this repository
+```
+
+`HARDENING=speed` boots with `init_on_alloc=0 hardened_usercopy=off page_alloc.shuffle=0`: no zeroing on
+allocation, no user-copy checks, no page shuffling. The rest (slab free-list checks, linked-list checks, Yama, no
+TIOCSTI) stays: it cannot be switched off at boot and costs well under 1%. `HARDENING=on`, or no file, is the
+default. The file is read, never run, and any other value stops the installer. `cat /proc/cmdline` shows what the
+running kernel got. To try it for one boot first, add the same three words to `EXTRA_CMDLINE` for a one-shot test
+entry (`install.sh arm`).
+
+Yama on its own: `sudo sysctl kernel.yama.ptrace_scope=0` (or a file in `/etc/sysctl.d/`) gives back attaching a
+debugger to any of your own processes.
+
 ## Building without them
 
 `KERNEL_HARDENING=0` (with the usual `KERNEL_TRACK=...`) builds the kernel without the options, for a benchmark
@@ -41,7 +62,12 @@ is never built, staged or packaged as the other.
 
 ## Measuring the cost
 
-The acceptance rule, set before the numbers are in: **the hardened kernel is at most 3% slower overall (geometric
+**Decision of 2026-12-03:** with the first results at about 3.5% overall, the set is accepted on both tracks as
+it is, if the remaining runs (the variants below and NPU-only sessions) confirm a cost of that size; the cost is
+documented in the results below, and `HARDENING=speed` (above) gives the speed back. The rule below was the
+original bar, kept for the record.
+
+The original acceptance rule, set before the numbers were in: **the hardened kernel is at most 3% slower overall (geometric
 mean of all tests) and no single test is more than 5% slower**, with no kernel error or warning that the release
 kernel does not also show, and the GPU and NPU working. A result where a test's 95% interval includes zero counts as
 no change.
@@ -96,4 +122,20 @@ Set `NPU_MODEL=<path to mobilenet_v2.cix>` (see [npu.md](npu.md)) to include the
 
 ## Results
 
-Not measured yet.
+### 7.3.7, first A/B (2026-12-03)
+
+Two base sessions on the v2026.12.02 kernel and two hard sessions on the same source with the options, 10 runs per
+kernel. Change = how much slower the hardened kernel is.
+
+| Test | Change | Note |
+|---|---|---|
+| overall (geometric mean) | +3.46% | over the original 3% bar |
+| `sock` (TCP over loopback) | +7.0% (95%: +6.4 .. +7.7) | the largest real cost: socket buffers zeroed on allocation, user copies checked |
+| `hb-proc` (hackbench, sockets) | +4.75% | same causes |
+| `fork` | +3.6% | allocation-heavy |
+| `fault` (page faults) | +2.9% | zeroing of new page-cache pages, page shuffling |
+| `npu` | +17.8% | not conclusive: the base sessions alone spread by 14.8% (cv); NPU-only sessions to follow |
+
+Still to come: the same hardened kernel with `init_on_alloc=0`, and if needed with `hardened_usercopy=off` and
+`page_alloc.shuffle=0`, as `diag-` sessions (which option costs what), NPU-only sessions with more iterations, and
+the 6.18 track.

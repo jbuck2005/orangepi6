@@ -2184,6 +2184,14 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - New test `tests/test-hardening.sh`.
 - The A/B runs the hardened kernel in the test slot (`SKY1_TEST=1`, `<KV>-sky1t` in `/boot/sky1-test`), so the
   release kernel stays the default and the way back.
+- First 7.3.7 A/B (2026-12-03, 2 base and 2 hard sessions, 10 runs each): +3.46% overall; loopback TCP +7.0%,
+  hackbench over sockets +4.75%, fork +3.6%, page faults +2.9%; the NPU result (+17.8%) is inside its own spread
+  (base cv 14.8%). Decision of 2026-12-03: accept the set at about this cost on both tracks once the variant and
+  NPU-only runs confirm it, and give a documented way back: `HARDENING=speed` in `/etc/sky1-hardening.conf` boots with
+  zeroing on allocation, user-copy checks and page shuffling switched off (`install.sh`).
+- `bench/harden-ab.sh`: one session at a time (flock), `diag-` sessions for variants, `TESTS=` for NPU-only sessions,
+  a hard session refuses to start unless every option is active, and the bench loggers' lines are not counted as
+  kernel messages.
 
 ## Open items
 
