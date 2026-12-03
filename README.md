@@ -317,6 +317,7 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `udev/60-sky1-npu.rules` | `/dev/aipu` (the NPU) as `root:render 0660`; join the `render` group to use it ([docs/npu.md](docs/npu.md)) |
 | `scripts/02-fetch-patch.sh`, `03-build.sh` | kernel source (signature checked), Sky1 patches, my DTS, config; build at `-j6` |
 | `scripts/install.sh` | `stage`, `verify`, `default`/`undefault`, one-time test boots (`arm acpi\|dt`, `disarm`), `bootlog`, `prune` |
+| `scripts/preflight-boot.sh`, `preflight-build.sh` | the checklist before every boot and every kernel build: live PASS/FAIL per item, refuses on any failure (`--reboot` reboots only after a pass) ([docs/BOOT-PREFLIGHT.md](docs/BOOT-PREFLIGHT.md)) |
 | `scripts/boot-report.sh` | boot report: GPU/NIC state, GRUB's fallback mark; network fallback for test boots |
 | `tools/reboot-cycle.sh` | board test: N warm reboots at a chosen uptime (120 s or more unless `--quick`, never under 20 s; `stop` ends it; see [docs/UEFI-NVRAM.md](docs/UEFI-NVRAM.md)), logging the GRUB fallback marks (`/var/log/sky1-reboot-cycle.log`) |
 | `scripts/grubenv.sh` | `sky1-grubenv`: confirms the default boot (`sky1-boot-confirm.service`) and makes every grubenv edit in place and flushed, so GRUB sees it after a quick reboot |

@@ -18,6 +18,11 @@ temperatures on the serial console, pre-flight before every set and after every 
 never overwritten, logs copied off the board while the test runs, a record per run, and a status at most 15 minutes
 apart.
 
+## Before every kernel build and boot
+Run the checklist in [docs/BOOT-PREFLIGHT.md](docs/BOOT-PREFLIGHT.md): `scripts/03-build.sh` runs the build half
+itself, and `sudo SERIAL_CAPTURE=on scripts/preflight-boot.sh --reboot` replaces a plain `reboot` for a new or test
+kernel. Post its verdict line with the boot. A new kind of mistake gets a rule there and a test.
+
 ## Build scripts
 Changes to `kernel.conf`, `scripts/` or `packaging/` need a passing CI run (shellcheck and `tests/run.sh`, see
 `.github/workflows/ci.yml`); run `tests/run.sh` locally first. A new way for a build to go wrong gets a guard in

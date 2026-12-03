@@ -91,7 +91,7 @@ kernel() {  # $1 = tree, $2 = tag, $3 = outdir
   # this repo's install scripts, at the same relative paths
   local S=$R/usr/share/orangepi6
   install -D -m644 "$REPO/kernel.conf" "$S/kernel.conf"
-  for f in install.sh setup.sh lib-guard.sh bootlog-area.sh boot-report.sh grubenv.sh gpu-test.sh netcon.sh; do install -D -m755 "$REPO/scripts/$f" "$S/scripts/$f"; done
+  for f in install.sh setup.sh lib-guard.sh bootlog-area.sh boot-report.sh grubenv.sh gpu-test.sh netcon.sh preflight-boot.sh lib-preflight.sh lib-grubcfg.sh; do install -D -m755 "$REPO/scripts/$f" "$S/scripts/$f"; done
   for f in "$REPO"/initramfs/*; do install -D -m755 "$f" "$S/initramfs/${f##*/}"; done
   install -D -m644 "$REPO/systemd/sky1-boot-report.service" "$S/systemd/sky1-boot-report.service"
   install -D -m644 "$REPO/systemd/sky1-boot-confirm.service" "$S/systemd/sky1-boot-confirm.service"
