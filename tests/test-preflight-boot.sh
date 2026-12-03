@@ -1,0 +1,176 @@
+#!/bin/bash
+# scripts/preflight-boot.sh on a stand-in root: an Armbian-style grub.cfg with this repository's Sky1 entries and a
+# hand-made Armbian cix-p1 test entry, stub kernels (one plain, one gzip-compressed) and cpio initrds. Each case is a
+# mistake that was made on the board, or the way it should be done.
+. "$(dirname "$0")/lib.sh"
+P="$SRC_REPO/scripts/preflight-boot.sh"
+for t in lsinitramfs cpio gzip; do command -v "$t" >/dev/null || { echo "  skip: $t not installed"; done_testing; exit; }; done
+RD=$T/root U=1111-root
+ARM=6.18.45-current-arm64 CIX=6.18.66-current-cix-p1 SKY=7.3.7-sky1
+mkdir -p "$RD/boot/grub" "$RD/boot/sky1" "$RD/etc/default" "$T/bin"
+# a kernel image: the banner as /proc/version prints it
+banner() { echo "Linux version $1 (build@orangepi6) (gcc 15) #1 SMP PREEMPT"; }
+printf 'MZ\0\0%s\n\0pad' "$(banner $SKY)" > "$RD/boot/sky1/vmlinuz"
+printf 'MZ\0\0pad\0' > "$RD/boot/vmlinuz-$ARM"; printf 'xx%s\n\0' "$(banner $ARM)" | gzip -c >> "$RD/boot/vmlinuz-$ARM"
+printf 'MZ\0\0%s\n\0' "$(banner $CIX)" > "$RD/boot/vmlinuz-$CIX"
+# modules: the Sky1 kernel has NVMe and ext4 built in; the Armbian kernels have them as modules
+for k in $ARM $CIX $SKY; do mkdir -p "$RD/lib/modules/$k"; echo dep > "$RD/lib/modules/$k/modules.dep"; done
+printf 'kernel/drivers/nvme/host/nvme-core.ko\nkernel/drivers/nvme/host/nvme.ko\nkernel/fs/ext4/ext4.ko\nkernel/drivers/net/netconsole.ko\n' > "$RD/lib/modules/$SKY/modules.builtin"
+for k in $ARM $CIX; do printf 'kernel/fs/mbcache.ko\n' > "$RD/lib/modules/$k/modules.builtin"; done
+# initrd <file> <release> <module paths...>: a newc cpio with those files
+initrd() {
+  local f=$1 k=$2 d; d=$(mktemp -d); shift 2
+  mkdir -p "$d/usr/lib/modules/$k"; echo dep > "$d/usr/lib/modules/$k/modules.dep"
+  for m in "$@"; do mkdir -p "$d/usr/lib/modules/$k/$(dirname "$m")"; echo ko > "$d/usr/lib/modules/$k/$m"; done
+  ( cd "$d" && find . | cpio -o -H newc --quiet ) > "$f"; rm -rf "$d"
+}
+NV="kernel/drivers/nvme/host/nvme.ko.zst kernel/drivers/nvme/host/nvme-core.ko.zst kernel/fs/ext4/ext4.ko.zst"
+# shellcheck disable=SC2086
+initrd "$RD/boot/initrd.img-$ARM" $ARM $NV
+initrd "$RD/boot/sky1/initrd.img" $SKY
+# shellcheck disable=SC2086
+initrd "$RD/boot/initrd.img-$CIX" $CIX $NV
+echo 'GRUB_DEFAULT=0' > "$RD/etc/default/grub"
+
+GOODARM="root=UUID=$U ro rootwait console=ttyAMA2,115200 efi=noruntime clk_ignore_unused panic=10 console=tty1"
+CIXLINE="root=UUID=$U ro rootwait panic=10 console=ttyAMA2,115200 console=tty0 efi=noruntime clk_ignore_unused nowatchdog watchdog_dev.handle_boot_enabled=0"
+# the 2026-12-03 mistake: the generic Armbian command line on a cix-p1 kernel
+BADCIX="root=UUID=$U ro console=ttyAMA2,115200 efi=noruntime panic=10 console=tty1 splash"
+# The Sky1 entries come from install.sh itself, so a change there is tested here too.
+printf '#!/bin/bash\necho %s\n' "$U" > "$T/bin/findmnt"; chmod +x "$T/bin/findmnt"
+PATH=$T/bin:$PATH KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$SRC_REPO/scripts/install.sh'; NETCON_CONF=/nonexistent
+  write_default_snippet '$T/44'; write_snippet '$T/45' acpi; write_snippet '$T/45dt' dt"
+# mkcfg <cix-p1 entry args> [extra snippet]: grub.cfg as grub-mkconfig would make it
+mkcfg() {
+  {
+    cat <<EOF
+if [ -s \$prefix/grubenv ]; then
+  load_env
+fi
+if [ "\${next_entry}" ] ; then
+   set default="\${next_entry}"
+   set next_entry=
+   save_env next_entry
+   set boot_once=true
+else
+   set default="0"
+fi
+function load_video {
+  insmod all_video
+}
+menuentry 'Armbian GNU/Linux' --class armbian \$menuentry_id_option 'gnulinux-simple-$U' {
+	load_video
+	search --no-floppy --fs-uuid --set=root $U
+	linux	/boot/vmlinuz-$ARM $GOODARM
+	initrd	/boot/initrd.img-$ARM
+}
+submenu 'Advanced options for Armbian GNU/Linux' \$menuentry_id_option 'gnulinux-advanced-$U' {
+	menuentry 'Armbian GNU/Linux, with Linux $ARM' --class armbian \$menuentry_id_option 'gnulinux-$ARM-advanced-$U' {
+		search --no-floppy --fs-uuid --set=root $U
+		linux	/boot/vmlinuz-$ARM $GOODARM
+		initrd	/boot/initrd.img-$ARM
+	}
+}
+EOF
+    [ "${WITH_DEFAULT:-0}" = 1 ] && sh "$T/44"
+    cat <<EOF
+menuentry 'cix-p1 test' {
+	search --no-floppy --fs-uuid --set=root $U
+	linux /boot/vmlinuz-$CIX $1
+	initrd /boot/initrd.img-$CIX
+}
+EOF
+    [ -z "${2:-}" ] || sh "$2"
+  } > "$RD/boot/grub/grub.cfg"
+}
+# arm <next_entry> [k=v...]: a fresh grubenv
+arm() {
+  rm -f "$RD/boot/grub/grubenv"; grub-editenv "$RD/boot/grub/grubenv" create
+  [ -z "$1" ] || grub-editenv "$RD/boot/grub/grubenv" set "next_entry=$1"
+  shift; [ $# = 0 ] || grub-editenv "$RD/boot/grub/grubenv" set "$@"
+}
+command -v grub-editenv >/dev/null || { echo "  skip: grub-editenv not installed"; done_testing; exit; }
+# pre <args...>: the preflight against the stand-in root, the Armbian 6.18.45 kernel known to boot (it is running)
+pre() {
+  env SKY1_PF_ROOTDIR="$RD" SKY1_PF_SYSTEM=0 SKY1_FORCE=1 SKY1_PF_ROOT_UUID=$U SKY1_PF_BOOT_UUID=$U SKY1_PF_ROOT_FSTYPE=ext4 \
+    SKY1_PF_UPTIME="${UPT:-600}" SKY1_PF_PROC_VERSION="$(banner $ARM)" SKY1_PF_STATE="$T/state" SERIAL_CAPTURE="${SC-on}" \
+    bash "$P" "$@"
+}
+
+echo "-- the 2026-12-03 mistake: a cix-p1 test entry with the generic Armbian command line"
+mkcfg "$BADCIX"; arm 'cix-p1 test'
+expect_fail "refused: no clk_ignore_unused" "FAIL +missing clk_ignore_unused" pre
+grep -q 'FAIL *missing rootwait' "$T/out" && pass "also: no rootwait" || fail "rootwait not reported"
+grep -q 'FAIL *missing nowatchdog (Armbian cix-p1' "$T/out" && pass "also: the cix-p1 family parameters" || fail "cix-p1 family parameters not reported"
+grep -q 'WARN *drops parameters the way-back entry .*clk_ignore_unused' "$T/out" && pass "the diff against the known-good entry names it" || fail "no diff against the known-good entry"
+grep -q 'kernel says: Linux version 6.18.66-current-cix-p1' "$T/out" && pass "reads the kernel's version string" || fail "no version string"
+grep -q 'nvme in the initrd' "$T/out" && pass "nvme found in the initrd (a module on Armbian)" || fail "nvme not found in the initrd"
+expect_fail "--reboot refuses too" "NOT rebooting" pre --reboot
+
+echo "-- the same kernel with the family's whole command line"
+mkcfg "$CIXLINE"; arm 'cix-p1 test'
+expect_ok "passes" pre
+grep -q 'way-back kernel (6.18.45-current-arm64) has booted' "$T/out" && pass "the way back (gzip vmlinuz) is a kernel known to boot" || fail "way back not recognised"
+grep -q '^== boot PREFLIGHT PASS' "$T/out" && pass "verdict line" || fail "no verdict line"
+grep -qxF "$(banner $ARM)" "$T/state/booted-kernels" && pass "the running kernel is recorded as booting here" || fail "running kernel not recorded"
+
+echo "-- the initrd lacks nvme (a module kernel)"
+# shellcheck disable=SC2086
+initrd "$RD/boot/initrd.img-$CIX" $CIX kernel/fs/ext4/ext4.ko.zst
+expect_fail "refused" "nvme is neither built into" pre
+initrd "$RD/boot/initrd.img-$CIX" "6.18.65-current-cix-p1" kernel/drivers/nvme/host/nvme.ko
+expect_fail "an initrd made for another kernel is refused" "initrd has no lib/modules/$CIX" pre
+# shellcheck disable=SC2086
+initrd "$RD/boot/initrd.img-$CIX" $CIX $NV
+
+echo "-- device tree"
+cp "$T/45dt" "$T/45plus"; sed -i 's/sky1-orangepi-6\.dtb/sky1-orangepi-6-plus.dtb/' "$T/45plus"
+mkcfg "$CIXLINE" "$T/45plus"; arm 'Sky1 test (dt)'
+expect_fail "the Plus device tree is refused" "Plus device tree" pre
+mkcfg "$CIXLINE acpi=off"; arm 'cix-p1 test'
+expect_fail "acpi=off without a device tree is refused" "acpi=off without a device tree" pre
+
+echo "-- the repository's own one-time entry (install.sh arm acpi)"
+mkcfg "$CIXLINE" "$T/45"; arm 'Sky1 test (acpi)'
+expect_ok "passes" pre
+grep -q 'has rootdelay=180' "$T/out" && pass "Sky1 kernel: rootdelay=180 checked" || fail "rootdelay not checked"
+grep -q 'nvme built into 7.3.7-sky1' "$T/out" && pass "nvme built in" || fail "built-in nvme not seen"
+expect_ok "--entry checks an entry before it is armed" pre --entry 'Sky1 test (acpi)'
+arm ''
+expect_fail "--entry with --reboot needs it armed" "is not armed" pre --entry 'Sky1 test (acpi)' --reboot
+
+echo "-- first boot of a new kernel as the default"
+echo 'GRUB_DEFAULT=cix-p1 test' > "$RD/etc/default/grub"; mkcfg "$CIXLINE"; arm ''
+expect_fail "a kernel never seen booting as the default is refused" "has not booted on this board is the default" pre
+echo 'GRUB_DEFAULT=0' > "$RD/etc/default/grub"
+WITH_DEFAULT=1 mkcfg "$CIXLINE"; arm ''
+expect_ok "the Sky1 default with its automatic fallback is allowed" pre
+grep -q "WARN .*automatic fallback to Armbian covers it" "$T/out" && pass "with a warning to boot it once first" || fail "no warning"
+grep -q "way back if this boot fails: 'Armbian GNU/Linux'" "$T/out" && pass "the way back is entry 0" || fail "way back is not entry 0"
+WITH_DEFAULT=1 mkcfg "$CIXLINE"; arm '' sky1_failed=1
+expect_ok "after a failed Sky1 boot, the default is Armbian again" pre
+grep -q "next boot: the default entry '0'" "$T/out" && pass "default resolved to entry 0" || fail "default not entry 0"
+
+echo "-- the board right now"
+mkcfg "$CIXLINE"; arm 'cix-p1 test'
+UPT=45 expect_fail "a quick reboot (up 45 s) is refused" "up only 45 s" pre
+SC='' expect_fail "serial capture must be stated" "SERIAL_CAPTURE not set" pre
+SC=none expect_ok "no serial adapter: a warning only" pre
+mkdir -p "$RD/var/lib/sky1"; touch "$RD/var/lib/sky1/reboot-cycle.conf"
+expect_fail "a running reboot cycle is refused" "a reboot cycle is running" pre
+rm -f "$RD/var/lib/sky1/reboot-cycle.conf"
+
+echo "-- UEFI variables and the way back"
+GOODARM=${GOODARM/efi=noruntime /} mkcfg "$CIXLINE"; arm 'cix-p1 test'
+expect_fail "an entry without efi=noruntime is refused" "without efi=noruntime.*Armbian GNU/Linux" pre
+mkcfg "$CIXLINE"; arm 'Armbian GNU/Linux'; echo 'GRUB_DEFAULT=Armbian GNU/Linux' > "$RD/etc/default/grub"
+expect_fail "a one-time entry that is also the default has no way back" "no way back" pre
+echo 'GRUB_DEFAULT=0' > "$RD/etc/default/grub"
+mkcfg "$CIXLINE"; arm 'no such entry'
+expect_fail "an armed entry that is not in grub.cfg is refused" "matches 0 entries" pre
+mkcfg "$CIXLINE"; arm 'Advanced options for Armbian GNU/Linux>Armbian GNU/Linux, with Linux 6.18.45-current-arm64'
+expect_ok "a submenu path resolves (title>title)" pre
+mkcfg "$CIXLINE"; arm '1>0'
+expect_ok "a submenu path resolves (number>number)" pre
+grep -q "found once: 'Advanced options for Armbian GNU/Linux>Armbian GNU/Linux, with Linux $ARM'" "$T/out" && pass "by numbers too" || fail "number path not resolved"
+done_testing

@@ -42,6 +42,7 @@ Kernel lines:
 | RTC battery fitted and holds time; "Restore AC Power Loss" has no effect | [2026-11-28](#2026-11-28-rtc-battery-fitted-restore-ac-power-loss-has-no-effect) |
 | Firmware 20261118 passes the full-load reproducer (28 of 28, both kernels); now the recommended firmware | [2026-11-29](#2026-11-29-docs-firmware-20261118-recommended-fixes-on-main-listed) |
 | A "kernel 7" release build silently built 6.18; builds now need the track named and assets are verified | [2026-11-29](#2026-11-29-build-guardrails-a-wrong-track-wrong-version-or-wrong-commit-kernel-cant-be-built-or-published) |
+| A failed test boot (no `clk_ignore_unused`) leads to a checklist script before every build and boot | [2026-12-03](#2026-12-03-a-checklist-before-every-kernel-build-and-boot-preflight-bootsh-preflight-buildsh) |
 
 ---
 
@@ -2056,8 +2057,39 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   the board's fallback is the generic 6.18.45 (`current-arm64`), which has `CONFIG_DRM_PANTHOR` off, so it cannot
   show how panthor behaves with the firmware's coherent `_CCA`. Added as an open item.
 
+## 2026-12-03: a checklist before every kernel build and boot (`preflight-boot.sh`, `preflight-build.sh`)
+
+- Why: the Armbian `cix-p1` 6.18.66 GPU test boot this morning used a hand-made GRUB entry with the generic Armbian
+  arm64 command line, without `clk_ignore_unused`. It hung at 4.6 s, in the middle of the xHCI probes, and looked like
+  a PCIe bug. The same mistake cost the 2026-11-29 review of armbian/build#11597. Other avoidable failures before it:
+  the wrong-track release build and the quick reboot cycles. I now run a written checklist before every build and
+  every test boot, and a script enforces it.
+- `scripts/preflight-boot.sh` reads `grub.cfg` and `grubenv` the way GRUB does and checks the entry that boots next
+  (or `--entry`): kernel, modules and initrd for the same release, NVMe and the root filesystem driver built in or in
+  the initrd, the non-Plus DTB or ACPI, the whole required command line (`clk_ignore_unused`, `efi=noruntime`,
+  `console=ttyAMA2,115200`, `rootwait`, the root UUID; the `cix-p1` family's `nowatchdog
+  watchdog_dev.handle_boot_enabled=0`; `rootdelay=180` for my kernels), a diff against the entry known to boot, a
+  one-time first boot with the default on a kernel known to boot here, `efi=noruntime` on every entry and
+  `update_nvram` off, serial capture (the operator states it) and netconsole, at least 120 s of uptime, no reboot
+  cycle, no build or package install running, and `sync`. Each check prints PASS, FAIL, WARN or INFO as it runs; any
+  FAIL exits 1, and `--reboot` reboots only after a pass. The report goes to `/var/log/sky1-preflight/` and a verdict
+  line to the kernel log.
+- `scripts/preflight-build.sh`: the track named, strict patching, the AER and NVMe fix and debug patches present on
+  both tracks, the tree stamp, the required kernel config symbols (both v2026.12.02 release configs pass), `-j6` at
+  most, one build at a time, disk space, the SSD temperature when building on the board; `--both-tracks` applies both
+  patch series to scratch copies of kernel.org's source.
+- Wired in: `03-build.sh` runs the build check before `make`; `02-fetch-patch.sh` refuses a config that lacks a
+  required symbol; `install.sh arm` runs the boot check on the armed entry and disarms it on a failure (so it now needs
+  `SERIAL_CAPTURE=on` or `none`); `setup.sh` suggests the checked reboot.
+- The checklist and the reason for each rule: [docs/BOOT-PREFLIGHT.md](docs/BOOT-PREFLIGHT.md). Tests:
+  `tests/test-preflight-boot.sh` (this morning's entry is refused, the corrected one passes, and the other mistakes)
+  and `tests/test-preflight-build.sh`. Not yet run on the board, and `--both-tracks` not yet run against the real
+  tarballs.
+
 ## Open items
 
+- Pre-boot and pre-build checklist (2026-12-03): first run on the board (`preflight-boot.sh` before the next test
+  boot) and on the build machine (`preflight-build.sh --both-tracks`).
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
 - Armbian GPU `_CCA`: confirm on hardware that Armbian's `cix-p1` kernel needs the GPU non-coherent override (the

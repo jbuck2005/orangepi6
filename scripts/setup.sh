@@ -203,7 +203,10 @@ default_() {
   env_mode
   sudo WORK="$WORK" KERNEL_TRACK="$KERNEL_TRACK" SKY1_FORCE="${SKY1_FORCE:-0}" bash "$REPO/scripts/install.sh" default
   echo
-  echo "Done. Reboot now:  sudo reboot"
+  echo "Done. Check the boot, then reboot (it reboots only if every check passes; docs/BOOT-PREFLIGHT.md):"
+  echo "                   sudo SERIAL_CAPTURE=none NETCONSOLE=none $REPO/scripts/preflight-boot.sh --reboot"
+  echo "                   (SERIAL_CAPTURE=on if a serial adapter is logging the debug UART; without a log host"
+  echo "                   NETCONSOLE=none.) Or reboot without the check: sudo reboot"
   echo "Afterwards:        $REPO/scripts/setup.sh check"
 }
 

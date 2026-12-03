@@ -601,6 +601,12 @@ arm() {  # $1 = mode
   ! grep -qE '^sky1_(picked|stage)=' <<<"$E" || die "sky1_picked/sky1_stage markers not cleared"
   grep -A20 "menuentry \"$ENTRY_PREFIX ($mode)\"" /boot/grub/grub.cfg | sed 's/^/    /'
   ok "armed for ONE boot; afterwards GRUB falls back to entry 0 (Armbian)"
+  # the pre-boot checklist (docs/BOOT-PREFLIGHT.md) on the armed entry; a boot it refuses is not left armed
+  if ! bash "$REPO/scripts/preflight-boot.sh" --entry "$ENTRY_PREFIX ($mode)"; then
+    genv unset next_entry
+    die "boot preflight failed (above): disarmed again, the next boot is the default. Fix the failures and arm again"
+  fi
+  echo "  reboot with: sudo SERIAL_CAPTURE=on $REPO/scripts/preflight-boot.sh --reboot"
 }
 
 prune() {  # remove module trees of sky1 releases other than the one running now

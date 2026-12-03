@@ -68,6 +68,11 @@ esac
 make HOSTCC="$HOSTCC" CC="$CC" olddefconfig >/dev/null
 # olddefconfig must not have turned the NVRAM writers back on (a new `select` or default in a later kernel)
 ! grep -qE '^CONFIG_(EFI_VARS_PSTORE|EFI_CAPSULE_LOADER)=' .config || guard_die "the config has EFI_VARS_PSTORE or EFI_CAPSULE_LOADER on (docs/UEFI-NVRAM.md)"
+# every symbol the board needs (root disk built in, CIX clocks and mailbox, PCIe and AER, netconsole, pstore, ...):
+# a later kernel or config can drop one through olddefconfig without a word (docs/BOOT-PREFLIGHT.md)
+# shellcheck disable=SC1091
+. "$REPO/scripts/lib-preflight.sh"
+pf_check_config .config "$KERNEL_TRACK" "${NIC_DRIVER:-r8169}" || guard_die "the kernel config lacks symbols this board needs (above)"
 KREL=$(make -s kernelrelease)
 [ "$KREL" = "$KV-sky1" ] || { echo "unexpected kernel release $KREL (is $WORK inside a git repo?)"; exit 1; }
 # the kernel.org Makefile must be the version this track asks for
