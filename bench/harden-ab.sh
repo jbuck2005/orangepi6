@@ -182,7 +182,13 @@ run() {
   [ -f "$HARDEN_SRC/Makefile" ] || die "no build test tree: run '$0 setup' first"
   DIR=$BASE/$label-$(date +%Y%m%d-%H%M%S)
   [ -e "$DIR" ] && die "$DIR exists"   # never reused (TEST-PROCESS.md rule 1)
-  need_base; mkdir "$DIR" || die "cannot create $DIR"
+  need_base
+  # one session at a time (TEST-PROCESS.md rule 6): a second start, e.g. from an ssh retry, refuses here. The lock is
+  # held until this script exits; its file holds the session that has it.
+  exec 9>>"$BASE/.session.lock" || die "cannot open $BASE/.session.lock"
+  flock -n 9 || die "another harden-ab session is running ($(cat "$BASE/.session.lock" 2>/dev/null | tail -1)); not starting a second one"
+  printf 'pid %s, %s, started %s\n' "$$" "$label" "$(date -Is)" >> "$BASE/.session.lock"
+  mkdir "$DIR" || die "cannot create $DIR"
   echo "== harden-ab $label: $runs runs + 1 warm-up into $DIR"
   OUT="$DIR/preflight.txt" "$HERE/preflight.sh" || die "pre-flight failed; fix it first (TEST-PROCESS.md rule 5). Report: $DIR/preflight.txt"
   GPU_CARD=$(gpu_card); echo "GPU test card: ${GPU_CARD:-none found (glmark2 default)}"
@@ -221,7 +227,9 @@ def kernel_lines(d):
     if not os.path.exists(f): return []
     return [l.rstrip("\n") for l in open(f) if l.strip() and "harden-ab: " not in l]
 def load(pattern):
-    dirs = sorted(d for d in glob.glob(os.path.join(base, pattern)) if os.path.isdir(d))
+    # sessions moved to invalid/ (or below it) are never compared
+    dirs = sorted(d for d in glob.glob(os.path.join(base, pattern))
+                  if os.path.isdir(d) and "invalid" not in os.path.relpath(d, base).split(os.sep))
     if not dirs: sys.exit(f"no sessions match {pattern} in {base}")
     data, kernels, bad = {}, set(), []
     for d in dirs:
