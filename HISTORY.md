@@ -2189,6 +2189,13 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - igorpecovnik approved both Armbian PRs at 19:12 UTC: #11672 (the `cix-p1` edge UART name fix, 4026) and #11673
   (the GPU not DMA-coherent fix, 4024/4025). Both are labelled Ready to merge; neither is merged yet.
 
+## 2026-12-03: `install.sh disarm` names the default it leaves
+
+- `install.sh disarm` always printed "GRUB default is Armbian", also when the "Sky1 (acpi)" default was installed and
+  is what boots next (seen on the board). It now names the real default: "Sky1 (acpi)" (with its fallback to Armbian)
+  when the default entry is installed and the last default boot did not fail, Armbian (entry 0) otherwise. Test in
+  `tests/test-install.sh`.
+
 ## Open items
 
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
