@@ -2297,13 +2297,16 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   script's own settings, and also source the whole `install.sh` and call it as `arm` does, with no file (both
   checks fail on the old code).
 
+## 2026-12-04: armbian/build#11672 and #11673 merged
+
+- igorpecovnik merged both Armbian PRs at 11:11 UTC: #11673 (the GPU not DMA-coherent under ACPI, 4024/4025) and
+  #11672 (the `cix-p1` edge UART names, 4026). Armbian's `cix-p1` kernels now carry both fixes. STATUS updated.
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
-- Armbian: armbian/build#11672 (edge UART naming, 4026) and #11673 (GPU not DMA-coherent, 4024/4025) are approved
-  and labelled Ready to merge; record the merge.
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
 
 - Kernel hardening (branch `feat/kernel-hardening-v2`): kernel 7 failed the bar (3.5% overall against 3%); run a
