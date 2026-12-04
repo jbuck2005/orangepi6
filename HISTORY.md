@@ -2316,6 +2316,12 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Open items: removed two stale lines (the hardening "failed the bar" note, replaced by the accepted result, and the
   test-kernel slot PR #145, merged).
 
+## 2026-12-04: cixtech/cix-linux-main#108: SCMI perf device dropped under ACPI on 7.4
+
+- Reported upstream that 7.4's SCMI bus skips the `perf` device on the CIX ACPI SCMI node (no
+  `#power-domain-cells`), so the NPU and GPU devfreq get no perf domain. The issue has the board-tested 7.4-rc5 fix
+  inline (`0006` on `kernel/7.4-rc-explore`). STATUS upstream list updated.
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).

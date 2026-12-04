@@ -348,6 +348,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [ ] Probe-thread error fix (the Sky1 PCIe probe returned 0 when its kthread failed), posted 2026-12-02, both open:
       cixtech/cix-linux-main#107 (`4023` in patches-6.18, -7.0 and -7.3) and Sky1-Linux/linux-sky1#50 (`0142` and
       `0046`, linking #107).
+- [ ] cixtech/cix-linux-main#108 (issue, posted 2026-12-04): on 7.4 the SCMI bus creates the `perf` device only for
+      a node with `#power-domain-cells`, which the CIX ACPI SCMI node lacks, so the NPU and GPU devfreq lose their
+      perf domains. The tested 7.4-rc5 fix (`patches/7.4-rc5/0006` on branch `kernel/7.4-rc-explore`) is inline.
 - [ ] Sky1-Linux/linux-sky1: PR #47 (AER storm fix; v2 since 2026-12-02), issue #48 (r8125 warm reboot), comment on
       #27 (7.3.5 port). Sky1's `patches-next` 0001 (device tree) no longer applies to 7.4-rc5 because of upstream
       drift, and the repository has had no pushes since 2026-02-28. My 7.3 series is not affected; I rebase my
