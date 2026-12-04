@@ -2364,6 +2364,16 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   (except the host restore routine), so the difference is most likely the order the devices resume in. Both tracks
   now build with `PM_DEBUG`, `PM_ADVANCED_DEBUG` and `PM_SLEEP_DEBUG` (as Armbian's configs), so
   `/sys/power/pm_print_times` can log every device callback in order on my kernels as it can on Armbian's.
+- The `pm_print_times` run (7.3, `482890a`) showed the same order as Armbian edge, and every PCIe controller's noirq
+  resume returning 0, but still no link trained and the noirq resume of the PCI devices below never returned. The
+  remaining difference on that path is PERST#: under ACPI my driver maps the PERST# GPIO and asserts it in noirq
+  suspend, then deasserts it during noirq resume; that GPIO controller (cdns-gpio) restores its registers only in the
+  early resume phase, after noirq, so the endpoints stayed in reset while the links were trained. The CIX vendor
+  driver Armbian uses never takes that GPIO under ACPI. Fix, both tracks (7.3 `0137`, 6.18 `post/0087`): under ACPI
+  PERST# is left alone across system sleep (device-tree boots unchanged), and a link still down after the host
+  restore now logs "link not up after resume" instead of passing silently. Both patches apply without fuzz to the
+  patched driver of each track; board test (2 deep suspends) pending. Next suspect if the links still stay down: the
+  host restore routine (mine is the non-HPA Cadence one that trains the links at probe, the vendor's the HPA one).
 
 ## Open items
 
