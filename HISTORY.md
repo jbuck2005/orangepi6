@@ -2326,6 +2326,16 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   Cause: 7.4's SCMI bus creates the `perf` device only for a node with `#power-domain-cells`, and the CIX ACPI SCMI
   node has none. `0006` now keeps the perf device on ACPI nodes. Compile-checked; waiting for the next boot.
 
+## 2026-12-04: kernel 7.4-rc5 port: perf fix confirmed, rebased on main, hardening and the SCMI clock fix
+
+- Second boot of the 7.4.0-rc5 test kernel with the `0006` perf fix (2026-12-03): 12 SCMI perf domains registered,
+  the protocol 13 fastchannel lines are back, the NPU probes (`/dev/aipu` root:render 0660, MobileNetV2 667.6 runs/s),
+  devfreq works on the GPU, NPU and VPU devices, vkmark 3779, no oops, warning or BUG.
+- Branch `kernel/7.4-rc-explore` rebased on main (the `kernel.conf` hardening and rc-tag settings both kept). The
+  hardening options apply to the 7.4rc track and all stay set after `olddefconfig` on 7.4-rc5.
+- 7.3's `0135` (SCMI clocks kept on under ACPI) is carried as 7.4-rc5 `0136` and applies as-is. Not booted yet with
+  hardening and `0136`.
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
@@ -2370,5 +2380,5 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); goes out with the next release. `HARDENING=speed` itself (all three switches off) is not measured.
-- Kernel 7.4-rc5 port (branch `kernel/7.4-rc-explore`): boot again with the SCMI perf fix (2026-12-03); check
-  `/dev/aipu`, the NPU test and GPU devfreq.
+- Kernel 7.4-rc5 port (branch `kernel/7.4-rc-explore`): boot with hardening and `0136`; the SCMI perf fix in `0006`
+  is a candidate for cix-linux-main and Sky1-Linux.
