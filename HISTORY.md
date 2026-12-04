@@ -2346,9 +2346,17 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Cause: the Sky1 pinctrl driver's context save and restore (from the Sky1 patches, both tracks) walk every pad and
   access `base + pin_regs[i]`, but probe leaves `pin_regs[i]` at -1 for every pad no pin group names, which under
   ACPI is most of them. Armbian's `cix-7.3` driver has no context save, so it never touches those pads.
-- Fix, both tracks (7.3 `0136`, 6.18 `post/0086`): save and restore only the pads that have a register offset. The
-  pads the driver configured are restored as before; the others stay with the firmware, as on Armbian. Checked that
-  both patches apply without fuzz to the patched driver of each track; board test (2 deep suspends per kernel) pending.
+- First fix (`281086f`): save and restore only the pads that have a register offset. On the board (7.3) the suspend
+  side was then clean (firmware handshake, RTC wake at 30 s), but resume hung: the two PCIe controllers of the NIC
+  ports never got their links back ("Link up" missing, about 1 s each), the NVMe controller's resume never started,
+  and 13 s later the hard-lockup detector fired on a CPU stuck in a bus access. Armbian edge brings all three links
+  up in about 0.3 s each.
+- The restore was the likely culprit: the context copy keeps only the mux bits (it masks the configuration bits out),
+  so the restore cleared the pull and drive-strength bits of every pad the driver had set up, and under ACPI there
+  are no pinctrl states that could put them back. Fix now, both tracks (7.3 `0136`, 6.18 `post/0086`, replacing the
+  first version): under ACPI no context copy at all, the firmware's pads are left as they are (Armbian's `cix-7.3`
+  driver has none either); DT boots skip the pads without a register offset. Both patches apply without fuzz to the
+  patched driver of each track; board test (2 deep suspends per kernel) pending.
 
 ## Open items
 

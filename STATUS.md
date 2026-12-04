@@ -121,8 +121,9 @@
       until James is at the board (2026-12-02). Suspend no longer needs hands: `rtcwake` wakes the board from deep
       suspend even with no RTC cell fitted (seen 2026-12-04 on Armbian edge 7.3.7).
 - [ ] Deep suspend reset the board on my kernels (2026-12-04): an Oops in `sky1_pinctrl_suspend()` reading pads that
-      have no register under ACPI, then `panic=10`. Fixed by 7.3 `0136` and 6.18 `post/0086` (save and restore only the
-      pads the driver set up); board test pending.
+      have no register under ACPI, then `panic=10`. Fixed by 7.3 `0136` and 6.18 `post/0086` (under ACPI the pads are
+      left to the firmware across suspend, as on Armbian); board test pending (the first version hung on resume with
+      the NIC PCIe links down).
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 
