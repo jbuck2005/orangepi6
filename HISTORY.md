@@ -2345,6 +2345,10 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - A USB hub needed a couple of enumeration retries; 6.18.66 did the same earlier that morning, so it is most likely
   not the port. docs/KERNEL-7.4-RC.md updated.
 
+## 2026-12-04: cixtech/cix-linux-main#108: SCMI perf device dropped under ACPI on 7.4
+
+- Reported upstream with the tested `0006` fix inline. docs/KERNEL-7.4-RC.md links it.
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
@@ -2389,7 +2393,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); goes out with the next release. `HARDENING=speed` itself (all three switches off) is not measured.
-- Kernel 7.4-rc5 port (branch `kernel/7.4-rc-explore`): the SCMI perf fix in `0006` is a candidate for
-  cix-linux-main and Sky1-Linux.
+- Kernel 7.4-rc5 port (branch `kernel/7.4-rc-explore`): the SCMI perf fix in `0006` is posted as
+  cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
 - USB: a hub needed enumeration retries on 6.18.66 and 7.4-rc5 (2026-12-04); see whether it repeats and on which
   port.

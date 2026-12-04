@@ -82,7 +82,7 @@ No patch is fully upstream yet. Two are partly covered: 7.4's `hdmi-codec` now s
   node has none (the perf domain driver registers its provider on the `DVFS` protocol child), so on the first boot
   (2026-12-03) the perf protocol was never used: no `Failed to get FC for protocol 13` lines as on 7.3.7, the NPU
   failed with `Failed to get perf domain` (no `/dev/aipu`) and the GPU devfreq had no perf domain either. `0006`
-  now keeps the perf device on ACPI nodes.
+  now keeps the perf device on ACPI nodes. Reported with the fix inline as cixtech/cix-linux-main#108 (2026-12-04).
 - **`0018` SMMU-v3.** 7.4 took option bit 5 for `ARM_SMMU_OPT_OVR_INSTCFG_DATA` and added an `INSTCFG` field to the
   STE; the CIX `ARM_SMMU_OPT_PCIE_ATS_OVERRIDE` moves to bit 7 and joins the new STE layout. `0116` then uses its
   `arm_smmu_ats_override()` helper in the same place. **`0018` DMA-350:** the patch's IRQ setup with 7.4's
