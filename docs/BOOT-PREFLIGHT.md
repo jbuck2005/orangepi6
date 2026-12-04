@@ -118,7 +118,8 @@ and checks that entry, the way back, and the board. It changes nothing in GRUB.
   NIC driver chosen. The list, with why each one is there, is `PF_CONFIG_ALL` in `scripts/lib-preflight.sh`. Both
   v2026.12.02 release configs pass it.
 - `make -j6` at most (a full 12-core build hard-crashed the board), and no other build running: one at a time.
-- 20 GB free in the build folder; the clock synced (a warning).
+- 20 GB free in the build folder (measured on its nearest existing parent when the build has not made it yet); the
+  clock synced (a warning).
 - Not tied to an interactive terminal (a warning): a dropped ssh session kills a build mid-run. Use tmux or
   `systemd-run`, and never stop a running build.
 - On the board itself: the SSD under 70 C before a build starts (warning 75 C, critical 80 C on the Kingston NV3), and
