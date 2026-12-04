@@ -386,10 +386,14 @@ stage() {
 }
 
 # hardening_mode: HARDENING from the environment, else the HARDENING= line of $HARDENING_CONF (read, never sourced),
-# else on. Anything but on or speed stops the script.
+# else on. Anything but on or speed stops the script. No file (the normal case) or an unreadable one means on: the
+# script runs with errexit and pipefail, so a failing sed on a missing file must never reach the assignment (it did,
+# 2026-12-04: `install.sh arm` stopped silently on every board without the file).
 hardening_mode() {
   local m=${HARDENING:-}
-  [ -n "$m" ] || m=$(sed -n 's/^[[:space:]]*HARDENING=[[:space:]]*"\{0,1\}\([a-z]*\)"\{0,1\}[[:space:]]*$/\1/p' "$HARDENING_CONF" 2>/dev/null | tail -1)
+  if [ -z "$m" ] && [ -r "$HARDENING_CONF" ]; then
+    m=$(sed -n 's/^[[:space:]]*HARDENING=[[:space:]]*"\{0,1\}\([a-z]*\)"\{0,1\}[[:space:]]*$/\1/p' "$HARDENING_CONF" 2>/dev/null | tail -1) || m=
+  fi
   case ${m:-on} in on|speed) echo "${m:-on}" ;; *) die "HARDENING must be on or speed, not '$m' ($HARDENING_CONF)" ;; esac
 }
 

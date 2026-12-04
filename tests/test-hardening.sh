@@ -28,8 +28,26 @@ I="$SRC_REPO/scripts/install.sh"
 FUNCS=$(sed -n '/^die() /p;/^hardening_mode() {/,/^}/p;/^cmdline() {/,/^}/p' "$I")
 cmd() {  # $1 = config file, $2 = HARDENING from the environment (or empty)
   # shellcheck disable=SC2016
-  HARDENING_CONF=$1 HARDENING=$2 NETCON_CONF=/nonexistent bash -c 'eval "$1"; cmdline acpi 1111' _ "$FUNCS" 2>&1
+  # under install.sh's own settings (errexit, nounset, pipefail): without them a failure there went unseen
+  HARDENING_CONF=$1 HARDENING=$2 NETCON_CONF=/nonexistent bash -c 'set -euo pipefail; eval "$1"; cmdline acpi 1111' _ "$FUNCS" 2>&1
 }
+# hardening_mode called directly, as arm and default do: no file must mean "on", not a silent exit (2026-12-04)
+hm() {  # $1 = config path; prints the mode and the exit status
+  # shellcheck disable=SC2016
+  HARDENING_CONF=$1 bash -c 'set -euo pipefail; eval "$1"; hardening_mode; echo "rc=0"' _ "$FUNCS" 2>&1; echo "status=$?"
+}
+o=$(hm /nonexistent); [ "$o" = $'on\nrc=0\nstatus=0' ] && pass "no config file: on (errexit, pipefail)" || fail "no config file: $o"
+mkdir -p "$T/conf-dir"; o=$(hm "$T/conf-dir"); grep -q '^on$' <<<"$o" && grep -q 'status=0' <<<"$o" && pass "config path is a directory: on" || fail "config dir: $o"
+: > "$T/empty.conf"; o=$(hm "$T/empty.conf"); grep -q '^on$' <<<"$o" && grep -q 'status=0' <<<"$o" && pass "empty config file: on" || fail "empty config: $o"
+echo 'HARDENING=speed' > "$T/s.conf"; o=$(hm "$T/s.conf"); grep -q '^speed$' <<<"$o" && grep -q 'status=0' <<<"$o" && pass "config speed, under errexit: speed" || fail "speed config: $o"
+echo 'HARDENING=fast' > "$T/b.conf"; o=$(hm "$T/b.conf"); grep -q 'must be on or speed' <<<"$o" && grep -q 'status=1' <<<"$o" && pass "a bad value still stops with its message" || fail "bad value: $o"
+# the whole install.sh sourced (its own set -euo pipefail), the way arm calls it, with no config file
+o=$(HARDENING_CONF=/nonexistent KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$I'; hardening_mode >/dev/null; echo reached" 2>&1)
+[ "$o" = reached ] && pass "install.sh sourced: hardening_mode with no config file returns (arm goes on)" || fail "install.sh sourced, no config: $o"
+if [ "$(id -u)" != 0 ]; then
+  echo 'HARDENING=speed' > "$T/u.conf"; chmod 000 "$T/u.conf"; o=$(hm "$T/u.conf")
+  grep -q '^on$' <<<"$o" && pass "unreadable config file: on" || fail "unreadable config: $o"
+fi
 c=$(cmd /nonexistent ""); grep -qw 'page_alloc.shuffle=1' <<<"$c" && ! grep -q 'init_on_alloc=0' <<<"$c" && pass "default: page_alloc.shuffle=1" || fail "default cmdline: $c"
 c=$(cmd /nonexistent speed); grep -qw 'init_on_alloc=0' <<<"$c" && grep -qw 'hardened_usercopy=off' <<<"$c" && grep -qw 'page_alloc.shuffle=0' <<<"$c" && pass "HARDENING=speed switches the three off" || fail "speed cmdline: $c"
 echo 'HARDENING=speed' > "$T/h.conf"; c=$(cmd "$T/h.conf" ""); grep -qw 'init_on_alloc=0' <<<"$c" && pass "speed from the config file" || fail "conf speed: $c"
