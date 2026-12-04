@@ -31,9 +31,12 @@ modprobe netconsole 2>/dev/null || true      # built in on the sky1 kernels; a m
 [ -d "$CFG/netconsole" ] || { say "no $CFG/netconsole (kernel without CONFIG_NETCONSOLE_DYNAMIC)"; exit 1; }
 
 # An enabled target already (the initramfs logger's, or an earlier run) is enough.
-for t in "$CFG"/netconsole/*/; do
-  [ "$(cat "${t}enabled" 2>/dev/null)" = 1 ] && { say "target ${t%/} already enabled"; exit 0; }
-done
+enabled_target() {
+  local t; for t in "$CFG"/netconsole/*/; do
+    [ "$(cat "${t}enabled" 2>/dev/null)" = 1 ] && { say "target ${t%/} already enabled${1:-}"; return 0; }
+  done; return 1
+}
+enabled_target && exit 0
 
 dev=
 for n in "$NET"/*; do [ "$(cat "$n/address" 2>/dev/null)" = "${LOCAL_MAC,,}" ] && dev=${n##*/}; done
@@ -44,5 +47,9 @@ C=$CFG/netconsole/loghost
 mkdir -p "$C" || exit 1
 echo "$dev" > "$C/dev_name" && echo "$LOCAL_IP" > "$C/local_ip" && echo 6665 > "$C/local_port" &&
   echo "$REMOTE_IP" > "$C/remote_ip" && echo 6666 > "$C/remote_port" && echo "$REMOTE_MAC" > "$C/remote_mac" &&
-  echo 1 > "$C/enabled" || { say "could not enable the target on $dev"; exit 1; }
+  echo 1 > "$C/enabled" || {
+    # Another unit or logger enabled a target while this ran (a configfs target refuses writes once enabled):
+    # on 2026-12-04 a second netconsole unit started in the same second and enabled 'loghost' first.
+    enabled_target " (enabled by another writer while this ran)" && exit 0
+    say "could not enable the target on $dev"; exit 1; }
 say "kernel log to the log host on $dev"
