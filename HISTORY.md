@@ -2667,6 +2667,10 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - A USB hub needed a couple of enumeration retries; 6.18.66 did the same earlier that morning, so it is most likely
   not the port. docs/KERNEL-7.4-RC.md updated.
 
+## 2026-12-04: cixtech/cix-linux-main#108: SCMI perf device dropped under ACPI on 7.4
+
+- Reported upstream with the tested `0006` fix inline. docs/KERNEL-7.4-RC.md links it.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -2720,7 +2724,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Armbian edge HDA pool fix: follow armbian/build#11764.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
-- Kernel 7.4-rc5 port (branch `kernel/7.4-rc-explore`): the SCMI perf fix in `0006` is a candidate for
-  cix-linux-main and Sky1-Linux.
+- Kernel 7.4-rc5 port (branch `kernel/7.4-rc-explore`): the SCMI perf fix in `0006` is posted as
+  cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
 - USB: a hub needed enumeration retries on 6.18.66 and 7.4-rc5 (2026-12-04); see whether it repeats and on which
   port.
