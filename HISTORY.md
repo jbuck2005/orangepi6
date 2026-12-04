@@ -2337,6 +2337,28 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - `rtcwake` wakes the board from deep suspend with no RTC cell fitted, so suspend tests no longer need someone at
   the board. STATUS updated (the #11681 item and the untested list).
 
+## 2026-12-04: release v2026.12.04 prepared
+
+- Release v2026.12.04 is built from main at `9cc0b64` (or the main commit the board builds from, if a later commit
+  changes the kernel inputs), both tracks, still 7.3.7 and 6.18.66. Its headline is the kernel hardening set on both
+  tracks (PR #151, its install fix #154): measured +2.81% overall on 7.3.7 and +2.54% on 6.18.66, loopback TCP the
+  only test over 5%; `HARDENING=speed` in `/etc/sky1-hardening.conf` boots without the three options that cost
+  speed (docs/HARDENING.md). Every sky1 GRUB entry now carries `page_alloc.shuffle=1` (or the `speed` switches).
+- Also new since v2026.12.02: SCMI clocks kept on under ACPI without relying on `clk_ignore_unused` (7.3 `0135`,
+  6.18 `post/0085`; PR #138), 133 patches on 7.3.7 and 215 on 6.18.66; the test-kernel slot (`SKY1_TEST=1`,
+  `<KV>-sky1t` in `/boot/sky1-test`, PR #145); `preflight-boot.sh` and `preflight-build.sh` (PR #139, #144, #156);
+  firmware 20261118 recognised by its BIOS date (PR #140); netconsole as a runtime service (`sky1-netcon`, PR #133,
+  #134, #155); `setup.sh --prebuilt` asks only for what it needs (PR #131); `install.sh arm`/`disarm` name the real
+  GRUB default (PR #150, #152); `orangepi6-check` on a repo-staged kernel (PR #146).
+- Board results before the release build (2026-12-04): hardened 6.18.66 from main (37208dc) booted with all 8
+  options in effect; the hardened 7.3.7 ran 3 benchmark sessions in the test slot (docs/HARDENING.md).
+- Suspend to RAM on the v2026.12.02 7.3.7 kernel (2026-12-04, 13:16 UTC): the board reset instead of sleeping (a
+  cold start about 10 s later, no SUSPEND handshake from the firmware). Armbian edge 7.3.7 with `cix-7.3`
+  4026-4029 suspends and resumes. 6.18.66: RESULT PENDING. Listed as a known issue in the release notes.
+- This change points `RELEASE_TAG_DEFAULT` at v2026.12.04 for both tracks and updates README, INSTALL, STATUS and
+  the NPU and package docs. Merge it only after the release is published (before that `--prebuilt` would 404).
+- Release board test and the VERIFIED line: TO FILL IN before merging.
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).

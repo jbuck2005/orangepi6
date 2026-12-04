@@ -1,7 +1,7 @@
 # NPU (Arm China Zhouyi X2) on the Orange Pi 6
 
 Status: **working** (2026-11-22) on 6.18.64 and 7.3.5 (full builds from `main`, the driver loads at boot), and on
-7.3.7 and 6.18.66 (2026-12-02). Released in **v2026.12.02** (7.3.7 and 6.18.66; `/dev/aipu` limited to the `render`
+7.3.7 and 6.18.66 (2026-12-02). Released in **v2026.12.04** (hardened kernels) and **v2026.12.02** (7.3.7 and 6.18.66; `/dev/aipu` limited to the `render`
 group), **v2026.12.01**, **v2026.11.29** and **v2026.11.25** (both tracks), **v2026.11.24** (7.3.5) and **v2026.11.22.1** and **v2026.11.23** (6.18.64). The 7.3.5
 pre-release v2026.11.22 and earlier releases have the old driver.
 
