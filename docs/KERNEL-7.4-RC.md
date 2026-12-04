@@ -14,7 +14,14 @@ Board results:
   on the GPU, NPU and VPU devices (GPU on simple_ondemand at 900 MHz), vkmark 3779, no oops, warning or BUG.
 - 2026-12-04: rebased on main. The kernel hardening options (`kernel.conf` `HARDEN_*`, docs/HARDENING.md) apply to
   this track like the others and all stay set after `olddefconfig` on 7.4-rc5. 7.3's new `0135` (SCMI clocks kept
-  on under ACPI) is carried as `0136`; it applies as-is. Not booted yet with these two changes.
+  on under ACPI) is carried as `0136`; it applies as-is.
+- 2026-12-04, two boots of that build (`7da79ee`, hardening and `0136`), test slot, back on 7.3.7 afterwards:
+  - Normal command line: hardening in effect, NPU 561 runs/s, vkmark 3782, 3 devfreq devices, 7 cpufreq policies,
+    peak 52 C.
+  - Without `clk_ignore_unused`: no hang, every device up (NICs, NVMe, displays, GPU, NPU, devfreq), NPU 520 runs/s,
+    vkmark 3752, peak 52 C. So `0136` keeps the SCMI clocks on here as on 7.3.7 and 6.18.66.
+  - A USB hub needed a couple of enumeration retries on both boots. 6.18 did the same that morning, so it is most
+    likely not caused by this port.
 
 ## Building it
 

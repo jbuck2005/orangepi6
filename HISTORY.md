@@ -2336,6 +2336,15 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - 7.3's `0135` (SCMI clocks kept on under ACPI) is carried as 7.4-rc5 `0136` and applies as-is. Not booted yet with
   hardening and `0136`.
 
+## 2026-12-04: kernel 7.4-rc5 with hardening and `0136` boots, with and without `clk_ignore_unused`
+
+- Two test-slot boots of `kernel/7.4-rc-explore` at 7da79ee, the board back on 7.3.7 at 12:19 UTC. Normal command
+  line: hardening in effect, NPU 561 runs/s, vkmark 3782, 3 devfreq devices, 7 cpufreq policies, peak 52 C. Without
+  `clk_ignore_unused`: no hang and every device up (NICs, NVMe, displays, GPU, NPU, devfreq), NPU 520 runs/s,
+  vkmark 3752, peak 52 C, so `0136` covers the SCMI clocks on 7.4-rc5 too.
+- A USB hub needed a couple of enumeration retries; 6.18.66 did the same earlier that morning, so it is most likely
+  not the port. docs/KERNEL-7.4-RC.md updated.
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
@@ -2380,5 +2389,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); goes out with the next release. `HARDENING=speed` itself (all three switches off) is not measured.
-- Kernel 7.4-rc5 port (branch `kernel/7.4-rc-explore`): boot with hardening and `0136`; the SCMI perf fix in `0006`
-  is a candidate for cix-linux-main and Sky1-Linux.
+- Kernel 7.4-rc5 port (branch `kernel/7.4-rc-explore`): the SCMI perf fix in `0006` is a candidate for
+  cix-linux-main and Sky1-Linux.
+- USB: a hub needed enumeration retries on 6.18.66 and 7.4-rc5 (2026-12-04); see whether it repeats and on which
+  port.
