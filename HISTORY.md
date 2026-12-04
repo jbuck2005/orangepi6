@@ -2354,7 +2354,9 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   options in effect; the hardened 7.3.7 ran 3 benchmark sessions in the test slot (docs/HARDENING.md).
 - Suspend to RAM on the v2026.12.02 7.3.7 kernel (2026-12-04, 13:16 UTC): the board reset instead of sleeping (a
   cold start about 10 s later, no SUSPEND handshake from the firmware). Armbian edge 7.3.7 with `cix-7.3`
-  4026-4029 suspends and resumes. 6.18.66: RESULT PENDING. Listed as a known issue in the release notes.
+  4026-4029 suspends and resumes. 6.18.66 fails the same way; on both the cause is an Oops in
+  `sky1_pinctrl_suspend+0x58` (translation fault in `dpm_suspend_late`), then panic and reboot. The fix for both
+  tracks goes into this release: TO FILL IN.
 - This change points `RELEASE_TAG_DEFAULT` at v2026.12.04 for both tracks and updates README, INSTALL, STATUS and
   the NPU and package docs. Merge it only after the release is published (before that `--prebuilt` would 404).
 - Release board test and the VERIFIED line: TO FILL IN before merging.
