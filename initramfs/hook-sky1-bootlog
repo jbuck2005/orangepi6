@@ -9,9 +9,14 @@ case "$1" in prereqs) prereqs; exit 0 ;; esac
 # shellcheck disable=SC1091
 . /usr/share/initramfs-tools/hook-functions
 R=${SKY1_ROOT:-}
-[ -f "$R/boot/sky1/kernel.release" ] || exit 0
-# shellcheck disable=SC2154  # $version and $DESTDIR are set by mkinitramfs
-[ "$version" = "$(cat "$R/boot/sky1/kernel.release")" ] || exit 0
+# Only for a kernel staged by install.sh: the release kernel in /boot/sky1, or a test kernel (SKY1_TEST=1,
+# <KV>-sky1t) in /boot/sky1-test.
+ours=0
+for kr in "$R/boot/sky1/kernel.release" "$R/boot/sky1-test/kernel.release"; do
+  # shellcheck disable=SC2154  # $version and $DESTDIR are set by mkinitramfs
+  [ -f "$kr" ] && [ "$version" = "$(cat "$kr")" ] && ours=1
+done
+[ "$ours" = 1 ] || exit 0
 [ -f "$R/etc/sky1-bootlog.conf" ] || { echo "sky1-bootlog: $R/etc/sky1-bootlog.conf missing" >&2; exit 1; }
 # The conf says where the log area is now (disk id, offset, header id). It can be stale by the time this
 # initrd boots; the logger checks the header on the disk before every write and never trusts it alone.

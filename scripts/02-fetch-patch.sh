@@ -47,7 +47,7 @@ cp "../linux-sky1/config/$SKY1_CONFIG" .config
 # write the SPI flash (crash dumps into UEFI variables on a panic; firmware capsules through /dev/efi_capsule_loader).
 # efi=noruntime on the command line was the only thing in their way; a boot without it must not write NVRAM either
 # (docs/UEFI-NVRAM.md). Crash records stay in RAM (ramoops, PSTORE_RAM).
-./scripts/config --set-str LOCALVERSION "-sky1" --disable DEBUG_INFO_BTF --disable DEBUG_INFO \
+./scripts/config --set-str LOCALVERSION "$LOCALVER" --disable DEBUG_INFO_BTF --disable DEBUG_INFO \
   --enable DEBUG_INFO_NONE --disable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT --disable DEBUG_INFO_DWARF5 \
   --enable PSTORE_RAM --enable PSTORE_CONSOLE --enable PSTORE_PMSG \
   --disable EFI_VARS_PSTORE --disable EFI_CAPSULE_LOADER \
@@ -74,7 +74,7 @@ make HOSTCC="$HOSTCC" CC="$CC" olddefconfig >/dev/null
 . "$REPO/scripts/lib-preflight.sh"
 pf_check_config .config "$KERNEL_TRACK" "${NIC_DRIVER:-r8169}" || guard_die "the kernel config lacks symbols this board needs (above)"
 KREL=$(make -s kernelrelease)
-[ "$KREL" = "$KV-sky1" ] || { echo "unexpected kernel release $KREL (is $WORK inside a git repo?)"; exit 1; }
+[ "$KREL" = "$KV$LOCALVER" ] || { echo "unexpected kernel release $KREL (is $WORK inside a git repo?)"; exit 1; }
 # the kernel.org Makefile must be the version this track asks for
 MKV=$(make -s kernelversion)
 [ "$MKV" = "$KV" ] || guard_die "the source tree is Linux $MKV, kernel.conf's $KERNEL_TRACK track is $KV"

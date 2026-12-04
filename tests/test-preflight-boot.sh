@@ -186,6 +186,19 @@ WITH_DEFAULT=1 mkcfg "$CIXLINE" "$T/45"; arm 'Sky1 test (acpi)' sky1_failed=1
 PFSTATE=$T/st3 expect_ok "after a failed Sky1 boot the way back is Armbian itself" pre
 grep -q "way back if this boot fails: 'Armbian GNU/Linux'" "$T/out" && pass "way back is entry 0" || fail "way back not entry 0"
 
+echo "-- a test kernel (SKY1_TEST=1) in /boot/sky1-test: the release kernel stays the way back"
+TK=7.3.7-sky1t; mkdir -p "$RD/boot/sky1-test" "$RD/lib/modules/$TK"
+printf 'MZ\0\0%s\n\0' "$(banner $TK)" > "$RD/boot/sky1-test/vmlinuz"
+cp "$RD/lib/modules/$SKY/modules.builtin" "$RD/lib/modules/$SKY/modules.dep" "$RD/lib/modules/$TK/"
+initrd "$RD/boot/sky1-test/initrd.img" $TK
+PATH=$T/bin:$PATH SKY1_TEST=1 KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$SRC_REPO/scripts/install.sh'; NETCON_CONF=/nonexistent; write_snippet '$T/45t' acpi"
+grep -q 'linux /boot/sky1-test/vmlinuz' "$T/45t" && pass "install.sh arm (SKY1_TEST=1) boots /boot/sky1-test" || fail "test entry does not use /boot/sky1-test"
+WITH_DEFAULT=1 mkcfg "$CIXLINE" "$T/45t"; arm 'Sky1 test (acpi)'
+PFSTATE=$T/st4 RUNNING=$SKY expect_ok "passes with the running release kernel as the way back" pre
+grep -q "kernel says: Linux version $TK" "$T/out" && grep -q 'way-back kernel (7.3.7-sky1) has booted' "$T/out" \
+  && pass "test kernel next, release kernel behind it" || fail "test/release kernels not as expected"
+! grep -q 'WARN .*falls back to' "$T/out" && pass "no two-reset warning: the way back itself is proven" || fail "still the two-step way back"
+
 echo "-- the board right now"
 mkcfg "$CIXLINE"; arm 'cix-p1 test'
 UPT=45 expect_fail "a quick reboot (up 45 s) is refused" "up only 45 s" pre
