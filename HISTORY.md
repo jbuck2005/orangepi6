@@ -2302,6 +2302,12 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - igorpecovnik merged both Armbian PRs at 11:11 UTC: #11673 (the GPU not DMA-coherent under ACPI, 4024/4025) and
   #11672 (the `cix-p1` edge UART names, 4026). Armbian's `cix-p1` kernels now carry both fixes. STATUS updated.
 
+## 2026-12-04: build checklist reads free space before the build folder exists (PR #156)
+
+- `preflight-build.sh` ran `df` on `WORK`, which a first build has not made yet, so the free-space check failed with
+  an empty value. It now measures the nearest folder that exists, and says so plainly when the free space cannot be
+  read. Tests in `tests/test-preflight-build.sh`; docs/BOOT-PREFLIGHT.md updated.
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
