@@ -336,6 +336,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       `:03` takes the name `ttyAMA2` that the command line's console points to, and `pl011_console_write` spins.
       Fix: `cix-7.3/4026`, armbian/build#11672 (merged 2026-12-04 11:11 UTC by igorpecovnik); board-tested, the
       edge kernel boots.
+- [ ] armbian/build#11681 (open, 2026-12-04): "cix-p1: edge: keep the Sky1 panthor changes to Sky1, fix the build
+      without ACPI" (`cix-7.3` 4027-4029). Board-tested on edge 7.3.7: vkmark 3725 (3758 before), glmark2
+      `--validate` identical; suspend not tested.
 - [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
       32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
       Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. K Prateek Nayak (AMD) added a
