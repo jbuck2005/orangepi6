@@ -199,3 +199,10 @@ not also show.
 With one session per kernel the intervals are wider than on kernel 7, so the hackbench results read as noise here;
 the costs that are clear (TCP, page faults, fork, a 1% slower kernel build) match kernel 7's. The NPU number is
 inside its spread, as on kernel 7, where the NPU-only sessions showed no cost.
+
+### 6.18 (6.18.66): board boot from main (2026-12-04)
+
+The hardened 6.18.66 kernel built from main (after PR #151 and the `install.sh` fix in #154) booted cleanly on the
+board as a test kernel. All 8 options were in effect, `init_on_alloc` included. NPU 567 runs/s (inside its usual
+530-700), vkmark 3591, all 3 devfreq devices up, peak 50 C; the kernel log showed only the usual ACPI and TPM boot
+messages.
