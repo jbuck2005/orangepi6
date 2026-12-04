@@ -218,10 +218,12 @@ default_() {
 
 check() {
   say "check (after rebooting into sky1)"
-  [ "$(uname -r)" = "$KV-sky1" ] || die "running $(uname -r), not $KV-sky1. If GRUB fell back to Armbian,
+  # under SKY1_TEST=1 this is the test kernel's one armed boot: the same checks, on $KV-sky1t
+  [ "$(uname -r)" = "$KV$LOCALVER" ] || die "running $(uname -r), not $KV$LOCALVER. If GRUB fell back,
          see: sudo $REPO/scripts/install.sh bootlog"
   ok "kernel $(uname -r)"
-  [ "$(sudo grub-editenv list | sed -n 's/^sky1_pending=//p')" = 0 ] || warn "boot not confirmed yet (sky1-boot-report runs at boot)"
+  if [ "${SKY1_TEST:-0}" = 1 ]; then ok "test kernel (one armed boot): the boot confirmation and module pruning are for the release kernel, skipped"
+  else [ "$(sudo grub-editenv list | sed -n 's/^sky1_pending=//p')" = 0 ] || warn "boot not confirmed yet (sky1-boot-report runs at boot)"; fi
   local km; km=$(sudo dmesg 2>/dev/null || true); grep -q 'Initialized panthor' <<<"$km" || die "panthor did not initialize"
   [ -e /dev/dri/renderD128 ] || die "no /dev/dri/renderD128"
   ok "panthor + render node"
@@ -233,7 +235,8 @@ check() {
   else warn "NPU driver is not 6.2.0 (only matters for the NPU; see docs/npu.md)"; fi
   [ -n "$(ip -4 route show default)" ] || warn "no default route (see INSTALL.md: NIC link training quirk)"
   # only now is the new kernel known good: drop module trees of older sky1 releases
-  if [ "$(sudo grub-editenv list | sed -n 's/^sky1_pending=//p')" = 0 ]; then
+  if [ "${SKY1_TEST:-0}" = 1 ]; then :
+  elif [ "$(sudo grub-editenv list | sed -n 's/^sky1_pending=//p')" = 0 ]; then
     sudo WORK="$WORK" KERNEL_TRACK="$KERNEL_TRACK" bash "$REPO/scripts/install.sh" prune
   else
     warn "keeping older sky1 modules until the boot is confirmed (re-run check later)"
@@ -243,7 +246,7 @@ check() {
 
 npu() {
   say "npu (optional: Arm China's open NPU library and npu-run)"
-  [ "$(uname -r)" = "$KV-sky1" ] || die "running $(uname -r), not $KV-sky1: boot the sky1 kernel first"
+  [ "$(uname -r)" = "$KV$LOCALVER" ] || die "running $(uname -r), not $KV$LOCALVER: boot the sky1 kernel first"
   [ -e /dev/aipu ] || die "no /dev/aipu (is the armchina_npu module loaded? sudo modprobe armchina_npu)"
   # /dev/aipu is root:render 0660 (udev/60-sky1-npu.rules). Nobody is added to a group for you.
   if ! [ -r /dev/aipu ] || ! [ -w /dev/aipu ]; then
@@ -279,7 +282,8 @@ run() {  # $1 = step
 # A test kernel (SKY1_TEST=1) is prepared and built here at most (preflight, packages, source, build); it is staged and booted with install.sh (stage, arm), never by
 # setup.sh, which installs the release kernel as the default.
 # preflight and packages install nothing kernel-specific (packages only writes $WORK/env.sh), so they are allowed too.
-case "${1:-all}" in preflight|packages|source|build) ;; *) guard_no_test_kernel "setup.sh ${1:-all}" ;; esac
+# check and npu only read the running system; check is what the test kernel's one armed boot is for.
+case "${1:-all}" in preflight|packages|source|build|check|npu) ;; *) guard_no_test_kernel "setup.sh ${1:-all}" ;; esac
 # Every step that makes or installs a kernel needs the track named once a track is remembered in $WORK.
 case "${1:-all}" in
   all|fetch|source|build|stage|default) guard_track_explicit "setup.sh ${1:-all}"

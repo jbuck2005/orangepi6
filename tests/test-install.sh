@@ -205,4 +205,38 @@ printf 'REMOTE_IP=192.0.2.10\nREMOTE_MAC=02:00:00:00:00:01 ; reboot\nLOCAL_IP=19
 expect_fail "extra text after a MAC (it would land in grub.cfg) is refused" "REMOTE_MAC in .* is not a MAC address" nl "$T/evil2.conf"
 printf 'REMOTE_IP=192.0.2.10\n' > "$T/short.conf"
 expect_fail "a conf with addresses missing is refused" "is not a" nl "$T/short.conf"
+echo "-- disarm names the default it leaves (2026-12-03: it said Armbian while Sky1 was the default)"
+mkdir -p "$T/dbin"; printf '#!/bin/sh\nprintf "%%s\\n" "$SKY1_TEST_GRUBENV"\n' > "$T/dbin/grub-editenv"; chmod +x "$T/dbin/grub-editenv"
+echo 'menuentry "Sky1 (acpi)" {' > "$T/dg.cfg"; touch "$T/44d"
+dbn() { PATH=$T/dbin:$PATH SKY1_TEST_GRUBENV="$2" SKY1_GRUB_CFG="$T/dg.cfg" run "DEFAULT_SNIPPET='$1'; default_boot_name"; }
+case "$(dbn "$T/44d" '')" in "'Sky1 (acpi)'"*) pass "Sky1 default installed: names 'Sky1 (acpi)'" ;; *) fail "got: $(dbn "$T/44d" '')" ;; esac
+[ "$(dbn "$T/44d" 'sky1_failed=1')" = "Armbian (entry 0)" ] && pass "after a failed Sky1 boot: Armbian" || fail "got: $(dbn "$T/44d" 'sky1_failed=1')"
+[ "$(dbn "$T/none" '')" = "Armbian (entry 0)" ] && pass "no Sky1 default: Armbian" || fail "got: $(dbn "$T/none" '')"
+! grep -q 'GRUB default is Armbian"' "$I" && pass "the fixed 'GRUB default is Armbian' message is gone" || fail "old message still there"
+echo "-- unstage-test removes a test entry a plain disarm left (2026-12-03 board run)"
+mkdir -p "$T/ub"; printf '#!/bin/sh\nprintf "%%s\\n" "$SKY1_TEST_GRUBENV"\n' > "$T/ub/grub-editenv"; chmod +x "$T/ub/grub-editenv"
+ut() {  # ut <next_entry>: grub.cfg and the snippet boot /boot/sky1-test; regen_cfg rebuilds grub.cfg from the snippet
+  printf 'menuentry "Sky1 test (acpi)" {\n  linux /boot/sky1-test/vmlinuz\n}\n' > "$T/ub/45"; cp "$T/ub/45" "$T/ub/grub.cfg"; : > "$T/ub/log"
+  PATH=$T/ub:$PATH SKY1_TEST_GRUBENV="next_entry=$1" SKY1_GRUB_CFG="$T/ub/grub.cfg" run "need_root() { :; }; uname() { echo 7.3.7-sky1; }
+    genv() { echo \"genv \$*\" >> '$T/ub/log'; }
+    regen_cfg() { cat '$T/ub/45' > '$T/ub/grub.cfg' 2>/dev/null || : > '$T/ub/grub.cfg'; }
+    rm() { case \"\$*\" in *sky1-test*|*sky1t*) echo \"rm \$*\" >> '$T/ub/log' ;; *) command rm \"\$@\" ;; esac; }
+    GRUB_SNIPPET='$T/ub/45'; DEFAULT_SNIPPET=/nonexistent; MODROOT='$T/ub/root'; unstage_test"
+}
+expect_ok "a test entry left in GRUB is removed, then the test kernel" ut "Sky1 test (acpi)"
+[ ! -e "$T/ub/45" ] && ! grep -q sky1-test "$T/ub/grub.cfg" && pass "the test snippet is gone and grub.cfg no longer boots /boot/sky1-test" || fail "test entry still there"
+grep -q 'genv unset next_entry' "$T/ub/log" && grep -q 'rm -rf /boot/sky1-test' "$T/ub/log" && pass "the one-time boot armed for it is cleared, and the files removed" || { fail "log:"; sed 's/^/      | /' "$T/ub/log"; }
+expect_ok "with no one-time boot armed for it" ut ""
+! grep -q 'genv' "$T/ub/log" && pass "another next_entry is left alone" || fail "next_entry touched"
+# a hand-made entry (not the test snippet) that boots /boot/sky1-test: unstage-test stops and removes nothing
+printf 'menuentry "hand-made" {\n linux /boot/sky1-test/vmlinuz\n}\n' > "$T/ub/hand"
+uh() { ut "" >/dev/null 2>&1; printf 'menuentry "x" {\n}\n' > "$T/ub/45"; cat "$T/ub/hand" > "$T/ub/grub.cfg"; : > "$T/ub/log"
+  PATH=$T/ub:$PATH SKY1_GRUB_CFG="$T/ub/grub.cfg" run "need_root() { :; }; uname() { echo 7.3.7-sky1; }; genv() { :; }
+    regen_cfg() { cat '$T/ub/hand' > '$T/ub/grub.cfg'; }
+    rm() { case \"\$*\" in *sky1-test*|*sky1t*) echo \"rm \$*\" >> '$T/ub/log' ;; *) command rm \"\$@\" ;; esac; }
+    GRUB_SNIPPET='$T/ub/45'; DEFAULT_SNIPPET=/nonexistent; MODROOT='$T/ub/root'; unstage_test"; }
+expect_fail "an entry it did not make that boots /boot/sky1-test stops unstage-test" "still boots /boot/sky1-test" uh
+[ ! -s "$T/ub/log" ] && [ -e "$T/ub/45" ] && pass "then nothing is removed (another snippet is left alone)" || fail "removed: $(cat "$T/ub/log")"
+printf "menuentry 'Armbian GNU/Linux, with Linux 6.12.1-current-arm64' {\n}\nmenuentry \"hand-made\" {\n linux /boot/sky1-test/vmlinuz\n}\n" > "$T/sky1test.cfg"
+expect_fail "check_disarmed refuses a grub.cfg that still boots /boot/sky1-test" "/boot/sky1-test\\) is still referenced" cd_ 6.12.1-current-arm64 "$T/sky1test.cfg"
 done_testing

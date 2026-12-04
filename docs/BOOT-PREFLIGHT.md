@@ -143,11 +143,17 @@ SKY1_TEST=1 KERNEL_TRACK=7 WORK=~/sky1-build-test-7 scripts/setup.sh build
 sudo SKY1_TEST=1 KERNEL_TRACK=7 WORK=~/sky1-build-test-7 scripts/install.sh stage
 sudo SKY1_TEST=1 KERNEL_TRACK=7 WORK=~/sky1-build-test-7 SERIAL_CAPTURE=on scripts/install.sh arm acpi
 sudo SERIAL_CAPTURE=on scripts/preflight-boot.sh --reboot
+# on the test kernel's boot:
+SKY1_TEST=1 KERNEL_TRACK=7 WORK=~/sky1-build-test-7 scripts/setup.sh check
 # afterwards, back on the release kernel:
 sudo scripts/install.sh disarm; sudo scripts/install.sh unstage-test
 ```
 
-A test kernel is refused by `install.sh default`, by `setup.sh` (except `source` and `build`) and by
+`unstage-test` also removes a test entry still in GRUB (its snippet, a one-time boot armed for it), so a forgotten or
+failed `disarm` doesn't block it. An entry it did not make that boots `/boot/sky1-test` stops it, with nothing removed.
+
+A test kernel is refused by `install.sh default`, by `setup.sh` (except `preflight`, `packages`, `source`, `build`,
+and `check` and `npu`, which only read the running system) and by
 `package-release.sh`; its tree's stamp differs from a release tree's, so neither is taken for the other.
 
 ## Adding a rule

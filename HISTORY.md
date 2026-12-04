@@ -2237,6 +2237,37 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - igorpecovnik approved both Armbian PRs at 19:12 UTC: #11672 (the `cix-p1` edge UART name fix, 4026) and #11673
   (the GPU not DMA-coherent fix, 4024/4025). Both are labelled Ready to merge; neither is merged yet.
 
+## 2026-12-03: `install.sh disarm` names the default it leaves
+
+- `install.sh disarm` always printed "GRUB default is Armbian", also when the "Sky1 (acpi)" default was installed and
+  is what boots next (seen on the board). It now names the real default: "Sky1 (acpi)" (with its fallback to Armbian)
+  when the default entry is installed and the last default boot did not fail, Armbian (entry 0) otherwise. Test in
+  `tests/test-install.sh`.
+
+## 2026-12-03: test kernels get their own release name and boot folder (`SKY1_TEST=1`, `-sky1t`, `/boot/sky1-test`)
+
+- From the board's first `install.sh arm acpi`: staging a test kernel replaced the release kernel in `/boot/sky1`, so
+  the "Sky1 (acpi)" default, the way back from the test boot, ran the untested kernel too.
+- `SKY1_TEST=1` (kernel.conf) builds a test kernel as `<KV>-sky1t` (LOCALVERSION), so its modules live in their own
+  `/lib/modules/<KV>-sky1t`, and `install.sh stage` and `arm` use `/boot/sky1-test`. The release kernel in
+  `/boot/sky1` stays the default and a way back that has booted here. `install.sh unstage-test` removes a test kernel
+  again. A test kernel is refused by `install.sh default`, `setup.sh` (except `source` and `build`) and
+  `package-release.sh`; a test tree's input stamp differs from a release tree's (release stamps are unchanged).
+- Docs in docs/BOOT-PREFLIGHT.md; tests in `tests/test-test-kernel.sh` and `tests/test-preflight-boot.sh`.
+- First board run: `install.sh stage` with `SKY1_TEST=1` failed "initrd lacks the boot logger". The initramfs hook only
+  ran for the kernel in `/boot/sky1`, so a `-sky1t` initrd had no boot logger, its conf, busybox or the NVMe probe
+  retry. The hook now takes the kernel in `/boot/sky1-test` too (tested by running the hook for both kernels).
+  `setup.sh preflight` and `packages` are allowed with `SKY1_TEST=1` (they install nothing kernel-specific).
+- Second board run: `setup.sh check` was refused on the test kernel ("only ever booted once"), though that one boot
+  is when the check is run. `check` and `npu` are allowed with `SKY1_TEST=1` and expect the running kernel to be
+  `<KV>-sky1t`; on a test kernel `check` skips the boot confirmation and the pruning of older module trees, which
+  belong to the release kernel's default boot.
+- Same run: after a plain `install.sh disarm`, `unstage-test` refused ("a GRUB entry still boots /boot/sky1-test")
+  until `SKY1_TEST=1 install.sh disarm` ran. `unstage-test` now removes the test entry itself: the test snippet when it
+  boots `/boot/sky1-test`, `next_entry` when it names the test entry, then grub.cfg regenerated and checked; an entry it
+  did not make that still boots `/boot/sky1-test` stops it with nothing removed. `disarm`'s check also refuses a
+  grub.cfg that still boots `/boot/sky1-test`, so it can't report success with the test entry left.
+
 ## Open items
 
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the

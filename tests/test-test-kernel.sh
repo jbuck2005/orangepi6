@@ -14,6 +14,9 @@ expect_fail "install.sh default refuses a test kernel" "never released or made t
   env SKY1_TEST=1 KERNEL_TRACK=7 WORK=/nonexistent bash "$SRC_REPO/scripts/install.sh" default
 expect_fail "setup.sh stage refuses a test kernel" "never released or made the default" \
   env SKY1_TEST=1 KERNEL_TRACK=7 WORK="$T/w" bash "$SRC_REPO/scripts/setup.sh" stage
+expect_fail "setup.sh check runs on a test kernel (its one armed boot), checking for -sky1t" "not $(kv_of 7)-sky1t" \
+  env SKY1_TEST=1 KERNEL_TRACK=7 WORK="$T/w" bash "$SRC_REPO/scripts/setup.sh" check
+grep -q 'preflight|packages|source|build|check|npu) ;;' "$SRC_REPO/scripts/setup.sh" && pass "setup.sh check and npu are allowed under SKY1_TEST=1" || fail "check not allowed"
 expect_fail "package-release.sh refuses a test kernel" "never released or made the default" \
   env SKY1_TEST=1 KERNEL_TRACK=7 WORK="$T/w" bash "$SRC_REPO/scripts/package-release.sh" v2026.12.03
 
