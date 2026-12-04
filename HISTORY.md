@@ -2386,8 +2386,23 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   resume fails instead of stalling the CPU. Both patches apply without fuzz to the patched driver of each track. The
   host restore routines differ only in register layout naming (the Sky1 patches moved the Cadence core to the Sky1
   offsets), so I did not port the vendor's HPA routine; board test (2 deep suspends) pending.
+- `00abcce` on the board (7.3): resume works (all three links up, NVMe and NICs back, NIC up, NVMe at 1.0-1.1 GB/s,
+  DP connected, vkmark ran across a suspend). But after every resume logind logged "Power key pressed short" and
+  powered the board off. The only input events were on gpio-keys (the power key): released at suspend, pressed at
+  resume, with no interrupt on the line. The key read as held all the time: debugfs showed the active-low power key
+  line idling low. Cause: my kernels apply none of the ACPI pin group resources. The firmware hands the board's GPIO
+  pads, with their mux and pull-ups, to `\_SB.PVC5`, a device with nothing but PinGroupFunction resources
+  ("pinctrl_hog_s0", "pinctrl_hog_s5"; the power key pad SFI_GPIO1 is in the S5 one), so the pad never got its
+  pull-up. Armbian applies these groups through CIX's ACPI pinctrl support (cix-7.3 `0048`). Fix, both tracks (7.3
+  `0139`, 6.18 `post/0089`): the Sky1 pinctrl driver applies the groups of such pin-only devices at probe and at
+  resume; groups taken by peripherals stay with the firmware. Both patches apply without fuzz; board test pending.
+  (A first guess, clearing stale GPIO interrupt status, was pushed and reverted: the line had no interrupt at all.)
 
 ## Open items
+
+- Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
+  rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
+  for now (7.3 `0139`, 6.18 `post/0089`).
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the

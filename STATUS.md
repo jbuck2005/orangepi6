@@ -125,7 +125,9 @@
       left to the firmware across suspend, as on Armbian). Resume then hung with all PCIe links down; fixed by 7.3
       `0137` and 6.18 `post/0087` (under ACPI PERST# is left alone across system sleep, as the vendor driver does);
       the links still stayed down. Cause found: under ACPI my PCIe driver never had its clocks, so nothing turned them
-      back on at resume. Fixed by 7.3 `0138` and 6.18 `post/0088`. Board test pending.
+      back on at resume. Fixed by 7.3 `0138` and 6.18 `post/0088` (resume works on 7.3). A power key that read as
+      held (pad without its ACPI pull-up) then made logind power off after each resume; fixed by 7.3 `0139` and 6.18
+      `post/0089`. Board test pending.
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 
