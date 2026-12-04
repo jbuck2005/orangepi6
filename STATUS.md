@@ -120,6 +120,9 @@
 - [ ] Not tested yet: suspend/resume, a real DP monitor or a dock, HDMI audio playback. The DP and audio tests wait
       until James is at the board (2026-12-02). Suspend no longer needs hands: `rtcwake` wakes the board from deep
       suspend even with no RTC cell fitted (seen 2026-12-04 on Armbian edge 7.3.7).
+- [ ] Deep suspend reset the board on my kernels (2026-12-04): an Oops in `sky1_pinctrl_suspend()` reading pads that
+      have no register under ACPI, then `panic=10`. Fixed by 7.3 `0136` and 6.18 `post/0086` (save and restore only the
+      pads the driver set up); board test pending.
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 

@@ -2337,6 +2337,19 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - `rtcwake` wakes the board from deep suspend with no RTC cell fitted, so suspend tests no longer need someone at
   the board. STATUS updated (the #11681 item and the untested list).
 
+## 2026-12-04: deep suspend reset the board on my kernels: pinctrl read outside its registers
+
+- `rtcwake -m mem` reset the board within about 10 s on the release kernel 7.3.7 (no firmware suspend handshake on
+  serial), while Armbian edge 7.3.7 suspended and resumed cleanly. A 6.18.66 test boot with `no_console_suspend`
+  showed the cause: an Oops in `sky1_pinctrl_suspend()` (late suspend phase, a translation fault at
+  `base + 0xffffffff`), then `panic=10` rebooted the board.
+- Cause: the Sky1 pinctrl driver's context save and restore (from the Sky1 patches, both tracks) walk every pad and
+  access `base + pin_regs[i]`, but probe leaves `pin_regs[i]` at -1 for every pad no pin group names, which under
+  ACPI is most of them. Armbian's `cix-7.3` driver has no context save, so it never touches those pads.
+- Fix, both tracks (7.3 `0136`, 6.18 `post/0086`): save and restore only the pads that have a register offset. The
+  pads the driver configured are restored as before; the others stay with the firmware, as on Armbian. Checked that
+  both patches apply without fuzz to the patched driver of each track; board test (2 deep suspends per kernel) pending.
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
