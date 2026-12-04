@@ -2337,6 +2337,12 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - `rtcwake` wakes the board from deep suspend with no RTC cell fitted, so suspend tests no longer need someone at
   the board. STATUS updated (the #11681 item and the untested list).
 
+## 2026-12-04: armbian/build#11597 ready for review
+
+- All 21 CodeRabbit review threads on armbian/build#11597 (the CIX 6.18 fixes for Armbian `current`) were answered
+  and resolved at about 17:40 UTC. The WIP label is off, the PR shows only "Needs review", and a review request went
+  to igorpecovnik. STATUS upstream list updated.
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
