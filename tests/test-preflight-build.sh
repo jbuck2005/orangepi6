@@ -55,6 +55,9 @@ run_pb KERNEL_TRACK=7 > "$T/out" 2>&1
 grep -q 'PASS kernel config: all' "$T/out" && pass "the tree's config is checked" || { fail "config not checked"; sed 's/^/      | /' "$T/out"; }
 grep -q 'PASS track 6.18 keeps all' "$T/out" && pass "both tracks' patches are checked" || fail "patch check missing"
 grep -q '^== build PREFLIGHT' "$T/out" && pass "verdict line" || fail "no verdict line"
+grep -qE 'PASS [0-9]+ GB free for ' "$T/out" && pass "free space is read" || fail "free space: $(grep 'GB free' "$T/out")"
+env WORK="$W/not-made-yet/sub" KERNEL_TRACK=7 bash "$R/scripts/preflight-build.sh" > "$T/out" 2>&1
+grep -qE "PASS [0-9]+ GB free for $W/not-made-yet/sub" "$T/out" && pass "a build folder not made yet: its nearest existing parent is measured"   || fail "missing WORK: $(grep -E 'free' "$T/out")"
 echo "-- --both-tracks: no KERNEL_TRACK needed, one build folder per track"
 H=$T/home; mkdir -p "$H"
 run_both() { env -u KERNEL_TRACK -u WORK HOME="$H" "$@" bash "$R/scripts/preflight-build.sh" --both-tracks; }
