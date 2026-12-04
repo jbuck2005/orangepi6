@@ -2322,6 +2322,12 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   `#power-domain-cells`), so the NPU and GPU devfreq get no perf domain. The issue has the board-tested 7.4-rc5 fix
   inline (`0006` on `kernel/7.4-rc-explore`). STATUS upstream list updated.
 
+## 2026-12-04: armbian/build#11681: keep the Sky1 panthor changes to Sky1
+
+- Opened "cix-p1: edge: keep the Sky1 panthor changes to Sky1, fix the build without ACPI" (`cix-7.3` 4027-4029)
+  at 12:52 UTC. Board-tested on edge 7.3.7: vkmark 3725 against 3758 before, glmark2 `--validate` per-scene results
+  identical; suspend not tested. STATUS upstream list updated.
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
@@ -2358,5 +2364,6 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   plug and unplug with a real monitor and a dock, HDMI audio playback (hands-on; wait until James is at the board).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
+- Armbian: follow armbian/build#11681 (Sky1 panthor changes kept to Sky1, 4027-4029) through review.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); goes out with the next release. `HARDENING=speed` itself (all three switches off) is not measured.
