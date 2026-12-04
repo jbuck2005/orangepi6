@@ -93,8 +93,12 @@ J=${JOBS:-6}
 others=$(pgrep -a -x 'make|cc1|cc1plus' 2>/dev/null | grep -v "^$$ " | head -3 | paste -sd';' -)
 [ -z "$others" ] && pf PASS "no other build running" || pf FAIL "another build is running (one build at a time): $others"
 if [ "$SINGLE" = 1 ]; then
-  free=$(df -P -BG "$WORK" 2>/dev/null | awk 'NR==2 {print $4+0}')
-  [ "${free:-0}" -ge 20 ] && pf PASS "${free} GB free in $WORK (20 needed)" || pf FAIL "only ${free:-?} GB free in $WORK (a tree and build need about 20)"
+  # WORK may not exist yet (the build makes it): measure the nearest folder that does.
+  at=$WORK; while [ ! -d "$at" ] && [ "$at" != / ] && [ -n "$at" ]; do at=$(dirname "$at"); done
+  free=$(df -P -BG "$at" 2>/dev/null | awk 'NR==2 {print $4+0}')
+  if [ -z "$free" ]; then pf FAIL "could not read the free space for $WORK"
+  elif [ "$free" -ge 20 ]; then pf PASS "${free} GB free for $WORK (20 needed)"
+  else pf FAIL "only ${free} GB free for $WORK (a tree and build need about 20)"; fi
 fi
 if [ -n "${TMUX:-}${STY:-}${INVOCATION_ID:-}" ] || ! [ -t 0 ]; then pf PASS "not tied to an interactive terminal (tmux, screen, systemd or a script)"
 else pf WARN "running in an interactive terminal: a dropped ssh session kills the build mid-run; use tmux or systemd-run"; fi
