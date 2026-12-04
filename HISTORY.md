@@ -2401,7 +2401,14 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   at its defaults. But the rule also caught the sound card (`\_SB.SNDC`, 4 pads), and the first resume died with an
   SError in the HDA controller's resume (`cix_ipbloq_hda_resume` sending its init verbs). Revised, both tracks (same
   patch numbers): only the `pinctrl_hog_*` groups of pin-only devices, applied once at probe as CIX's support does
-  when such a device binds (no re-apply at resume). Board test pending.
+  when such a device binds (no re-apply at resume).
+- `53531d1` on the board (7.3): the same HDA SError on the first resume, so the sound card group was not the cause.
+  The hogs power the codec: with them the HDA controller finds its ALC269 (before: "no codecs found"), and that
+  exposes a bug in the CIX HDA driver's resume: it sends the board's init verbs right after
+  `pm_runtime_force_resume()`, which leaves a controller that was runtime-suspended (idle audio) suspended with its
+  clocks off, so the first register access faulted. Fix, both tracks (7.3 `0140`, 6.18 `post/0090`): send them on
+  resume only to a running, runtime-active controller, else from its next runtime resume. Armbian's reworked driver
+  sends no init verbs on resume at all. Board test pending.
 
 ## Open items
 
