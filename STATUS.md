@@ -303,7 +303,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       test yet. Pushing the same fixes to the Armbian PR waits on James. Also found: Armbian's patch splitter reads a
       body line starting with "From " as an mbox separator, which breaks `cix-6.18/0047-drm-cix-fix-hdmi-str.patch`;
       Fixed: the 0047 patch (its commit body had a line starting with "From ") was reworded and pushed to the PR,
-      with a comment explaining it.
+      with a comment explaining it. Review state (2026-12-04): all 21 CodeRabbit review threads answered and
+      resolved; the WIP label is off, the PR shows only "Needs review", and igorpecovnik was asked for a review.
 - [x] Board test of the #11597 build (`6.18.65-current-cix-p1`) on firmware 20261118: **the kernel is not at
       fault.** It locked up at about 49 s (hard LOCKUP on cpu 0 just after userspace starts) only because my test GRUB entry
       inherited the generic image's `/etc/default/grub`, which lacks `clk_ignore_unused` (the generic
