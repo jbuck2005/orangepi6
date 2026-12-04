@@ -2286,6 +2286,17 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - The stock cooler sits on fixed pillars with no springs, so the gap is fixed and the thick factory paste fills it
   better. An MX-7 run is planned for a three-way comparison. STATUS updated.
 
+## 2026-12-04: install.sh stopped silently on boards without /etc/sky1-hardening.conf
+
+- From the board: `install.sh arm acpi` exited (status 2) right after "all checks passed" and armed nothing. The
+  hardening opt-out (`HARDENING=speed`, #151) read `/etc/sky1-hardening.conf` with `sed | tail`; with no file, the
+  normal case, sed failed, and under install.sh's `set -euo pipefail` that ended the script with no message. It hit
+  `arm` and `default` on every board without the file.
+- Fix: the file is only read when it is readable; no file, an unreadable one or a directory means `on`.
+- The hardening tests ran the code without errexit and pipefail, so they missed it. They now run it under the
+  script's own settings, and also source the whole `install.sh` and call it as `arm` does, with no file (both
+  checks fail on the old code).
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
