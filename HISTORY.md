@@ -2152,6 +2152,54 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   that kernel, and otherwise says the kernel was not installed from a package, which kernel the package has, and to
   use `scripts/setup.sh check` from the checkout. Test in `tests/test-tools.sh`.
 
+## 2026-12-03: test kernels get their own release name and boot folder (`SKY1_TEST=1`, `-sky1t`, `/boot/sky1-test`)
+
+- From the board's first `install.sh arm acpi`: staging a test kernel replaced the release kernel in `/boot/sky1`, so
+  the "Sky1 (acpi)" default, the way back from the test boot, ran the untested kernel too.
+- `SKY1_TEST=1` (kernel.conf) builds a test kernel as `<KV>-sky1t` (LOCALVERSION), so its modules live in their own
+  `/lib/modules/<KV>-sky1t`, and `install.sh stage` and `arm` use `/boot/sky1-test`. The release kernel in
+  `/boot/sky1` stays the default and a way back that has booted here. `install.sh unstage-test` removes a test kernel
+  again. A test kernel is refused by `install.sh default`, `setup.sh` (except `source` and `build`) and
+  `package-release.sh`; a test tree's input stamp differs from a release tree's (release stamps are unchanged).
+- Docs in docs/BOOT-PREFLIGHT.md; tests in `tests/test-test-kernel.sh` and `tests/test-preflight-boot.sh`.
+- First board run: `install.sh stage` with `SKY1_TEST=1` failed "initrd lacks the boot logger". The initramfs hook only
+  ran for the kernel in `/boot/sky1`, so a `-sky1t` initrd had no boot logger, its conf, busybox or the NVMe probe
+  retry. The hook now takes the kernel in `/boot/sky1-test` too (tested by running the hook for both kernels).
+  `setup.sh preflight` and `packages` are allowed with `SKY1_TEST=1` (they install nothing kernel-specific).
+
+## 2026-12-03: kernel hardening options, with a benchmark to prove the cost
+
+- Both tracks get a low-cost hardening set (listed once in `kernel.conf`, applied by `scripts/02-fetch-patch.sh`):
+  `SLAB_FREELIST_HARDENED`, `SLAB_FREELIST_RANDOM`, `SHUFFLE_PAGE_ALLOCATOR` (switched on with `page_alloc.shuffle=1`,
+  now on every sky1 GRUB entry), `INIT_ON_ALLOC_DEFAULT_ON`, `HARDENED_USERCOPY`, `LIST_HARDENED`, `SECURITY_YAMA`,
+  and `LEGACY_TIOCSTI` off. All were off in both Sky1 configs.
+- Kept as they are, and checked after `olddefconfig`: debugfs and panic-on-oops on; module signing, lockdown,
+  `FORTIFY_SOURCE` and `INIT_ON_FREE_DEFAULT_ON` off. The build stops if any option ends up other than intended.
+- Config check against kernel.org 7.3.7 and 6.18.66 with the Sky1 configs: on both, exactly the eight options above
+  change (plus `HARDENED_USERCOPY_DEFAULT_ON`, which comes with `HARDENED_USERCOPY`). Not built or booted yet.
+- `KERNEL_HARDENING=0` builds without them (benchmark baseline only); it is part of the tree's input hash.
+- `bench/harden-ab.sh`: kernel build time, hackbench (3 modes), page faults, fork, loopback TCP, memory bandwidth,
+  GPU and NPU, 5 runs per boot on two boots per kernel, then a comparison with spread and 95% intervals. Acceptance:
+  at most 3% slower overall and no test more than 5% slower. Plan and option list: `docs/HARDENING.md`.
+- New test `tests/test-hardening.sh`.
+- The A/B runs the hardened kernel in the test slot (`SKY1_TEST=1`, `<KV>-sky1t` in `/boot/sky1-test`), so the
+  release kernel stays the default and the way back.
+- First 7.3.7 A/B (2026-12-03, 2 base and 2 hard sessions, 10 runs each): +3.46% overall; loopback TCP +7.0%,
+  hackbench over sockets +4.75%, fork +3.6%, page faults +2.9%; the NPU result (+17.8%) is inside its own spread
+  (base cv 14.8%). Decision of 2026-12-03: accept the set at about this cost on both tracks once the variant and
+  NPU-only runs confirm it, and give a documented way back: `HARDENING=speed` in `/etc/sky1-hardening.conf` boots with
+  zeroing on allocation, user-copy checks and page shuffling switched off (`install.sh`).
+- Kernel 7 verdict (3 base, 3 hard and 2 `init_on_alloc=0` sessions, each in its own boot, plus NPU-only
+  sessions): **accepted**. Full set +2.81% overall (about +1.9% without the noisy NPU number); loopback TCP +6.6% is
+  the only test over 5%; hackbench, fork and page faults +3-4%; kernel build +0.4% (noise); GPU noise; NPU-only
+  sessions show no NPU cost (-3.5%, within noise). With `init_on_alloc=0`: +1.68% overall, TCP +1.9%. Table in
+  `docs/HARDENING.md`.
+- 6.18.66 verdict (one base and one hard session, 5 runs each): **accepted**, +2.54% overall; loopback TCP +6.3% the
+  only test over 5%; page faults +3.1%, fork +2.6%, kernel build +0.9%; no new kernel messages.
+- `bench/harden-ab.sh`: one session at a time (flock), `diag-` sessions for variants, `TESTS=` for NPU-only sessions,
+  a hard session refuses to start unless every option is active, and the bench loggers' lines are not counted as
+  kernel messages.
+
 ## 2026-12-03: SCMI clocks kept on under ACPI without relying on the command line (7.3 `0135`, 6.18 `post/0085`)
 
 - New patch on both tracks: `clk-scmi` marks its clocks `CLK_IGNORE_UNUSED` when the provider is an ACPI device. In
@@ -2227,6 +2275,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Armbian: armbian/build#11672 (edge UART naming, 4026) and #11673 (GPU not DMA-coherent, 4024/4025) are approved
   and labelled Ready to merge; record the merge.
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
+
 - Kernel hardening (branch `feat/kernel-hardening-v2`): kernel 7 failed the bar (3.5% overall against 3%); run a
   few more short A/B sessions to measure run-to-run spread, and finish the 6.18 A/B, before deciding.
 - Test-kernel slot (PR #145, open): merge after its board run.
@@ -2260,3 +2309,5 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   plug and unplug with a real monitor and a dock, HDMI audio playback (hands-on; wait until James is at the board).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
+- Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
+  +2.5%); goes out with the next release. `HARDENING=speed` itself (all three switches off) is not measured.

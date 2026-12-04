@@ -79,6 +79,8 @@ guard_inputs_hash() {
     printf 'track=%s kv=%s sky1=%s config=%s extra=%s\n' "$KERNEL_TRACK" "$KV" "$SKY1_COMMIT" "$SKY1_CONFIG" "${KCONFIG_EXTRA:-}"
     # a test kernel's tree is never taken for a release tree (only added for tests: release stamps stay as they were)
     [ "${LOCALVER:--sky1}" = -sky1 ] || printf 'localversion=%s\n' "$LOCALVER"
+    # a baseline build without the hardening options (KERNEL_HARDENING=0) is a different kernel (only added then)
+    [ "${KERNEL_HARDENING:-1}" = 1 ] || printf 'hardening=%s\n' "$KERNEL_HARDENING"
   ) | sha256sum | cut -c1-16
 }
 guard_repo_commit() { git -C "${REPO:?}" rev-parse HEAD 2>/dev/null || echo unknown; }
