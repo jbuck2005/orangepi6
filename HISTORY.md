@@ -2395,8 +2395,13 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   ("pinctrl_hog_s0", "pinctrl_hog_s5"; the power key pad SFI_GPIO1 is in the S5 one), so the pad never got its
   pull-up. Armbian applies these groups through CIX's ACPI pinctrl support (cix-7.3 `0048`). Fix, both tracks (7.3
   `0139`, 6.18 `post/0089`): the Sky1 pinctrl driver applies the groups of such pin-only devices at probe and at
-  resume; groups taken by peripherals stay with the firmware. Both patches apply without fuzz; board test pending.
+  resume; groups taken by peripherals stay with the firmware. Both patches apply without fuzz.
   (A first guess, clearing stale GPIO interrupt status, was pushed and reverted: the line had no interrupt at all.)
+- `d39c72b` on the board (7.3): the hog groups applied (14 + 17 pads), the power key line read high, logind was back
+  at its defaults. But the rule also caught the sound card (`\_SB.SNDC`, 4 pads), and the first resume died with an
+  SError in the HDA controller's resume (`cix_ipbloq_hda_resume` sending its init verbs). Revised, both tracks (same
+  patch numbers): only the `pinctrl_hog_*` groups of pin-only devices, applied once at probe as CIX's support does
+  when such a device binds (no re-apply at resume). Board test pending.
 
 ## Open items
 

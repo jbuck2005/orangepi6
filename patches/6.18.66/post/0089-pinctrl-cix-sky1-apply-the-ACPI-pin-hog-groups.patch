@@ -17,16 +17,18 @@ device whose only resources are PinGroupFunction ("pinctrl_hog_s0",
 as held: the input core released it at suspend and gpio-keys reported
 it pressed again at resume, which logind took as a short press.
 
-Apply the groups of devices that have nothing but PinGroupFunction
-resources, at probe and again at resume. Groups taken by peripherals
-are left to the firmware as before.
+Apply the "pinctrl_hog_*" groups of devices that have nothing but
+PinGroupFunction resources, once at probe, as CIX's ACPI pinctrl
+support does once when such a device binds. Groups taken by
+peripherals stay with the firmware as before; a first version that
+also applied the sound card's group (\_SB.SNDC, pin-only too) and
+re-applied the pads at resume was followed by an SError in the HDA
+controller's resume.
 
 Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
- drivers/pinctrl/cix/pinctrl-sky1-base.c |  200 +++++++++++++++++++++++++++++++
- drivers/pinctrl/cix/pinctrl-sky1.c      |    2 
- drivers/pinctrl/cix/pinctrl-sky1.h      |    3 
- 3 files changed, 205 insertions(+)
+ drivers/pinctrl/cix/pinctrl-sky1-base.c |  188 +++++++++++++++++++++++++++++++
+ 1 file changed, 188 insertions(+)
 
 diff --git a/drivers/pinctrl/cix/pinctrl-sky1-base.c b/drivers/pinctrl/cix/pinctrl-sky1-base.c
 --- a/drivers/pinctrl/cix/pinctrl-sky1-base.c
@@ -39,7 +41,7 @@ diff --git a/drivers/pinctrl/cix/pinctrl-sky1-base.c b/drivers/pinctrl/cix/pinct
  
  #include "../core.h"
  #include "../pinconf.h"
-@@ -541,6 +542,204 @@ static int sky1_pinctrl_probe_dt(struct platform_device *pdev,
+@@ -541,6 +542,192 @@ static int sky1_pinctrl_probe_dt(struct platform_device *pdev,
  	return 0;
  }
  
@@ -59,12 +61,16 @@ diff --git a/drivers/pinctrl/cix/pinctrl-sky1-base.c b/drivers/pinctrl/cix/pinct
 + * held, and every resume reports a press that makes logind power the board
 + * off.
 + *
-+ * Apply the groups of such pin-only devices once at probe and again at
-+ * resume. Groups taken by real peripherals are left to the firmware as
-+ * before.
++ * Apply those hog groups ("pinctrl_hog_*" of a device that has nothing but
++ * PinGroupFunction resources) once at probe; CIX's ACPI pinctrl support
++ * applies them once, when that device binds. Groups taken by peripherals, the
++ * sound card's included, stay with the firmware as before: applying the
++ * sound card's group too was followed by an SError in the HDA controller's
++ * resume.
 + */
 +#define SKY1_ACPI_MAX_HOG_GROUPS	4
 +#define SKY1_ACPI_PAD_STRIDE		4
++#define SKY1_ACPI_HOG_PREFIX		"pinctrl_hog"
 +
 +struct sky1_acpi_hog_dev {
 +	struct sky1_pinctrl *spctl;
@@ -90,15 +96,6 @@ diff --git a/drivers/pinctrl/cix/pinctrl-sky1-base.c b/drivers/pinctrl/cix/pinct
 +	val |= pin->configs & (SKY1_MUX_MASK | SKY1_CONF_MASK);
 +	writel(val, reg);
 +}
-+
-+void sky1_pinctrl_acpi_restore_pads(struct sky1_pinctrl *spctl)
-+{
-+	unsigned int i;
-+
-+	for (i = 0; i < spctl->n_acpi_pads; i++)
-+		sky1_pinctrl_acpi_write_pad(spctl, &spctl->acpi_pads[i]);
-+}
-+EXPORT_SYMBOL_GPL(sky1_pinctrl_acpi_restore_pads);
 +
 +static bool sky1_pinctrl_acpi_is_self(struct sky1_pinctrl *spctl,
 +				      const char *path)
@@ -173,8 +170,7 @@ diff --git a/drivers/pinctrl/cix/pinctrl-sky1-base.c b/drivers/pinctrl/cix/pinct
 +		};
 +
 +		if (pin.pin_id >= spctl->info->npins ||
-+		    pin.offset != pin.pin_id * SKY1_ACPI_PAD_STRIDE ||
-+		    spctl->n_acpi_pads >= spctl->info->npins) {
++		    pin.offset != pin.pin_id * SKY1_ACPI_PAD_STRIDE) {
 +			dev_warn(spctl->dev,
 +				 "ACPI pin group %s: pin %u offset 0x%x skipped\n",
 +				 hg->label, pin.pin_id, pin.offset);
@@ -183,7 +179,6 @@ diff --git a/drivers/pinctrl/cix/pinctrl-sky1-base.c b/drivers/pinctrl/cix/pinct
 +
 +		sky1_pinctrl_acpi_write_pad(spctl, &pin);
 +		spctl->pin_regs[pin.pin_id] = pin.offset;
-+		spctl->acpi_pads[spctl->n_acpi_pads++] = pin;
 +		hg->applied++;
 +	}
 +
@@ -212,7 +207,9 @@ diff --git a/drivers/pinctrl/cix/pinctrl-sky1-base.c b/drivers/pinctrl/cix/pinct
 +			.label = hd.labels[i],
 +		};
 +
-+		if (hd.pins_only) {
++		if (hd.pins_only &&
++		    !strncmp(hg.label, SKY1_ACPI_HOG_PREFIX,
++			     strlen(SKY1_ACPI_HOG_PREFIX))) {
 +			acpi_walk_resources(ACPI_HANDLE(spctl->dev),
 +					    METHOD_NAME__CRS,
 +					    sky1_pinctrl_acpi_hog_group, &hg);
@@ -227,24 +224,17 @@ diff --git a/drivers/pinctrl/cix/pinctrl-sky1-base.c b/drivers/pinctrl/cix/pinct
 +
 +static void sky1_pinctrl_acpi_hogs(struct sky1_pinctrl *spctl)
 +{
-+	spctl->acpi_pads = devm_kcalloc(spctl->dev, spctl->info->npins,
-+					sizeof(*spctl->acpi_pads), GFP_KERNEL);
-+	if (!spctl->acpi_pads)
-+		return;
-+
 +	acpi_walk_namespace(ACPI_TYPE_DEVICE, ACPI_ROOT_OBJECT, ACPI_UINT32_MAX,
 +			    sky1_pinctrl_acpi_hog_dev, NULL, spctl, NULL);
 +}
 +#else
 +static inline void sky1_pinctrl_acpi_hogs(struct sky1_pinctrl *spctl) { }
-+void sky1_pinctrl_acpi_restore_pads(struct sky1_pinctrl *spctl) { }
-+EXPORT_SYMBOL_GPL(sky1_pinctrl_acpi_restore_pads);
 +#endif
 +
  int sky1_base_pinctrl_probe(struct platform_device *pdev,
  		      const struct sky1_pinctrl_soc_info *info)
  {
-@@ -610,6 +809,7 @@ int sky1_base_pinctrl_probe(struct platform_device *pdev,
+@@ -610,6 +797,7 @@ int sky1_base_pinctrl_probe(struct platform_device *pdev,
  		 * GPIO consumers and pin clients can probe successfully.
  		 */
  		dev_info(&pdev->dev, "ACPI mode, using firmware pin configuration\n");
@@ -252,34 +242,3 @@ diff --git a/drivers/pinctrl/cix/pinctrl-sky1-base.c b/drivers/pinctrl/cix/pinct
  	} else {
  		dev_err(&pdev->dev, "no firmware data available\n");
  		return -ENODEV;
-diff --git a/drivers/pinctrl/cix/pinctrl-sky1.c b/drivers/pinctrl/cix/pinctrl-sky1.c
---- a/drivers/pinctrl/cix/pinctrl-sky1.c
-+++ b/drivers/pinctrl/cix/pinctrl-sky1.c
-@@ -538,6 +538,8 @@ static int __maybe_unused sky1_pinctrl_resume(struct device *dev)
- 
- 	if (sky1_pinctrl_keep_context(dev, spctl))
- 		pinctrl_restore_context(spctl);
-+	else if (has_acpi_companion(dev))
-+		sky1_pinctrl_acpi_restore_pads(spctl);
- 
- 	return pinctrl_force_default(spctl->pctl);
- }
-diff --git a/drivers/pinctrl/cix/pinctrl-sky1.h b/drivers/pinctrl/cix/pinctrl-sky1.h
---- a/drivers/pinctrl/cix/pinctrl-sky1.h
-+++ b/drivers/pinctrl/cix/pinctrl-sky1.h
-@@ -41,6 +41,8 @@ struct sky1_pinctrl {
- 	unsigned int group_index;
- 	struct mutex mutex;
- 	unsigned long *saved_vals;
-+	struct sky1_pin *acpi_pads;	/* pads set from ACPI hog groups */
-+	unsigned int n_acpi_pads;
- };
- 
- // Flags based on pinctrl-single.c
-@@ -56,5 +58,6 @@ struct sky1_pinctrl_soc_info {
- 
- int sky1_base_pinctrl_probe(struct platform_device *pdev,
- 			const struct sky1_pinctrl_soc_info *info);
-+void sky1_pinctrl_acpi_restore_pads(struct sky1_pinctrl *spctl);
- 
- #endif /* __DRIVERS_PINCTRL_SKY1_H */
