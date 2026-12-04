@@ -117,8 +117,9 @@
       (664 under Ubuntu's 0002), so the new permission check stopped the repo install at `stage`.
 - [x] Found in the .deb test and fixed before the release (`e06856e`): switching from the kernel-7 package to the
       6.18 package failed in the 6.18 postinst (the new `/boot` check did not handle a missing `/boot/sky1`).
-- [ ] Not tested yet: suspend/resume, a real DP monitor or a dock, HDMI audio playback. These hands-on tests wait
-      until James is at the board (2026-12-02).
+- [ ] Not tested yet: suspend/resume, a real DP monitor or a dock, HDMI audio playback. The DP and audio tests wait
+      until James is at the board (2026-12-02). Suspend no longer needs hands: `rtcwake` wakes the board from deep
+      suspend even with no RTC cell fitted (seen 2026-12-04 on Armbian edge 7.3.7).
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 
@@ -338,7 +339,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       edge kernel boots.
 - [ ] armbian/build#11681 (open, 2026-12-04): "cix-p1: edge: keep the Sky1 panthor changes to Sky1, fix the build
       without ACPI" (`cix-7.3` 4027-4029). Board-tested on edge 7.3.7: vkmark 3725 (3758 before), glmark2
-      `--validate` identical; suspend not tested.
+      `--validate` identical. Suspend/resume (2026-12-04): 2 of 2 deep suspends with vkmark running, woken by
+      `rtcwake`; no panthor faults or resets; vkmark 3708 and 3650 across the suspends and 3717 after, glmark2
+      `--validate` identical; the NIC came back at 1 Gbps, NVMe at 1.1 GB/s, the DP output stayed connected.
 - [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
       32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
       Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. K Prateek Nayak (AMD) added a
