@@ -22,6 +22,16 @@ C=$T/cfg/netconsole/loghost
 echo garbage > "$C/dev_name"
 expect_ok "an enabled target is left alone" nc "$T/nc.conf"
 [ "$(cat "$C/dev_name")" = garbage ] && pass "  (not rewritten)" || fail "rewrote an enabled target"
+# A racing writer enables the target between the first check and the writes; configfs then refuses the writes.
+# Stand-in: a copy without the first check, an enabled target and a dev_name that cannot be written.
+setup; RACE=$T/cfg/netconsole/loghost; mkdir -p "$RACE"; echo 1 > "$RACE/enabled"; : > "$RACE/dev_name"; chmod a-w "$RACE/dev_name"
+sed 's|^enabled_target && exit 0$|:|' "$N" > "$T/netcon-race.sh"
+if [ "$(id -u)" != 0 ]; then
+  SKY1_NETCONSOLE_CONF=$T/nc.conf SKY1_CONFIGFS=$T/cfg SKY1_SYSNET=$T/net PATH=$T/bin:$PATH bash "$T/netcon-race.sh" > "$T/race.out" 2>&1
+  rc=$?
+  [ $rc -eq 0 ] && grep -q "enabled by another writer" "$T/race.out" && pass "a target another writer enabled mid-run counts as success" || fail "race: rc=$rc $(cat "$T/race.out")"
+else pass "race case skipped as root (a read-only stand-in file is writable)"; fi
+chmod u+w "$RACE/dev_name"
 setup; sed -i 's/^REMOTE_IP=.*/REMOTE_IP=$(touch pwned)/' "$T/nc.conf"
 expect_fail "a value that is not an address is refused" "not an IP address" nc "$T/nc.conf"
 [ ! -e pwned ] && [ ! -e "$T/cfg/netconsole/loghost" ] && pass "  never executed, no target" || fail "conf executed or target made"
