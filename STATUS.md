@@ -192,6 +192,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       overnight soak 15 of 15 rounds (a full kernel build plus memory stress each), 0 memory errors. Every core held
       its rated clock (cpu10-11 at 2.5 GHz), no throttle or cap events, the 32/28 W limiter never engaged. Peaks 70 C
       CPU, 37 W at the wall. These sets are the "before" baseline for an A/B of re-pasting the SoC.
+- [x] SoC re-paste A/B (2026-12-03, same kernel, loads, cooling and 21 °C room; `bench/REPASTE-AB.md`): the factory
+      paste cools best. A thin Kryonaut layer spiked to 81 °C in 8 s; a larger Kryonaut blob ran 6.3 °C hotter on
+      the reproducer (mean peak 67.0 vs 60.7 °C) and 8.7 °C hotter on everything at once (76.4 vs 67.7 °C). All runs
+      still passed (20/20, 12/12, 0 memory errors), no throttling. The cooler's fixed screw pillars set the gap.
+- [ ] Third paste (Arctic MX-7), same loads, for a three-way comparison.
 - [x] ~~The same load on 20261019 as a control~~ Dropped with the A-B-A swap (2026-12-02).
 
 ## NVMe probe timeout after a warm reboot (fixed 2026-12-01, released in v2026.12.01)

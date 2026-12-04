@@ -2277,8 +2277,18 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   `default_boot_name`; it now uses `default_boot_name`, which also knows when a failed boot has left Armbian the
   default.
 
+## 2026-12-04: SoC re-paste A/B: the factory paste cools best
+
+- New `bench/REPASTE-AB.md`: the 2026-12-03 campaign sets (factory paste) against the same sets after re-pasting,
+  same 7.3.7 kernel, cooling and 21 °C room. Re-paste 1 (Kryonaut, thin) spiked to 81 °C in 8 s and tripped the
+  guard. Re-paste 2 (Kryonaut, larger blob): idle 43 vs 42 °C; reproducer mean peak 67.0 vs 60.7 °C (hottest 74 vs
+  64); everything at once 76.4 vs 67.7 °C (hottest 79 vs 70). All runs passed, no throttling, same power.
+- The stock cooler sits on fixed pillars with no springs, so the gap is fixed and the thick factory paste fills it
+  better. An MX-7 run is planned for a three-way comparison. STATUS updated.
+
 ## Open items
 
+- SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
 - Armbian: armbian/build#11672 (edge UART naming, 4026) and #11673 (GPU not DMA-coherent, 4024/4025) are approved

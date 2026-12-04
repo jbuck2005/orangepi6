@@ -179,6 +179,9 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
   SSD, an 8.4 h run of 15 full builds and 14 `stress-ng` rounds at 6000 MT/s passed. Fit an M.2 heatsink or airflow.
   Fan speed matters: with a heatsink and a small fan at 5 V the controller still reached 80-84 C under the crash
   reproducer; at 7.5 V it idles around 61 C. A closed metal case with no fan gave 81-82 C, so a case needs a fan too.
+- **Think twice before re-pasting the SoC.** The stock cooler sits on fixed screw pillars with no springs, so the gap
+  is fixed and the thick factory paste fills it. On my board a thin Kryonaut layer spiked to 81 C within seconds, and
+  a larger blob still ran 6-9 C hotter under load than the factory paste ([bench/REPASTE-AB.md](bench/REPASTE-AB.md)).
 - **Blue LED only, will not start:** once (2026-12-01) my board stopped powering on after a warm reboot: standby
   LED only, no output on the debug UART, the button and a 1-minute drain did nothing. It came back after about 9 hours
   unplugged with the firmware intact, so leave the board unplugged for several hours before treating it as dead. See
