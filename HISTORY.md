@@ -2386,6 +2386,13 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   resume fails instead of stalling the CPU. Both patches apply without fuzz to the patched driver of each track. The
   host restore routines differ only in register layout naming (the Sky1 patches moved the Cadence core to the Sky1
   offsets), so I did not port the vendor's HPA routine; board test (2 deep suspends) pending.
+- `00abcce` on the board (7.3): resume completed for the first time (all three links up, NVMe and NICs back,
+  "PM: suspend exit"), but about 2 s later the board powered off: logind logged "Power key pressed short" as resume
+  finished. The power button is a gpio-keys wakeup line on a Cadence GPIO bank, and gpio-keys reports a key press for
+  any interrupt on a wakeup line while it is still marked suspended. The GPIO driver's register restore in early
+  resume re-enabled the bank's interrupts without clearing the status latched while the bank was off or being
+  reprogrammed, so the handler ran at once. Fix, both tracks (7.3 `0139`, 6.18 `post/0089`): clear the status before
+  the interrupts are re-enabled, as probe does. Both patches apply without fuzz; board test pending.
 
 ## Open items
 

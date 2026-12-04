@@ -1,0 +1,49 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] gpio: cadence: clear stale interrupt status when restoring the registers
+
+After a deep suspend (rtcwake -m mem) under ACPI the board resumed and
+then powered off about two seconds later: logind logged "Power key
+pressed short" as resume finished, with nobody near the button.
+
+The power button is a gpio-keys wakeup line on a Cadence GPIO bank.
+gpio-keys reports a key press for any interrupt that arrives on a
+wakeup line while it is still marked suspended, to catch a press that
+is already released by the time the handler runs. That window starts
+when cdns_gpio_resume() re-enables the bank's interrupts in the early
+resume phase and ends with gpio-keys' own resume. cdns_gpio_restore_regs()
+disabled all interrupts, rewrote the configuration and enabled them
+again, but never cleared the status latched while the bank was off or
+while its trigger registers were being rewritten, so the handler ran
+at once and gpio-keys reported KEY_POWER.
+
+Clear the status before the interrupts are re-enabled, the way probe
+does. A press of the power button that woke the board is dropped with
+it, so waking the board with the button no longer powers it off either.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/gpio/gpio-cadence.c |   12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/drivers/gpio/gpio-cadence.c b/drivers/gpio/gpio-cadence.c
+--- a/drivers/gpio/gpio-cadence.c
++++ b/drivers/gpio/gpio-cadence.c
+@@ -232,6 +232,18 @@ static void cdns_gpio_restore_regs(struct cdns_gpio_chip *cgpio)
+ 	iowrite32(cgpio->saved_regs.irq_type, cgpio->regs + CDNS_GPIO_IRQ_TYPE);
+ 	iowrite32(cgpio->saved_regs.irq_value, cgpio->regs + CDNS_GPIO_IRQ_VALUE);
+ 	iowrite32(cgpio->saved_regs.irq_any_edge, cgpio->regs + CDNS_GPIO_IRQ_ANY_EDGE);
++	/*
++	 * Drop the interrupt status latched while the bank was off and while
++	 * it was reprogrammed above. Re-enabled with it, the stale status
++	 * fires the handler of a wakeup line at once, before its consumer
++	 * has resumed: gpio-keys takes that as a wakeup key press and
++	 * reports KEY_POWER for the power button, and logind powers the
++	 * board off right after resume. Clear it the way probe does (the
++	 * register clears on read; ack writes 1s to it).
++	 */
++	iowrite32(GENMASK(cgpio->gen_gc.gc.ngpio - 1, 0),
++		  cgpio->regs + CDNS_GPIO_IRQ_STATUS);
++	ioread32(cgpio->regs + CDNS_GPIO_IRQ_STATUS);
+ 	/* IRQ_EN is write-to-set: re-enable only previously enabled IRQs */
+ 	iowrite32(~cgpio->saved_regs.irq_en, cgpio->regs + CDNS_GPIO_IRQ_EN);
+ }
