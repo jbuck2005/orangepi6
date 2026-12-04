@@ -1,11 +1,20 @@
 # Exploring kernel 7.4-rc (forward port of the kernel 7 series)
 
-Status (2026-12-03): **exploratory.** First board boot on 2026-12-03: it boots to login, and NVMe hand-off,
-Panthor (vkmark 3808), both NICs, USB, RTC and cpufreq work with no oops or warning. SCMI perf domains were missing
-(NPU and GPU devfreq); fixed in `0006` the same day and waiting for the next boot. My kernel 7 series (`patches/7.3/`, 132 patches on
-7.3.7) is forward-ported to mainline **v7.4-rc5**, the newest 7.4 release candidate, in `patches/7.4-rc5/` (131
-patches). A full arm64 cross build (`Image`, all modules, the non-Plus DTB) with the kernel 7 config passes. This is not a release track and changes nothing for the 7 and
-6.18 tracks: they keep building 7.3.7 and 6.18.66 exactly as before.
+Status (2026-12-04): **exploratory, boots and passes the board checks.** My kernel 7 series (`patches/7.3/`, 133
+patches on 7.3.7) is forward-ported to mainline **v7.4-rc5**, the newest 7.4 release candidate, in
+`patches/7.4-rc5/` (132 patches). This is not a release track and changes nothing for the 7 and 6.18 tracks: they
+keep building 7.3.7 and 6.18.66 exactly as before.
+
+Board results:
+
+- 2026-12-03, first boot: boots to login; NVMe hand-off, Panthor (vkmark 3808), both NICs, USB, RTC and cpufreq work
+  with no oops or warning. SCMI perf domains were missing, so the NPU and GPU devfreq had none; fixed in `0006`.
+- 2026-12-03, second boot (7.4.0-rc5-sky1t, test slot): 12 SCMI perf domains registered, the protocol 13 fastchannel
+  lines are back as on 7.3.7, the NPU probes (`/dev/aipu` root:render 0660, MobileNetV2 667.6 runs/s), devfreq works
+  on the GPU, NPU and VPU devices (GPU on simple_ondemand at 900 MHz), vkmark 3779, no oops, warning or BUG.
+- 2026-12-04: rebased on main. The kernel hardening options (`kernel.conf` `HARDEN_*`, docs/HARDENING.md) apply to
+  this track like the others and all stay set after `olddefconfig` on 7.4-rc5. 7.3's new `0135` (SCMI clocks kept
+  on under ACPI) is carried as `0136`; it applies as-is. Not booted yet with these two changes.
 
 ## Building it
 
@@ -31,7 +40,7 @@ must never become the default entry.
 
 Each patch was committed on 7.3.7 and cherry-picked onto v7.4-rc5 in order (a 3-way merge with the patch's own
 parent as base), as for the 7.3 port. The exported files keep each patch's original author, date and description; a
-bracketed "Forward-ported to v7.4-rc5" note says what changed where the port differs. Applying all 131 files with
+bracketed "Forward-ported to v7.4-rc5" note says what changed where the port differs. Applying all 132 files with
 `git apply` to a clean v7.4-rc5 gives the compile-checked tree exactly (same tree hash).
 
 | Result | Count | Patches |
@@ -41,6 +50,7 @@ bracketed "Forward-ported to v7.4-rc5" note says what changed where the port dif
 | Hand-merged with a real 7.4 change | 8 | `0006`, `0014`, `0016`, `0018`, `0019`, `0042`, `0085`, `0116` (see below) |
 | Folded into another patch (dropped as files) | 2 | `0130` (into `0042`), `0131` (into `0085`) |
 | New | 1 | `0135` (display drivers on the 7.4 DRM API) |
+| Added on 7.3 later, carried as-is | 1 | `0136` (7.3 `0135`, SCMI clocks kept on under ACPI) |
 | Already in mainline 7.4-rc5, dropped | 0 | none |
 
 `0001` (the Sky1 device trees) applies cleanly on 7.4-rc5. The conflict reported for Sky1-Linux's own `patches-next`
