@@ -47,12 +47,15 @@ cp "../linux-sky1/config/$SKY1_CONFIG" .config
 # write the SPI flash (crash dumps into UEFI variables on a panic; firmware capsules through /dev/efi_capsule_loader).
 # efi=noruntime on the command line was the only thing in their way; a boot without it must not write NVRAM either
 # (docs/UEFI-NVRAM.md). Crash records stay in RAM (ramoops, PSTORE_RAM).
+# PM_DEBUG, PM_ADVANCED_DEBUG, PM_SLEEP_DEBUG: /sys/power/pm_test and pm_print_times (one line per device callback
+# with its time in suspend and resume), as Armbian's cix-p1 configs have them; they cost nothing until switched on.
 ./scripts/config --set-str LOCALVERSION "$LOCALVER" --disable DEBUG_INFO_BTF --disable DEBUG_INFO \
   --enable DEBUG_INFO_NONE --disable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT --disable DEBUG_INFO_DWARF5 \
   --enable PSTORE_RAM --enable PSTORE_CONSOLE --enable PSTORE_PMSG \
   --disable EFI_VARS_PSTORE --disable EFI_CAPSULE_LOADER \
   --enable NETCONSOLE --enable NETCONSOLE_DYNAMIC --enable NETPOLL --enable CONFIGFS_FS --enable NVME_HWMON \
-  --enable RTC_DRV_RX8900 --enable TYPEC_RTS5453 --module TCG_CRB
+  --enable RTC_DRV_RX8900 --enable TYPEC_RTS5453 --module TCG_CRB \
+  --enable PM_DEBUG --enable PM_ADVANCED_DEBUG --enable PM_SLEEP_DEBUG
 # NIC driver for the two RTL8125B ports: mainline r8169 (default) or Realtek's r8125 (NIC_DRIVER=r8125).
 # r8169 needs rtl_nic/rtl8125b-2.fw from linux-firmware in the root filesystem (Armbian has it). With
 # r8125, every warm reboot loses both NICs until a power cut (state r8125 leaves in the chip at probe

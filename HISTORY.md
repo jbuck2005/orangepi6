@@ -2357,6 +2357,13 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   first version): under ACPI no context copy at all, the firmware's pads are left as they are (Armbian's `cix-7.3`
   driver has none either); DT boots skip the pads without a register offset. Both patches apply without fuzz to the
   patched driver of each track; board test (2 deep suspends per kernel) pending.
+- With `791dddd` (7.3) the suspend side stays clean, but resume still fails: the NIC controllers again come back
+  without "Link up", then the NVMe controller's PHY times out enabling its APB clock over SCMI ("timed out in resp",
+  "phy init failed --> -110", "failed to resume noirq: error -110"), and a CPU locks up 12.5 s later. My Sky1 PCIe
+  driver, the PCIe PHY driver, the GPIO driver and the mailbox match Armbian's in every function on that path
+  (except the host restore routine), so the difference is most likely the order the devices resume in. Both tracks
+  now build with `PM_DEBUG`, `PM_ADVANCED_DEBUG` and `PM_SLEEP_DEBUG` (as Armbian's configs), so
+  `/sys/power/pm_print_times` can log every device callback in order on my kernels as it can on Armbian's.
 
 ## Open items
 
