@@ -123,8 +123,9 @@
 - [ ] Deep suspend reset the board on my kernels (2026-12-04): an Oops in `sky1_pinctrl_suspend()` reading pads that
       have no register under ACPI, then `panic=10`. Fixed by 7.3 `0136` and 6.18 `post/0086` (under ACPI the pads are
       left to the firmware across suspend, as on Armbian). Resume then hung with all PCIe links down; fixed by 7.3
-      `0137` and 6.18 `post/0087` (under ACPI PERST# is left alone across system sleep, as the vendor driver does).
-      Board test pending.
+      `0137` and 6.18 `post/0087` (under ACPI PERST# is left alone across system sleep, as the vendor driver does);
+      the links still stayed down. Cause found: under ACPI my PCIe driver never had its clocks, so nothing turned them
+      back on at resume. Fixed by 7.3 `0138` and 6.18 `post/0088`. Board test pending.
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 

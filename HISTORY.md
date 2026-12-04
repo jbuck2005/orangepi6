@@ -2374,6 +2374,18 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   restore now logs "link not up after resume" instead of passing silently. Both patches apply without fuzz to the
   patched driver of each track; board test (2 deep suspends) pending. Next suspect if the links still stay down: the
   host restore routine (mine is the non-HPA Cadence one that trains the links at probe, the vendor's the HPA one).
+- `a71dfca` on the board (7.3): the links still stayed down ("link not up after resume" on all three controllers,
+  PHY ready each time), then the noirq resume of the root ports stalled a CPU. A normal warm reboot with it was fine.
+  Comparing the drivers again: under ACPI my driver never had its clocks. It binds to a platform device named
+  `sky1-pcie.N.auto`, while the Sky1 ACPI clock driver registers the controller clocks under the ACPI device name
+  (`CIXH2020:02`), so the lookup by device name found nothing and axi_clk, apb_clk and refclk_b were NULL. At boot the
+  firmware leaves them running; across deep suspend the AXI and APB clocks are off at resume and nothing turned them
+  back on, which explains both the dead links and the stalled register read. The vendor driver looks the clocks up
+  by the ACPI name. Fix, both tracks (7.3 `0138`, 6.18 `post/0088`): the same lookup (a missing clock stays NULL with
+  a warning), and when a link is still down after resume the devices behind it are marked disconnected, so their
+  resume fails instead of stalling the CPU. Both patches apply without fuzz to the patched driver of each track. The
+  host restore routines differ only in register layout naming (the Sky1 patches moved the Cadence core to the Sky1
+  offsets), so I did not port the vendor's HPA routine; board test (2 deep suspends) pending.
 
 ## Open items
 
