@@ -2308,16 +2308,20 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   an empty value. It now measures the nearest folder that exists, and says so plainly when the free space cannot be
   read. Tests in `tests/test-preflight-build.sh`; docs/BOOT-PREFLIGHT.md updated.
 
+## 2026-12-04: hardened 6.18.66 from main boots on the board
+
+- The hardened 6.18.66 test kernel built from main (37208dc) booted cleanly at 11:40 UTC with all 8 hardening options
+  in effect, `init_on_alloc` included: NPU 567 runs/s (inside its usual 530-700), vkmark 3591, all 3 devfreq devices
+  up, peak 50 C, only the usual ACPI and TPM boot messages. Recorded in docs/HARDENING.md and STATUS.
+- Open items: removed two stale lines (the hardening "failed the bar" note, replaced by the accepted result, and the
+  test-kernel slot PR #145, merged).
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
-
-- Kernel hardening (branch `feat/kernel-hardening-v2`): kernel 7 failed the bar (3.5% overall against 3%); run a
-  few more short A/B sessions to measure run-to-run spread, and finish the 6.18 A/B, before deciding.
-- Test-kernel slot (PR #145, open): merge after its board run.
 - Signed release checksums: a later objective.
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (cases A and B on both kernels, D on 6.18.66);

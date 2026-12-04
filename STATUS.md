@@ -135,7 +135,7 @@
       but that board already had every package, so it proves no missing-package path.
 - [ ] Same check on a freshly flashed Armbian image, to confirm the shorter package list is enough from scratch.
 
-## Kernel hardening (accepted 2026-12-03, branch `feat/kernel-hardening-v2`)
+## Kernel hardening (accepted 2026-12-03, on main since PR #151)
 A small hardening set (slab free-list hardening and randomisation, page allocator shuffle, zeroing on allocation,
 hardened user copies, list checks, Yama, no `TIOCSTI`) on both tracks. The first bar (3% overall) was replaced on
 2026-12-03 by accepting a cost of about 3.5% with a documented way back. Details: [docs/HARDENING.md](docs/HARDENING.md).
@@ -144,7 +144,9 @@ hardened user copies, list checks, Yama, no `TIOCSTI`) on both tracks. The first
 - [x] 6.18.66, one base and one hard session: **+2.5% overall**; loopback TCP +6.3% the only test over 5%.
 - [x] Way back: `HARDENING=speed` in `/etc/sky1-hardening.conf`, then `install.sh default`, boots with zeroing on
       allocation, user-copy checks and page shuffling switched off.
-- [ ] Merge the PR; the next release carries the options. (`HARDENING=speed` itself is not measured.)
+- [x] Merged (PR #151). Hardened 6.18.66 built from main booted on the board (2026-12-04): all 8 options in effect,
+      NPU 567 runs/s, vkmark 3591, all 3 devfreq devices up, peak 50 C, only the usual ACPI/TPM boot messages.
+- [ ] The next release carries the options. (`HARDENING=speed` itself is not measured.)
 
 ## Full-load crash (open, since 2026-11-24)
 Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run follows
