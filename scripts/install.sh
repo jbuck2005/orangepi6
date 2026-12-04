@@ -617,12 +617,6 @@ check_disarmed() {  # $1 = grub.cfg
   esac
 }
 
-default_name() {  # what GRUB boots when no one-shot entry is set
-  if [ -x "$DEFAULT_SNIPPET" ] && grep -q "$DEFAULT_ENTRY" /boot/grub/grub.cfg 2>/dev/null; then
-    echo "$DEFAULT_ENTRY, the release kernel in /boot/sky1"
-  else echo "entry 0, Armbian"; fi
-}
-
 arm() {  # $1 = mode
   local mode=${1:?usage: arm dt|acpi}
   [ "$mode" = dt ] || [ "$mode" = acpi ] || die "mode must be dt or acpi"
@@ -646,7 +640,7 @@ arm() {  # $1 = mode
   grep -qx "next_entry=$ENTRY_PREFIX ($mode)" <<<"$E" || die "next_entry not set"
   ! grep -qE '^sky1_(picked|stage)=' <<<"$E" || die "sky1_picked/sky1_stage markers not cleared"
   grep -A20 "menuentry \"$ENTRY_PREFIX ($mode)\"" /boot/grub/grub.cfg | sed 's/^/    /'
-  ok "armed for ONE boot; afterwards GRUB boots its default entry again ($(default_name))"
+  ok "armed for ONE boot; afterwards GRUB boots its default: $(default_boot_name)"
   # the pre-boot checklist (docs/BOOT-PREFLIGHT.md) on the armed entry; a boot it refuses is not left armed
   if ! SERIAL_CAPTURE=$SERIAL_CAPTURE NETCONSOLE=${NETCONSOLE:-} bash "$REPO/scripts/preflight-boot.sh" --entry "$ENTRY_PREFIX ($mode)"; then
     genv unset next_entry

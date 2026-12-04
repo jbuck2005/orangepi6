@@ -2268,6 +2268,15 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   did not make that still boots `/boot/sky1-test` stops it with nothing removed. `disarm`'s check also refuses a
   grub.cfg that still boots `/boot/sky1-test`, so it can't report success with the test entry left.
 
+## 2026-12-04: main checked after the test-slot and hardening merges
+
+- After #145 (test-kernel slot) and #151 (hardening) were merged with conflicts resolved by hand, main was compared
+  with both branches line by line: nothing of either was lost (the `HARDENING=speed` opt-out, its tests and docs,
+  and #145's latest `setup.sh` test-kernel check, `unstage-test` and `disarm` are all there). `tests/run.sh` passes.
+- `install.sh arm` had its own copy of "what GRUB boots next" (from the hardening branch) beside #150's
+  `default_boot_name`; it now uses `default_boot_name`, which also knows when a failed boot has left Armbian the
+  default.
+
 ## Open items
 
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
