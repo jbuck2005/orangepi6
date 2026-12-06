@@ -2349,6 +2349,12 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   2026-12-05 at 18:33 UTC. Armbian's 6.18 `current` kernel for `cix-p1` now carries the CIX patches and the
   DisplayPort no-sink fix. STATUS upstream list updated; no other upstream change since the morning of 2026-12-05.
 
+## 2026-12-06: armbian/build#11681 merged; Armbian 6.18 frozen until 7.3 is LTS
+
+- HeyMeco merged armbian/build#11681 (Sky1 panthor changes kept to Sky1, `cix-7.3` 4027-4029) on 2026-12-04 at
+  13:57 UTC. Afterwards igorpecovnik and EvilOlaf agreed to leave Armbian's 6.18 `current` kernel alone until 7.3 is
+  announced as LTS, so further CIX fixes for Armbian target `cix-7.3` (edge). STATUS updated; open item removed.
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
@@ -2386,6 +2392,5 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   since `rtcwake` wakes the board with no RTC cell).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
-- Armbian: follow armbian/build#11681 (Sky1 panthor changes kept to Sky1, 4027-4029) through review.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); goes out with the next release. `HARDENING=speed` itself (all three switches off) is not measured.
