@@ -295,8 +295,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       firmware, without the VR retry string; `bench/FIRMWARE-20261118-DIFF.md`.) `bench/SPI-FLASH-RECOVERY.md` stays
       as reference only.
 
-## Upstream submissions (state on 2026-12-04)
-- [ ] armbian/build#11597 (open): "cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink"; the 21
+## Upstream submissions (state on 2026-12-06)
+- [x] armbian/build#11597 (merged 2026-12-05 18:33 UTC by igorpecovnik): "cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink"; the 21
       CIX patches this repo carries on 6.18.64, plus the DisplayPort no-sink fix, for Armbian's 6.18 `current`.
       Its review found bugs in the CIX rx8900 RTC, cpuinfo model-name and DP-HDMI bridge code that my copies share;
       fixed on main for both tracks (PR #78: 6.18 `post/0047`-`0049`, 7.3 `0094`-`0096`), build-tested, no board
@@ -305,6 +305,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       Fixed: the 0047 patch (its commit body had a line starting with "From ") was reworded and pushed to the PR,
       with a comment explaining it. Review state (2026-12-04): all 21 CodeRabbit review threads answered and
       resolved; the WIP label is off, the PR shows only "Needs review", and igorpecovnik was asked for a review.
+      Merged the next day, so Armbian's 6.18 `current` for `cix-p1` now carries the CIX fixes and the DP no-sink fix.
 - [x] Board test of the #11597 build (`6.18.65-current-cix-p1`) on firmware 20261118: **the kernel is not at
       fault.** It locked up at about 49 s (hard LOCKUP on cpu 0 just after userspace starts) only because my test GRUB entry
       inherited the generic image's `/etc/default/grub`, which lacks `clk_ignore_unused` (the generic

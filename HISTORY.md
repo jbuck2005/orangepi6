@@ -2343,6 +2343,12 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   and resolved at about 17:40 UTC. The WIP label is off, the PR shows only "Needs review", and a review request went
   to igorpecovnik. STATUS upstream list updated.
 
+## 2026-12-06: armbian/build#11597 merged
+
+- igorpecovnik merged armbian/build#11597 ("cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink") on
+  2026-12-05 at 18:33 UTC. Armbian's 6.18 `current` kernel for `cix-p1` now carries the CIX patches and the
+  DisplayPort no-sink fix. STATUS upstream list updated; no other upstream change since the morning of 2026-12-05.
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
