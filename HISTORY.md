@@ -2543,8 +2543,19 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   runtime watchdog here (RuntimeWatchdogUSec=0); it starts the watchdog only for the 10 min reboot watchdog at shutdown,
   which is why only reboots after a resume were hit.
 
+## 2026-12-07: 6.18 track frozen at 6.18.66
+
+- James froze the 6.18 track: no further updates, releases keep 6.18.66, and new kernel fixes go to kernel 7 only.
+  Armbian is expected to drop its 6.18 kernel at the end of the year.
+- New `patches/6.18-untested/` (James: offer untested ports): 6.18.66 ports of kernel 7 fixes made after the freeze,
+  compile-checked only, not board-tested, use at your own risk. No script applies it; `tests/test-untested-patches.sh`
+  checks that. First patch: the watchdog resume fix (7.3 `0143`); its README also lists the 6.18.67 stable bump as
+  not carried. README and STATUS link the folder.
+
 ## Open items
 
+- 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
+  first) and list it in that folder's README.
 - Resume: the network gap after the first resume. (The NVMe unsafe shutdown on a reboot after a resume is fixed by
   7.3 `0143`, board tested, in the next release. The xHCI ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the
   next release.)
