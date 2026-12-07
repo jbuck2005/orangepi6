@@ -1,7 +1,6 @@
 # Exploring kernel 7.4-rc (forward port of the kernel 7 series)
 
-Status (2026-12-07): **exploratory; rc5 booted and passed the board checks, rc6 is cross-built and waits for its
-board test.** My kernel 7 series (`patches/7.3/`, 140 patches on 7.3.7) is forward-ported to mainline **v7.4-rc6**,
+Status (2026-12-07): **exploratory; rc6 boots and passes the board checks, deep suspend included.** My kernel 7 series (`patches/7.3/`, 140 patches on 7.3.7) is forward-ported to mainline **v7.4-rc6**,
 the newest 7.4 release candidate, in `patches/7.4-rc6/` (139 patches). This is not a release track and changes nothing for the 7 and 6.18 tracks: they
 keep building 7.3.7 and 6.18.66 exactly as before.
 
@@ -31,6 +30,9 @@ Board results:
   `pmdomain/core.c`, `sbsa_gwdt.c`, `alc269.c`, two Kconfigs); none needed a change. Worth watching on the board:
   rc6's NVMe driver now waits up to 10 s for a controller whose MMIO reads all-ones after resume, instead of
   declaring it dead.
+- 2026-12-07, rc6 board test (`f9cf99e`, test slot): the v7.4-rc6 tag's signature verified and all 139 patches
+  applied exactly. cppc_cpufreq on 5 policies, NPU MobileNetV2 632 runs/s, vkmark 3786, both NICs, NVMe and all 3
+  PCIe links up, no WARN or Oops. Two deep suspends clean, with no xHCI ready timeouts.
 
 ## Building it
 

@@ -2707,6 +2707,12 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   pinned key by `02-fetch-patch.sh` when the board build fetches it.
 - docs/KERNEL-7.4-RC.md and docs/KERNEL-7.md updated; `tests/test-track.sh` expects the rc6 tag and folder.
 
+## 2026-12-07: kernel 7.4-rc6 passes the board test
+
+- One-shot test-slot boot of `f9cf99e`: the v7.4-rc6 signature verified and all 139 patches applied exactly.
+  cppc_cpufreq on 5 policies, NPU MobileNetV2 632 runs/s, vkmark 3786, both NICs, NVMe and 3 PCIe links up, no WARN
+  or Oops; two deep suspends clean with no xHCI ready timeouts. docs/KERNEL-7.4-RC.md updated.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -2760,7 +2766,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Armbian edge HDA pool fix: follow armbian/build#11764.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
-- Kernel 7.4-rc6 port (branch `kernel/7.4-rc-explore`): board test (one-shot boot, two deep suspends). The SCMI
-  perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
+- Kernel 7.4-rc6 port (branch `kernel/7.4-rc-explore`): carry 7.3 `0143`/`0144` (watchdog and USB resume) on the
+  next refresh. The SCMI perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
 - USB: a hub needed enumeration retries on 6.18.66 and 7.4-rc5 (2026-12-04); see whether it repeats and on which
   port.
