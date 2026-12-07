@@ -2415,6 +2415,35 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - The same build on 6.18.66 (2026-12-06): **passed.** Two suspend cycles with a clean HDA resume, no spurious power
   key, three PCIe links up, audio on both cards, and a clean warm reboot. Both tracks pass.
 
+## 2026-12-04: armbian/build#11597 ready for review
+
+- All 21 CodeRabbit review threads on armbian/build#11597 (the CIX 6.18 fixes for Armbian `current`) were answered
+  and resolved at about 17:40 UTC. The WIP label is off, the PR shows only "Needs review", and a review request went
+  to igorpecovnik. STATUS upstream list updated.
+
+## 2026-12-06: armbian/build#11597 merged
+
+- igorpecovnik merged armbian/build#11597 ("cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink") on
+  2026-12-05 at 18:33 UTC. Armbian's 6.18 `current` kernel for `cix-p1` now carries the CIX patches and the
+  DisplayPort no-sink fix. STATUS upstream list updated; no other upstream change since the morning of 2026-12-05.
+
+## 2026-12-06: armbian/build#11681 merged; Armbian 6.18 frozen until 7.3 is LTS
+
+- HeyMeco merged armbian/build#11681 (Sky1 panthor changes kept to Sky1, `cix-7.3` 4027-4029) on 2026-12-04 at
+  13:57 UTC. Afterwards igorpecovnik and EvilOlaf agreed to leave Armbian's 6.18 `current` kernel alone until 7.3 is
+  announced as LTS, so further CIX fixes for Armbian target `cix-7.3` (edge). STATUS updated; open item removed.
+
+## 2026-12-07: GRUB without os-prober; suspend fixes pass on 7.3.7
+
+- A USB stick left plugged into the board made `update-grub` (through `os-prober`) add GRUB entries for the OS on it.
+  They lacked the sky1 options, and the boot checklist refused the next boot. The board's GRUB now has
+  `GRUB_DISABLE_OS_PROBER=true`; INSTALL's "stop GRUB writing UEFI variables" section and docs/BOOT-PREFLIGHT.md now
+  recommend it.
+- The deep-suspend fixes on branch `fix/pinctrl-suspend-acpi` (pinctrl, PCIe, pin hogs and the HDA resume fix
+  `49914a8`) passed on 7.3.7 on 2026-12-06: two deep-suspend cycles with a clean HDA resume, no spurious power key,
+  all three PCIe links up, audio on the analog and HDMI/DP outputs, and a clean warm reboot. 6.18.66 passed the
+  same way the same day; details in the 2026-12-04 deep-suspend entry above.
+
 ## Open items
 
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
@@ -2456,6 +2485,5 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   since `rtcwake` wakes the board with no RTC cell).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
-- Armbian: follow armbian/build#11681 (Sky1 panthor changes kept to Sky1, 4027-4029) through review.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); goes out with the next release. `HARDENING=speed` itself (all three switches off) is not measured.
