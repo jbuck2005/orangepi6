@@ -76,7 +76,8 @@ library as .deb packages (`sudo apt install ./orangepi6-kernel-7_*_arm64.deb`, s
 
 | Release | Kernel | NPU | State |
 |---|---|---|---|
-| [v2026.12.02](../../releases/tag/v2026.12.02) | 7.3.7 and 6.18.66 LTS | 6.2.0 driver | **Latest**: new stable kernels, HDA boot panic fix, quiet empty DisplayPort port, review fixes for the patches and scripts, NPU limited to the `render` group; what `setup.sh --prebuilt` installs; also as .deb packages |
+| [v2026.12.07](../../releases/tag/v2026.12.07) | 7.3.7 and 6.18.66 LTS | 6.2.0 driver | **Latest**: deep suspend (suspend to RAM) works on both kernels, kernel hardening on both tracks (about 2.5-2.8% slower, `HARDENING=speed` gives it back), SCMI clocks kept on under ACPI, a separate test-kernel slot, checklists before every build and boot; what `setup.sh --prebuilt` installs; also as .deb packages |
+| [v2026.12.02](../../releases/tag/v2026.12.02) | 7.3.7 and 6.18.66 LTS | 6.2.0 driver | superseded by v2026.12.07: new stable kernels, HDA boot panic fix, quiet empty DisplayPort port, review fixes for the patches and scripts, NPU limited to the `render` group; also as .deb packages |
 | [v2026.12.01](../../releases/tag/v2026.12.01) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | superseded by v2026.12.02: NVMe warm-reboot fix, boot fallback fix after a quick reboot, boot logger stall fix, upstream SIS_UTIL fix on 7.3.5; also as .deb packages |
 | [v2026.11.29](../../releases/tag/v2026.11.29) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | superseded by v2026.12.01: CIX's fixes, USB on 7.3.5, RTC in Linux, HDMI on both kernels; also as .deb packages |
 | [v2026.11.25](../../releases/tag/v2026.11.25) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | superseded by v2026.11.29 (its 7.3.5 has no USB and no display) |
@@ -94,10 +95,10 @@ and every check it makes are in [docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.m
 # 1. per track, in its own folder: build from source (kernel.org signature checked, strict patching) and package
 export KERNEL_TRACK=7 WORK=~/sky1-build-7      # then the same with KERNEL_TRACK=6.18 WORK=~/sky1-build-6.18
 scripts/setup.sh preflight && scripts/setup.sh packages && scripts/setup.sh source && scripts/setup.sh build
-scripts/package-release.sh v2026.12.02         # into $WORK/release-<track>/; NPU_DEB=0 for the 6.18 track
+scripts/package-release.sh v2026.12.07         # into $WORK/release-<track>/; NPU_DEB=0 for the 6.18 track
 # 2. combine both tracks and check every asset before upload; after publishing, check the published release
-scripts/assemble-release.sh v2026.12.02 ~/release-v2026.12.02 ~/sky1-build-7/release-7 ~/sky1-build-6.18/release-6.18
-scripts/verify-release.sh --download v2026.12.02
+scripts/assemble-release.sh v2026.12.07 ~/release-v2026.12.07 ~/sky1-build-7/release-7 ~/sky1-build-6.18/release-6.18
+scripts/verify-release.sh --download v2026.12.07
 ```
 
 `package-release.sh` refuses to package unless the track is named, the tree was built for it by `setup.sh` from the
@@ -115,9 +116,9 @@ source is the one that was built, then calls `scripts/package-deb.sh`, which wri
 The packages can also be made on their own:
 
 ```bash
-KERNEL_TRACK=7 scripts/package-deb.sh from-release v2026.12.02   # kernel-7 package from a published release tarball
-KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.12.02
-scripts/package-deb.sh npu v2026.12.02                    # NPU package (on the board, arm64)
+KERNEL_TRACK=7 scripts/package-deb.sh from-release v2026.12.07   # kernel-7 package from a published release tarball
+KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.12.07
+scripts/package-deb.sh npu v2026.12.07                    # NPU package (on the board, arm64)
 sha256sum ~/sky1-build/release/*.deb
 ```
 
@@ -224,6 +225,12 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   Check it with `cat /sys/devices/system/cpu/cpu10/cpufreq/scaling_max_freq`. Other boards may differ. For no failures at
   all under this load, cap all four big cores (`cpu{0,1,10,11}`) at 2.2 GHz instead.
   Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md).
+- **Reboot can panic with a USB stick plugged in (open, seen on 7.3.7):** at shutdown the usb-storage port reset
+  takes a synchronous external abort in `xhci_portsc_readl`, and `panic=10` resets the board about 10 s later. The
+  board comes back on its own, but unmount and remove USB sticks before a reboot until this is fixed.
+- **After a suspend and resume (v2026.12.07):** USB takes about 25 s to come back (xHCI ready timeouts); the network
+  dropped for about 2 minutes once after the first resume and recovered by itself; and a warm reboot after a resume
+  counts as an unsafe shutdown in the NVMe SSD's SMART data.
 - **LLMs on the GPU:** llama.cpp on panvk is slow (~1.7 tok/s) and prompt processing fails with
   `ErrorOutOfDeviceMemory`. Use the CPU (`-dev none` in a Vulkan build).
 - **panvk** is not yet a conformant Vulkan driver, and the GPU temperature sensors don't read.
@@ -296,13 +303,17 @@ pre-flight checks, per-run records and status reports.
 - **Phase 1, GPU:** done (2026-11-18), released as v2026.11.19 and v2026.11.19.1.
 - **Phase 2, NPU:** done (2026-11-22) on an open stack (CIX's 6.2.0 driver, Arm China's open `libaipudrv` 4.1.0),
   see [docs/npu.md](docs/npu.md). Released in v2026.11.22.1, v2026.11.23, v2026.11.25, v2026.11.29 and v2026.12.01 (6.18.64) and v2026.11.24, v2026.11.25, v2026.11.29 and v2026.12.01 (7.3.5), and in
-  v2026.12.02 (6.18.66 and 7.3.7; `/dev/aipu` limited to the `render` group).
+  v2026.12.02 and v2026.12.07 (6.18.66 and 7.3.7; `/dev/aipu` limited to the `render` group).
 - **Kernel 7:** 7.3.5 merged as an optional track on 2026-11-22 (pre-release v2026.11.22), proven on the board and
   made the default on 2026-11-24 in v2026.11.24 (CPU gap fixed, NPU driver 6.2.0). 6.18.64 LTS stays available.
 - **CIX fixes and display (2026-11-29, released in v2026.11.29):** every applicable patch from cixtech/cix-linux-main on both
   tracks; HDMI tested on 6.18.64 and 7.3.5; RTC in Linux on both tracks.
 - **Kernel bump and review fixes (2026-12-02, released in v2026.12.02):** 7.3.7 and 6.18.66 LTS, the HDA boot panic
   fix, the quiet empty DisplayPort port and the review fixes for both patch sets and the scripts.
+- **Kernel hardening, deep suspend (2026-12-03 to 2026-12-06, released in v2026.12.07):** a low-cost hardening set on
+  both tracks, measured on the board (+2.8% on 7.3.7, +2.5% on 6.18.66; `HARDENING=speed` gives most of it back), see
+  [docs/HARDENING.md](docs/HARDENING.md); deep suspend and resume under ACPI on both kernels; the SCMI clock fix, the
+  test-kernel slot and the boot and build checklists.
 - **Open:** NPU classification checked against ImageNet labels and more hub models;
   the USB-C DP output; auto power-on
   after a power cut (firmware). The full list is at the end of [HISTORY.md](HISTORY.md#open-items).

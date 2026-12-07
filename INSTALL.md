@@ -140,7 +140,7 @@ git clone https://github.com/jbuck2005/orangepi6
 cd orangepi6
 scripts/setup.sh --prebuilt
 ```
-`--prebuilt` downloads the ready-to-run kernel of the release named in `kernel.conf` (now v2026.12.02, Linux 7.3.7)
+`--prebuilt` downloads the ready-to-run kernel of the release named in `kernel.conf` (now v2026.12.07, Linux 7.3.7)
 from this repo's GitHub Releases. It is built by exactly the process below, its SHA-256 is checked against the
 release's `SHA256SUMS`, and the matching patched kernel source is published next to it. The script checks the board
 and firmware, installs the packages it needs and Mesa from the Ubuntu archive, installs the kernel into
@@ -198,7 +198,7 @@ Kernels built from this repo carry CIX's 6.2.0 NPU driver. On the sky1 boot, `sc
 installs Arm China's open NPU library (`libaipudrv` 4.1.0, into `/usr/local`) and `npu-run`, and prints what the NPU
 reports. The NPU's device node `/dev/aipu` belongs to the `render` group (mode 0660): add yourself once with
 `sudo usermod -aG render "$USER"` and log in again, or use `sudo npu-run`. Compiled models come from CIX's model hub; see [docs/npu.md](docs/npu.md). No firmware is needed. Releases
-v2026.12.02, v2026.12.01, v2026.11.29 and v2026.11.25 (both tracks), v2026.11.24 (7.3.5) and v2026.11.22.1 and v2026.11.23 (6.18.64) have it; the earlier releases, including the 7.3.5
+v2026.12.07, v2026.12.02, v2026.12.01, v2026.11.29 and v2026.11.25 (both tracks), v2026.11.24 (7.3.5) and v2026.11.22.1 and v2026.11.23 (6.18.64) have it; the earlier releases, including the 7.3.5
 pre-release v2026.11.22, have the older driver, which the library does not work with.
 
 ### Other boards
