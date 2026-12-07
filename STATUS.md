@@ -351,8 +351,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       the system on NVMe. The firmware resume is fine, then the kernel stalls (RCU stall on CPUs 2 and 5) and hangs.
       It lacks my PCIe clock, pin hog and HDA resume fixes (7.3 `0138`-`0140`, 6.18 `post/0088`-`0090`); the fix is
       posted as armbian/build#11761 (below).
-- [ ] armbian/build#11761 (opened 2026-12-07; approved, all 40 CodeRabbit threads answered and resolved; not yet
-      merged): deep suspend for Armbian `current` (`cix-6.18`). Brings the Sky1 PCIe
+- [ ] armbian/build#11761 (opened 2026-12-07; approved, all 40 CodeRabbit threads answered and resolved, labelled
+      Ready to merge; not yet merged): deep suspend for Armbian `current` (`cix-6.18`). Brings the Sky1 PCIe
       driver, the ACPI pinctrl with the UART name fix (4026), CIX's 0070/0072 resume fixes and 4030 (HDA resume).
       Board-tested on `6.18.67-current-cix-p1`: run 2 passed 2 of 2 deep suspends; run 1 stopped at the UART naming
       stall, before 4026 was added.
@@ -408,6 +408,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [ ] USB shutdown fix (the reboot panic with a USB stick: remove the xHCI host before its clocks go off; 7.3
       `0141`, 6.18 `post/0091`), posted 2026-12-07, both open: armbian/build#11758 (with CIX's xHCI resume fix
       as `cix-6.18/0072`) and cixtech/cix-linux-main#109.
+- [ ] cixtech/cix-linux-main#110 (issue, 2026-12-07): every CodeRabbit finding on CIX-owned patches from
+      armbian/build#11597 and #11761 in one list (41 items), plus the 4 fixes Armbian made to CIX code.
 - [ ] Probe-thread error fix (the Sky1 PCIe probe returned 0 when its kthread failed), posted 2026-12-02, both open:
       cixtech/cix-linux-main#107 (`4023` in patches-6.18, -7.0 and -7.3) and Sky1-Linux/linux-sky1#50 (`0142` and
       `0046`, linking #107).

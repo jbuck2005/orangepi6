@@ -2580,12 +2580,15 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   Nothing changes without systemd-networkd.
 - Board check (2026-12-07, 19:29 UTC): with the drop-in, 4 of 4 resumes over 2 boots were clean.
 
-## 2026-12-07: all three v2026.12.07 resume issues fixed on main; armbian/build#11761 approved
+## 2026-12-07: all three v2026.12.07 resume issues fixed on main; armbian/build#11761 approved; cix-linux-main#110
 
 - On main for the next release: the post-resume network gap (PR #176), the NVMe unsafe shutdown on a reboot after a
   resume (PR #174) and the xHCI ready timeouts on resume, with the USB reboot-panic fix. README's known issue and
   STATUS updated; STATUS gains an item for the network gap.
-- armbian/build#11761 is approved, with all 40 CodeRabbit review threads answered and resolved.
+- armbian/build#11761 is approved, with all 40 CodeRabbit review threads answered and resolved; the WIP label is off
+  and it is labelled Ready to merge.
+- cixtech/cix-linux-main#110: one issue with all 41 CodeRabbit findings on CIX-owned patches from armbian/build#11597
+  and #11761, plus the 4 fixes Armbian made to CIX code.
 
 ## Open items
 
@@ -2635,5 +2638,6 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   on a monitor). Both are hands-on.
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
+- CIX review findings: follow cixtech/cix-linux-main#110.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
