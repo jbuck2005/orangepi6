@@ -133,10 +133,16 @@
       **6.18.66 passed (2026-12-06)** the same way: 2 cycles, clean HDA resume, no power key, three PCIe links up,
       audio on both cards, warm reboot fine.
       Released in v2026.12.07 on both tracks.
-- [ ] Reboot panic on the release 7.3.7 with a USB stick plugged in (2026-12-07): at shutdown the usb-storage port
-      reset takes a synchronous external abort in `xhci_portsc_readl`, and `panic=10` resets the board. Cause: the
-      Sky1 USB glue shutdown gates the controller clocks while the xHCI root hub is still live. Fix (7.3 `0141`,
-      6.18 `post/0091`) removes the host before the clocks go off; board test pending.
+- [x] Reboot panic on the release 7.3.7 with a USB stick plugged in (2026-12-07): at shutdown the usb-storage port
+      reset takes a synchronous external abort in `xhci_portsc_readl`, and `panic=10` resets the board (1 in 4
+      reboots on the release with a read loop on the stick). Cause: the Sky1 USB glue shutdown gates the controller
+      clocks while the xHCI root hub is still live. Fix (7.3 `0141`, 6.18 `post/0091`) removes the host before the
+      clocks go off. **Passed on both kernels (2026-12-07):** 6 of 6 reboots on 7.3.7 and 5 of 5 on 6.18.66, clean.
+      Goes out in the next release.
+- [x] xHCI ready timeouts on resume (about 25 s per resume in v2026.12.07): the controller was taken out of D3 after
+      the power-lost check. CIX's Orange Pi fix (7.3 `0142`, 6.18 `post/0092`). **Passed on both kernels
+      (2026-12-07):** 2 of 2 deep suspends each with no timeouts (the release had 17 in the same test). Goes out in
+      the next release.
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 

@@ -2486,25 +2486,27 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   newer. Both tracks have the same glue code.
 - Fix (7.3 `0141`, 6.18 `post/0091`): the glue shutdown now unbinds xhci-plat from the host device before the
   resets and the clock gating, so `usb_remove_hcd()` disconnects the stick and waits for usb-storage to let go
-  while the clocks are still on. Builds clean on both trees; board test (reboot with a USB stick in) pending.
+  while the clocks are still on.
 - USB resume timeouts: deep-suspend resumes log `timeout waiting for xhci_ready` for the USB controllers (1 to 3
   on 2026-12-06, all 10 in a v2026.12.07 release test, about 2.5 s each). `cdnsp_controller_resume()` ran the
   power-lost check and the host restart before taking the controller out of D3. CIX fixed exactly this for the
   Orange Pi ("fix opi str usb timeout", cix-linux-main `0072`), which my series had missed. Added as 7.3 `0142`,
-  6.18 `post/0092`; builds clean on both trees, board test pending.
+  6.18 `post/0092`.
+- Board test of both fixes (branch at `702b1b2`, 2026-12-07): baseline on the release 7.3.7 kernel, 1 panic in 4
+  reboots with a USB stick plugged in and a read loop on it (SError in the `usb_stor_port_reset` path, 9:10 AM).
+  7.3.7 test kernel: 6 of 6 reboots clean with the read loop, 2 of 2 deep suspends with no `xhci_ready` timeouts
+  (the release had 17 in the same test), network carrier back within 4 s, vkmark 3558 before and 3572 after.
+  6.18.66 test kernel (222 patches): 5 of 5 reboots clean, 2 of 2 deep suspends with no timeouts, the stick reads at
+  36 MB/s, 14 USB buses, PCIe links up, vkmark 3525 and 3504. Both fixes pass on both tracks. (The uutils `dd` with
+  `iflag=direct` sometimes reports "IO error: Invalid input"; that is the userspace tool, not the kernel.)
 
 ## Open items
 
-- USB: board test of the reboot-panic fix (7.3 `0141`, 6.18 `post/0091`): several reboots and a poweroff with a
-  USB stick plugged in and mounted, on both kernels; and deep-suspend cycles with no `xhci_ready` timeouts (7.3
-  `0142`, 6.18 `post/0092`). Then offer it to Armbian `cix-p1` and CIX, whose glue has the
-  same shutdown code.
+- Resume: the network gap after the first resume; the NVMe unsafe shutdown on a reboot after a resume. (The xHCI
+  ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the next release.)
 
-- Resume: xHCI ready timeouts add about 25 s to every resume (fix in progress on its own branch); the network gap
-  after the first resume; the NVMe unsafe shutdown on a reboot after a resume.
-
-- USB: release 7.3.7 panics on reboot with a USB stick plugged in (`xhci_portsc_readl` abort at shutdown); find
-  the cause, check 6.18 and the current main build.
+- USB: offer the shutdown fix (7.3 `0141`) and CIX's resume fix to Armbian `cix-p1`, whose glue has the same
+  shutdown code; offer the shutdown fix to CIX. Both go out in the next release of mine.
 - Armbian: decide whether to port my suspend fixes (PCIe clocks, pin hogs, HDA resume) to Armbian `cix-p1`, whose
   6.18 `current` hangs on resume.
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver

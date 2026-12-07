@@ -225,10 +225,12 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   Check it with `cat /sys/devices/system/cpu/cpu10/cpufreq/scaling_max_freq`. Other boards may differ. For no failures at
   all under this load, cap all four big cores (`cpu{0,1,10,11}`) at 2.2 GHz instead.
   Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md).
-- **Reboot can panic with a USB stick plugged in (open, seen on 7.3.7):** at shutdown the usb-storage port reset
+- **Reboot can panic with a USB stick plugged in (v2026.12.07 and older):** at shutdown the usb-storage port reset
   takes a synchronous external abort in `xhci_portsc_readl`, and `panic=10` resets the board about 10 s later. The
-  board comes back on its own, but unmount and remove USB sticks before a reboot until this is fixed.
-- **After a suspend and resume (v2026.12.07):** USB takes about 25 s to come back (xHCI ready timeouts); the network
+  board comes back on its own. Fixed on `main` (7.3 `0141`, 6.18 `post/0091`) for the next release; until then,
+  unmount and remove USB sticks before a reboot.
+- **After a suspend and resume (v2026.12.07):** USB takes about 25 s to come back (xHCI ready timeouts; fixed on
+  `main` by 7.3 `0142`, 6.18 `post/0092`, for the next release); the network
   dropped for about 2 minutes once after the first resume and recovered by itself; and a warm reboot after a resume
   counts as an unsafe shutdown in the NVMe SSD's SMART data.
 - **LLMs on the GPU:** llama.cpp on panvk is slow (~1.7 tok/s) and prompt processing fails with
