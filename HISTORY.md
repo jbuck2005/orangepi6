@@ -2507,6 +2507,21 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   agree. Updated two stale "untested" lines: suspend/resume passed on 2026-12-06. HDMI audio stays untested
   (playback runs without errors, not yet heard on a monitor), as does a real DP monitor or dock. Tidied blank lines in the open items.
 
+## 2026-12-07: network gap after the first resume: what the logs show, and a watcher to find the layer
+
+- The release test's 2-minute network gap after the first deep-suspend resume (both kernels) leaves no trace in the
+  kernel logs: on both the first and the second resume, enp97s0 logs Link Down at suspend, Link Down then Link Up
+  (1 Gbps) at resume, with no r8169 error, TX timeout or PCIe fault, and the timing is the same in both cycles. So
+  the difference between the first resume and the second is not visible in r8169 or PCIe. The same gap on 7.3.7 and
+  6.18.66 (different r8169 versions) also points away from one driver version. On the release kernel the link came
+  back during the 22 s xHCI wait, before userspace ran; with the USB fix (PR #170) userspace runs first and the
+  link comes back about 4 s later.
+- New `tools/net-resume-watch.sh` runs N `rtcwake` cycles and logs, every second for 3 minutes after each resume,
+  carrier, the networkd state, the IPv4 address and default route, the gateway's ARP state, a ping to the gateway
+  and the RX/TX packet counters, plus (with tcpdump) the ARP requests and replies. That splits the cause into the NIC
+  receive path, the board's neighbour/route side, networkd, or the gateway/switch. Next: run it on main (with the
+  USB fix) within 2 minutes of boot, then fix the layer it shows on both tracks or with a networkd drop-in.
+
 ## Open items
 
 - Resume: the network gap after the first resume; the NVMe unsafe shutdown on a reboot after a resume. (The xHCI
