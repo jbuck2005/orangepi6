@@ -2454,6 +2454,17 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   `xhci_portsc_readl` during the usb-storage port reset at shutdown, then the `panic=10` reset. Recorded as an open
   bug. STATUS updated.
 
+## 2026-12-07: release v2026.12.07 prepared (deep suspend, kernel hardening)
+
+- Release v2026.12.07 replaces v2026.12.02 (same kernel versions, 7.3.7 and 6.18.66 LTS). It is built from main at
+  `<C short>` and carries the kernel hardening set (PRs #151, #154), the deep-suspend fixes on both tracks (PR #167:
+  7.3 `0136`-`0140`, 6.18 `post/0086`-`post/0090`), the SCMI clock fix (PR #138), the test-kernel slot (PR #145) and
+  the boot and build checklists (PR #139). 7.3.7: 138 patches, 6.18.66: 220. The unpublished v2026.12.04 was never
+  released; it predated the suspend fixes and is replaced by this one.
+- `kernel.conf` points `RELEASE_TAG_DEFAULT` at v2026.12.07 for both tracks; README, INSTALL, STATUS, docs/npu.md and
+  docs/packages.md name it. README lists the open reboot panic with a USB stick as a known issue.
+- Build: `VERIFIED v2026.12.07: <TO FILL IN>`. Release board test: <TO FILL IN>.
+
 ## Open items
 
 - USB: release 7.3.7 panics on reboot with a USB stick plugged in (`xhci_portsc_readl` abort at shutdown); find
@@ -2500,4 +2511,4 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
-  +2.5%); goes out with the next release. `HARDENING=speed` itself (all three switches off) is not measured.
+  +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
