@@ -2512,14 +2512,20 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - The USB reboot-panic fix (7.3 `0141`, 6.18 `post/0091`) was posted at 16:48 UTC as armbian/build#11758 and
   cixtech/cix-linux-main#109. STATUS upstream list updated.
 
+## 2026-12-07: armbian/build#11761: deep suspend for Armbian `current`
+
+- Posted at 17:12 UTC: the fix for the `current` (6.18) resume hang found earlier today. It brings to `cix-6.18` the
+  Sky1 PCIe driver, the ACPI pinctrl with the UART name fix (4026), CIX's 0070/0072 resume fixes and 4030 (HDA
+  resume). On `6.18.67-current-cix-p1`, run 1 stopped at the UART naming stall (before 4026 was added); run 2
+  passed 2 of 2 deep suspends. STATUS updated; the "decide whether to port" open item becomes "follow #11761".
+
 ## Open items
 
 - Resume: the network gap after the first resume; the NVMe unsafe shutdown on a reboot after a resume. (The xHCI
   ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the next release.)
 - USB: follow the shutdown fix upstream (armbian/build#11758, which also carries CIX's xHCI resume fix as
   `cix-6.18/0072`; cixtech/cix-linux-main#109). Both fixes go out in the next release of mine.
-- Armbian: decide whether to port my suspend fixes (PCIe clocks, pin hogs, HDA resume) to Armbian `cix-p1`, whose
-  6.18 `current` hangs on resume.
+- Armbian: follow armbian/build#11761 (deep suspend for `current`) through review.
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
   for now (7.3 `0139`, 6.18 `post/0089`).
