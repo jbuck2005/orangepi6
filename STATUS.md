@@ -127,7 +127,10 @@
       the links still stayed down. Cause found: under ACPI my PCIe driver never had its clocks, so nothing turned them
       back on at resume. Fixed by 7.3 `0138` and 6.18 `post/0088` (resume works on 7.3). A power key that read as
       held (pad without its ACPI pull-up) then made logind power off after each resume; fixed by 7.3 `0139` and 6.18
-      `post/0089`. Board test pending.
+      `post/0089`. With the hogs the HDA codec is found, and its resume then faulted (SError); fixed by 7.3 `0140` and
+      6.18 `post/0090`. **7.3.7 passed (2026-12-06):** 2 deep-suspend cycles with a clean HDA resume, no spurious
+      power key, all three PCIe links up, audio playing on the analog and HDMI/DP outputs; a warm reboot was fine.
+      6.18 board test pending.
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 
