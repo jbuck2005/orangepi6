@@ -319,7 +319,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       firmware, without the VR retry string; `bench/FIRMWARE-20261118-DIFF.md`.) `bench/SPI-FLASH-RECOVERY.md` stays
       as reference only.
 
-## Upstream submissions (state on 2026-12-06)
+## Upstream submissions (state on 2026-12-07)
 - [x] armbian/build#11597 (merged 2026-12-05 18:33 UTC by igorpecovnik): "cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink"; the 21
       CIX patches this repo carries on 6.18.64, plus the DisplayPort no-sink fix, for Armbian's 6.18 `current`.
       Its review found bugs in the CIX rx8900 RTC, cpuinfo model-name and DP-HDMI bridge code that my copies share;
@@ -332,8 +332,12 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       Merged the next day, so Armbian's 6.18 `current` for `cix-p1` now carries the CIX fixes and the DP no-sink fix.
       Board test of that merged kernel (`6.18.66-current-cix-p1`, 2026-12-07): deep-suspend resume hangs, even with
       the system on NVMe. The firmware resume is fine, then the kernel stalls (RCU stall on CPUs 2 and 5) and hangs.
-      It lacks my PCIe clock, pin hog and HDA resume fixes (7.3 `0138`-`0140`, 6.18 `post/0088`-`0090`); porting
-      them to Armbian is a possible follow-up (Armbian keeps 6.18 unchanged until 7.3 is LTS, so likely to edge).
+      It lacks my PCIe clock, pin hog and HDA resume fixes (7.3 `0138`-`0140`, 6.18 `post/0088`-`0090`); the fix is
+      posted as armbian/build#11761 (below).
+- [ ] armbian/build#11761 (open, 2026-12-07): deep suspend for Armbian `current` (`cix-6.18`). Brings the Sky1 PCIe
+      driver, the ACPI pinctrl with the UART name fix (4026), CIX's 0070/0072 resume fixes and 4030 (HDA resume).
+      Board-tested on `6.18.67-current-cix-p1`: run 2 passed 2 of 2 deep suspends; run 1 stopped at the UART naming
+      stall, before 4026 was added.
 - [x] Board test of the #11597 build (`6.18.65-current-cix-p1`) on firmware 20261118: **the kernel is not at
       fault.** It locked up at about 49 s (hard LOCKUP on cpu 0 just after userspace starts) only because my test GRUB entry
       inherited the generic image's `/etc/default/grub`, which lacks `clk_ignore_unused` (the generic
@@ -383,6 +387,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       (https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/; not yet in tip or mainline). 6.18
       doesn't need it (no SIS_UTIL limit in `select_idle_capacity()` there). Armbian `cix-7.3` and
       cixtech/cix-linux-main#105 still carry the stop-gap (4017).
+- [ ] USB shutdown fix (the reboot panic with a USB stick: remove the xHCI host before its clocks go off; 7.3
+      `0141`, 6.18 `post/0091`), posted 2026-12-07, both open: armbian/build#11758 (with CIX's xHCI resume fix
+      as `cix-6.18/0072`) and cixtech/cix-linux-main#109.
 - [ ] Probe-thread error fix (the Sky1 PCIe probe returned 0 when its kthread failed), posted 2026-12-02, both open:
       cixtech/cix-linux-main#107 (`4023` in patches-6.18, -7.0 and -7.3) and Sky1-Linux/linux-sky1#50 (`0142` and
       `0046`, linking #107).

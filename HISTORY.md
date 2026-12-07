@@ -2507,29 +2507,47 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   agree. Updated two stale "untested" lines: suspend/resume passed on 2026-12-06. HDMI audio stays untested
   (playback runs without errors, not yet heard on a monitor), as does a real DP monitor or dock. Tidied blank lines in the open items.
 
-## 2026-12-07: network gap after the first resume: what the logs show, and a watcher to find the layer
+## 2026-12-07: USB shutdown fix posted upstream
 
-- The release test's 2-minute network gap after the first deep-suspend resume (both kernels) leaves no trace in the
-  kernel logs: on both the first and the second resume, enp97s0 logs Link Down at suspend, Link Down then Link Up
-  (1 Gbps) at resume, with no r8169 error, TX timeout or PCIe fault, and the timing is the same in both cycles. So
-  the difference between the first resume and the second is not visible in r8169 or PCIe. The same gap on 7.3.7 and
-  6.18.66 (different r8169 versions) also points away from one driver version. On the release kernel the link came
-  back during the 22 s xHCI wait, before userspace ran; with the USB fix (PR #170) userspace runs first and the
-  link comes back about 4 s later.
+- The USB reboot-panic fix (7.3 `0141`, 6.18 `post/0091`) was posted at 16:48 UTC as armbian/build#11758 and
+  cixtech/cix-linux-main#109. STATUS upstream list updated.
+
+## 2026-12-07: armbian/build#11761: deep suspend for Armbian `current`
+
+- Posted at 17:12 UTC: the fix for the `current` (6.18) resume hang found earlier today. It brings to `cix-6.18` the
+  Sky1 PCIe driver, the ACPI pinctrl with the UART name fix (4026), CIX's 0070/0072 resume fixes and 4030 (HDA
+  resume). On `6.18.67-current-cix-p1`, run 1 stopped at the UART naming stall (before 4026 was added); run 2
+  passed 2 of 2 deep suspends. STATUS updated; the "decide whether to port" open item becomes "follow #11761".
+
+## 2026-12-07: network gap after the first resume: a networkd race on the carrier drop
+
+- The release test's 2-minute network gap after the first deep-suspend resume (once per kernel) leaves no trace in
+  the kernel logs: on every resume enp97s0 logs Link Down, then Link Up at 1 Gbps, with no r8169 error, TX timeout
+  or PCIe fault, the same in the first and second cycles and on both kernels.
 - New `tools/net-resume-watch.sh` runs N `rtcwake` cycles and logs, every second for 3 minutes after each resume,
-  carrier, the networkd state, the IPv4 address and default route, the gateway's ARP state, a ping to the gateway
-  and the RX/TX packet counters, plus (with tcpdump) the ARP requests and replies. That splits the cause into the NIC
-  receive path, the board's neighbour/route side, networkd, or the gateway/switch. Next: run it on main (with the
-  USB fix) within 2 minutes of boot, then fix the layer it shows on both tracks or with a networkd drop-in.
+  carrier, the networkd state, the IPv4 address and route, the gateway's ARP state, a ping to the gateway and the
+  RX/TX counters, plus an ARP capture and networkd's journal.
+- Board run on release 7.3.7 (2 fresh boots, 4 resumes, first resume at 22-25 s of uptime, still with the 17 xHCI
+  ready timeouts): no gap; ping failed only in the first second after each resume. But on one first resume networkd
+  logged the same error as the release test: it dropped the DHCP leases on the carrier drop, an RA arrived in the
+  same instant, and "Failed to configure NDisc route ... Nexthop id does not exist" put the link in networkd's
+  Failed state. That time the DHCPv4 lease came back 0.1 s later and the network stayed up; in the release test it
+  went with the 2-minute outage. So the gap is a networkd race on the resume's carrier drop, not r8169, PCIe or the
+  slow USB resume, and it is intermittent.
+- Fix: `install.sh stage` now adds `IgnoreCarrierLoss=15s` as a drop-in to the networkd `.network` file of each
+  r8169 port (`50-orangepi6-resume.conf`), so networkd keeps its configuration through the carrier drop (the link
+  is back within about 12 s of resume) and the race can't happen. The kernel package's purge removes it.
+  Nothing changes without systemd-networkd.
+
 
 ## Open items
 
-- Resume: the network gap after the first resume; the NVMe unsafe shutdown on a reboot after a resume. (The xHCI
+- Resume: board check of the networkd carrier drop-in (no "Lost carrier" teardown, no NDisc route failure over 4
+  resumes); the NVMe unsafe shutdown on a reboot after a resume. (The xHCI
   ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the next release.)
-- USB: offer the shutdown fix (7.3 `0141`) and CIX's resume fix to Armbian `cix-p1`, whose glue has the same
-  shutdown code; offer the shutdown fix to CIX. Both go out in the next release of mine.
-- Armbian: decide whether to port my suspend fixes (PCIe clocks, pin hogs, HDA resume) to Armbian `cix-p1`, whose
-  6.18 `current` hangs on resume.
+- USB: follow the shutdown fix upstream (armbian/build#11758, which also carries CIX's xHCI resume fix as
+  `cix-6.18/0072`; cixtech/cix-linux-main#109). Both fixes go out in the next release of mine.
+- Armbian: follow armbian/build#11761 (deep suspend for `current`) through review.
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
   for now (7.3 `0139`, 6.18 `post/0089`).
