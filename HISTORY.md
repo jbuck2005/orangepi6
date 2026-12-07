@@ -2355,6 +2355,17 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   13:57 UTC. Afterwards igorpecovnik and EvilOlaf agreed to leave Armbian's 6.18 `current` kernel alone until 7.3 is
   announced as LTS, so further CIX fixes for Armbian target `cix-7.3` (edge). STATUS updated; open item removed.
 
+## 2026-12-07: GRUB without os-prober; suspend fixes pass on 7.3.7
+
+- A USB stick left plugged into the board made `update-grub` (through `os-prober`) add GRUB entries for the OS on it.
+  They lacked the sky1 options, and the boot checklist refused the next boot. The board's GRUB now has
+  `GRUB_DISABLE_OS_PROBER=true`; INSTALL's "stop GRUB writing UEFI variables" section and docs/BOOT-PREFLIGHT.md now
+  recommend it.
+- The deep-suspend fixes on branch `fix/pinctrl-suspend-acpi` (pinctrl, PCIe, pin hogs and the HDA resume fix
+  `49914a8`) passed on 7.3.7 on 2026-12-06: two deep-suspend cycles with a clean HDA resume, no spurious power key,
+  all three PCIe links up, audio on the analog and HDMI/DP outputs, and a clean warm reboot. The 6.18 test is
+  pending; details are recorded on that branch and come to main with it.
+
 ## Open items
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).

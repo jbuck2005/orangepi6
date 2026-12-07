@@ -123,6 +123,15 @@ supported. That is expected: on the Armbian kernel `efibootmgr`, the EFI RTC and
 Boot order and boot entries can still be changed in firmware setup (Esc at power-on). To undo: delete the `.cfg`
 file, run `sudo update-grub`, and set the debconf value back to `true`.
 
+Also stop `update-grub` from adding entries for other systems it finds, such as an OS on a plugged-in USB stick
+(`os-prober`). Those entries come and go with whatever is plugged in, carry none of the options above, and on my
+board one made the boot checklist (`scripts/preflight-boot.sh`) refuse the next boot:
+
+```bash
+echo 'GRUB_DISABLE_OS_PROBER=true' | sudo tee /etc/default/grub.d/99-sky1-no-os-prober.cfg
+sudo update-grub
+```
+
 ## 4. Run the setup script
 From Armbian, as your normal user (not root):
 ```bash
