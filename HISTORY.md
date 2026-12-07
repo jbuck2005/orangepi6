@@ -2519,10 +2519,35 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   resume). On `6.18.67-current-cix-p1`, run 1 stopped at the UART naming stall (before 4026 was added); run 2
   passed 2 of 2 deep suspends. STATUS updated; the "decide whether to port" open item becomes "follow #11761".
 
+## 2026-12-07: NVMe unsafe shutdown on a reboot after a resume: the board resets at the watchdog handover (7.3)
+
+- The release finding (a warm reboot after a deep-suspend resume adds 1 to the NVMe SMART Unsafe Shutdowns, both
+  kernels) is not the NVMe driver. At suspend the drive is shut down properly (ASPM is off behind the Cadence root
+  port, so `nvme_suspend()` takes the full-shutdown path) and resume resets the controller; a power-off after a
+  resume logged "shutdown complete in 42 ms".
+- The one serial capture of a reboot after a resume (7.3.7 test kernel `00abcce`, 2026-12-04) shows the board reset
+  at "watc...", the start of systemd's "watchdog did not stop!" line when it hands the hardware watchdog over for the
+  reboot. No `systemd-shutdown` lines, no NVMe "shutdown complete", no "reboot: Restarting system" follow. Reboots
+  without a suspend first finish that line and run the kernel shutdown to the end.
+- Fix (7.3 `0143`): `sbsa_gwdt` now remembers the offset (WOR) it writes, and at resume logs what
+  the firmware left if it differs, disables the watchdog, writes the offset back and re-enables it only if it was
+  running; `start` also restores the offset. Before, resume only re-enabled it and trusted WOR. Builds clean (clang,
+  W=1) on both release source trees. The 6.18 track is frozen as of 2026-12-07, so its copy of the fix is kept
+  outside the build in `patches/6.18-untested/` (compile-checked, never applied by the build). Details in docs/nvme-warm-reboot.md.
+- Board test (2026-12-07, Ottawa time): on the release 7.3.7 kernel one suspend and a reboot reproduced it (Unsafe
+  Shutdowns 621 after the resume, 622 after the reboot; the serial log resets 0.1 s into the shutdown with no NVMe
+  "shutdown complete"). The 7.3.7 test kernel with `0143` passed: after every resume it logged "resume: firmware left
+  WCS 0x0 WOR 0x0 (Linux left 0x0, 0x12a05f200), restoring", so the firmware zeroes the offset over sleep (with WOR 0,
+  the next enable fires at once). 3 of 3 suspend-and-reboot cycles plus a control reboot reached "nvme nvme0: shutdown
+  complete" (52 to 79 ms) and "reboot: Restarting system"; Unsafe Shutdowns stayed at 622 throughout. systemd has no
+  runtime watchdog here (RuntimeWatchdogUSec=0); it starts the watchdog only for the 10 min reboot watchdog at shutdown,
+  which is why only reboots after a resume were hit.
+
 ## Open items
 
-- Resume: the network gap after the first resume; the NVMe unsafe shutdown on a reboot after a resume. (The xHCI
-  ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the next release.)
+- Resume: the network gap after the first resume. (The NVMe unsafe shutdown on a reboot after a resume is fixed by
+  7.3 `0143`, board tested, in the next release. The xHCI ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the
+  next release.)
 - USB: follow the shutdown fix upstream (armbian/build#11758, which also carries CIX's xHCI resume fix as
   `cix-6.18/0072`; cixtech/cix-linux-main#109). Both fixes go out in the next release of mine.
 - Armbian: follow armbian/build#11761 (deep suspend for `current`) through review.
