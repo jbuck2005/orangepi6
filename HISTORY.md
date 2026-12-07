@@ -2523,12 +2523,15 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 
 - James froze the 6.18 track: no further updates, releases keep 6.18.66, and new kernel fixes go to kernel 7 only.
   Armbian is expected to drop its 6.18 kernel at the end of the year.
-- New docs/KERNEL-6.18-FROZEN.md lists the fixes that would apply to 6.18 but are not carried, starting with the
-  6.18.67 stable bump and the watchdog resume fix (7.3 `0143`). README and STATUS link it.
+- New `patches/6.18-untested/` (James: offer untested ports): 6.18.66 ports of kernel 7 fixes made after the freeze,
+  compile-checked only, not board-tested, use at your own risk. No script applies it; `tests/test-untested-patches.sh`
+  checks that. First patch: the watchdog resume fix (7.3 `0143`); its README also lists the 6.18.67 stable bump as
+  not carried. README and STATUS link the folder.
 
 ## Open items
 
-- 6.18 frozen: add each new kernel 7 fix that would apply to 6.18 to docs/KERNEL-6.18-FROZEN.md.
+- 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
+  first) and list it in that folder's README.
 - Resume: the network gap after the first resume; the NVMe unsafe shutdown on a reboot after a resume. (The xHCI
   ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the next release.)
 - USB: follow the shutdown fix upstream (armbian/build#11758, which also carries CIX's xHCI resume fix as

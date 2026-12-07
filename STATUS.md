@@ -3,8 +3,9 @@
 ## Kernel 6.18 track frozen (2026-12-07)
 - [x] James's decision: no more updates to the 6.18 track. Releases keep 6.18.66 as it is; new kernel fixes go to
       kernel 7 only. Armbian is expected to drop 6.18 at year end.
-- Fixes that would apply to 6.18 but are not carried (starting with the 6.18.67 bump and the watchdog resume fix,
-  7.3 `0143`): [docs/KERNEL-6.18-FROZEN.md](docs/KERNEL-6.18-FROZEN.md).
+- [x] Fixes that would apply to 6.18 but are not carried: [patches/6.18-untested/](patches/6.18-untested/), with
+      6.18 ports that are compile-checked only, not board-tested, and never applied by any script (James,
+      2026-12-07). First: the watchdog resume fix (7.3 `0143`); the 6.18.67 stable bump is listed there too.
 
 ## Phase 1: GPU (working, 2026-11-18)
 - [x] Diagnosis: the generic Armbian 6.18 kernel has no panthor driver, boots ACPI, and leaves the GPU unbound with no `/dev/dri`.
