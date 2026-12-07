@@ -2337,6 +2337,84 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - `rtcwake` wakes the board from deep suspend with no RTC cell fitted, so suspend tests no longer need someone at
   the board. STATUS updated (the #11681 item and the untested list).
 
+## 2026-12-04: deep suspend reset the board on my kernels: pinctrl read outside its registers
+
+- `rtcwake -m mem` reset the board within about 10 s on the release kernel 7.3.7 (no firmware suspend handshake on
+  serial), while Armbian edge 7.3.7 suspended and resumed cleanly. A 6.18.66 test boot with `no_console_suspend`
+  showed the cause: an Oops in `sky1_pinctrl_suspend()` (late suspend phase, a translation fault at
+  `base + 0xffffffff`), then `panic=10` rebooted the board.
+- Cause: the Sky1 pinctrl driver's context save and restore (from the Sky1 patches, both tracks) walk every pad and
+  access `base + pin_regs[i]`, but probe leaves `pin_regs[i]` at -1 for every pad no pin group names, which under
+  ACPI is most of them. Armbian's `cix-7.3` driver has no context save, so it never touches those pads.
+- First fix (`281086f`): save and restore only the pads that have a register offset. On the board (7.3) the suspend
+  side was then clean (firmware handshake, RTC wake at 30 s), but resume hung: the two PCIe controllers of the NIC
+  ports never got their links back ("Link up" missing, about 1 s each), the NVMe controller's resume never started,
+  and 13 s later the hard-lockup detector fired on a CPU stuck in a bus access. Armbian edge brings all three links
+  up in about 0.3 s each.
+- The restore was the likely culprit: the context copy keeps only the mux bits (it masks the configuration bits out),
+  so the restore cleared the pull and drive-strength bits of every pad the driver had set up, and under ACPI there
+  are no pinctrl states that could put them back. Fix now, both tracks (7.3 `0136`, 6.18 `post/0086`, replacing the
+  first version): under ACPI no context copy at all, the firmware's pads are left as they are (Armbian's `cix-7.3`
+  driver has none either); DT boots skip the pads without a register offset. Both patches apply without fuzz to the
+  patched driver of each track; board test (2 deep suspends per kernel) pending.
+- With `791dddd` (7.3) the suspend side stays clean, but resume still fails: the NIC controllers again come back
+  without "Link up", then the NVMe controller's PHY times out enabling its APB clock over SCMI ("timed out in resp",
+  "phy init failed --> -110", "failed to resume noirq: error -110"), and a CPU locks up 12.5 s later. My Sky1 PCIe
+  driver, the PCIe PHY driver, the GPIO driver and the mailbox match Armbian's in every function on that path
+  (except the host restore routine), so the difference is most likely the order the devices resume in. Both tracks
+  now build with `PM_DEBUG`, `PM_ADVANCED_DEBUG` and `PM_SLEEP_DEBUG` (as Armbian's configs), so
+  `/sys/power/pm_print_times` can log every device callback in order on my kernels as it can on Armbian's.
+- The `pm_print_times` run (7.3, `482890a`) showed the same order as Armbian edge, and every PCIe controller's noirq
+  resume returning 0, but still no link trained and the noirq resume of the PCI devices below never returned. The
+  remaining difference on that path is PERST#: under ACPI my driver maps the PERST# GPIO and asserts it in noirq
+  suspend, then deasserts it during noirq resume; that GPIO controller (cdns-gpio) restores its registers only in the
+  early resume phase, after noirq, so the endpoints stayed in reset while the links were trained. The CIX vendor
+  driver Armbian uses never takes that GPIO under ACPI. Fix, both tracks (7.3 `0137`, 6.18 `post/0087`): under ACPI
+  PERST# is left alone across system sleep (device-tree boots unchanged), and a link still down after the host
+  restore now logs "link not up after resume" instead of passing silently. Both patches apply without fuzz to the
+  patched driver of each track; board test (2 deep suspends) pending. Next suspect if the links still stay down: the
+  host restore routine (mine is the non-HPA Cadence one that trains the links at probe, the vendor's the HPA one).
+- `a71dfca` on the board (7.3): the links still stayed down ("link not up after resume" on all three controllers,
+  PHY ready each time), then the noirq resume of the root ports stalled a CPU. A normal warm reboot with it was fine.
+  Comparing the drivers again: under ACPI my driver never had its clocks. It binds to a platform device named
+  `sky1-pcie.N.auto`, while the Sky1 ACPI clock driver registers the controller clocks under the ACPI device name
+  (`CIXH2020:02`), so the lookup by device name found nothing and axi_clk, apb_clk and refclk_b were NULL. At boot the
+  firmware leaves them running; across deep suspend the AXI and APB clocks are off at resume and nothing turned them
+  back on, which explains both the dead links and the stalled register read. The vendor driver looks the clocks up
+  by the ACPI name. Fix, both tracks (7.3 `0138`, 6.18 `post/0088`): the same lookup (a missing clock stays NULL with
+  a warning), and when a link is still down after resume the devices behind it are marked disconnected, so their
+  resume fails instead of stalling the CPU. Both patches apply without fuzz to the patched driver of each track. The
+  host restore routines differ only in register layout naming (the Sky1 patches moved the Cadence core to the Sky1
+  offsets), so I did not port the vendor's HPA routine; board test (2 deep suspends) pending.
+- `00abcce` on the board (7.3): resume works (all three links up, NVMe and NICs back, NIC up, NVMe at 1.0-1.1 GB/s,
+  DP connected, vkmark ran across a suspend). But after every resume logind logged "Power key pressed short" and
+  powered the board off. The only input events were on gpio-keys (the power key): released at suspend, pressed at
+  resume, with no interrupt on the line. The key read as held all the time: debugfs showed the active-low power key
+  line idling low. Cause: my kernels apply none of the ACPI pin group resources. The firmware hands the board's GPIO
+  pads, with their mux and pull-ups, to `\_SB.PVC5`, a device with nothing but PinGroupFunction resources
+  ("pinctrl_hog_s0", "pinctrl_hog_s5"; the power key pad SFI_GPIO1 is in the S5 one), so the pad never got its
+  pull-up. Armbian applies these groups through CIX's ACPI pinctrl support (cix-7.3 `0048`). Fix, both tracks (7.3
+  `0139`, 6.18 `post/0089`): the Sky1 pinctrl driver applies the groups of such pin-only devices at probe and at
+  resume; groups taken by peripherals stay with the firmware. Both patches apply without fuzz.
+  (A first guess, clearing stale GPIO interrupt status, was pushed and reverted: the line had no interrupt at all.)
+- `d39c72b` on the board (7.3): the hog groups applied (14 + 17 pads), the power key line read high, logind was back
+  at its defaults. But the rule also caught the sound card (`\_SB.SNDC`, 4 pads), and the first resume died with an
+  SError in the HDA controller's resume (`cix_ipbloq_hda_resume` sending its init verbs). Revised, both tracks (same
+  patch numbers): only the `pinctrl_hog_*` groups of pin-only devices, applied once at probe as CIX's support does
+  when such a device binds (no re-apply at resume).
+- `53531d1` on the board (7.3): the same HDA SError on the first resume, so the sound card group was not the cause.
+  The hogs power the codec: with them the HDA controller finds its ALC269 (before: "no codecs found"), and that
+  exposes a bug in the CIX HDA driver's resume: it sends the board's init verbs right after
+  `pm_runtime_force_resume()`, which leaves a controller that was runtime-suspended (idle audio) suspended with its
+  clocks off, so the first register access faulted. Fix, both tracks (7.3 `0140`, 6.18 `post/0090`): send them on
+  resume only to a running, runtime-active controller, else from its next runtime resume. Armbian's reworked driver
+  sends no init verbs on resume at all.
+- `49914a8` on the board (7.3.7, 2026-12-06): **passed.** Two deep-suspend cycles, each with a clean HDA resume, no
+  spurious power key, all three PCIe links up, and audio playing on the analog and HDMI/DP outputs; a warm reboot
+  was fine too.
+- The same build on 6.18.66 (2026-12-06): **passed.** Two suspend cycles with a clean HDA resume, no spurious power
+  key, three PCIe links up, audio on both cards, and a clean warm reboot. Both tracks pass.
+
 ## 2026-12-04: armbian/build#11597 ready for review
 
 - All 21 CodeRabbit review threads on armbian/build#11597 (the CIX 6.18 fixes for Armbian `current`) were answered
@@ -2363,10 +2441,14 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   recommend it.
 - The deep-suspend fixes on branch `fix/pinctrl-suspend-acpi` (pinctrl, PCIe, pin hogs and the HDA resume fix
   `49914a8`) passed on 7.3.7 on 2026-12-06: two deep-suspend cycles with a clean HDA resume, no spurious power key,
-  all three PCIe links up, audio on the analog and HDMI/DP outputs, and a clean warm reboot. The 6.18 test is
-  pending; details are recorded on that branch and come to main with it.
+  all three PCIe links up, audio on the analog and HDMI/DP outputs, and a clean warm reboot. 6.18.66 passed the
+  same way the same day; details in the 2026-12-04 deep-suspend entry above.
 
 ## Open items
+
+- Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
+  rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
+  for now (7.3 `0139`, 6.18 `post/0089`).
 
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
