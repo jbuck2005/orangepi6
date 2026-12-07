@@ -1148,6 +1148,7 @@ Docs brought up to date with the 2026-11-28/29 work (no code changes):
   - The procedure: `docs/RELEASE-PROCESS.md`. Not used for v2026.11.29 (built from main before this change).
 - For users: once a kernel is installed, `setup.sh` steps other than `check` and `npu` need `KERNEL_TRACK=...` again,
   and a tree made before this change is remade once (it has no stamp).
+
 ## 2026-11-29: the boot confirm survives a quick reboot (`sky1-grubenv`)
 
 Fixes the open item "`sky1_pending` still set after a confirmed boot". In the v2026.11.29 6.18 release test, two
@@ -1703,6 +1704,7 @@ the fixed-regulator and DP checks; 6.18.66 also showed the HDA pool panic, fixed
   being fixed; `tools/reboot-cycle.sh stop` misses an already-running cycle service. Details go in each branch's
   own HISTORY entry when it merges.
 - STATUS headings brought up to date (NVMe fixed and released; upstream state as of 2026-12-02).
+
 ## 2026-12-02: review of the install, build and test scripts
 
 - **Boot logger wrote to the raw disk on trust.** The initrd carried `DEV=/dev/<kernel name>` and an offset and
@@ -1781,6 +1783,7 @@ the fixed-regulator and DP checks; 6.18.66 also showed the HDA pool panic, fixed
   `dma_range_map`) and declare that as the pool. The probe fails, rather than use memory the driver does not own, if
   none is available. The boot log line is now "RSVL: 7MB DMA pool at ... (bus ...; firmware suggested 0xd0700000)".
   Compiled for arm64 on both trees with W=1, no warnings; under board test (commit cb75a46).
+
 ## 2026-12-02: review fixes for the kernel patch sets (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`)
 
 A review of both patch tracks on the 7.3.7 / 6.18.66 bump found two high and about twenty medium problems. The
@@ -2296,6 +2299,26 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - The hardening tests ran the code without errexit and pipefail, so they missed it. They now run it under the
   script's own settings, and also source the whole `install.sh` and call it as `arm` does, with no file (both
   checks fail on the old code).
+
+## 2026-12-04: armbian/build#11672 and #11673 merged
+
+- igorpecovnik merged both Armbian PRs at 11:11 UTC: #11673 (the GPU not DMA-coherent under ACPI, 4024/4025) and
+  #11672 (the `cix-p1` edge UART names, 4026). Armbian's `cix-p1` kernels now carry both fixes. STATUS updated.
+
+## 2026-12-04: build checklist reads free space before the build folder exists (PR #156)
+
+- `preflight-build.sh` ran `df` on `WORK`, which a first build has not made yet, so the free-space check failed with
+  an empty value. It now measures the nearest folder that exists, and says so plainly when the free space cannot be
+  read. Tests in `tests/test-preflight-build.sh`; docs/BOOT-PREFLIGHT.md updated.
+
+## 2026-12-04: hardened 6.18.66 from main boots on the board
+
+- The hardened 6.18.66 test kernel built from main (37208dc) booted cleanly at 11:40 UTC with all 8 hardening options
+  in effect, `init_on_alloc` included: NPU 567 runs/s (inside its usual 530-700), vkmark 3591, all 3 devfreq devices
+  up, peak 50 C, only the usual ACPI and TPM boot messages. Recorded in docs/HARDENING.md and STATUS.
+- Open items: removed two stale lines (the hardening "failed the bar" note, replaced by the accepted result, and the
+  test-kernel slot PR #145, merged).
+
 ## 2026-12-02: kernel 7.4-rc5 forward port (exploratory)
 
 - Branch `kernel/7.4-rc-explore`: my kernel 7 series forward-ported from 7.3.7 to mainline v7.4-rc5 in
@@ -2317,24 +2340,33 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   is unchanged.
 - Not built natively or booted yet: that needs the board (one-shot GRUB entry, serial on).
 
-## 2026-12-04: armbian/build#11672 and #11673 merged
+## 2026-12-03: kernel 7.4-rc5 first boot; SCMI perf domains fixed
 
-- igorpecovnik merged both Armbian PRs at 11:11 UTC: #11673 (the GPU not DMA-coherent under ACPI, 4024/4025) and
-  #11672 (the `cix-p1` edge UART names, 4026). Armbian's `cix-p1` kernels now carry both fixes. STATUS updated.
+- First boot of the 7.4.0-rc5 build (branch `kernel/7.4-rc-explore`): it boots to login; NVMe hand-off, Panthor
+  (vkmark 3808), both NICs, USB, RTC and cpufreq work, with no oops or warning.
+- One failure: the SCMI perf protocol was never used (7.3.7 logs `Failed to get FC for protocol 13`, 7.4 nothing),
+  so the NPU failed with `Failed to get perf domain` (no `/dev/aipu`) and the GPU devfreq got no perf domain.
+  Cause: 7.4's SCMI bus creates the `perf` device only for a node with `#power-domain-cells`, and the CIX ACPI SCMI
+  node has none. `0006` now keeps the perf device on ACPI nodes. Compile-checked; waiting for the next boot.
 
-## 2026-12-04: build checklist reads free space before the build folder exists (PR #156)
+## 2026-12-04: kernel 7.4-rc5 port: perf fix confirmed, rebased on main, hardening and the SCMI clock fix
 
-- `preflight-build.sh` ran `df` on `WORK`, which a first build has not made yet, so the free-space check failed with
-  an empty value. It now measures the nearest folder that exists, and says so plainly when the free space cannot be
-  read. Tests in `tests/test-preflight-build.sh`; docs/BOOT-PREFLIGHT.md updated.
+- Second boot of the 7.4.0-rc5 test kernel with the `0006` perf fix (2026-12-03): 12 SCMI perf domains registered,
+  the protocol 13 fastchannel lines are back, the NPU probes (`/dev/aipu` root:render 0660, MobileNetV2 667.6 runs/s),
+  devfreq works on the GPU, NPU and VPU devices, vkmark 3779, no oops, warning or BUG.
+- Branch `kernel/7.4-rc-explore` rebased on main (the `kernel.conf` hardening and rc-tag settings both kept). The
+  hardening options apply to the 7.4rc track and all stay set after `olddefconfig` on 7.4-rc5.
+- 7.3's `0135` (SCMI clocks kept on under ACPI) is carried as 7.4-rc5 `0136` and applies as-is. Not booted yet with
+  hardening and `0136`.
 
-## 2026-12-04: hardened 6.18.66 from main boots on the board
+## 2026-12-04: kernel 7.4-rc5 with hardening and `0136` boots, with and without `clk_ignore_unused`
 
-- The hardened 6.18.66 test kernel built from main (37208dc) booted cleanly at 11:40 UTC with all 8 hardening options
-  in effect, `init_on_alloc` included: NPU 567 runs/s (inside its usual 530-700), vkmark 3591, all 3 devfreq devices
-  up, peak 50 C, only the usual ACPI and TPM boot messages. Recorded in docs/HARDENING.md and STATUS.
-- Open items: removed two stale lines (the hardening "failed the bar" note, replaced by the accepted result, and the
-  test-kernel slot PR #145, merged).
+- Two test-slot boots of `kernel/7.4-rc-explore` at 7da79ee, the board back on 7.3.7 at 12:19 UTC. Normal command
+  line: hardening in effect, NPU 561 runs/s, vkmark 3782, 3 devfreq devices, 7 cpufreq policies, peak 52 C. Without
+  `clk_ignore_unused`: no hang and every device up (NICs, NVMe, displays, GPU, NPU, devfreq), NPU 520 runs/s,
+  vkmark 3752, peak 52 C, so `0136` covers the SCMI clocks on 7.4-rc5 too.
+- A USB hub needed a couple of enumeration retries; 6.18.66 did the same earlier that morning, so it is most likely
+  not the port. docs/KERNEL-7.4-RC.md updated.
 
 ## 2026-12-04: cixtech/cix-linux-main#108: SCMI perf device dropped under ACPI on 7.4
 
@@ -2526,14 +2558,8 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   README, INSTALL and STATUS name v2026.12.07 as the latest release and the `--prebuilt` default, and the USB items
   agree. Updated two stale "untested" lines: suspend/resume passed on 2026-12-06. HDMI audio stays untested
   (playback runs without errors, not yet heard on a monitor), as does a real DP monitor or dock. Tidied blank lines in the open items.
-## 2026-12-03: kernel 7.4-rc5 first boot; SCMI perf domains fixed
 
-- First boot of the 7.4.0-rc5 build (branch `kernel/7.4-rc-explore`): it boots to login; NVMe hand-off, Panthor
-  (vkmark 3808), both NICs, USB, RTC and cpufreq work, with no oops or warning.
-- One failure: the SCMI perf protocol was never used (7.3.7 logs `Failed to get FC for protocol 13`, 7.4 nothing),
-  so the NPU failed with `Failed to get perf domain` (no `/dev/aipu`) and the GPU devfreq got no perf domain.
-  Cause: 7.4's SCMI bus creates the `perf` device only for a node with `#power-domain-cells`, and the CIX ACPI SCMI
-  node has none. `0006` now keeps the perf device on ACPI nodes. Compile-checked; waiting for the next boot.
+## 2026-12-07: kernel 7.4-rc6 port with the deep-suspend and USB fixes
 
 ## 2026-12-07: USB shutdown fix posted upstream
 
@@ -2670,6 +2696,16 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 ## 2026-12-04: cixtech/cix-linux-main#108: SCMI perf device dropped under ACPI on 7.4
 
 - Reported upstream with the tested `0006` fix inline. docs/KERNEL-7.4-RC.md links it.
+- Branch `kernel/7.4-rc-explore` rebased on main (2f518cb) and moved from v7.4-rc5 to v7.4-rc6, the newest 7.4
+  release candidate: `KV=7.4.0-rc6`, `KERNEL_RC_TAG=v7.4-rc6`, `patches/7.4-rc5/` renamed to `patches/7.4-rc6/`.
+- All 132 files of the rc5 port apply to rc6 exactly (`git apply`, no fuzz, no edits). 7.3's `0136`-`0142` (deep
+  suspend under ACPI: pinctrl, PCIe PERST# and clocks, pin hogs, HDA resume; the USB shutdown fix and CIX's xHCI
+  resume fix) are carried as `0137`-`0143`, also exactly: 139 patches. The NVMe debug patches stay.
+- A full arm64 cross build (Image, all modules, the non-Plus DTB) passes, with every hardening option still set after
+  `olddefconfig` and the board's required config symbols present. Not booted yet: the board test is a one-shot
+  test-slot boot with serial and two `rtcwake -m mem` deep suspends. The rc6 tag's signature is checked against the
+  pinned key by `02-fetch-patch.sh` when the board build fetches it.
+- docs/KERNEL-7.4-RC.md and docs/KERNEL-7.md updated; `tests/test-track.sh` expects the rc6 tag and folder.
 
 ## Open items
 
@@ -2724,7 +2760,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Armbian edge HDA pool fix: follow armbian/build#11764.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
-- Kernel 7.4-rc5 port (branch `kernel/7.4-rc-explore`): the SCMI perf fix in `0006` is posted as
-  cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
+- Kernel 7.4-rc6 port (branch `kernel/7.4-rc-explore`): board test (one-shot boot, two deep suspends). The SCMI
+  perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
 - USB: a hub needed enumeration retries on 6.18.66 and 7.4-rc5 (2026-12-04); see whether it repeats and on which
   port.

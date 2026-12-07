@@ -1,8 +1,8 @@
 # Exploring kernel 7.4-rc (forward port of the kernel 7 series)
 
-Status (2026-12-04): **exploratory, boots and passes the board checks.** My kernel 7 series (`patches/7.3/`, 133
-patches on 7.3.7) is forward-ported to mainline **v7.4-rc5**, the newest 7.4 release candidate, in
-`patches/7.4-rc5/` (132 patches). This is not a release track and changes nothing for the 7 and 6.18 tracks: they
+Status (2026-12-07): **exploratory; rc5 booted and passed the board checks, rc6 is cross-built and waits for its
+board test.** My kernel 7 series (`patches/7.3/`, 140 patches on 7.3.7) is forward-ported to mainline **v7.4-rc6**,
+the newest 7.4 release candidate, in `patches/7.4-rc6/` (139 patches). This is not a release track and changes nothing for the 7 and 6.18 tracks: they
 keep building 7.3.7 and 6.18.66 exactly as before.
 
 Board results:
@@ -22,6 +22,15 @@ Board results:
     vkmark 3752, peak 52 C. So `0136` keeps the SCMI clocks on here as on 7.3.7 and 6.18.66.
   - A USB hub needed a couple of enumeration retries on both boots. 6.18 did the same that morning, so it is most
     likely not caused by this port.
+- 2026-12-07: moved from v7.4-rc5 to **v7.4-rc6** and rebased on main (2f518cb). All 132 rc5 files apply to rc6
+  exactly with `git apply` (no fuzz, no edits), and 7.3's new `0136`-`0142` (deep suspend under ACPI: pinctrl, PCIe
+  PERST# and clocks, pin hogs, HDA resume; USB shutdown and xHCI resume) are carried as `0137`-`0143`, also exactly.
+  A full arm64 cross build (Image, all modules, the non-Plus DTB) passes with the hardening options. Not booted yet;
+  the board test is a one-shot test-slot boot with serial plus two `rtcwake -m mem` deep suspends.
+  rc6 itself touches eight files the series also touches (panthor `panthor_drv.c`/`panthor_mmu.c`, NVMe `pci.c`,
+  `pmdomain/core.c`, `sbsa_gwdt.c`, `alc269.c`, two Kconfigs); none needed a change. Worth watching on the board:
+  rc6's NVMe driver now waits up to 10 s for a controller whose MMIO reads all-ones after resume, instead of
+  declaring it dead.
 
 ## Building it
 
@@ -30,15 +39,15 @@ KERNEL_TRACK=7.4rc scripts/setup.sh source
 KERNEL_TRACK=7.4rc scripts/setup.sh build
 ```
 
-`KERNEL_TRACK=7.4rc` (`kernel.conf`) is like the 7 track with `KV=7.4.0-rc5` (what `make kernelversion` reports for
-v7.4-rc5) and `LOCAL_PATCHES=patches/7.4-rc5`. It is not in `KERNEL_TRACKS`, so release builds and checks never see
+`KERNEL_TRACK=7.4rc` (`kernel.conf`) is like the 7 track with `KV=7.4.0-rc6` (what `make kernelversion` reports for
+v7.4-rc6) and `LOCAL_PATCHES=patches/7.4-rc6`. It is not in `KERNEL_TRACKS`, so release builds and checks never see
 it, and it has no prebuilt kernel.
 
 Release candidates are not published as signed tarballs on cdn.kernel.org. For a track that sets `KERNEL_RC_TAG`,
 `02-fetch-patch.sh` takes the source from Linus Torvalds' git tree (git.kernel.org) at that tag instead, and accepts
 it only when the tag has a valid signature by exactly his key (`KERNEL_RC_SIGNING_KEY`, checked with the same
 `guard_check_sig` as the tarball signature). The tree is exported from a shallow bare clone kept in `$WORK`, so it
-has no `.git` and the kernel release stays `7.4.0-rc5-sky1`. The release tracks keep the tarball path unchanged.
+has no `.git` and the kernel release stays `7.4.0-rc6-sky1`. The release tracks keep the tarball path unchanged.
 
 The first boot of this kernel must be a one-shot GRUB entry with the serial console on, as for any new build. It
 must never become the default entry.
@@ -58,7 +67,10 @@ bracketed "Forward-ported to v7.4-rc5" note says what changed where the port dif
 | Folded into another patch (dropped as files) | 2 | `0130` (into `0042`), `0131` (into `0085`) |
 | New | 1 | `0135` (display drivers on the 7.4 DRM API) |
 | Added on 7.3 later, carried as-is | 1 | `0136` (7.3 `0135`, SCMI clocks kept on under ACPI) |
-| Already in mainline 7.4-rc5, dropped | 0 | none |
+| Added on 7.3 later, carried as-is to rc6 | 7 | `0137`-`0143` (7.3 `0136`-`0142`, deep suspend and USB) |
+| Already in mainline 7.4-rc6, dropped | 0 | none |
+
+The table describes the port to rc5. The move to rc6 changed no patch: the same files apply exactly.
 
 `0001` (the Sky1 device trees) applies cleanly on 7.4-rc5. The conflict reported for Sky1-Linux's own `patches-next`
 0001 on 7.4-rc5 does not hit this series, whose `0001` was already rebased to 7.3.
@@ -124,6 +136,7 @@ that matters for this board compared with 7.3.7: what disappears are internal sy
 
 ## Next rc or final 7.4
 
-To move to a newer rc: commit `patches/7.4-rc5` on that rc's parent tag, cherry-pick onto the new tag, and export
-again; or, for 7.4 final, start from `patches/7.4-rc5` the same way. The patches I carry from upstream discussions
+To move to a newer rc: apply `patches/7.4-rc6` with `git apply` to the new tag first; if every file applies exactly
+(as rc5 to rc6 did), rename the folder and move `KV`/`KERNEL_RC_TAG`. Otherwise commit the series on its parent tag, cherry-pick onto the new tag, and export
+again; or, for 7.4 final, start from `patches/7.4-rc6` the same way. The patches I carry from upstream discussions
 (`0055` SIS_UTIL, the AER and NVMe fixes) should be checked against each new rc for an upstream form.
