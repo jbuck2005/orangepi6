@@ -202,7 +202,7 @@ Fix:
   retrying at the same time. A real failure now recovers about 1 s after the failed probe (~60 s into the boot),
   the forced test within ~2 s.
 
-## Unsafe shutdown on a warm reboot after a resume (fix on both tracks, board test pending)
+## Unsafe shutdown on a warm reboot after a resume (fix on 7.3, board test pending)
 
 - Release v2026.12.07, 2026-12-07: a warm reboot after a deep-suspend resume adds 1 to SMART "Unsafe Shutdowns" on
   both kernels (614 -> 615 on 7.3.7, 615 -> 616 on 6.18.66). Warm reboots without a suspend first stay flat (3 of 3).
@@ -220,7 +220,8 @@ Fix:
   trusting that the offset register (WOR) still holds what Linux wrote. If the firmware powers the watchdog down over
   sleep or uses it itself, the next enable (systemd at shutdown) refreshes it with whatever offset the firmware left,
   and a short one fires at once. Both tracks have the same driver.
-- Fix (7.3 `0143`, 6.18 `post/0093`): the driver remembers the offset it writes. At resume it logs what the firmware
+- Fix (7.3 `0143`; the 6.18 track is frozen, so the same fix is kept outside its build in
+  `patches/6.18-untested/`): the driver remembers the offset it writes. At resume it logs what the firmware
   left if that differs (`sbsa-gwdt ...: resume: firmware left WCS ... WOR ...`), disables the watchdog, writes the
   offset back, and re-enables it only if it was running. `start` also puts the offset back if something changed it.
   Builds clean (clang, W=1) on both release source trees.

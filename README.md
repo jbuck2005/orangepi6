@@ -233,7 +233,7 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   `main` by 7.3 `0142`, 6.18 `post/0092`, for the next release); the network
   dropped for about 2 minutes once after the first resume and recovered by itself; and a warm reboot after a resume
   counts as an unsafe shutdown in the NVMe SSD's SMART data (the board resets at the watchdog handover before the
-  drive is shut down; fixed on `main` by 7.3 `0143`, 6.18 `post/0093`, for the next release).
+  drive is shut down; fixed on `main` for 7.3 by `0143`, for the next release; the 6.18 track is frozen).
 - **LLMs on the GPU:** llama.cpp on panvk is slow (~1.7 tok/s) and prompt processing fails with
   `ErrorOutOfDeviceMemory`. Use the CPU (`-dev none` in a Vulkan build).
 - **panvk** is not yet a conformant Vulkan driver, and the GPU temperature sensors don't read.
