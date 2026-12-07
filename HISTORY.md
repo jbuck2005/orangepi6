@@ -2507,10 +2507,27 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   agree. Updated two stale "untested" lines: suspend/resume passed on 2026-12-06. HDMI audio stays untested
   (playback runs without errors, not yet heard on a monitor), as does a real DP monitor or dock. Tidied blank lines in the open items.
 
+## 2026-12-07: NVMe unsafe shutdown on a reboot after a resume: the board resets at the watchdog handover
+
+- The release finding (a warm reboot after a deep-suspend resume adds 1 to the NVMe SMART Unsafe Shutdowns, both
+  kernels) is not the NVMe driver. At suspend the drive is shut down properly (ASPM is off behind the Cadence root
+  port, so `nvme_suspend()` takes the full-shutdown path) and resume resets the controller; a power-off after a
+  resume logged "shutdown complete in 42 ms".
+- The one serial capture of a reboot after a resume (7.3.7 test kernel `00abcce`, 2026-12-04) shows the board reset
+  at "watc...", the start of systemd's "watchdog did not stop!" line when it hands the hardware watchdog over for the
+  reboot. No `systemd-shutdown` lines, no NVMe "shutdown complete", no "reboot: Restarting system" follow. Reboots
+  without a suspend first finish that line and run the kernel shutdown to the end.
+- Fix (7.3 `0143`, 6.18 `post/0093`): `sbsa_gwdt` now remembers the offset (WOR) it writes, and at resume logs what
+  the firmware left if it differs, disables the watchdog, writes the offset back and re-enables it only if it was
+  running; `start` also restores the offset. Before, resume only re-enabled it and trusted WOR. Builds clean (clang,
+  W=1) on both release source trees. Board test pending: suspend, warm reboot with serial capture, SMART before and
+  after. Details in docs/nvme-warm-reboot.md.
+
 ## Open items
 
-- Resume: the network gap after the first resume; the NVMe unsafe shutdown on a reboot after a resume. (The xHCI
-  ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the next release.)
+- Resume: the network gap after the first resume; the board test of the watchdog fix for the NVMe unsafe shutdown on
+  a reboot after a resume (7.3 `0143`, 6.18 `post/0093`). (The xHCI ready timeouts are fixed by 7.3 `0142`, 6.18
+  `post/0092`, in the next release.)
 - USB: offer the shutdown fix (7.3 `0141`) and CIX's resume fix to Armbian `cix-p1`, whose glue has the same
   shutdown code; offer the shutdown fix to CIX. Both go out in the next release of mine.
 - Armbian: decide whether to port my suspend fixes (PCIe clocks, pin hogs, HDA resume) to Armbian `cix-p1`, whose

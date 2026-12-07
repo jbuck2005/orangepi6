@@ -232,7 +232,8 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 - **After a suspend and resume (v2026.12.07):** USB takes about 25 s to come back (xHCI ready timeouts; fixed on
   `main` by 7.3 `0142`, 6.18 `post/0092`, for the next release); the network
   dropped for about 2 minutes once after the first resume and recovered by itself; and a warm reboot after a resume
-  counts as an unsafe shutdown in the NVMe SSD's SMART data.
+  counts as an unsafe shutdown in the NVMe SSD's SMART data (the board resets at the watchdog handover before the
+  drive is shut down; fixed on `main` by 7.3 `0143`, 6.18 `post/0093`, for the next release).
 - **LLMs on the GPU:** llama.cpp on panvk is slow (~1.7 tok/s) and prompt processing fails with
   `ErrorOutOfDeviceMemory`. Use the CPU (`-dev none` in a Vulkan build).
 - **panvk** is not yet a conformant Vulkan driver, and the GPU temperature sensors don't read.
