@@ -2500,11 +2500,17 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   36 MB/s, 14 USB buses, PCIe links up, vkmark 3525 and 3504. Both fixes pass on both tracks. (The uutils `dd` with
   `iflag=direct` sometimes reports "IO error: Invalid input"; that is the userspace tool, not the kernel.)
 
+## 2026-12-07: consistency pass after v2026.12.07 and PR #170
+
+- Checked main after the v2026.12.07 release (PR #169) and the USB reboot-panic and xHCI resume fix (PR #170):
+  README, INSTALL and STATUS name v2026.12.07 as the latest release and the `--prebuilt` default, and the USB items
+  agree. Updated two stale "untested" lines: suspend/resume and audio on the HDMI/DP output passed on 2026-12-06, so
+  only a real DP monitor or dock remains. Tidied blank lines in the open items.
+
 ## Open items
 
 - Resume: the network gap after the first resume; the NVMe unsafe shutdown on a reboot after a resume. (The xHCI
   ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the next release.)
-
 - USB: offer the shutdown fix (7.3 `0141`) and CIX's resume fix to Armbian `cix-p1`, whose glue has the same
   shutdown code; offer the shutdown fix to CIX. Both go out in the next release of mine.
 - Armbian: decide whether to port my suspend fixes (PCIe clocks, pin hogs, HDA resume) to Armbian `cix-p1`, whose
@@ -2512,7 +2518,6 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
   for now (7.3 `0139`, 6.18 `post/0089`).
-
 - SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
@@ -2543,9 +2548,8 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   fixes are fully in mainline Linux (decision 2026-12-02); then drop them or switch to the upstream form. The hang itself is
   fixed by PR #71, released in v2026.12.01.
 - Review fixes of 2026-12-02 (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`) and the HDA pool fix (7.3 `0107`, 6.18
-  `post/0060`): passed the board test for v2026.12.02; still untested: suspend/resume with GPU and NVMe, DP cold
-  plug and unplug with a real monitor and a dock, HDMI audio playback (DP and audio are hands-on; suspend is not,
-  since `rtcwake` wakes the board with no RTC cell).
+  `post/0060`): passed the board test for v2026.12.02; suspend/resume and audio on the HDMI/DP output passed on
+  2026-12-06; still untested: DP cold plug and unplug with a real monitor and a dock (hands-on).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
