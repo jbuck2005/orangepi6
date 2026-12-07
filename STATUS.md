@@ -384,7 +384,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       doesn't need it (no SIS_UTIL limit in `select_idle_capacity()` there). Armbian `cix-7.3` and
       cixtech/cix-linux-main#105 still carry the stop-gap (4017).
 - [ ] USB shutdown fix (the reboot panic with a USB stick: remove the xHCI host before its clocks go off; 7.3
-      `0141`, 6.18 `post/0091`), posted 2026-12-07, both open: armbian/build#11758 and cixtech/cix-linux-main#109.
+      `0141`, 6.18 `post/0091`), posted 2026-12-07, both open: armbian/build#11758 (with CIX's xHCI resume fix
+      as `cix-6.18/0072`) and cixtech/cix-linux-main#109.
 - [ ] Probe-thread error fix (the Sky1 PCIe probe returned 0 when its kthread failed), posted 2026-12-02, both open:
       cixtech/cix-linux-main#107 (`4023` in patches-6.18, -7.0 and -7.3) and Sky1-Linux/linux-sky1#50 (`0142` and
       `0046`, linking #107).

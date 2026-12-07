@@ -2516,8 +2516,8 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 
 - Resume: the network gap after the first resume; the NVMe unsafe shutdown on a reboot after a resume. (The xHCI
   ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the next release.)
-- USB: follow the shutdown fix upstream (armbian/build#11758, cixtech/cix-linux-main#109); offer CIX's resume fix to
-  Armbian `cix-p1`. Both fixes go out in the next release of mine.
+- USB: follow the shutdown fix upstream (armbian/build#11758, which also carries CIX's xHCI resume fix as
+  `cix-6.18/0072`; cixtech/cix-linux-main#109). Both fixes go out in the next release of mine.
 - Armbian: decide whether to port my suspend fixes (PCIe clocks, pin hogs, HDA resume) to Armbian `cix-p1`, whose
   6.18 `current` hangs on resume.
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
