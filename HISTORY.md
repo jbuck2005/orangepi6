@@ -2457,13 +2457,13 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 ## 2026-12-07: release v2026.12.07 prepared (deep suspend, kernel hardening)
 
 - Release v2026.12.07 replaces v2026.12.02 (same kernel versions, 7.3.7 and 6.18.66 LTS). It is built from main at
-  `<C short>` and carries the kernel hardening set (PRs #151, #154), the deep-suspend fixes on both tracks (PR #167:
+  `0579d9f` and carries the kernel hardening set (PRs #151, #154), the deep-suspend fixes on both tracks (PR #167:
   7.3 `0136`-`0140`, 6.18 `post/0086`-`post/0090`), the SCMI clock fix (PR #138), the test-kernel slot (PR #145) and
   the boot and build checklists (PR #139). 7.3.7: 138 patches, 6.18.66: 220. The unpublished v2026.12.04 was never
   released; it predated the suspend fixes and is replaced by this one.
 - `kernel.conf` points `RELEASE_TAG_DEFAULT` at v2026.12.07 for both tracks; README, INSTALL, STATUS, docs/npu.md and
   docs/packages.md name it. README lists the open reboot panic with a USB stick as a known issue.
-- Build: `VERIFIED v2026.12.07: <TO FILL IN>`. Release board test: <TO FILL IN>.
+- Build: `VERIFIED v2026.12.07: 7 assets, tracks 7 6.18, commit 0579d9f68c62b2c587e438f1afd0cb5a8b1cb1a5, SHA256SUMS 63cf84d0c1fe6b2e36fd550aeec525a2fb34fa33cf22caf1318ece76bdb55ee5`; both tracks with all 8 hardening options. Release board test: <TO FILL IN>.
 
 ## Open items
 
