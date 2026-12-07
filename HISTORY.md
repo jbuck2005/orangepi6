@@ -2454,10 +2454,25 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   `xhci_portsc_readl` during the usb-storage port reset at shutdown, then the `panic=10` reset. Recorded as an open
   bug. STATUS updated.
 
+## 2026-12-07: USB reboot panic: the Sky1 USB glue gated the clocks under a live xHCI root hub
+
+- Cause of the release 7.3.7 reboot panic with a USB stick plugged in (serial log 2026-12-07 6:28 AM): at shutdown
+  the xHCI shutdown only halts the controller, so the root hub and the stick stay registered. The stick's next
+  command fails, usb-storage answers with a port reset, and `xhci_hub_control()` reads PORTSC. In parallel the
+  Sky1 glue shutdown (`cdnsp_sky1_shutdown`) asserts the controller resets and gates its clocks; a PORTSC read
+  after that is blocked by the interconnect (the firmware logged an uncorrected USB bus error) and comes back as
+  the synchronous external abort in `xhci_portsc_readl`. CIX's two shutdown fixes already in my series
+  (DPTSW-24991 gadget release, DPTSW-25423 IRQ quiesce) do not cover the host side, and the CIX tree has nothing
+  newer. Both tracks have the same glue code.
+- Fix (7.3 `0141`, 6.18 `post/0091`): the glue shutdown now unbinds xhci-plat from the host device before the
+  resets and the clock gating, so `usb_remove_hcd()` disconnects the stick and waits for usb-storage to let go
+  while the clocks are still on. Builds clean on both trees; board test (reboot with a USB stick in) pending.
+
 ## Open items
 
-- USB: release 7.3.7 panics on reboot with a USB stick plugged in (`xhci_portsc_readl` abort at shutdown); find
-  the cause, check 6.18 and the current main build.
+- USB: board test of the reboot-panic fix (7.3 `0141`, 6.18 `post/0091`): several reboots and a poweroff with a
+  USB stick plugged in and mounted, on both kernels. Then offer it to Armbian `cix-p1` and CIX, whose glue has the
+  same shutdown code.
 - Armbian: decide whether to port my suspend fixes (PCIe clocks, pin hogs, HDA resume) to Armbian `cix-p1`, whose
   6.18 `current` hangs on resume.
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver

@@ -133,8 +133,9 @@
       **6.18.66 passed (2026-12-06)** the same way: 2 cycles, clean HDA resume, no power key, three PCIe links up,
       audio on both cards, warm reboot fine.
 - [ ] Reboot panic on the release 7.3.7 with a USB stick plugged in (2026-12-07): at shutdown the usb-storage port
-      reset takes a synchronous external abort in `xhci_portsc_readl`, and `panic=10` resets the board. Open; cause
-      not yet known.
+      reset takes a synchronous external abort in `xhci_portsc_readl`, and `panic=10` resets the board. Cause: the
+      Sky1 USB glue shutdown gates the controller clocks while the xHCI root hub is still live. Fix (7.3 `0141`,
+      6.18 `post/0091`) removes the host before the clocks go off; board test pending.
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 
