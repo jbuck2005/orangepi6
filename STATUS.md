@@ -319,7 +319,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       firmware, without the VR retry string; `bench/FIRMWARE-20261118-DIFF.md`.) `bench/SPI-FLASH-RECOVERY.md` stays
       as reference only.
 
-## Upstream submissions (state on 2026-12-06)
+## Upstream submissions (state on 2026-12-07)
 - [x] armbian/build#11597 (merged 2026-12-05 18:33 UTC by igorpecovnik): "cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink"; the 21
       CIX patches this repo carries on 6.18.64, plus the DisplayPort no-sink fix, for Armbian's 6.18 `current`.
       Its review found bugs in the CIX rx8900 RTC, cpuinfo model-name and DP-HDMI bridge code that my copies share;
@@ -383,6 +383,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       (https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/; not yet in tip or mainline). 6.18
       doesn't need it (no SIS_UTIL limit in `select_idle_capacity()` there). Armbian `cix-7.3` and
       cixtech/cix-linux-main#105 still carry the stop-gap (4017).
+- [ ] USB shutdown fix (the reboot panic with a USB stick: remove the xHCI host before its clocks go off; 7.3
+      `0141`, 6.18 `post/0091`), posted 2026-12-07, both open: armbian/build#11758 (with CIX's xHCI resume fix
+      as `cix-6.18/0072`) and cixtech/cix-linux-main#109.
 - [ ] Probe-thread error fix (the Sky1 PCIe probe returned 0 when its kthread failed), posted 2026-12-02, both open:
       cixtech/cix-linux-main#107 (`4023` in patches-6.18, -7.0 and -7.3) and Sky1-Linux/linux-sky1#50 (`0142` and
       `0046`, linking #107).
