@@ -2467,11 +2467,17 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Fix (7.3 `0141`, 6.18 `post/0091`): the glue shutdown now unbinds xhci-plat from the host device before the
   resets and the clock gating, so `usb_remove_hcd()` disconnects the stick and waits for usb-storage to let go
   while the clocks are still on. Builds clean on both trees; board test (reboot with a USB stick in) pending.
+- USB resume timeouts: deep-suspend resumes log `timeout waiting for xhci_ready` for the USB controllers (1 to 3
+  on 2026-12-06, all 10 in a v2026.12.07 release test, about 2.5 s each). `cdnsp_controller_resume()` ran the
+  power-lost check and the host restart before taking the controller out of D3. CIX fixed exactly this for the
+  Orange Pi ("fix opi str usb timeout", cix-linux-main `0072`), which my series had missed. Added as 7.3 `0142`,
+  6.18 `post/0092`; builds clean on both trees, board test pending.
 
 ## Open items
 
 - USB: board test of the reboot-panic fix (7.3 `0141`, 6.18 `post/0091`): several reboots and a poweroff with a
-  USB stick plugged in and mounted, on both kernels. Then offer it to Armbian `cix-p1` and CIX, whose glue has the
+  USB stick plugged in and mounted, on both kernels; and deep-suspend cycles with no `xhci_ready` timeouts (7.3
+  `0142`, 6.18 `post/0092`). Then offer it to Armbian `cix-p1` and CIX, whose glue has the
   same shutdown code.
 - Armbian: decide whether to port my suspend fixes (PCIe clocks, pin hogs, HDA resume) to Armbian `cix-p1`, whose
   6.18 `current` hangs on resume.
