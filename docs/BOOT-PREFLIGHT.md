@@ -85,6 +85,8 @@ and checks that entry, the way back, and the board. It changes nothing in GRUB.
   in a bench logger's per-boot kernel log, or in a persistent journal. A distribution kernel not yet seen is a warning.
 - Every GRUB entry, the fallbacks included, has `efi=noruntime`, and `grub2/update_nvram` is false, so GRUB package
   upgrades write no UEFI variables ([INSTALL.md](../INSTALL.md#recommended-stop-grub-writing-uefi-variables)).
+  `update-grub` should also run with `GRUB_DISABLE_OS_PROBER=true`: otherwise a plugged-in USB stick with another OS
+  adds entries without `efi=noruntime`, and this check refuses the boot (seen 2026-12-06).
 
 **Logging**
 - `SERIAL_CAPTURE=on` is the operator saying the serial capture is running and logging (software on the board cannot
