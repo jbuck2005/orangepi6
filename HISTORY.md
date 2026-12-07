@@ -2611,6 +2611,16 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - STATUS gains an item for 7.3 `0144` (11 of 11 deep suspends clean; 6.18 copy untested only); the open items list
   it in the next release and add the Armbian `cix-7.3` follow-up after armbian/build#11758 merges.
 
+## 2026-12-07: Armbian HDA probe oops: my DMA-pool fix goes to Armbian
+
+- Testing armbian/build#11758 in the Armbian build framework showed an intermittent `cix-ipbloq` HDA probe oops: the
+  driver's DMA pool sat on firmware-reserved (RSVL) RAM, and KASLR could place the kernel over it. My kernels have
+  fixed this since v2026.12.02 (7.3 `0107`, 6.18 `post/0060`).
+- Added to armbian/build#11761 as `cix-6.18/2014` (re-tested: 7 boots, 6 reboots, 2 deep suspends clean); opened
+  armbian/build#11764 for edge (`cix-7.3/4031`). The #11758 description now has the board results (edge 4 of 4
+  reboots and 2 of 2 suspends, `current` 6 of 6 and 2 of 2).
+- Added to cixtech/cix-linux-main#110: a `config_node` bug in CIX's pinctrl patch 00485 (not hit on the Orange Pi 6).
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -2661,5 +2671,6 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
+- Armbian edge HDA pool fix: follow armbian/build#11764.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
