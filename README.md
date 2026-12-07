@@ -20,7 +20,9 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
   the CPU and the NPU. The version is set in [kernel.conf](kernel.conf).
 - **Kernel 6.18 LTS (alternative):** Linux **6.18.66** from kernel.org plus the Sky1-Linux patches (commit `57e018a`, pinned in full in `kernel.conf`;
   the 7 that needed rebasing for 6.18.66, and my own fixes, are in [patches/6.18.66/](patches/6.18.66/)). The
-  longest-tested kernel; install it with `KERNEL_TRACK=6.18`.
+  longest-tested kernel; install it with `KERNEL_TRACK=6.18`. **Frozen since 2026-12-07:** it stays at 6.18.66 and
+  new kernel fixes go to kernel 7 only; [docs/KERNEL-6.18-FROZEN.md](docs/KERNEL-6.18-FROZEN.md) lists the fixes
+  that would apply to it.
 - **GPU:** mainline **panthor**, with Mesa from Ubuntu 26.04: **panvk** (Vulkan 1.4) and **Panfrost** (GLES 3.1).
   No CIX vendor kernel and no closed Mali (`mali_kbase` / `libmali`) stack.
 - **NPU:** CIX's open **6.2.0** `armchina-npu` driver (replacing the old one in the Sky1 series, on both kernels) and
