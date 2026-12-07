@@ -2533,13 +2533,20 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   the firmware left if it differs, disables the watchdog, writes the offset back and re-enables it only if it was
   running; `start` also restores the offset. Before, resume only re-enabled it and trusted WOR. Builds clean (clang,
   W=1) on both release source trees. The 6.18 track is frozen as of 2026-12-07, so its copy of the fix is kept
-  outside the build in `patches/6.18-untested/` (compile-checked, never applied by the build). Board test pending: suspend, warm reboot with serial capture, SMART before and
-  after. Details in docs/nvme-warm-reboot.md.
+  outside the build in `patches/6.18-untested/` (compile-checked, never applied by the build). Details in docs/nvme-warm-reboot.md.
+- Board test (2026-12-07, Ottawa time): on the release 7.3.7 kernel one suspend and a reboot reproduced it (Unsafe
+  Shutdowns 621 after the resume, 622 after the reboot; the serial log resets 0.1 s into the shutdown with no NVMe
+  "shutdown complete"). The 7.3.7 test kernel with `0143` passed: after every resume it logged "resume: firmware left
+  WCS 0x0 WOR 0x0 (Linux left 0x0, 0x12a05f200), restoring", so the firmware zeroes the offset over sleep (with WOR 0,
+  the next enable fires at once). 3 of 3 suspend-and-reboot cycles plus a control reboot reached "nvme nvme0: shutdown
+  complete" (52 to 79 ms) and "reboot: Restarting system"; Unsafe Shutdowns stayed at 622 throughout. systemd has no
+  runtime watchdog here (RuntimeWatchdogUSec=0); it starts the watchdog only for the 10 min reboot watchdog at shutdown,
+  which is why only reboots after a resume were hit.
 
 ## Open items
 
-- Resume: the network gap after the first resume; the board test of the watchdog fix for the NVMe unsafe shutdown on
-  a reboot after a resume (7.3 `0143`). (The xHCI ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the
+- Resume: the network gap after the first resume. (The NVMe unsafe shutdown on a reboot after a resume is fixed by
+  7.3 `0143`, board tested, in the next release. The xHCI ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the
   next release.)
 - USB: follow the shutdown fix upstream (armbian/build#11758, which also carries CIX's xHCI resume fix as
   `cix-6.18/0072`; cixtech/cix-linux-main#109). Both fixes go out in the next release of mine.

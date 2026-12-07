@@ -202,7 +202,7 @@ Fix:
   retrying at the same time. A real failure now recovers about 1 s after the failed probe (~60 s into the boot),
   the forced test within ~2 s.
 
-## Unsafe shutdown on a warm reboot after a resume (fix on 7.3, board test pending)
+## Unsafe shutdown on a warm reboot after a resume (fixed on 7.3, board tested)
 
 - Release v2026.12.07, 2026-12-07: a warm reboot after a deep-suspend resume adds 1 to SMART "Unsafe Shutdowns" on
   both kernels (614 -> 615 on 7.3.7, 615 -> 616 on 6.18.66). Warm reboots without a suspend first stay flat (3 of 3).
@@ -225,8 +225,14 @@ Fix:
   left if that differs (`sbsa-gwdt ...: resume: firmware left WCS ... WOR ...`), disables the watchdog, writes the
   offset back, and re-enables it only if it was running. `start` also puts the offset back if something changed it.
   Builds clean (clang, W=1) on both release source trees.
-- Board test: suspend, warm reboot with serial capture, SMART before and after. The resume log line tells whether the
-  firmware changed the watchdog; the serial log must show the kernel shutdown to the end.
+- Board test (2026-12-07, Ottawa time): on the release 7.3.7 kernel one suspend and a reboot reproduced it (Unsafe
+  Shutdowns 621 after the resume, 622 after the reboot; the serial log resets 0.1 s into the shutdown with no NVMe
+  "shutdown complete"). The 7.3.7 test kernel with `0143` passed: after every resume it logged "resume: firmware left
+  WCS 0x0 WOR 0x0 (Linux left 0x0, 0x12a05f200), restoring", so the firmware zeroes the offset over sleep (with WOR 0,
+  the next enable fires at once). 3 of 3 suspend-and-reboot cycles plus a control reboot reached "nvme nvme0: shutdown
+  complete" (52 to 79 ms) and "reboot: Restarting system"; Unsafe Shutdowns stayed at 622 throughout. systemd has no
+  runtime watchdog here (RuntimeWatchdogUSec=0); it starts the watchdog only for the 10 min reboot watchdog at shutdown,
+  which is why only reboots after a resume were hit.
 
 ## Link-poll use-after-free (fixed, both tracks)
 
