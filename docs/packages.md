@@ -15,12 +15,12 @@ kernel yourself.
 ## Install
 
 On the Orange Pi 6 (non-Plus) running Armbian, download the packages from a release and install them. For
-v2026.12.02 and the default kernel 7 (for the LTS kernel, take `orangepi6-kernel-6.18_6.18.66-2026.12.02-1_arm64.deb`):
+v2026.12.07 and the default kernel 7 (for the LTS kernel, take `orangepi6-kernel-6.18_6.18.66-2026.12.07-1_arm64.deb`):
 
 ```bash
 mkdir -p ~/orangepi6-debs && cd ~/orangepi6-debs
-u=https://github.com/jbuck2005/orangepi6/releases/download/v2026.12.02
-curl -fL -O $u/SHA256SUMS -O $u/orangepi6-kernel-7_7.3.7-2026.12.02-1_arm64.deb -O $u/orangepi6-npu_4.1.0-2026.12.02-1_arm64.deb
+u=https://github.com/jbuck2005/orangepi6/releases/download/v2026.12.07
+curl -fL -O $u/SHA256SUMS -O $u/orangepi6-kernel-7_7.3.7-2026.12.07-1_arm64.deb -O $u/orangepi6-npu_4.1.0-2026.12.07-1_arm64.deb
 sha256sum -c --ignore-missing SHA256SUMS
 sudo apt install ./orangepi6-kernel-7_*_arm64.deb ./orangepi6-npu_*_arm64.deb
 sudo reboot
@@ -99,8 +99,8 @@ of skipping it as "already the newest version".
 in `SHA256SUMS`. Separately:
 
 ```bash
-KERNEL_TRACK=7 scripts/package-deb.sh from-release v2026.12.02   # the kernel-7 package (the track must be named), from a published release tarball
-KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.12.02
+KERNEL_TRACK=7 scripts/package-deb.sh from-release v2026.12.07   # the kernel-7 package (the track must be named), from a published release tarball
+KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.12.07
 scripts/package-deb.sh kernel <tree> <tag>               # from a tree laid out like the release tarball
 scripts/package-deb.sh npu <tag>                         # builds libaipudrv and npu-run; on the board (arm64)
 ```

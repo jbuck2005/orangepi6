@@ -132,6 +132,7 @@
       power key, all three PCIe links up, audio playing on the analog and HDMI/DP outputs; a warm reboot was fine.
       **6.18.66 passed (2026-12-06)** the same way: 2 cycles, clean HDA resume, no power key, three PCIe links up,
       audio on both cards, warm reboot fine.
+      Released in v2026.12.07 on both tracks.
 - [ ] Reboot panic on the release 7.3.7 with a USB stick plugged in (2026-12-07): at shutdown the usb-storage port
       reset takes a synchronous external abort in `xhci_portsc_readl`, and `panic=10` resets the board. Open; cause
       not yet known.
@@ -151,7 +152,7 @@
       but that board already had every package, so it proves no missing-package path.
 - [ ] Same check on a freshly flashed Armbian image, to confirm the shorter package list is enough from scratch.
 
-## Kernel hardening (accepted 2026-12-03, on main since PR #151)
+## Kernel hardening (accepted 2026-12-03, released in v2026.12.07)
 A small hardening set (slab free-list hardening and randomisation, page allocator shuffle, zeroing on allocation,
 hardened user copies, list checks, Yama, no `TIOCSTI`) on both tracks. The first bar (3% overall) was replaced on
 2026-12-03 by accepting a cost of about 3.5% with a documented way back. Details: [docs/HARDENING.md](docs/HARDENING.md).
@@ -162,7 +163,8 @@ hardened user copies, list checks, Yama, no `TIOCSTI`) on both tracks. The first
       allocation, user-copy checks and page shuffling switched off.
 - [x] Merged (PR #151). Hardened 6.18.66 built from main booted on the board (2026-12-04): all 8 options in effect,
       NPU 567 runs/s, vkmark 3591, all 3 devfreq devices up, peak 50 C, only the usual ACPI/TPM boot messages.
-- [ ] The next release carries the options. (`HARDENING=speed` itself is not measured.)
+- [x] Released in v2026.12.07 on both tracks, with the deep-suspend fixes, the SCMI clock fix (7.3 `0135`, 6.18
+      `post/0085`), the test-kernel slot and the boot and build checklists. (`HARDENING=speed` itself is not measured.)
 
 ## Full-load crash (open, since 2026-11-24)
 Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run follows
