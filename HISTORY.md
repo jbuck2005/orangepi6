@@ -2590,6 +2590,22 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - cixtech/cix-linux-main#110: one issue with all 41 CodeRabbit findings on CIX-owned patches from armbian/build#11597
   and #11761, plus the 4 fixes Armbian made to CIX code.
 
+## 2026-12-07: USB host died on one resume; re-initialise the xHCI on every system resume (7.3)
+
+- On the watchdog test kernel (7.3.7 with `0141`/`0142`), 1 of 7 deep-suspend resumes lost the USB controller that
+  carries the keyboard hub: "xHCI host not responding to stop endpoint command", "HC died", `usb_dev_resume`
+  returned -22 for the hub, and the next suspend aborted after 0.4 s with -22 from `xhci_suspend()` (the dead host
+  was never suspended). The board stayed up.
+- Cause, as far as the log shows: since `0142` the controller leaves D3 before the power-lost check, the OTG
+  registers read as kept, and `xhci_resume()` restores the saved controller state instead of re-initialising it.
+  Before `0142` almost every resume took the re-init path, which never failed in my suspend tests. CIX's tree
+  has nothing on this. (CIX's `0068` phy dependency check, also asked about, is already in my 7.3 glue.)
+- Fix (7.3 `0144`): the Sky1 platform driver sets the host's power-lost flag on every system resume, so the xHCI is
+  always re-initialised and the devices on it are reset; runtime resume is unchanged. Builds clean. The 6.18 copy is
+  in `patches/6.18-untested/` (compile-checked, not applied by the build).
+- Board test (2026-12-07, 3:25 PM, 7.3.7 test kernel `b7f4539`): 11 of 11 deep suspends clean, with no "HC died", no
+  -22 and no xHCI ready timeouts; the keyboard and the USB stick came back every time, the stick's md5 matching.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it

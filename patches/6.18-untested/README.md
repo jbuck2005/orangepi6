@@ -23,4 +23,5 @@ A kernel built that way is your own: the repo's build guards, checks and release
 | Patch | Kernel 7 patch | What it fixes |
 |---|---|---|
 | `watchdog-sbsa-restore-the-offset-...` | 7.3 `0143` | After a suspend and resume the firmware has changed the SBSA watchdog's offset and state; a reboot then resets the board before the NVMe shutdown (an unsafe shutdown on the SSD) |
+| `usb-cdns3-cdnsp-plat-re-initialise-...` | 7.3 `0144` | On a system resume the xHCI restored its saved state instead of re-initialising; once in a while the USB host died ("HC died") and the next suspend failed |
 | (no patch) | upstream | The 6.18.67 stable release and later ones: the repo stays at 6.18.66 |
