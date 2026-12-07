@@ -2463,9 +2463,21 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   released; it predated the suspend fixes and is replaced by this one.
 - `kernel.conf` points `RELEASE_TAG_DEFAULT` at v2026.12.07 for both tracks; README, INSTALL, STATUS, docs/npu.md and
   docs/packages.md name it. README lists the open reboot panic with a USB stick as a known issue.
-- Build: `VERIFIED v2026.12.07: 7 assets, tracks 7 6.18, commit 0579d9f68c62b2c587e438f1afd0cb5a8b1cb1a5, SHA256SUMS 63cf84d0c1fe6b2e36fd550aeec525a2fb34fa33cf22caf1318ece76bdb55ee5`; both tracks with all 8 hardening options. Release board test: <TO FILL IN>.
+- Build: `VERIFIED v2026.12.07: 7 assets, tracks 7 6.18, commit 0579d9f68c62b2c587e438f1afd0cb5a8b1cb1a5, SHA256SUMS 63cf84d0c1fe6b2e36fd550aeec525a2fb34fa33cf22caf1318ece76bdb55ee5`; both tracks with all 8 hardening options. Release board test of both .debs (2026-12-07):
+  `orangepi6-check` good, hardening in effect, NPU 500 runs at 868/s (7.3.7) and 703/s (6.18.66), refused outside
+  `render`, `HARDENING=speed` round trip on 7.3.7, apt track switches both ways clean, 3 of 3 warm reboots on 7.3.7.
+  Deep suspend 2 of 2 `rtcwake` cycles per kernel on the normal entry (PCIe links up, no SError, no power key; vkmark
+  across suspend 3431 and 3465). One hard lockup on CPU 3 in cycle 2 on 7.3.7, on a debug entry with
+  `ignore_loglevel` and `pm_print_times`; not seen on the normal entry. USB bus count is 14 (Type-C port0 empty), as
+  on v2026.12.02.
+- Found in that test, now known issues in the notes and README: every resume waits about 25 s on xHCI ready
+  timeouts (both kernels); once per kernel the network dropped for about 2 minutes after the first resume and came
+  back by itself; a warm reboot after a suspend and resume adds one NVMe unsafe shutdown (both kernels).
 
 ## Open items
+
+- Resume: xHCI ready timeouts add about 25 s to every resume (fix in progress on its own branch); the network gap
+  after the first resume; the NVMe unsafe shutdown on a reboot after a resume.
 
 - USB: release 7.3.7 panics on reboot with a USB stick plugged in (`xhci_portsc_readl` abort at shutdown); find
   the cause, check 6.18 and the current main build.

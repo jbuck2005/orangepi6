@@ -228,6 +228,9 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 - **Reboot can panic with a USB stick plugged in (open, seen on 7.3.7):** at shutdown the usb-storage port reset
   takes a synchronous external abort in `xhci_portsc_readl`, and `panic=10` resets the board about 10 s later. The
   board comes back on its own, but unmount and remove USB sticks before a reboot until this is fixed.
+- **After a suspend and resume (v2026.12.07):** USB takes about 25 s to come back (xHCI ready timeouts); the network
+  dropped for about 2 minutes once after the first resume and recovered by itself; and a warm reboot after a resume
+  counts as an unsafe shutdown in the NVMe SSD's SMART data.
 - **LLMs on the GPU:** llama.cpp on panvk is slow (~1.7 tok/s) and prompt processing fails with
   `ErrorOutOfDeviceMemory`. Use the CPU (`-dev none` in a Vulkan build).
 - **panvk** is not yet a conformant Vulkan driver, and the GPU temperature sensors don't read.
