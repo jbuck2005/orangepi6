@@ -156,6 +156,10 @@
       copy is in `patches/6.18-untested/`). **Passed on 7.3.7 (2026-12-07):** 3 of 3 suspend-and-reboot cycles with
       a full shutdown, Unsafe Shutdowns flat at 622 (the release kernel added 1 in the same test). Goes out in the
       next release.
+- [x] Network gap after a resume (v2026.12.07, intermittent, about 2 minutes): a systemd-networkd race on the resume's
+      carrier drop (it drops the DHCP leases, an RA arrives, and "Nexthop id does not exist" puts the interface in
+      Failed); not r8169, USB or PCIe. `install.sh stage` adds `IgnoreCarrierLoss=15s` for each r8169 port (PR #176).
+      **Passed (2026-12-07):** 4 of 4 resumes over 2 boots. Goes out in the next release.
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 
@@ -347,7 +351,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       the system on NVMe. The firmware resume is fine, then the kernel stalls (RCU stall on CPUs 2 and 5) and hangs.
       It lacks my PCIe clock, pin hog and HDA resume fixes (7.3 `0138`-`0140`, 6.18 `post/0088`-`0090`); the fix is
       posted as armbian/build#11761 (below).
-- [ ] armbian/build#11761 (open, 2026-12-07): deep suspend for Armbian `current` (`cix-6.18`). Brings the Sky1 PCIe
+- [ ] armbian/build#11761 (opened 2026-12-07; approved, all 40 CodeRabbit threads answered and resolved; not yet
+      merged): deep suspend for Armbian `current` (`cix-6.18`). Brings the Sky1 PCIe
       driver, the ACPI pinctrl with the UART name fix (4026), CIX's 0070/0072 resume fixes and 4030 (HDA resume).
       Board-tested on `6.18.67-current-cix-p1`: run 2 passed 2 of 2 deep suspends; run 1 stopped at the UART naming
       stall, before 4026 was added.

@@ -2578,18 +2578,25 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   r8169 port (`50-orangepi6-resume.conf`), so networkd keeps its configuration through the carrier drop (the link
   is back within about 12 s of resume) and the race can't happen. The kernel package's purge removes it.
   Nothing changes without systemd-networkd.
-- Board check (2026-12-07, 2:29 PM): with the drop-in, 4 of 4 resumes over 2 boots were clean.
+- Board check (2026-12-07, 19:29 UTC): with the drop-in, 4 of 4 resumes over 2 boots were clean.
+
+## 2026-12-07: all three v2026.12.07 resume issues fixed on main; armbian/build#11761 approved
+
+- On main for the next release: the post-resume network gap (PR #176), the NVMe unsafe shutdown on a reboot after a
+  resume (PR #174) and the xHCI ready timeouts on resume, with the USB reboot-panic fix. README's known issue and
+  STATUS updated; STATUS gains an item for the network gap.
+- armbian/build#11761 is approved, with all 40 CodeRabbit review threads answered and resolved.
 
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
-- Resume: the network gap after the first resume is fixed by the networkd carrier drop-in (board checked,
-  in the next release). The NVMe unsafe shutdown on a reboot after a resume is fixed by 7.3 `0143`, board tested,
-  in the next release. The xHCI ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the next release.
+- Next release: carries the fixes for all three resume issues of v2026.12.07 (network gap: networkd drop-in, PR
+  #176; NVMe unsafe shutdown: 7.3 `0143`, PR #174; xHCI timeouts: 7.3 `0142`, 6.18 `post/0092`) and the USB reboot
+  panic fix (7.3 `0141`, 6.18 `post/0091`).
 - USB: follow the shutdown fix upstream (armbian/build#11758, which also carries CIX's xHCI resume fix as
   `cix-6.18/0072`; cixtech/cix-linux-main#109). Both fixes go out in the next release of mine.
-- Armbian: follow armbian/build#11761 (deep suspend for `current`) through review.
+- Armbian: armbian/build#11761 (deep suspend for `current`) is approved; record the merge.
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
   for now (7.3 `0139`, 6.18 `post/0089`).
