@@ -120,7 +120,7 @@
 - [ ] Not tested yet: suspend/resume, a real DP monitor or a dock, HDMI audio playback. The DP and audio tests wait
       until James is at the board (2026-12-02). Suspend no longer needs hands: `rtcwake` wakes the board from deep
       suspend even with no RTC cell fitted (seen 2026-12-04 on Armbian edge 7.3.7).
-- [ ] Deep suspend reset the board on my kernels (2026-12-04): an Oops in `sky1_pinctrl_suspend()` reading pads that
+- [x] Deep suspend reset the board on my kernels (2026-12-04, fixed on both tracks 2026-12-06): an Oops in `sky1_pinctrl_suspend()` reading pads that
       have no register under ACPI, then `panic=10`. Fixed by 7.3 `0136` and 6.18 `post/0086` (under ACPI the pads are
       left to the firmware across suspend, as on Armbian). Resume then hung with all PCIe links down; fixed by 7.3
       `0137` and 6.18 `post/0087` (under ACPI PERST# is left alone across system sleep, as the vendor driver does);
@@ -130,7 +130,8 @@
       `post/0089`. With the hogs the HDA codec is found, and its resume then faulted (SError); fixed by 7.3 `0140` and
       6.18 `post/0090`. **7.3.7 passed (2026-12-06):** 2 deep-suspend cycles with a clean HDA resume, no spurious
       power key, all three PCIe links up, audio playing on the analog and HDMI/DP outputs; a warm reboot was fine.
-      6.18 board test pending.
+      **6.18.66 passed (2026-12-06)** the same way: 2 cycles, clean HDA resume, no power key, three PCIe links up,
+      audio on both cards, warm reboot fine.
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 

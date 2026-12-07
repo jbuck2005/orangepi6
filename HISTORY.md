@@ -2411,7 +2411,9 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   sends no init verbs on resume at all.
 - `49914a8` on the board (7.3.7, 2026-12-06): **passed.** Two deep-suspend cycles, each with a clean HDA resume, no
   spurious power key, all three PCIe links up, and audio playing on the analog and HDMI/DP outputs; a warm reboot
-  was fine too. The 6.18 board test is pending.
+  was fine too.
+- The same build on 6.18.66 (2026-12-06): **passed.** Two suspend cycles with a clean HDA resume, no spurious power
+  key, three PCIe links up, audio on both cards, and a clean warm reboot. Both tracks pass.
 
 ## Open items
 
