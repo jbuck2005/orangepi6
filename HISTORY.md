@@ -2507,12 +2507,17 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   agree. Updated two stale "untested" lines: suspend/resume passed on 2026-12-06. HDMI audio stays untested
   (playback runs without errors, not yet heard on a monitor), as does a real DP monitor or dock. Tidied blank lines in the open items.
 
+## 2026-12-07: USB shutdown fix posted upstream
+
+- The USB reboot-panic fix (7.3 `0141`, 6.18 `post/0091`) was posted at 16:48 UTC as armbian/build#11758 and
+  cixtech/cix-linux-main#109. STATUS upstream list updated.
+
 ## Open items
 
 - Resume: the network gap after the first resume; the NVMe unsafe shutdown on a reboot after a resume. (The xHCI
   ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the next release.)
-- USB: offer the shutdown fix (7.3 `0141`) and CIX's resume fix to Armbian `cix-p1`, whose glue has the same
-  shutdown code; offer the shutdown fix to CIX. Both go out in the next release of mine.
+- USB: follow the shutdown fix upstream (armbian/build#11758, cixtech/cix-linux-main#109); offer CIX's resume fix to
+  Armbian `cix-p1`. Both fixes go out in the next release of mine.
 - Armbian: decide whether to port my suspend fixes (PCIe clocks, pin hogs, HDA resume) to Armbian `cix-p1`, whose
   6.18 `current` hangs on resume.
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
