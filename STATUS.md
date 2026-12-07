@@ -1,5 +1,12 @@
 # Status
 
+## Kernel 6.18 track frozen (2026-12-07)
+- [x] James's decision: no more updates to the 6.18 track. Releases keep 6.18.66 as it is; new kernel fixes go to
+      kernel 7 only. Armbian is expected to drop 6.18 at year end.
+- [x] Fixes that would apply to 6.18 but are not carried: [patches/6.18-untested/](patches/6.18-untested/), with
+      6.18 ports that are compile-checked only, not board-tested, and never applied by any script (James,
+      2026-12-07). First: the watchdog resume fix (7.3 `0143`); the 6.18.67 stable bump is listed there too.
+
 ## Phase 1: GPU (working, 2026-11-18)
 - [x] Diagnosis: the generic Armbian 6.18 kernel has no panthor driver, boots ACPI, and leaves the GPU unbound with no `/dev/dri`.
 - [x] Kernel 6.18.14 + Sky1-Linux patches apply cleanly. The build toolchain runs without root.
@@ -149,6 +156,10 @@
       copy is in `patches/6.18-untested/`). **Passed on 7.3.7 (2026-12-07):** 3 of 3 suspend-and-reboot cycles with
       a full shutdown, Unsafe Shutdowns flat at 622 (the release kernel added 1 in the same test). Goes out in the
       next release.
+- [x] Network gap after a resume (v2026.12.07, intermittent, about 2 minutes): a systemd-networkd race on the resume's
+      carrier drop (it drops the DHCP leases, an RA arrives, and "Nexthop id does not exist" puts the interface in
+      Failed); not r8169, USB or PCIe. `install.sh stage` adds `IgnoreCarrierLoss=15s` for each r8169 port (PR #176).
+      **Passed (2026-12-07):** 4 of 4 resumes over 2 boots. Goes out in the next release.
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 
@@ -340,7 +351,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       the system on NVMe. The firmware resume is fine, then the kernel stalls (RCU stall on CPUs 2 and 5) and hangs.
       It lacks my PCIe clock, pin hog and HDA resume fixes (7.3 `0138`-`0140`, 6.18 `post/0088`-`0090`); the fix is
       posted as armbian/build#11761 (below).
-- [ ] armbian/build#11761 (open, 2026-12-07): deep suspend for Armbian `current` (`cix-6.18`). Brings the Sky1 PCIe
+- [ ] armbian/build#11761 (opened 2026-12-07; approved, all 40 CodeRabbit threads answered and resolved, labelled
+      Ready to merge; not yet merged): deep suspend for Armbian `current` (`cix-6.18`). Brings the Sky1 PCIe
       driver, the ACPI pinctrl with the UART name fix (4026), CIX's 0070/0072 resume fixes and 4030 (HDA resume).
       Board-tested on `6.18.67-current-cix-p1`: run 2 passed 2 of 2 deep suspends; run 1 stopped at the UART naming
       stall, before 4026 was added.
@@ -396,6 +408,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [ ] USB shutdown fix (the reboot panic with a USB stick: remove the xHCI host before its clocks go off; 7.3
       `0141`, 6.18 `post/0091`), posted 2026-12-07, both open: armbian/build#11758 (with CIX's xHCI resume fix
       as `cix-6.18/0072`) and cixtech/cix-linux-main#109.
+- [ ] cixtech/cix-linux-main#110 (issue, 2026-12-07): every CodeRabbit finding on CIX-owned patches from
+      armbian/build#11597 and #11761 in one list (41 items), plus the 4 fixes Armbian made to CIX code.
 - [ ] Probe-thread error fix (the Sky1 PCIe probe returned 0 when its kthread failed), posted 2026-12-02, both open:
       cixtech/cix-linux-main#107 (`4023` in patches-6.18, -7.0 and -7.3) and Sky1-Linux/linux-sky1#50 (`0142` and
       `0046`, linking #107).

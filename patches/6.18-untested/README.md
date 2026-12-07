@@ -1,0 +1,27 @@
+# Untested 6.18 ports of kernel 7 fixes
+
+**Compile-checked only, not board-tested, use at your own risk.**
+
+The 6.18 track is frozen at 6.18.66 since 2026-12-07: releases keep shipping it with the patches in
+[`patches/6.18.66/`](../6.18.66/), and new kernel fixes go to the kernel 7 track only. Armbian is expected to drop
+its 6.18 kernel for this board at the end of the year, once 7.3 is announced as LTS.
+
+This folder holds 6.18.66 ports of kernel 7 fixes made after the freeze, for anyone who stays on 6.18. **No script
+applies them:** the build, `setup.sh`, the packages and the releases only read `patches/6.18.66/` and its `post/`
+folder (`tests/test-untested-patches.sh` checks that). To use one, apply it yourself on top of the 6.18.66 series
+and build:
+
+```bash
+cd ~/sky1-build-6.18/linux-6.18.66        # $WORK/linux-$KV, the patched tree from KERNEL_TRACK=6.18 scripts/setup.sh source
+patch -p1 < ~/orangepi6/patches/6.18-untested/watchdog-sbsa-restore-the-offset-and-state-the-firmware-changed-across-sleep.patch
+```
+
+A kernel built that way is your own: the repo's build guards, checks and releases know nothing about these patches.
+
+## Fixes that would apply to 6.18
+
+| Patch | Kernel 7 patch | What it fixes |
+|---|---|---|
+| `watchdog-sbsa-restore-the-offset-...` | 7.3 `0143` | After a suspend and resume the firmware has changed the SBSA watchdog's offset and state; a reboot then resets the board before the NVMe shutdown (an unsafe shutdown on the SSD) |
+| `usb-cdns3-cdnsp-plat-re-initialise-...` | 7.3 `0144` | On a system resume the xHCI restored its saved state instead of re-initialising; once in a while the USB host died ("HC died") and the next suspend failed |
+| (no patch) | upstream | The 6.18.67 stable release and later ones: the repo stays at 6.18.66 |

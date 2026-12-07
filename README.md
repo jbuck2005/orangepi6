@@ -20,7 +20,9 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
   the CPU and the NPU. The version is set in [kernel.conf](kernel.conf).
 - **Kernel 6.18 LTS (alternative):** Linux **6.18.66** from kernel.org plus the Sky1-Linux patches (commit `57e018a`, pinned in full in `kernel.conf`;
   the 7 that needed rebasing for 6.18.66, and my own fixes, are in [patches/6.18.66/](patches/6.18.66/)). The
-  longest-tested kernel; install it with `KERNEL_TRACK=6.18`.
+  longest-tested kernel; install it with `KERNEL_TRACK=6.18`. **Frozen since 2026-12-07:** it stays at 6.18.66 and
+  new kernel fixes go to kernel 7 only; untested 6.18 ports of later fixes
+  (compile-checked only) are in [patches/6.18-untested/](patches/6.18-untested/).
 - **GPU:** mainline **panthor**, with Mesa from Ubuntu 26.04: **panvk** (Vulkan 1.4) and **Panfrost** (GLES 3.1).
   No CIX vendor kernel and no closed Mali (`mali_kbase` / `libmali`) stack.
 - **NPU:** CIX's open **6.2.0** `armchina-npu` driver (replacing the old one in the Sky1 series, on both kernels) and
@@ -230,8 +232,9 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   board comes back on its own. Fixed on `main` (7.3 `0141`, 6.18 `post/0091`) for the next release; until then,
   unmount and remove USB sticks before a reboot.
 - **After a suspend and resume (v2026.12.07):** USB takes about 25 s to come back (xHCI ready timeouts; fixed on
-  `main` by 7.3 `0142`, 6.18 `post/0092`, for the next release); the network
-  dropped for about 2 minutes once after the first resume and recovered by itself; and a warm reboot after a resume
+  `main` by 7.3 `0142`, 6.18 `post/0092`, for the next release); the network can drop for about 2 minutes after a
+  resume and recover by itself (an intermittent systemd-networkd race on the resume's carrier drop; fixed on `main`
+  by an `install.sh` drop-in, `IgnoreCarrierLoss=15s`, for the next release); and a warm reboot after a resume
   counts as an unsafe shutdown in the NVMe SSD's SMART data (the board resets at the watchdog handover before the
   drive is shut down; fixed on `main` for 7.3 by `0143`, for the next release; the 6.18 track is frozen).
 - **LLMs on the GPU:** llama.cpp on panvk is slow (~1.7 tok/s) and prompt processing fails with

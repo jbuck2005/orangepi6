@@ -2543,6 +2543,53 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   runtime watchdog here (RuntimeWatchdogUSec=0); it starts the watchdog only for the 10 min reboot watchdog at shutdown,
   which is why only reboots after a resume were hit.
 
+## 2026-12-07: 6.18 track frozen at 6.18.66
+
+- James froze the 6.18 track: no further updates, releases keep 6.18.66, and new kernel fixes go to kernel 7 only.
+  Armbian is expected to drop its 6.18 kernel at the end of the year.
+- New `patches/6.18-untested/` (James: offer untested ports): 6.18.66 ports of kernel 7 fixes made after the freeze,
+  compile-checked only, not board-tested, use at your own risk. No script applies it; `tests/test-untested-patches.sh`
+  checks that. First patch: the watchdog resume fix (7.3 `0143`); its README also lists the 6.18.67 stable bump as
+  not carried. README and STATUS link the folder.
+
+## 2026-12-07: network gap after the first resume: a networkd race on the carrier drop
+
+- The release test's 2-minute network gap after the first deep-suspend resume (once per kernel) leaves no trace in
+  the kernel logs: on every resume enp97s0 logs Link Down, then Link Up at 1 Gbps, with no r8169 error, TX timeout
+  or PCIe fault, the same in the first and second cycles and on both kernels.
+- New `tools/net-resume-watch.sh` runs N `rtcwake` cycles and logs, every second for 3 minutes after each resume,
+  carrier, the networkd state, the IPv4 address and route, the gateway's ARP state, a ping to the gateway and the
+  RX/TX counters, plus an ARP capture and networkd's journal.
+- Board run on release 7.3.7 (2 fresh boots, 4 resumes, first resume at 22-25 s of uptime, still with the 17 xHCI
+  ready timeouts): no gap; ping failed only in the first second after each resume. But on one first resume networkd
+  logged the same error as the release test: it dropped the DHCP leases on the carrier drop, an RA arrived in the
+  same instant, and "Failed to configure NDisc route ... Nexthop id does not exist" put the link in networkd's
+  Failed state. That time the DHCPv4 lease came back 0.1 s later and the network stayed up; in the release test it
+  went with the 2-minute outage. So the gap is a networkd race on the resume's carrier drop, not r8169, PCIe or the
+  slow USB resume, and it is intermittent.
+- The gap itself on the board (release 7.3.7, 12:35 PM, 7 minutes until a power cycle): networkd hit the same
+  NDisc route failure and went to Failed, then "Trying to reconfigure". This time the old DHCPv4 client got its
+  lease back 31 ms before the reconfigure ran; the reconfigure then dropped that address and restarted DHCPv4, and
+  no DHCPv4 address followed (DHCPv6 came back 2 s later). With no IPv4 address the board answered no ARP for it,
+  so nothing on the LAN could reach it. netconsole kept sending because netpoll uses its own fixed address. The
+  receive path worked: the DHCPv4 ACK and the DHCPv6 reply both arrived after resume. In the run where the network
+  stayed up, the reconfigure ran before the lease came back. So it is a race inside networkd's recovery, not r8169.
+- Fix: `install.sh stage` now adds `IgnoreCarrierLoss=15s` as a drop-in to the networkd `.network` file of each
+  r8169 port (`50-orangepi6-resume.conf`), so networkd keeps its configuration through the carrier drop (the link
+  is back within about 12 s of resume) and the race can't happen. The kernel package's purge removes it.
+  Nothing changes without systemd-networkd.
+- Board check (2026-12-07, 19:29 UTC): with the drop-in, 4 of 4 resumes over 2 boots were clean.
+
+## 2026-12-07: all three v2026.12.07 resume issues fixed on main; armbian/build#11761 approved; cix-linux-main#110
+
+- On main for the next release: the post-resume network gap (PR #176), the NVMe unsafe shutdown on a reboot after a
+  resume (PR #174) and the xHCI ready timeouts on resume, with the USB reboot-panic fix. README's known issue and
+  STATUS updated; STATUS gains an item for the network gap.
+- armbian/build#11761 is approved, with all 40 CodeRabbit review threads answered and resolved; the WIP label is off
+  and it is labelled Ready to merge.
+- cixtech/cix-linux-main#110: one issue with all 41 CodeRabbit findings on CIX-owned patches from armbian/build#11597
+  and #11761, plus the 4 fixes Armbian made to CIX code.
+
 ## 2026-12-07: USB host died on one resume; re-initialise the xHCI on every system resume (7.3)
 
 - On the watchdog test kernel (7.3.7 with `0141`/`0142`), 1 of 7 deep-suspend resumes lost the USB controller that
@@ -2555,17 +2602,20 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   has nothing on this. (CIX's `0068` phy dependency check, also asked about, is already in my 7.3 glue.)
 - Fix (7.3 `0144`): the Sky1 platform driver sets the host's power-lost flag on every system resume, so the xHCI is
   always re-initialised and the devices on it are reset; runtime resume is unchanged. Builds clean. The 6.18 copy is
-  in `patches/6.18-untested/` (compile-checked, not applied by the build). Board test pending: 10 deep suspends with
-  the keyboard and a USB stick in, no "HC died", stick still mounted and readable after each.
+  in `patches/6.18-untested/` (compile-checked, not applied by the build).
+- Board test (2026-12-07, 3:25 PM, 7.3.7 test kernel `b7f4539`): 11 of 11 deep suspends clean, with no "HC died", no
+  -22 and no xHCI ready timeouts; the keyboard and the USB stick came back every time, the stick's md5 matching.
 
 ## Open items
 
-- Resume: the network gap after the first resume. (The NVMe unsafe shutdown on a reboot after a resume is fixed by
-  7.3 `0143`, board tested, in the next release. The xHCI ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the
-  next release.)
+- 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
+  first) and list it in that folder's README.
+- Next release: carries the fixes for all three resume issues of v2026.12.07 (network gap: networkd drop-in, PR
+  #176; NVMe unsafe shutdown: 7.3 `0143`, PR #174; xHCI timeouts: 7.3 `0142`, 6.18 `post/0092`) and the USB reboot
+  panic fix (7.3 `0141`, 6.18 `post/0091`).
 - USB: follow the shutdown fix upstream (armbian/build#11758, which also carries CIX's xHCI resume fix as
   `cix-6.18/0072`; cixtech/cix-linux-main#109). Both fixes go out in the next release of mine.
-- Armbian: follow armbian/build#11761 (deep suspend for `current`) through review.
+- Armbian: armbian/build#11761 (deep suspend for `current`) is approved; record the merge.
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
   for now (7.3 `0139`, 6.18 `post/0089`).
@@ -2604,5 +2654,6 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   on a monitor). Both are hands-on.
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
+- CIX review findings: follow cixtech/cix-linux-main#110.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
