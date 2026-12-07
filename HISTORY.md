@@ -2543,6 +2543,21 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   runtime watchdog here (RuntimeWatchdogUSec=0); it starts the watchdog only for the 10 min reboot watchdog at shutdown,
   which is why only reboots after a resume were hit.
 
+## 2026-12-07: USB host died on one resume; re-initialise the xHCI on every system resume (7.3)
+
+- On the watchdog test kernel (7.3.7 with `0141`/`0142`), 1 of 7 deep-suspend resumes lost the USB controller that
+  carries the keyboard hub: "xHCI host not responding to stop endpoint command", "HC died", `usb_dev_resume`
+  returned -22 for the hub, and the next suspend aborted after 0.4 s with -22 from `xhci_suspend()` (the dead host
+  was never suspended). The board stayed up.
+- Cause, as far as the log shows: since `0142` the controller leaves D3 before the power-lost check, the OTG
+  registers read as kept, and `xhci_resume()` restores the saved controller state instead of re-initialising it.
+  Before `0142` almost every resume took the re-init path, which never failed in my suspend tests. CIX's tree
+  has nothing on this. (CIX's `0068` phy dependency check, also asked about, is already in my 7.3 glue.)
+- Fix (7.3 `0144`): the Sky1 platform driver sets the host's power-lost flag on every system resume, so the xHCI is
+  always re-initialised and the devices on it are reset; runtime resume is unchanged. Builds clean. The 6.18 copy is
+  in `patches/6.18-untested/` (compile-checked, not applied by the build). Board test pending: 10 deep suspends with
+  the keyboard and a USB stick in, no "HC died", stick still mounted and readable after each.
+
 ## Open items
 
 - Resume: the network gap after the first resume. (The NVMe unsafe shutdown on a reboot after a resume is fixed by
