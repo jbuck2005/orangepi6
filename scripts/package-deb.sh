@@ -2,7 +2,7 @@
 # Build .deb packages, as an alternative to `setup.sh` (build from source) and `setup.sh --prebuilt` (tarball):
 #
 #   orangepi6-kernel-6.18_<KV>-<rel>_arm64.deb   kernel 6.18.66-sky1: Image, non-Plus DTB, modules, install scripts
-#   orangepi6-kernel-7_<KV>-<rel>_arm64.deb      kernel 7.3.7-sky1 (KERNEL_TRACK=7); conflicts with the 6.18 package
+#   orangepi6-kernel-7_<KV>-<rel>_arm64.deb      kernel 7.3.8-sky1 (KERNEL_TRACK=7); conflicts with the 6.18 package
 #   orangepi6-npu_4.1.0-<rel>_arm64.deb          Arm China's open NPU library libaipudrv 4.1.0, headers, npu-run
 #
 # <rel> is the release tag without its "v" plus a Debian revision, -1 for the first build of a tag:

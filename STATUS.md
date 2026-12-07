@@ -168,6 +168,15 @@
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 
+## Kernel 7.3.8; 6.18 frozen at 6.18.66 (2026-12-07, on branch `kernel/bump-7.3.8-6.18.67`)
+
+- [x] All 142 kernel 7 patches (with `0143` and `0144`) apply exactly on 7.3.8, no patch changed. The stable changes in files my patches
+      touch are safe for this board (HISTORY 2026-12-07).
+- [x] Cloud cross-build, compile check only.
+- [x] 6.18 track frozen at 6.18.66 (2026-12-07). All 222 of its patches would apply exactly on 6.18.67 (checked, not applied).
+- [ ] Native build on the board and a one-time test boot (preflight, 2 deep suspends, warm reboots).
+- [ ] Merge together with the next release (`--prebuilt` needs a tarball for the new `KV`).
+
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto
       the SSD (an M.2-to-USB adapter, or a USB stick and `dd`), the step that stops GRUB writing UEFI variables right

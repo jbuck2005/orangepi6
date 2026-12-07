@@ -23,7 +23,7 @@
 # are redone when the patches, kernel.conf or DTS changed (the tree's stamp, scripts/lib-guard.sh); stage and
 # default are redone when the kernel changed. `setup.sh <step>` runs one step; FORCE=1 redoes it anyway.
 #
-# Kernel track (kernel.conf): 7.3.7 by default. `KERNEL_TRACK=6.18 scripts/setup.sh [--prebuilt]` installs
+# Kernel track (kernel.conf): 7.3.8 by default. `KERNEL_TRACK=6.18 scripts/setup.sh [--prebuilt]` installs
 # 6.18.66 LTS instead. Once a kernel is installed, every step that builds, fetches or installs one needs the track
 # named again (KERNEL_TRACK=7 or 6.18): the track remembered in $WORK is only used by `check` and `npu`.
 # To switch an installed board between tracks, boot Armbian's kernel and run
