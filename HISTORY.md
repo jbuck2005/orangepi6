@@ -2504,8 +2504,8 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 
 - Checked main after the v2026.12.07 release (PR #169) and the USB reboot-panic and xHCI resume fix (PR #170):
   README, INSTALL and STATUS name v2026.12.07 as the latest release and the `--prebuilt` default, and the USB items
-  agree. Updated two stale "untested" lines: suspend/resume and audio on the HDMI/DP output passed on 2026-12-06, so
-  only a real DP monitor or dock remains. Tidied blank lines in the open items.
+  agree. Updated two stale "untested" lines: suspend/resume passed on 2026-12-06. HDMI audio stays untested
+  (playback runs without errors, not yet heard on a monitor), as does a real DP monitor or dock. Tidied blank lines in the open items.
 
 ## Open items
 
@@ -2548,8 +2548,9 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   fixes are fully in mainline Linux (decision 2026-12-02); then drop them or switch to the upstream form. The hang itself is
   fixed by PR #71, released in v2026.12.01.
 - Review fixes of 2026-12-02 (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`) and the HDA pool fix (7.3 `0107`, 6.18
-  `post/0060`): passed the board test for v2026.12.02; suspend/resume and audio on the HDMI/DP output passed on
-  2026-12-06; still untested: DP cold plug and unplug with a real monitor and a dock (hands-on).
+  `post/0060`): passed the board test for v2026.12.02; suspend/resume passed on 2026-12-06; still untested: DP cold
+  plug and unplug with a real monitor and a dock, and HDMI audio by ear (playback runs without errors, not yet heard
+  on a monitor). Both are hands-on.
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
