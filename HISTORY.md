@@ -2603,8 +2603,13 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Fix (7.3 `0144`): the Sky1 platform driver sets the host's power-lost flag on every system resume, so the xHCI is
   always re-initialised and the devices on it are reset; runtime resume is unchanged. Builds clean. The 6.18 copy is
   in `patches/6.18-untested/` (compile-checked, not applied by the build).
-- Board test (2026-12-07, 3:25 PM, 7.3.7 test kernel `b7f4539`): 11 of 11 deep suspends clean, with no "HC died", no
+- Board test (2026-12-07, 20:25 UTC, 7.3.7 test kernel `b7f4539`): 11 of 11 deep suspends clean, with no "HC died", no
   -22 and no xHCI ready timeouts; the keyboard and the USB stick came back every time, the stick's md5 matching.
+
+## 2026-12-07: STATUS for the USB resume re-init fix (PR #179)
+
+- STATUS gains an item for 7.3 `0144` (11 of 11 deep suspends clean; 6.18 copy untested only); the open items list
+  it in the next release and add the Armbian `cix-7.3` follow-up after armbian/build#11758 merges.
 
 ## Open items
 
@@ -2612,7 +2617,8 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   first) and list it in that folder's README.
 - Next release: carries the fixes for all three resume issues of v2026.12.07 (network gap: networkd drop-in, PR
   #176; NVMe unsafe shutdown: 7.3 `0143`, PR #174; xHCI timeouts: 7.3 `0142`, 6.18 `post/0092`) and the USB reboot
-  panic fix (7.3 `0141`, 6.18 `post/0091`).
+  panic fix (7.3 `0141`, 6.18 `post/0091`) and the USB resume re-init fix (7.3 `0144`, PR #179).
+- USB resume re-init (7.3 `0144`): post it to Armbian `cix-7.3` once armbian/build#11758 merges.
 - USB: follow the shutdown fix upstream (armbian/build#11758, which also carries CIX's xHCI resume fix as
   `cix-6.18/0072`; cixtech/cix-linux-main#109). Both fixes go out in the next release of mine.
 - Armbian: armbian/build#11761 (deep suspend for `current`) is approved; record the merge.

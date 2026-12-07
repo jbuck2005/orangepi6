@@ -150,6 +150,11 @@
       the power-lost check. CIX's Orange Pi fix (7.3 `0142`, 6.18 `post/0092`). **Passed on both kernels
       (2026-12-07):** 2 of 2 deep suspends each with no timeouts (the release had 17 in the same test). Goes out in
       the next release.
+- [x] USB host died now and then after a resume (found while testing `0142`): "HC died", -22 from the hub's resume,
+      and the next suspend aborted. `xhci_resume()` restored the saved state instead of re-initialising. Fix (7.3
+      `0144`, PR #179): the Sky1 platform driver sets power-lost on every system resume. **Passed on 7.3.7
+      (2026-12-07):** 11 of 11 deep suspends clean. 6.18 copy in `patches/6.18-untested/`. Goes out in the next
+      release.
 - [x] NVMe unsafe shutdown on a warm reboot after a resume (v2026.12.07, both kernels): the firmware zeroes the SBSA
       watchdog offset over sleep, so when systemd starts the watchdog at shutdown it fires at once, before the kernel
       shuts the drive down. `sbsa_gwdt` now restores the offset and state at resume (7.3 `0143`; 6.18 is frozen, its
