@@ -132,6 +132,9 @@
       power key, all three PCIe links up, audio playing on the analog and HDMI/DP outputs; a warm reboot was fine.
       **6.18.66 passed (2026-12-06)** the same way: 2 cycles, clean HDA resume, no power key, three PCIe links up,
       audio on both cards, warm reboot fine.
+- [ ] Reboot panic on the release 7.3.7 with a USB stick plugged in (2026-12-07): at shutdown the usb-storage port
+      reset takes a synchronous external abort in `xhci_portsc_readl`, and `panic=10` resets the board. Open; cause
+      not yet known.
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 
@@ -318,6 +321,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       with a comment explaining it. Review state (2026-12-04): all 21 CodeRabbit review threads answered and
       resolved; the WIP label is off, the PR shows only "Needs review", and igorpecovnik was asked for a review.
       Merged the next day, so Armbian's 6.18 `current` for `cix-p1` now carries the CIX fixes and the DP no-sink fix.
+      Board test of that merged kernel (`6.18.66-current-cix-p1`, 2026-12-07): deep-suspend resume hangs, even with
+      the system on NVMe. The firmware resume is fine, then the kernel stalls (RCU stall on CPUs 2 and 5) and hangs.
+      It lacks my PCIe clock, pin hog and HDA resume fixes (7.3 `0138`-`0140`, 6.18 `post/0088`-`0090`); porting
+      them to Armbian is a possible follow-up (Armbian keeps 6.18 unchanged until 7.3 is LTS, so likely to edge).
 - [x] Board test of the #11597 build (`6.18.65-current-cix-p1`) on firmware 20261118: **the kernel is not at
       fault.** It locked up at about 49 s (hard LOCKUP on cpu 0 just after userspace starts) only because my test GRUB entry
       inherited the generic image's `/etc/default/grub`, which lacks `clk_ignore_unused` (the generic

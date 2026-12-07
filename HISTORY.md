@@ -2444,8 +2444,22 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   all three PCIe links up, audio on the analog and HDMI/DP outputs, and a clean warm reboot. 6.18.66 passed the
   same way the same day; details in the 2026-12-04 deep-suspend entry above.
 
+## 2026-12-07: Armbian current hangs on resume; release 7.3.7 can panic on reboot with a USB stick
+
+- Armbian `current` as merged in armbian/build#11597 (`6.18.66-current-cix-p1`) hangs on deep-suspend resume, also
+  with the system on NVMe: the firmware resume completes, then an RCU stall on CPUs 2 and 5 and a hard hang. That
+  kernel has none of my suspend fixes for PCIe clocks, pin hogs and the HDA resume. Porting them to Armbian is a
+  possible follow-up.
+- The release 7.3.7 kernel can panic on reboot with a USB stick plugged in: a synchronous external abort in
+  `xhci_portsc_readl` during the usb-storage port reset at shutdown, then the `panic=10` reset. Recorded as an open
+  bug. STATUS updated.
+
 ## Open items
 
+- USB: release 7.3.7 panics on reboot with a USB stick plugged in (`xhci_portsc_readl` abort at shutdown); find
+  the cause, check 6.18 and the current main build.
+- Armbian: decide whether to port my suspend fixes (PCIe clocks, pin hogs, HDA resume) to Armbian `cix-p1`, whose
+  6.18 `current` hangs on resume.
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
   for now (7.3 `0139`, 6.18 `post/0089`).
