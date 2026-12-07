@@ -150,6 +150,12 @@
       the power-lost check. CIX's Orange Pi fix (7.3 `0142`, 6.18 `post/0092`). **Passed on both kernels
       (2026-12-07):** 2 of 2 deep suspends each with no timeouts (the release had 17 in the same test). Goes out in
       the next release.
+- [x] NVMe unsafe shutdown on a warm reboot after a resume (v2026.12.07, both kernels): the firmware zeroes the SBSA
+      watchdog offset over sleep, so when systemd starts the watchdog at shutdown it fires at once, before the kernel
+      shuts the drive down. `sbsa_gwdt` now restores the offset and state at resume (7.3 `0143`; 6.18 is frozen, its
+      copy is in `patches/6.18-untested/`). **Passed on 7.3.7 (2026-12-07):** 3 of 3 suspend-and-reboot cycles with
+      a full shutdown, Unsafe Shutdowns flat at 622 (the release kernel added 1 in the same test). Goes out in the
+      next release.
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 

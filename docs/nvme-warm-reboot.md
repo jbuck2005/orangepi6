@@ -202,6 +202,38 @@ Fix:
   retrying at the same time. A real failure now recovers about 1 s after the failed probe (~60 s into the boot),
   the forced test within ~2 s.
 
+## Unsafe shutdown on a warm reboot after a resume (fixed on 7.3, board tested)
+
+- Release v2026.12.07, 2026-12-07: a warm reboot after a deep-suspend resume adds 1 to SMART "Unsafe Shutdowns" on
+  both kernels (614 -> 615 on 7.3.7, 615 -> 616 on 6.18.66). Warm reboots without a suspend first stay flat (3 of 3).
+- Not the NVMe driver: at suspend my kernels take the full-shutdown path (`nvme_suspend()` shuts the drive down,
+  because ASPM is off behind the Cadence root port; the 12 ms `pci_pm_suspend_noirq` is the D3hot step), and resume
+  runs a full controller reset ("12/0/0 default/read/poll queues"). A power-off right after a resume logged
+  "shutdown complete in 42 ms" (2026-12-04).
+- What the serial log shows (7.3.7 test kernel, 2026-12-04, three resumes then `systemctl reboot`): systemd reaches
+  "System Reboot", prints `[603.787111] watc` and the firmware banner starts in the same line. Missing are the rest of
+  "watchdog: watchdog0: watchdog did not stop!", every `systemd-shutdown` line, "nvme nvme0: shutdown complete" and
+  "reboot: Restarting system". On every reboot without a suspend first, that line is complete and the shutdown runs
+  to the end. So the board resets at the moment systemd hands the hardware watchdog (SBSA, `sbsa-gwdt`) over for
+  the reboot, before the kernel shuts the drive down.
+- Cause, as far as the code goes: `sbsa_gwdt` stops the watchdog at suspend and at resume only re-enables it,
+  trusting that the offset register (WOR) still holds what Linux wrote. If the firmware powers the watchdog down over
+  sleep or uses it itself, the next enable (systemd at shutdown) refreshes it with whatever offset the firmware left,
+  and a short one fires at once. Both tracks have the same driver.
+- Fix (7.3 `0143`; the 6.18 track is frozen, so the same fix is kept outside its build in
+  `patches/6.18-untested/`): the driver remembers the offset it writes. At resume it logs what the firmware
+  left if that differs (`sbsa-gwdt ...: resume: firmware left WCS ... WOR ...`), disables the watchdog, writes the
+  offset back, and re-enables it only if it was running. `start` also puts the offset back if something changed it.
+  Builds clean (clang, W=1) on both release source trees.
+- Board test (2026-12-07, Ottawa time): on the release 7.3.7 kernel one suspend and a reboot reproduced it (Unsafe
+  Shutdowns 621 after the resume, 622 after the reboot; the serial log resets 0.1 s into the shutdown with no NVMe
+  "shutdown complete"). The 7.3.7 test kernel with `0143` passed: after every resume it logged "resume: firmware left
+  WCS 0x0 WOR 0x0 (Linux left 0x0, 0x12a05f200), restoring", so the firmware zeroes the offset over sleep (with WOR 0,
+  the next enable fires at once). 3 of 3 suspend-and-reboot cycles plus a control reboot reached "nvme nvme0: shutdown
+  complete" (52 to 79 ms) and "reboot: Restarting system"; Unsafe Shutdowns stayed at 622 throughout. systemd has no
+  runtime watchdog here (RuntimeWatchdogUSec=0); it starts the watchdog only for the 10 min reboot watchdog at shutdown,
+  which is why only reboots after a resume were hit.
+
 ## Link-poll use-after-free (fixed, both tracks)
 
 Boot 19 of the restarted 6.18 cycle panicked at 8 s: the link-poll diagnostic thread exits by itself once every
