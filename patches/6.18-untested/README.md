@@ -13,7 +13,7 @@ and build:
 
 ```bash
 cd ~/sky1-build-6.18/linux-6.18.66        # $WORK/linux-$KV, the patched tree from KERNEL_TRACK=6.18 scripts/setup.sh source
-patch -p1 < ~/orangepi6/patches/6.18-untested/0001-watchdog-sbsa-restore-the-offset-and-state-the-firmware-changed-across-sleep.patch
+patch -p1 < ~/orangepi6/patches/6.18-untested/watchdog-sbsa-restore-the-offset-and-state-the-firmware-changed-across-sleep.patch
 ```
 
 A kernel built that way is your own: the repo's build guards, checks and releases know nothing about these patches.
@@ -22,5 +22,5 @@ A kernel built that way is your own: the repo's build guards, checks and release
 
 | Patch | Kernel 7 patch | What it fixes |
 |---|---|---|
-| `0001-watchdog-sbsa-...` | 7.3 `0143` | After a suspend and resume the firmware has changed the SBSA watchdog's offset and state; a reboot then resets the board before the NVMe shutdown (an unsafe shutdown on the SSD) |
+| `watchdog-sbsa-restore-the-offset-...` (arrives with the watchdog fix branch) | 7.3 `0143` | After a suspend and resume the firmware has changed the SBSA watchdog's offset and state; a reboot then resets the board before the NVMe shutdown (an unsafe shutdown on the SSD) |
 | (no patch) | upstream | The 6.18.67 stable release and later ones: the repo stays at 6.18.66 |
