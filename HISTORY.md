@@ -2559,8 +2559,6 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   agree. Updated two stale "untested" lines: suspend/resume passed on 2026-12-06. HDMI audio stays untested
   (playback runs without errors, not yet heard on a monitor), as does a real DP monitor or dock. Tidied blank lines in the open items.
 
-## 2026-12-07: kernel 7.4-rc6 port with the deep-suspend and USB fixes
-
 ## 2026-12-07: USB shutdown fix posted upstream
 
 - The USB reboot-panic fix (7.3 `0141`, 6.18 `post/0091`) was posted at 16:48 UTC as armbian/build#11758 and
@@ -2674,28 +2672,8 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   armbian/build#11764 for edge (`cix-7.3/4031`). The #11758 description now has the board results (edge 4 of 4
   reboots and 2 of 2 suspends, `current` 6 of 6 and 2 of 2).
 - Added to cixtech/cix-linux-main#110: a `config_node` bug in CIX's pinctrl patch 00485 (not hit on the Orange Pi 6).
-## 2026-12-04: kernel 7.4-rc5 port: perf fix confirmed, rebased on main, hardening and the SCMI clock fix
+## 2026-12-07: kernel 7.4-rc6 port with the deep-suspend and USB fixes
 
-- Second boot of the 7.4.0-rc5 test kernel with the `0006` perf fix (2026-12-03): 12 SCMI perf domains registered,
-  the protocol 13 fastchannel lines are back, the NPU probes (`/dev/aipu` root:render 0660, MobileNetV2 667.6 runs/s),
-  devfreq works on the GPU, NPU and VPU devices, vkmark 3779, no oops, warning or BUG.
-- Branch `kernel/7.4-rc-explore` rebased on main (the `kernel.conf` hardening and rc-tag settings both kept). The
-  hardening options apply to the 7.4rc track and all stay set after `olddefconfig` on 7.4-rc5.
-- 7.3's `0135` (SCMI clocks kept on under ACPI) is carried as 7.4-rc5 `0136` and applies as-is. Not booted yet with
-  hardening and `0136`.
-
-## 2026-12-04: kernel 7.4-rc5 with hardening and `0136` boots, with and without `clk_ignore_unused`
-
-- Two test-slot boots of `kernel/7.4-rc-explore` at 7da79ee, the board back on 7.3.7 at 12:19 UTC. Normal command
-  line: hardening in effect, NPU 561 runs/s, vkmark 3782, 3 devfreq devices, 7 cpufreq policies, peak 52 C. Without
-  `clk_ignore_unused`: no hang and every device up (NICs, NVMe, displays, GPU, NPU, devfreq), NPU 520 runs/s,
-  vkmark 3752, peak 52 C, so `0136` covers the SCMI clocks on 7.4-rc5 too.
-- A USB hub needed a couple of enumeration retries; 6.18.66 did the same earlier that morning, so it is most likely
-  not the port. docs/KERNEL-7.4-RC.md updated.
-
-## 2026-12-04: cixtech/cix-linux-main#108: SCMI perf device dropped under ACPI on 7.4
-
-- Reported upstream with the tested `0006` fix inline. docs/KERNEL-7.4-RC.md links it.
 - Branch `kernel/7.4-rc-explore` rebased on main (2f518cb) and moved from v7.4-rc5 to v7.4-rc6, the newest 7.4
   release candidate: `KV=7.4.0-rc6`, `KERNEL_RC_TAG=v7.4-rc6`, `patches/7.4-rc5/` renamed to `patches/7.4-rc6/`.
 - All 132 files of the rc5 port apply to rc6 exactly (`git apply`, no fuzz, no edits). 7.3's `0136`-`0142` (deep
@@ -2712,6 +2690,14 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - One-shot test-slot boot of `f9cf99e`: the v7.4-rc6 signature verified and all 139 patches applied exactly.
   cppc_cpufreq on 5 policies, NPU MobileNetV2 632 runs/s, vkmark 3786, both NICs, NVMe and 3 PCIe links up, no WARN
   or Oops; two deep suspends clean with no xHCI ready timeouts. docs/KERNEL-7.4-RC.md updated.
+
+## 2026-12-07: kernel 7.4-rc6 port: watchdog and USB resume fixes carried
+
+- Branch `kernel/7.4-rc-explore` rebased on main (0bad687). 7.3's `0143` (SBSA watchdog offset and state restored
+  after sleep, PR #174) and `0144` (cdnsp-plat re-initialises the xHCI on every system resume, PR #179) are carried
+  as 7.4-rc6 `0144` and `0145`; both apply exactly, and all 141 files apply exactly to a clean v7.4-rc6. rc6's
+  reordered `sbsa_gwdt_probe()` still writes WOR only after the version is read, so the watchdog patch needs no
+  change. Full arm64 cross build passes. Not booted yet: one-shot test-slot boot and two deep suspends next.
 
 ## Open items
 
@@ -2766,7 +2752,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Armbian edge HDA pool fix: follow armbian/build#11764.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
-- Kernel 7.4-rc6 port (branch `kernel/7.4-rc-explore`): carry 7.3 `0143`/`0144` (watchdog and USB resume) on the
-  next refresh. The SCMI perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
+- Kernel 7.4-rc6 port (branch `kernel/7.4-rc-explore`): board test of `0144`/`0145` (watchdog and USB resume,
+  carried 2026-12-07). The SCMI perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
 - USB: a hub needed enumeration retries on 6.18.66 and 7.4-rc5 (2026-12-04); see whether it repeats and on which
   port.
