@@ -154,6 +154,35 @@ write_links() {
   ok "pinned $count NIC MAC(s) for r8125 under sky1 ($LINK_PREFIX*.link)"
 }
 
+# networkd: keep the configuration through the short carrier drop of a deep-suspend resume. By default networkd
+# tears down DHCP and RA config the moment the carrier goes, and with the link back in the same second an RA can
+# race the teardown: "Failed to configure NDisc route ... Nexthop id does not exist" puts the link in the Failed
+# state (seen 1 in 4 resumes on 2026-12-07; once per kernel in the release test it went with a 2-minute outage).
+# The r8169 link is back within about 12 s of resume, so 15 s covers it; a real unplug only waits 15 s longer.
+# A drop-in for whichever .network file networkd uses for each r8169 port (netplan's on Armbian); nothing without networkd.
+NET_DROPIN=50-orangepi6-resume.conf
+write_net_dropins() {
+  local n f d count=0
+  command -v networkctl >/dev/null && systemctl is-active -q systemd-networkd 2>/dev/null || {
+    echo "  note: systemd-networkd not running; no resume carrier drop-in"; return 0; }
+  for n in /sys/class/net/*; do
+    [ "$(basename "$(readlink -f "$n/device/driver" 2>/dev/null)" 2>/dev/null)" = r8169 ] || continue
+    f=$(networkctl status "${n##*/}" --no-pager 2>/dev/null | sed -n 's/^ *Network File: *//p' | head -1)
+    case "$f" in /*.network) ;; *) continue ;; esac
+    d=/etc/systemd/network/${f##*/}.d
+    install -d -m755 "$d"
+    printf '# orangepi6 install.sh: keep DHCP/RA config through the carrier drop of a deep-suspend resume
+[Network]
+IgnoreCarrierLoss=15s
+' > "$d/$NET_DROPIN.new"
+    chmod 644 "$d/$NET_DROPIN.new"; mv -f "$d/$NET_DROPIN.new" "$d/$NET_DROPIN"
+    count=$((count + 1))
+  done
+  [ "$count" -ge 1 ] || { echo "  note: no r8169 port managed by networkd; no resume carrier drop-in"; return 0; }
+  networkctl reload 2>/dev/null || true
+  ok "networkd keeps the network through a resume's carrier drop (IgnoreCarrierLoss=15s for $count r8169 port(s))"
+}
+
 verify_links() {  # $1 = unpacked initrd root
   local f n cnt=0
   if [ "$(nic_driver "$KREL")" = r8169 ]; then
@@ -374,6 +403,7 @@ stage() {
     ok "fake-hwclock only moves the clock forward (the RTC sets it at boot)"
   fi
   systemctl daemon-reload; systemctl enable -q sky1-boot-report.service sky1-boot-confirm.service
+  write_net_dropins
   if [ -f "$NETCON_CONF" ]; then systemctl enable -q sky1-netcon.service; ok "netconsole service enabled (log host from $NETCON_CONF)"
   else systemctl disable -q sky1-netcon.service 2>/dev/null || true; fi
   # /dev/aipu (the NPU) for the render group; the kernel packages ship the rule themselves (udev/60-sky1-npu.rules)

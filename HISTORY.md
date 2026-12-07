@@ -2552,13 +2552,41 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   checks that. First patch: the watchdog resume fix (7.3 `0143`); its README also lists the 6.18.67 stable bump as
   not carried. README and STATUS link the folder.
 
+## 2026-12-07: network gap after the first resume: a networkd race on the carrier drop
+
+- The release test's 2-minute network gap after the first deep-suspend resume (once per kernel) leaves no trace in
+  the kernel logs: on every resume enp97s0 logs Link Down, then Link Up at 1 Gbps, with no r8169 error, TX timeout
+  or PCIe fault, the same in the first and second cycles and on both kernels.
+- New `tools/net-resume-watch.sh` runs N `rtcwake` cycles and logs, every second for 3 minutes after each resume,
+  carrier, the networkd state, the IPv4 address and route, the gateway's ARP state, a ping to the gateway and the
+  RX/TX counters, plus an ARP capture and networkd's journal.
+- Board run on release 7.3.7 (2 fresh boots, 4 resumes, first resume at 22-25 s of uptime, still with the 17 xHCI
+  ready timeouts): no gap; ping failed only in the first second after each resume. But on one first resume networkd
+  logged the same error as the release test: it dropped the DHCP leases on the carrier drop, an RA arrived in the
+  same instant, and "Failed to configure NDisc route ... Nexthop id does not exist" put the link in networkd's
+  Failed state. That time the DHCPv4 lease came back 0.1 s later and the network stayed up; in the release test it
+  went with the 2-minute outage. So the gap is a networkd race on the resume's carrier drop, not r8169, PCIe or the
+  slow USB resume, and it is intermittent.
+- The gap itself on the board (release 7.3.7, 12:35 PM, 7 minutes until a power cycle): networkd hit the same
+  NDisc route failure and went to Failed, then "Trying to reconfigure". This time the old DHCPv4 client got its
+  lease back 31 ms before the reconfigure ran; the reconfigure then dropped that address and restarted DHCPv4, and
+  no DHCPv4 address followed (DHCPv6 came back 2 s later). With no IPv4 address the board answered no ARP for it,
+  so nothing on the LAN could reach it. netconsole kept sending because netpoll uses its own fixed address. The
+  receive path worked: the DHCPv4 ACK and the DHCPv6 reply both arrived after resume. In the run where the network
+  stayed up, the reconfigure ran before the lease came back. So it is a race inside networkd's recovery, not r8169.
+- Fix: `install.sh stage` now adds `IgnoreCarrierLoss=15s` as a drop-in to the networkd `.network` file of each
+  r8169 port (`50-orangepi6-resume.conf`), so networkd keeps its configuration through the carrier drop (the link
+  is back within about 12 s of resume) and the race can't happen. The kernel package's purge removes it.
+  Nothing changes without systemd-networkd.
+- Board check (2026-12-07, 2:29 PM): with the drop-in, 4 of 4 resumes over 2 boots were clean.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
-- Resume: the network gap after the first resume. (The NVMe unsafe shutdown on a reboot after a resume is fixed by
-  7.3 `0143`, board tested, in the next release. The xHCI ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the
-  next release.)
+- Resume: the network gap after the first resume is fixed by the networkd carrier drop-in (board checked,
+  in the next release). The NVMe unsafe shutdown on a reboot after a resume is fixed by 7.3 `0143`, board tested,
+  in the next release. The xHCI ready timeouts are fixed by 7.3 `0142`, 6.18 `post/0092`, in the next release.
 - USB: follow the shutdown fix upstream (armbian/build#11758, which also carries CIX's xHCI resume fix as
   `cix-6.18/0072`; cixtech/cix-linux-main#109). Both fixes go out in the next release of mine.
 - Armbian: follow armbian/build#11761 (deep suspend for `current`) through review.

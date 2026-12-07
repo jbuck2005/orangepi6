@@ -21,6 +21,9 @@ if [ "$1" = purge ] && [ ! -f /boot/sky1/kernel.release ]; then
   rm -rf /etc/sky1/initramfs-tools
   rm -f /etc/systemd/system/fake-hwclock-load.service.d/orangepi6-forward-only.conf
   rmdir /etc/systemd/system/fake-hwclock-load.service.d 2>/dev/null || true
+  for f in /etc/systemd/network/*.network.d/50-orangepi6-resume.conf; do
+    [ -e "$f" ] || continue; rm -f "$f"; rmdir "${f%/*}" 2>/dev/null || true
+  done
   rmdir /etc/sky1 /var/lib/sky1 2>/dev/null || true
   systemctl daemon-reload 2>/dev/null || true
 fi
