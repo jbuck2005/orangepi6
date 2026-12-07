@@ -2534,6 +2534,13 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   Failed state. That time the DHCPv4 lease came back 0.1 s later and the network stayed up; in the release test it
   went with the 2-minute outage. So the gap is a networkd race on the resume's carrier drop, not r8169, PCIe or the
   slow USB resume, and it is intermittent.
+- The gap itself on the board (release 7.3.7, 12:35 PM, 7 minutes until a power cycle): networkd hit the same
+  NDisc route failure and went to Failed, then "Trying to reconfigure". This time the old DHCPv4 client got its
+  lease back 31 ms before the reconfigure ran; the reconfigure then dropped that address and restarted DHCPv4, and
+  no DHCPv4 address followed (DHCPv6 came back 2 s later). With no IPv4 address the board answered no ARP for it,
+  so nothing on the LAN could reach it. netconsole kept sending because netpoll uses its own fixed address. The
+  receive path worked: the DHCPv4 ACK and the DHCPv6 reply both arrived after resume. In the run where the network
+  stayed up, the reconfigure ran before the lease came back. So it is a race inside networkd's recovery, not r8169.
 - Fix: `install.sh stage` now adds `IgnoreCarrierLoss=15s` as a drop-in to the networkd `.network` file of each
   r8169 port (`50-orangepi6-resume.conf`), so networkd keeps its configuration through the carrier drop (the link
   is back within about 12 s of resume) and the race can't happen. The kernel package's purge removes it.
