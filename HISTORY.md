@@ -2659,7 +2659,12 @@ track stays at 6.18.66, since it is frozen (entry above).
 - `kernel.conf` points `RELEASE_TAG_DEFAULT` at v2026.12.08 for both tracks; README, INSTALL, STATUS, docs/npu.md and
   docs/packages.md name it, and the README version lines that still said 7.3.7 now say 7.3.8. README's known issues
   mark the v2026.12.07 issues fixed and list the two resume fixes 6.18.66 lacks (frozen).
-- Build: `VERIFIED v2026.12.08: 7 assets, tracks 7 6.18, commit a13a72c2dde4c4768be3d27e001613a47c501a0e, SHA256SUMS c3c1412363b8ea8b001e480a248bb22891cc006fda724b77bca8c97607001026`; 142 and 222 patches applied exactly, 8 of 8 hardening options. Release board test: <TO FILL IN>.
+- Build: `VERIFIED v2026.12.08: 7 assets, tracks 7 6.18, commit a13a72c2dde4c4768be3d27e001613a47c501a0e, SHA256SUMS c3c1412363b8ea8b001e480a248bb22891cc006fda724b77bca8c97607001026`; 142 and 222 patches applied exactly, 8 of 8 hardening options. Release board test of both .debs (2026-12-07 evening),
+  both passed: `orangepi6-check` good, hardening 8 of 8 and the `HARDENING=speed` round trip, NPU 651/s (7.3.8) and
+  582/s (6.18.66), 3 warm reboots, 2 `rtcwake` deep suspends per kernel (PCIe links back, no SError, USB at once,
+  carrier in about 3 s), 2 reboots with a USB stick under load, apt track switch both ways. Reboot after the resumes:
+  7.3.8 logged the `sbsa_gwdt` restore and kept Unsafe Shutdowns flat at 630; 6.18.66 added 1 (631), the known
+  frozen-6.18 issue.
 
 ## Open items
 
