@@ -429,11 +429,13 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       until 7.3 is announced as LTS, so further CIX fixes for Armbian go to `cix-7.3` (edge).
 - [ ] Mainline Linux: the SCMI sensors series (2 patches and a cover letter; `Fixes: 72804d1631b3`, Cc stable; the
       upstream form of my 7.3 `0047`, SCMI hwmon sensors kept when the firmware rejects the sensor-config call), sent by
-      James Buck on 2026-12-08: https://lore.kernel.org/r/20261208-scmi-cfg-v1-0-05705bc92b5b@gmail.com. Waiting
-      for review.
+      James Buck on 2026-12-08: https://lore.kernel.org/r/20261208-scmi-cfg-v1-0-05705bc92b5b@gmail.com. Patch 2/2
+      (hwmon) applied by Guenter Roeck on 2026-12-08; patch 1/2 (`firmware: arm_scmi`, the SCMI maintainer's tree) not
+      yet picked up.
 - [ ] Mainline Linux: the `sbsa_gwdt` resume fix (write WOR again at resume; my 7.3 `0143`), sent by James Buck on
       2026-12-08 to the watchdog maintainers (Wim Van Sebroeck, Guenter Roeck), linux-watchdog and stable:
-      https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com. Waiting for review.
+      https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com. Applied by Guenter Roeck on
+      2026-12-08 (watchdog tree); not yet in a release.
 - [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
       32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
       Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. K Prateek Nayak (AMD) added a

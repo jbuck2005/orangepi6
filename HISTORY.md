@@ -2736,6 +2736,12 @@ track stays at 6.18.66, since it is frozen (entry above).
 - The 7.4-rc6 refresh (`0f26776`, with the mainline form of the watchdog fix) passed its board test; recorded on
   branch `kernel/7.4-rc-explore`.
 
+## 2026-12-08: Guenter Roeck applies the watchdog fix and the SCMI hwmon patch
+
+- Guenter Roeck replied "Applied" to the `sbsa_gwdt` WOR-on-resume patch (21:31 UTC) and to patch 2/2 (hwmon) of the
+  SCMI sensors series (21:35 UTC). Patch 1/2 (`firmware: arm_scmi`) goes through the SCMI maintainer's tree and is
+  not picked up yet. STATUS and the open items updated.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -2781,9 +2787,10 @@ track stays at 6.18.66, since it is frozen (entry above).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
-- Mainline: follow the SCMI sensors series; drop or refresh 7.3 `0047` once it is merged.
-- Mainline: follow the `sbsa_gwdt` WOR-on-resume patch on linux-watchdog; drop 7.3 `0143` once it is in a 7.3.y
-  or 7.4 release.
+- Mainline: SCMI sensors series patch 1/2 (`firmware: arm_scmi`) still to be picked up (2/2 applied); drop or refresh
+  7.3 `0047` once both are in a release.
+- Mainline: the `sbsa_gwdt` WOR-on-resume patch is applied in the watchdog tree; drop 7.3 `0143` once it is in a
+  7.3.y or 7.4 release.
 - CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
