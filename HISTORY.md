@@ -2666,6 +2666,11 @@ track stays at 6.18.66, since it is frozen (entry above).
   7.3.8 logged the `sbsa_gwdt` restore and kept Unsafe Shutdowns flat at 630; 6.18.66 added 1 (631), the known
   frozen-6.18 issue.
 
+## 2026-12-08: armbian/build#11764 merged
+
+- armbian/build#11764 (the HDA DMA-pool fix for Armbian edge, `cix-7.3/4031`) was merged. Armbian edge no longer
+  risks the intermittent `cix-ipbloq` HDA probe oops; `current` gets the same fix with #11761. STATUS updated.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -2713,6 +2718,5 @@ track stays at 6.18.66, since it is frozen (entry above).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
-- Armbian edge HDA pool fix: follow armbian/build#11764.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
