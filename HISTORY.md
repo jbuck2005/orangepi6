@@ -2659,7 +2659,7 @@ track stays at 6.18.66, since it is frozen (entry above).
 - `kernel.conf` points `RELEASE_TAG_DEFAULT` at v2026.12.08 for both tracks; README, INSTALL, STATUS, docs/npu.md and
   docs/packages.md name it, and the README version lines that still said 7.3.7 now say 7.3.8. README's known issues
   mark the v2026.12.07 issues fixed and list the two resume fixes 6.18.66 lacks (frozen).
-- Build: `VERIFIED v2026.12.08: <TO FILL IN>`. Release board test: <TO FILL IN>.
+- Build: `VERIFIED v2026.12.08: 7 assets, tracks 7 6.18, commit a13a72c2dde4c4768be3d27e001613a47c501a0e, SHA256SUMS c3c1412363b8ea8b001e480a248bb22891cc006fda724b77bca8c97607001026`; 142 and 222 patches applied exactly, 8 of 8 hardening options. Release board test: <TO FILL IN>.
 
 ## Open items
 
