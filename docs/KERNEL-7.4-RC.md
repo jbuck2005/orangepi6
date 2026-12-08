@@ -1,7 +1,7 @@
 # Exploring kernel 7.4-rc (forward port of the kernel 7 series)
 
-Status (2026-12-08): **exploratory; rc6 rebased on main with the mainline form of the watchdog fix, cross build
-passes, board test pending.** My kernel 7 series (`patches/7.3/`, 142
+Status (2026-12-08): **exploratory; rc6 rebased on main with the mainline form of the watchdog fix boots and passes
+the board checks, deep suspend and a warm reboot after resume included.** My kernel 7 series (`patches/7.3/`, 142
 patches on 7.3.8) is forward-ported to mainline **v7.4-rc6**, the newest 7.4 release candidate, in `patches/7.4-rc6/`
 (141 patches). This is not a release track and changes nothing for the 7 and 6.18 tracks: they
 keep building 7.3.8 and 6.18.66 exactly as before.
@@ -46,8 +46,11 @@ Board results:
 - 2026-12-08 afternoon: rebased on main (316b4bc: 7.3.8, release v2026.12.08). 7.3 replaced its `0143` with the
   smaller form of the watchdog fix that went to mainline (`watchdog: sbsa_gwdt: restore WOR on resume`, PR #189), so
   rc6 `0144` is now that same patch; `0145` (xHCI re-init on every resume) stays. No rc7 or 7.4 yet: rc6 is still the
-  newest. All 141 files apply exactly to a clean v7.4-rc6 and a full arm64 cross build passes. Board test pending:
-  one-shot test-slot boot, two deep suspends and a warm reboot after a resume with Unsafe Shutdowns flat.
+  newest. All 141 files apply exactly to a clean v7.4-rc6 and a full arm64 cross build passes.
+- 2026-12-08 2:15 PM Ottawa, board test of that build (`0f26776`, test slot): signature verified, 141 patches with no
+  fuzz; cpufreq on all 12 CPUs, NPU MobileNetV2 1.41 ms mean, vkmark 3721, both NICs, 3 PCIe links, no WARN or Oops.
+  Two deep suspends clean (no xHCI ready timeouts, 17 USB devices back); a warm reboot after a resume shut the NVMe
+  down in 46 ms and Unsafe Shutdowns stayed flat at 632.
 
 ## Building it
 

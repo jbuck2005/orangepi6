@@ -2820,6 +2820,15 @@ track stays at 6.18.66, since it is frozen (entry above).
   the board's required config symbols are present. Board test pending: one-shot test-slot boot with the preflight,
   two `rtcwake` deep suspends and a warm reboot after a resume with Unsafe Shutdowns flat.
 
+## 2026-12-08: kernel 7.4-rc6 with the mainline watchdog fix passes the board test
+
+- `0f26776`, test slot, booted 2:15 PM Ottawa (board back on release 7.3.7 at 2:23 PM): the v7.4-rc6 tag signature
+  verified and all 141 patches applied with no fuzz. cppc_cpufreq on all 12 CPUs (5 policies), NPU 3 cores
+  (MobileNetV2 1.41 ms mean), vkmark 3721, both NICs with the right MACs, 3 PCIe links, no WARN or Oops.
+- Two deep suspends clean: no xHCI ready timeouts or "HC died"; PCIe, 17 USB devices, Ethernet and the NPU back.
+  A warm reboot after a resume shut the NVMe down in 46 ms and reached "Restarting system"; Unsafe Shutdowns stayed
+  flat at 632. So the mainline form of the watchdog fix covers rc6 too.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -2868,6 +2877,6 @@ track stays at 6.18.66, since it is frozen (entry above).
 - CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
-- Kernel 7.4-rc6 port (branch `kernel/7.4-rc-explore`): board test of the 2026-12-08 rebase (mainline-form watchdog fix) pending. The SCMI perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
+- Kernel 7.4-rc6 port (branch `kernel/7.4-rc-explore`): no open board test. The SCMI perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
 - USB: a hub needed enumeration retries on 6.18.66 and 7.4-rc5 (2026-12-04); see whether it repeats and on which
   port.
