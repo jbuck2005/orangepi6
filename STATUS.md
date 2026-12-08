@@ -442,6 +442,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [ ] cixtech/cix-linux-main#110 (issue, 2026-12-07): every CodeRabbit finding on CIX-owned patches from
       armbian/build#11597 and #11761 in one list (41 items), plus the 4 fixes Armbian made to CIX code. Follow-up
       comment: a `config_node` bug in CIX's pinctrl patch 00485 (does not affect the Orange Pi 6).
+- [ ] cixtech/cix-linux-main#111 (issue, 2026-12-08): asks CIX to fold 5 fixes already merged in Armbian into its
+      next refresh: the HDA DMA pool, GPU coherency, the AER storm guard (#103), the NVMe shutdown (#106) and the USB
+      reboot panic (#109).
 - [ ] Probe-thread error fix (the Sky1 PCIe probe returned 0 when its kthread failed), posted 2026-12-02, both open:
       cixtech/cix-linux-main#107 (`4023` in patches-6.18, -7.0 and -7.3) and Sky1-Linux/linux-sky1#50 (`0142` and
       `0046`, linking #107).
