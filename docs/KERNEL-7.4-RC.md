@@ -1,10 +1,10 @@
 # Exploring kernel 7.4-rc (forward port of the kernel 7 series)
 
-Status (2026-12-07): **exploratory; rc6 with every 7.3 fix boots and passes the board checks, deep suspend and a
-warm reboot after resume included.** My kernel 7 series (`patches/7.3/`, 142
-patches on 7.3.7) is forward-ported to mainline **v7.4-rc6**, the newest 7.4 release candidate, in `patches/7.4-rc6/`
+Status (2026-12-08): **exploratory; rc6 rebased on main with the mainline form of the watchdog fix, cross build
+passes, board test pending.** My kernel 7 series (`patches/7.3/`, 142
+patches on 7.3.8) is forward-ported to mainline **v7.4-rc6**, the newest 7.4 release candidate, in `patches/7.4-rc6/`
 (141 patches). This is not a release track and changes nothing for the 7 and 6.18 tracks: they
-keep building 7.3.7 and 6.18.66 exactly as before.
+keep building 7.3.8 and 6.18.66 exactly as before.
 
 Board results:
 
@@ -43,6 +43,11 @@ Board results:
   801 runs/s, vkmark 3787, HDMI and all 3 PCIe links up. Two deep suspends clean, each with the `sbsa-gwdt`
   restore line; a warm reboot after a resume reached "Restarting system" and the NVMe Unsafe Shutdowns count stayed
   at 630.
+- 2026-12-08 afternoon: rebased on main (316b4bc: 7.3.8, release v2026.12.08). 7.3 replaced its `0143` with the
+  smaller form of the watchdog fix that went to mainline (`watchdog: sbsa_gwdt: restore WOR on resume`, PR #189), so
+  rc6 `0144` is now that same patch; `0145` (xHCI re-init on every resume) stays. No rc7 or 7.4 yet: rc6 is still the
+  newest. All 141 files apply exactly to a clean v7.4-rc6 and a full arm64 cross build passes. Board test pending:
+  one-shot test-slot boot, two deep suspends and a warm reboot after a resume with Unsafe Shutdowns flat.
 
 ## Building it
 
@@ -79,7 +84,7 @@ bracketed "Forward-ported to v7.4-rc5" note says what changed where the port dif
 | Folded into another patch (dropped as files) | 2 | `0130` (into `0042`), `0131` (into `0085`) |
 | New | 1 | `0135` (display drivers on the 7.4 DRM API) |
 | Added on 7.3 later, carried as-is | 1 | `0136` (7.3 `0135`, SCMI clocks kept on under ACPI) |
-| Added on 7.3 later, carried as-is to rc6 | 9 | `0137`-`0145` (7.3 `0136`-`0144`, deep suspend, USB, watchdog) |
+| Added on 7.3 later, carried as-is to rc6 | 9 | `0137`-`0145` (7.3 `0136`-`0144`, deep suspend, USB, watchdog; `0144` is the mainline form since 2026-12-08) |
 | Already in mainline 7.4-rc6, dropped | 0 | none |
 
 The table describes the port to rc5. The move to rc6 changed no patch: the same files apply exactly.

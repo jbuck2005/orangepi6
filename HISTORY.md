@@ -2672,6 +2672,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   armbian/build#11764 for edge (`cix-7.3/4031`). The #11758 description now has the board results (edge 4 of 4
   reboots and 2 of 2 suspends, `current` 6 of 6 and 2 of 2).
 - Added to cixtech/cix-linux-main#110: a `config_node` bug in CIX's pinctrl patch 00485 (not hit on the Orange Pi 6).
+
 ## 2026-12-07: kernel 7.4-rc6 port with the deep-suspend and USB fixes
 
 - Branch `kernel/7.4-rc-explore` rebased on main (2f518cb) and moved from v7.4-rc5 to v7.4-rc6, the newest 7.4
@@ -2706,17 +2707,125 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   restore line; a warm reboot after a resume reached "Restarting system" with NVMe Unsafe Shutdowns flat at 630.
   docs/KERNEL-7.4-RC.md updated.
 
+## 2026-12-07: kernel 7 bumped to 7.3.8
+
+Armbian moved its `cix-p1` kernels to 7.3.8 and 6.18.67 (armbian/build#11724). I moved kernel 7 to 7.3.8; the 6.18
+track stays at 6.18.66, since it is frozen (entry above).
+
+- 7.3.8: all 142 of my patches apply exactly, with no change to any patch, including the watchdog resume fix
+  `0143` and the xHCI resume re-init `0144`. The NVMe debug patches, the hardening and the USB fixes stay.
+- What 7.3.8 changes in files my patches also touch, checked by hand: CPPC (`cppc_cpufreq` now writes the optional
+  CPPC Enable register at CPU init, and `acpi_cppc_processor_probe()` refuses an EPP register narrower than 8 bits).
+  The firmware's `_CPC` (rev 3) leaves both the Enable and the EPP registers as null registers, so the probe skips
+  the EPP check and the enable call returns "not supported", which cpufreq accepts. The rest is ordinary fixes: the
+  reset controller unregister race, `cpufreq_driver_target()` on an inactive policy, the SCMI mailbox setup error
+  path, the sched idle-group accounting, xHCI handling of a halted endpoint on a disconnected port,
+  `kernel/dma/coherent.c` locking, Realtek HDA quirks.
+- Chen Yu's SIS_UTIL fix is still not in 7.3.8, so `0055` stays.
+- Cloud cross-build (arm64, gcc 13, the track's config with the hardening, compile check only): the Image and the
+  non-Plus DTB build, and every directory a patch touches compiles with no errors. The only warnings are the known
+  ones in the CIX vendor display and VPU code; none in a file 7.3.8 changed.
+- What would apply to 6.18.67 (checked, not applied): every 6.18 patch applies exactly on v6.18.67 with no change,
+  222 in all: the 139 Sky1 patches, including the 7 rebased in `patches/6.18.66/` (`0007`, `0011`, `0056`, `0065`,
+  `0074`, `0093`, `0118`), and all 83 `post/` patches. The same CPPC change is in 6.18.67 and is equally harmless
+  here. Its tree and patched directories also cross-built cleanly. So a 6.18.67 bump would only need `KV` changed
+  and the folder renamed, if the track is ever unfrozen.
+- Board build and test of 7.3.8 still to come: native build on the board with `preflight-build.sh`, then a one-time
+  test boot with the preflight, 2 deep suspends with `rtcwake` and warm reboots.
+- Merge this only together with the release that ships 7.3.8: `setup.sh --prebuilt` looks for a tarball named after
+  `KV`, and v2026.12.07 has 7.3.7. Until then INSTALL still names 7.3.7 for `--prebuilt`, and docs/packages.md the
+  v2026.12.07 packages.
+
+## 2026-12-08: release v2026.12.08 prepared (7.3.8, USB and resume fixes)
+
+- Release v2026.12.08 replaces v2026.12.07: kernel 7 moves to 7.3.8 (the bump merges just before the build), 6.18
+  stays frozen at 6.18.66. Built from main at `a13a72c` (the 7.3.8 bump merge, #182). It carries the USB reboot panic fix (7.3 `0141`, 6.18
+  `post/0091`), the xHCI resume timeouts fix (7.3 `0142`, 6.18 `post/0092`), the USB host re-init on every resume
+  (7.3 `0144`), the SBSA watchdog restore so a reboot after a resume shuts the NVMe down (7.3 `0143`) and the
+  networkd drop-in against the post-resume network gap (`install.sh`, PR #176). 7.3.8: 142 patches, 6.18.66: 222.
+- `kernel.conf` points `RELEASE_TAG_DEFAULT` at v2026.12.08 for both tracks; README, INSTALL, STATUS, docs/npu.md and
+  docs/packages.md name it, and the README version lines that still said 7.3.7 now say 7.3.8. README's known issues
+  mark the v2026.12.07 issues fixed and list the two resume fixes 6.18.66 lacks (frozen).
+- Build: `VERIFIED v2026.12.08: 7 assets, tracks 7 6.18, commit a13a72c2dde4c4768be3d27e001613a47c501a0e, SHA256SUMS c3c1412363b8ea8b001e480a248bb22891cc006fda724b77bca8c97607001026`; 142 and 222 patches applied exactly, 8 of 8 hardening options. Release board test of both .debs (2026-12-07 evening),
+  both passed: `orangepi6-check` good, hardening 8 of 8 and the `HARDENING=speed` round trip, NPU 651/s (7.3.8) and
+  582/s (6.18.66), 3 warm reboots, 2 `rtcwake` deep suspends per kernel (PCIe links back, no SError, USB at once,
+  carrier in about 3 s), 2 reboots with a USB stick under load, apt track switch both ways. Reboot after the resumes:
+  7.3.8 logged the `sbsa_gwdt` restore and kept Unsafe Shutdowns flat at 630; 6.18.66 added 1 (631), the known
+  frozen-6.18 issue.
+
+## 2026-12-08: v2026.12.08 published; armbian/build#11764 merged
+
+- v2026.12.08 was published at 12:01 UTC and marked latest (tag on `a13a72c`, SHA256SUMS `c3c1412…`). STATUS: the
+  7.3.8 section is marked released, with a publish line, and the upstream list's date moves to 2026-12-08.
+- armbian/build#11764 (the HDA DMA-pool fix for Armbian edge, `cix-7.3/4031`) was merged. Armbian edge no longer
+  risks the intermittent `cix-ipbloq` HDA probe oops; `current` gets the same fix with #11761. STATUS updated.
+
+## 2026-12-08: armbian/build#11761 and #11758 merged
+
+- Checked in Armbian's main (`466ecc2`): igorpecovnik merged armbian/build#11761 at 06:30 UTC (deep suspend for
+  `current`: the Sky1 PCIe driver, ACPI pinctrl with 4026, CIX's 0070/0072 resume fixes, the HDA resume fix and the
+  HDA DMA-pool fix `cix-6.18/2014`) and armbian/build#11758 at 11:26 UTC (the USB reboot-panic fix,
+  `cix-7.3/4030` and `cix-6.18/2012`). With #11597 and #11764, Armbian's `cix-p1` kernels now carry every fix of
+  mine that was posted to them. The Armbian HDA probe oops item is closed. STATUS and the open items updated; next
+  for Armbian: the USB resume re-init (7.3 `0144`).
+
+## 2026-12-08: Armbian main passes deep suspend on NVMe; its watchdog misses my resume fix
+
+- Armbian main `466ecc2`, `current` 6.18.67 (with #11597, #11761 and #11758), system on NVMe, 12:15 and 12:18 UTC:
+  2 of 2 deep suspends passed (PCIe, USB and the network back), and a warm reboot under USB load was clean. The
+  2026-12-07 resume hang of the #11597 kernel is closed.
+- The warm reboot after a resume was reset by `sbsa_gwdt` before the NVMe shutdown (Unsafe Shutdowns 631 to 632):
+  Armbian lacks my watchdog resume fix (7.3 `0143`). An Armbian PR is being prepared; added to the open items.
+
+## 2026-12-08: Armbian PRs for the watchdog and USB resume fixes
+
+- armbian/build#11775 (14:31 UTC): the SBSA watchdog resume restore (7.3 `0143`) as `cix-6.18/2015` and
+  `cix-7.3/4033`. Board-tested on `current` and edge: a warm reboot after a resume keeps Unsafe Shutdowns flat.
+- armbian/build#11776: the USB resume re-init (7.3 `0144`) for edge as `cix-7.3/4032`. Board-tested: 0 "HC died" in
+  7 resumes. STATUS and the open items updated.
+
+## 2026-12-08: cixtech/cix-linux-main#111: fold the Armbian-merged fixes into CIX's tree
+
+- Opened at 14:37 UTC: asks CIX's maintainer to take 5 fixes that Armbian has merged into the next CIX refresh: the
+  HDA DMA pool, GPU coherency, the AER storm guard (#103), the NVMe shutdown (#106) and the USB reboot panic (#109).
+  STATUS upstream list updated.
+
+## 2026-12-08: watchdog resume fix cut down for mainline Linux (board test passed)
+
+- I am sending the `sbsa_gwdt` resume fix to mainline Linux (linux-watchdog list). The mainline form is smaller than
+  `0143`: at resume it only writes WOR again from the current timeout before the watchdog can be enabled. It drops the
+  saved offset, the extra check in start and the log line. Firmware 20261118 leaves both WCS and WOR at 0 after
+  deep suspend, so the watchdog is disabled at resume and these do the same on this board.
+- Checked first: no fix for the same problem on lore. A September 2026 patch that stopped the watchdog around the
+  whole suspend transition (a different problem) was rejected and withdrawn.
+- The patch is based on mainline 7.4-rc6, checkpatch-clean and builds with `W=1` on arm64 with clang and gcc.
+- Branch `test/sbsa-gwdt-mainline-resume` swaps 7.3 `0143` for the mainline form, so the board can test the exact code
+  before it is sent.
+- Board test PASSED (7.3.8 test kernel, 10:04-10:32 AM Ottawa): three cycles of two `rtcwake` deep suspends and a warm
+  reboot, plus a control reboot. Every reboot completed its shutdown ("nvme0: shutdown complete in 41-52 ms",
+  "Restarting system"); Unsafe Shutdowns stayed at 632; no WARN or Oops. The mainline form can replace `0143`.
+- Left alone on purpose: `patches/6.18-untested/` keeps the larger form (6.18 is frozen, and that form is what
+  armbian/build#11775 board-tested on 6.18.67), and the 7.4-rc branch keeps `0144` until its next rebase on main.
+
+
+## 2026-12-08: kernel 7.4-rc6 port rebased on main; mainline form of the watchdog fix
+
+- Branch `kernel/7.4-rc-explore` rebased on main (316b4bc: 7.3.8, release v2026.12.08, PR #189). rc6 `0144` is now
+  the same patch as 7.3 `0143`, the smaller `watchdog: sbsa_gwdt: restore WOR on resume` that went to mainline,
+  in place of the older offset-and-state restore. `0145` (xHCI re-init on every resume) and the NVMe debug patches
+  stay.
+- No newer release candidate: v7.4-rc6 is still the newest tag (no rc7 or 7.4 yet), so the track stays on rc6.
+- All 141 files apply exactly (`git apply`, no fuzz) to a clean v7.4-rc6. Full arm64 cross build (Image, all
+  modules, the non-Plus DTB) with the hardening passes; every hardening option stays set after `olddefconfig` and
+  the board's required config symbols are present. Board test pending: one-shot test-slot boot with the preflight,
+  two `rtcwake` deep suspends and a warm reboot after a resume with Unsafe Shutdowns flat.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
-- Next release: carries the fixes for all three resume issues of v2026.12.07 (network gap: networkd drop-in, PR
-  #176; NVMe unsafe shutdown: 7.3 `0143`, PR #174; xHCI timeouts: 7.3 `0142`, 6.18 `post/0092`) and the USB reboot
-  panic fix (7.3 `0141`, 6.18 `post/0091`) and the USB resume re-init fix (7.3 `0144`, PR #179).
-- USB resume re-init (7.3 `0144`): post it to Armbian `cix-7.3` once armbian/build#11758 merges.
-- USB: follow the shutdown fix upstream (armbian/build#11758, which also carries CIX's xHCI resume fix as
-  `cix-6.18/0072`; cixtech/cix-linux-main#109). Both fixes go out in the next release of mine.
-- Armbian: armbian/build#11761 (deep suspend for `current`) is approved; record the merge.
+- Armbian: follow armbian/build#11775 (watchdog resume restore) and #11776 (edge USB resume re-init).
+- USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
   for now (7.3 `0139`, 6.18 `post/0089`).
@@ -2756,9 +2865,9 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
-- Armbian edge HDA pool fix: follow armbian/build#11764.
+- CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
-- Kernel 7.4-rc6 port (branch `kernel/7.4-rc-explore`): no open board test. The SCMI perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
+- Kernel 7.4-rc6 port (branch `kernel/7.4-rc-explore`): board test of the 2026-12-08 rebase (mainline-form watchdog fix) pending. The SCMI perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
 - USB: a hub needed enumeration retries on 6.18.66 and 7.4-rc5 (2026-12-04); see whether it repeats and on which
   port.
