@@ -370,11 +370,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       Board-tested on `6.18.67-current-cix-p1`: run 2 passed 2 of 2 deep suspends; run 1 stopped at the UART naming
       stall, before 4026 was added. Later the same day the HDA DMA-pool fix was added as `cix-6.18/2014` (below) and
       re-tested: 7 boots, 6 reboots and 2 deep suspends clean.
-- [x] Armbian HDA probe oops (found 2026-12-07 while testing #11758 in the Armbian build framework): intermittent;
+- [ ] Armbian HDA probe oops (found 2026-12-07 while testing #11758 in the Armbian build framework): intermittent;
       the `cix-ipbloq` HDA DMA pool sat on firmware-reserved (RSVL) RAM, and KASLR could place the kernel over it.
       My kernels already fix it (7.3 `0107`, 6.18 `post/0060`, since v2026.12.02). For Armbian: `current` in #11761
       as `cix-6.18/2014`; edge in armbian/build#11764 (`cix-7.3/4031`, merged
-      2026-12-08).
+      2026-12-08); `current` still waits for #11761.
 - [x] Board test of the #11597 build (`6.18.65-current-cix-p1`) on firmware 20261118: **the kernel is not at
       fault.** It locked up at about 49 s (hard LOCKUP on cpu 0 just after userspace starts) only because my test GRUB entry
       inherited the generic image's `/etc/default/grub`, which lacks `clk_ignore_unused` (the generic
