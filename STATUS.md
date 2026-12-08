@@ -158,6 +158,8 @@
       shuts the drive down. `sbsa_gwdt` now restores the offset and state at resume (7.3 `0143`; 6.18 is frozen, its
       copy is in `patches/6.18-untested/`). **Passed on 7.3.7 (2026-12-07):** 3 of 3 suspend-and-reboot cycles with
       a full shutdown, Unsafe Shutdowns flat at 622 (the release kernel added 1 in the same test). Released in v2026.12.08.
+      Since 2026-12-08 `0143` is the smaller mainline form (it only writes the offset again at resume), the patch I
+      send to linux-watchdog; it passed 3 of 3 cycles on 7.3.8 with Unsafe Shutdowns flat at 632.
 - [x] Network gap after a resume (v2026.12.07, intermittent, about 2 minutes): a systemd-networkd race on the resume's
       carrier drop (it drops the DHCP leases, an RA arrives, and "Nexthop id does not exist" puts the interface in
       Failed); not r8169, USB or PCIe. `install.sh stage` adds `IgnoreCarrierLoss=15s` for each r8169 port (PR #176).
