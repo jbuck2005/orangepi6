@@ -2697,7 +2697,7 @@ track stays at 6.18.66, since it is frozen (entry above).
 - armbian/build#11776: the USB resume re-init (7.3 `0144`) for edge as `cix-7.3/4032`. Board-tested: 0 "HC died" in
   7 resumes. STATUS and the open items updated.
 
-## 2026-12-08: watchdog resume fix cut down for mainline Linux (board test pending)
+## 2026-12-08: watchdog resume fix cut down for mainline Linux (board test passed)
 
 - I am sending the `sbsa_gwdt` resume fix to mainline Linux (linux-watchdog list). The mainline form is smaller than
   `0143`: at resume it only writes WOR again from the current timeout before the watchdog can be enabled. It drops the
@@ -2707,7 +2707,10 @@ track stays at 6.18.66, since it is frozen (entry above).
   whole suspend transition (a different problem) was rejected and withdrawn.
 - The patch is based on mainline 7.4-rc6, checkpatch-clean and builds with `W=1` on arm64 with clang and gcc.
 - Branch `test/sbsa-gwdt-mainline-resume` swaps 7.3 `0143` for the mainline form, so the board can test the exact code
-  before it is sent. Merge it only if the board test passes; otherwise `0143` stays.
+  before it is sent.
+- Board test PASSED (7.3.8 test kernel, 10:04-10:32 AM Ottawa): three cycles of two `rtcwake` deep suspends and a warm
+  reboot, plus a control reboot. Every reboot completed its shutdown ("nvme0: shutdown complete in 41-52 ms",
+  "Restarting system"); Unsafe Shutdowns stayed at 632; no WARN or Oops. The mainline form can replace `0143`.
 
 ## Open items
 
