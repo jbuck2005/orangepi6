@@ -2690,12 +2690,18 @@ track stays at 6.18.66, since it is frozen (entry above).
 - The warm reboot after a resume was reset by `sbsa_gwdt` before the NVMe shutdown (Unsafe Shutdowns 631 to 632):
   Armbian lacks my watchdog resume fix (7.3 `0143`). An Armbian PR is being prepared; added to the open items.
 
+## 2026-12-08: Armbian PRs for the watchdog and USB resume fixes
+
+- armbian/build#11775 (14:31 UTC): the SBSA watchdog resume restore (7.3 `0143`) as `cix-6.18/2015` and
+  `cix-7.3/4033`. Board-tested on `current` and edge: a warm reboot after a resume keeps Unsafe Shutdowns flat.
+- armbian/build#11776: the USB resume re-init (7.3 `0144`) for edge as `cix-7.3/4032`. Board-tested: 0 "HC died" in
+  7 resumes. STATUS and the open items updated.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
-- USB resume re-init (7.3 `0144`): post it to Armbian `cix-7.3` now that armbian/build#11758 is merged.
-- Armbian: post the watchdog resume fix (7.3 `0143`) for `cix-p1`.
+- Armbian: follow armbian/build#11775 (watchdog resume restore) and #11776 (edge USB resume re-init).
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
