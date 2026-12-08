@@ -2682,11 +2682,20 @@ track stays at 6.18.66, since it is frozen (entry above).
   mine that was posted to them. The Armbian HDA probe oops item is closed. STATUS and the open items updated; next
   for Armbian: the USB resume re-init (7.3 `0144`).
 
+## 2026-12-08: Armbian main passes deep suspend on NVMe; its watchdog misses my resume fix
+
+- Armbian main `466ecc2`, `current` 6.18.67 (with #11597, #11761 and #11758), system on NVMe, 12:15 and 12:18 UTC:
+  2 of 2 deep suspends passed (PCIe, USB and the network back), and a warm reboot under USB load was clean. The
+  2026-12-07 resume hang of the #11597 kernel is closed.
+- The warm reboot after a resume was reset by `sbsa_gwdt` before the NVMe shutdown (Unsafe Shutdowns 631 to 632):
+  Armbian lacks my watchdog resume fix (7.3 `0143`). An Armbian PR is being prepared; added to the open items.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
 - USB resume re-init (7.3 `0144`): post it to Armbian `cix-7.3` now that armbian/build#11758 is merged.
+- Armbian: post the watchdog resume fix (7.3 `0143`) for `cix-p1`.
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
