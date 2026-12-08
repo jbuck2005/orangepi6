@@ -2620,6 +2620,34 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   armbian/build#11764 for edge (`cix-7.3/4031`). The #11758 description now has the board results (edge 4 of 4
   reboots and 2 of 2 suspends, `current` 6 of 6 and 2 of 2).
 - Added to cixtech/cix-linux-main#110: a `config_node` bug in CIX's pinctrl patch 00485 (not hit on the Orange Pi 6).
+## 2026-12-07: kernel 7 bumped to 7.3.8
+
+Armbian moved its `cix-p1` kernels to 7.3.8 and 6.18.67 (armbian/build#11724). I moved kernel 7 to 7.3.8; the 6.18
+track stays at 6.18.66, since it is frozen (entry above).
+
+- 7.3.8: all 142 of my patches apply exactly, with no change to any patch, including the watchdog resume fix
+  `0143` and the xHCI resume re-init `0144`. The NVMe debug patches, the hardening and the USB fixes stay.
+- What 7.3.8 changes in files my patches also touch, checked by hand: CPPC (`cppc_cpufreq` now writes the optional
+  CPPC Enable register at CPU init, and `acpi_cppc_processor_probe()` refuses an EPP register narrower than 8 bits).
+  The firmware's `_CPC` (rev 3) leaves both the Enable and the EPP registers as null registers, so the probe skips
+  the EPP check and the enable call returns "not supported", which cpufreq accepts. The rest is ordinary fixes: the
+  reset controller unregister race, `cpufreq_driver_target()` on an inactive policy, the SCMI mailbox setup error
+  path, the sched idle-group accounting, xHCI handling of a halted endpoint on a disconnected port,
+  `kernel/dma/coherent.c` locking, Realtek HDA quirks.
+- Chen Yu's SIS_UTIL fix is still not in 7.3.8, so `0055` stays.
+- Cloud cross-build (arm64, gcc 13, the track's config with the hardening, compile check only): the Image and the
+  non-Plus DTB build, and every directory a patch touches compiles with no errors. The only warnings are the known
+  ones in the CIX vendor display and VPU code; none in a file 7.3.8 changed.
+- What would apply to 6.18.67 (checked, not applied): every 6.18 patch applies exactly on v6.18.67 with no change,
+  222 in all: the 139 Sky1 patches, including the 7 rebased in `patches/6.18.66/` (`0007`, `0011`, `0056`, `0065`,
+  `0074`, `0093`, `0118`), and all 83 `post/` patches. The same CPPC change is in 6.18.67 and is equally harmless
+  here. Its tree and patched directories also cross-built cleanly. So a 6.18.67 bump would only need `KV` changed
+  and the folder renamed, if the track is ever unfrozen.
+- Board build and test of 7.3.8 still to come: native build on the board with `preflight-build.sh`, then a one-time
+  test boot with the preflight, 2 deep suspends with `rtcwake` and warm reboots.
+- Merge this only together with the release that ships 7.3.8: `setup.sh --prebuilt` looks for a tarball named after
+  `KV`, and v2026.12.07 has 7.3.7. Until then INSTALL still names 7.3.7 for `--prebuilt`, and docs/packages.md the
+  v2026.12.07 packages.
 
 ## Open items
 

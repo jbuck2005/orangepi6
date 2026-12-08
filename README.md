@@ -14,7 +14,7 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
 | Display output (HDMI) | working | since v2026.11.29; CIX display drivers; tested with a 1080p monitor on HDMI on 6.18.64 (5 of 5 replugs) and on 7.3.5 (patches `0091`-`0093`). The USB-C DP output is untested |
 
 - **Base OS:** stock Armbian generic **UEFI arm64** image (Ubuntu 26.04 "resolute" userspace) on an NVMe SSD.
-- **Kernel (default):** Linux **7.3.7** from kernel.org with this repo's forward port of the
+- **Kernel (default):** Linux **7.3.8** from kernel.org with this repo's forward port of the
   [Sky1-Linux/linux-sky1](https://github.com/Sky1-Linux/linux-sky1) patches ([patches/7.3/](patches/7.3/),
   [docs/KERNEL-7.md](docs/KERNEL-7.md)). It boots in the firmware's **ACPI** mode and matches 6.18.66 on the GPU,
   the CPU and the NPU. The version is set in [kernel.conf](kernel.conf).
@@ -22,7 +22,8 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
   the 7 that needed rebasing for 6.18.66, and my own fixes, are in [patches/6.18.66/](patches/6.18.66/)). The
   longest-tested kernel; install it with `KERNEL_TRACK=6.18`. **Frozen since 2026-12-07:** it stays at 6.18.66 and
   new kernel fixes go to kernel 7 only; untested 6.18 ports of later fixes
-  (compile-checked only) are in [patches/6.18-untested/](patches/6.18-untested/).
+  (compile-checked only) are in [patches/6.18-untested/](patches/6.18-untested/). Every 6.18 patch would still apply
+  exactly on 6.18.67 (see HISTORY).
 - **GPU:** mainline **panthor**, with Mesa from Ubuntu 26.04: **panvk** (Vulkan 1.4) and **Panfrost** (GLES 3.1).
   No CIX vendor kernel and no closed Mali (`mali_kbase` / `libmali`) stack.
 - **NPU:** CIX's open **6.2.0** `armchina-npu` driver (replacing the old one in the Sky1 series, on both kernels) and

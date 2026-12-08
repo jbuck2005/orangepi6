@@ -1,7 +1,7 @@
 # Installing the open GPU stack on an Orange Pi 6
 
 This guide is for the **Orange Pi 6 (non-Plus)**: a 90x90 mm board with a CIX P1 (CD8180), a Mali-G720 and 2x RTL8125.
-The end result runs Armbian userspace on a mainline-based kernel (7.3.7 by default, or 6.18.66 LTS), with the **panthor** GPU driver and Mesa
+The end result runs Armbian userspace on a mainline-based kernel (7.3.8 by default, or 6.18.66 LTS), with the **panthor** GPU driver and Mesa
 (**panvk** Vulkan 1.4, **Panfrost** GLES 3.1). It uses no vendor kernel and no closed Mali blobs. Armbian's own
 kernel stays installed as an automatic fallback.
 
@@ -147,7 +147,7 @@ and firmware, installs the packages it needs and Mesa from the Ubuntu archive, i
 `/boot/sky1/` and makes it the GRUB default. It asks for your `sudo` password at the start.
 
 **Build it yourself instead?** `scripts/setup.sh` without `--prebuilt` makes the same kernel on the board: it
-fetches Linux 7.3.7 (the version in `kernel.conf`) from kernel.org (and checks its signature: it must be valid and
+fetches Linux 7.3.8 (the version in `kernel.conf`) from kernel.org (and checks its signature: it must be valid and
 made by Greg Kroah-Hartman's release key, whose fingerprint is pinned in `kernel.conf`), applies this repo's port
 of the Sky1 patches and its non-Plus device tree, and builds the kernel (`-j6`, 20 minutes to an hour). It then
 installs the kernel into `/boot/sky1/` and makes it the GRUB default. Cool the SSD first (see [What you
@@ -168,7 +168,7 @@ repo is needed for that. See [docs/packages.md](docs/packages.md).
 ```bash
 sudo reboot
 cd ~/orangepi6
-uname -r                      # 7.3.7-sky1 (6.18.66-sky1 on the LTS track)
+uname -r                      # 7.3.8-sky1 (6.18.66-sky1 on the LTS track)
 scripts/setup.sh check        # panthor, /dev/dri/renderD128, Vulkan = panvk, GLES = Panfrost, NPU driver
 scripts/gpu-test.sh           # optional: vulkaninfo, glmark2, vkmark; asks for sudo to read the kernel log
 ```
@@ -176,8 +176,8 @@ If `uname -r` shows Armbian's own kernel instead, the sky1 boot did not come up 
 ([How the fallback works](#how-the-fallback-works)); `sudo scripts/install.sh bootlog` shows how far it got, and
 [Posting logs](#posting-logs) says what to send when you report it.
 
-### Optional: kernel 6.18.66 LTS instead of 7.3.7
-The repo has two kernel tracks (see `kernel.conf`). **Kernel 7 is the default** (since v2026.11.24): kernel.org 7.3.7
+### Optional: kernel 6.18.66 LTS instead of 7.3.8
+The repo has two kernel tracks (see `kernel.conf`). **Kernel 7 is the default** (since v2026.11.24): kernel.org 7.3.8
 with this repo's forward port of the Sky1 patches (`patches/7.3/`). **6.18.66 LTS** is the long-tested alternative,
 with the same GPU and NPU support (see `docs/KERNEL-7.md` for how they compare). To install 6.18.66, put
 `KERNEL_TRACK=6.18` in front of the setup command:
