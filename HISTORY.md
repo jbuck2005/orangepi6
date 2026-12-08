@@ -2699,6 +2699,13 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   reordered `sbsa_gwdt_probe()` still writes WOR only after the version is read, so the watchdog patch needs no
   change. Full arm64 cross build passes. Not booted yet: one-shot test-slot boot and two deep suspends next.
 
+## 2026-12-08: kernel 7.4-rc6 with the watchdog and USB resume fixes passes the board test
+
+- `918be91` (rc6 with 7.3 `0143`/`0144` as `0144`/`0145`), test slot, 01:40 UTC: cpufreq on all 12 CPUs, NPU
+  MobileNetV2 801 runs/s, vkmark 3787, HDMI and 3 PCIe links up; two deep suspends clean with the `sbsa-gwdt`
+  restore line; a warm reboot after a resume reached "Restarting system" with NVMe Unsafe Shutdowns flat at 630.
+  docs/KERNEL-7.4-RC.md updated.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -2752,7 +2759,6 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 - Armbian edge HDA pool fix: follow armbian/build#11764.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
-- Kernel 7.4-rc6 port (branch `kernel/7.4-rc-explore`): board test of `0144`/`0145` (watchdog and USB resume,
-  carried 2026-12-07). The SCMI perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
+- Kernel 7.4-rc6 port (branch `kernel/7.4-rc-explore`): no open board test. The SCMI perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
 - USB: a hub needed enumeration retries on 6.18.66 and 7.4-rc5 (2026-12-04); see whether it repeats and on which
   port.

@@ -1,7 +1,7 @@
 # Exploring kernel 7.4-rc (forward port of the kernel 7 series)
 
-Status (2026-12-07): **exploratory; rc6 boots and passes the board checks, deep suspend included; the two newest
-7.3 fixes are carried and cross-built, waiting for their board test.** My kernel 7 series (`patches/7.3/`, 142
+Status (2026-12-07): **exploratory; rc6 with every 7.3 fix boots and passes the board checks, deep suspend and a
+warm reboot after resume included.** My kernel 7 series (`patches/7.3/`, 142
 patches on 7.3.7) is forward-ported to mainline **v7.4-rc6**, the newest 7.4 release candidate, in `patches/7.4-rc6/`
 (141 patches). This is not a release track and changes nothing for the 7 and 6.18 tracks: they
 keep building 7.3.7 and 6.18.66 exactly as before.
@@ -38,8 +38,11 @@ Board results:
 - 2026-12-07 evening: rebased on main again and 7.3's `0143` (SBSA watchdog: restore the offset and state the
   firmware changed across sleep) and `0144` (cdnsp-plat: re-initialise the xHCI on every system resume) carried as
   `0144` and `0145`. Both apply exactly; rc6 reordered `sbsa_gwdt_probe()` (version read after the WCS check), but
-  the first WOR write still comes after the version is known, so `0144` needs no change. Cross build passes. Not
-  booted yet.
+  the first WOR write still comes after the version is known, so `0144` needs no change. Cross build passes.
+- 2026-12-08 01:40 UTC, board test of that build (`918be91`, test slot): cpufreq on all 12 CPUs, NPU MobileNetV2
+  801 runs/s, vkmark 3787, HDMI and all 3 PCIe links up. Two deep suspends clean, each with the `sbsa-gwdt`
+  restore line; a warm reboot after a resume reached "Restarting system" and the NVMe Unsafe Shutdowns count stayed
+  at 630.
 
 ## Building it
 
