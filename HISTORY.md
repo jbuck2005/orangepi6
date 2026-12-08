@@ -2697,6 +2697,12 @@ track stays at 6.18.66, since it is frozen (entry above).
 - armbian/build#11776: the USB resume re-init (7.3 `0144`) for edge as `cix-7.3/4032`. Board-tested: 0 "HC died" in
   7 resumes. STATUS and the open items updated.
 
+## 2026-12-08: cixtech/cix-linux-main#111: fold the Armbian-merged fixes into CIX's tree
+
+- Opened at 14:37 UTC: asks CIX's maintainer to take 5 fixes that Armbian has merged into the next CIX refresh: the
+  HDA DMA pool, GPU coherency, the AER storm guard (#103), the NVMe shutdown (#106) and the USB reboot panic (#109).
+  STATUS upstream list updated.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -2742,5 +2748,6 @@ track stays at 6.18.66, since it is frozen (entry above).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
+- CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
