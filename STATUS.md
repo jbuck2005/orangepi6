@@ -158,8 +158,8 @@
       shuts the drive down. `sbsa_gwdt` now restores the offset and state at resume (7.3 `0143`; 6.18 is frozen, its
       copy is in `patches/6.18-untested/`). **Passed on 7.3.7 (2026-12-07):** 3 of 3 suspend-and-reboot cycles with
       a full shutdown, Unsafe Shutdowns flat at 622 (the release kernel added 1 in the same test). Released in v2026.12.08.
-      Since 2026-12-08 `0143` is the smaller mainline form (it only writes the offset again at resume), the patch I
-      send to linux-watchdog; it passed 3 of 3 cycles on 7.3.8 with Unsafe Shutdowns flat at 632.
+      Since 2026-12-08 `0143` is the smaller mainline form (it only writes the offset again at resume), the patch
+      sent to linux-watchdog on 2026-12-08 (upstream list below); it passed 3 of 3 cycles on 7.3.8 with Unsafe Shutdowns flat at 632.
 - [x] Network gap after a resume (v2026.12.07, intermittent, about 2 minutes): a systemd-networkd race on the resume's
       carrier drop (it drops the DHCP leases, an RA arrives, and "Nexthop id does not exist" puts the interface in
       Failed); not r8169, USB or PCIe. `install.sh stage` adds `IgnoreCarrierLoss=15s` for each r8169 port (PR #176).
@@ -427,6 +427,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       `--validate` identical; the NIC came back at 1 Gbps, NVMe at 1.1 GB/s, the DP output stayed connected.
       After the merge, the Armbian maintainers (igorpecovnik, EvilOlaf) agreed to leave the 6.18 `current` kernel alone
       until 7.3 is announced as LTS, so further CIX fixes for Armbian go to `cix-7.3` (edge).
+- [ ] Mainline Linux: the `sbsa_gwdt` resume fix (write WOR again at resume; my 7.3 `0143`), sent by James Buck on
+      2026-12-08 to the watchdog maintainers (Wim Van Sebroeck, Guenter Roeck), linux-watchdog and stable:
+      https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com. Waiting for review.
 - [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
       32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
       Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. K Prateek Nayak (AMD) added a
