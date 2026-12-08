@@ -2727,6 +2727,15 @@ track stays at 6.18.66, since it is frozen (entry above).
   to Wim Van Sebroeck and Guenter Roeck, with linux-watchdog and stable on Cc:
   https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com. STATUS upstream list updated.
 
+## 2026-12-08: SCMI sensors series sent to mainline Linux
+
+- James Buck sent the SCMI sensors series (2 patches and a cover letter, `Fixes: 72804d1631b3`, Cc stable) at
+  20:23 UTC: https://lore.kernel.org/r/20261208-scmi-cfg-v1-0-05705bc92b5b@gmail.com. It is the upstream form of
+  my 7.3 `0047` (the Sky1 firmware rejects the sensor-config call, and the driver then drops every sensor and its
+  thermal zone). STATUS upstream list updated.
+- The 7.4-rc6 refresh (`0f26776`, with the mainline form of the watchdog fix) passed its board test; recorded on
+  branch `kernel/7.4-rc-explore`.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -2772,6 +2781,7 @@ track stays at 6.18.66, since it is frozen (entry above).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
+- Mainline: follow the SCMI sensors series; drop or refresh 7.3 `0047` once it is merged.
 - Mainline: follow the `sbsa_gwdt` WOR-on-resume patch on linux-watchdog; drop 7.3 `0143` once it is in a 7.3.y
   or 7.4 release.
 - CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
