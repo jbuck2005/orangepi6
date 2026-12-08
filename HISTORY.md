@@ -2649,16 +2649,25 @@ track stays at 6.18.66, since it is frozen (entry above).
   `KV`, and v2026.12.07 has 7.3.7. Until then INSTALL still names 7.3.7 for `--prebuilt`, and docs/packages.md the
   v2026.12.07 packages.
 
+## 2026-12-08: release v2026.12.08 prepared (7.3.8, USB and resume fixes)
+
+- Release v2026.12.08 replaces v2026.12.07: kernel 7 moves to 7.3.8 (the bump merges just before the build), 6.18
+  stays frozen at 6.18.66. Built from main at `a13a72c` (the 7.3.8 bump merge, #182). It carries the USB reboot panic fix (7.3 `0141`, 6.18
+  `post/0091`), the xHCI resume timeouts fix (7.3 `0142`, 6.18 `post/0092`), the USB host re-init on every resume
+  (7.3 `0144`), the SBSA watchdog restore so a reboot after a resume shuts the NVMe down (7.3 `0143`) and the
+  networkd drop-in against the post-resume network gap (`install.sh`, PR #176). 7.3.8: 142 patches, 6.18.66: 222.
+- `kernel.conf` points `RELEASE_TAG_DEFAULT` at v2026.12.08 for both tracks; README, INSTALL, STATUS, docs/npu.md and
+  docs/packages.md name it, and the README version lines that still said 7.3.7 now say 7.3.8. README's known issues
+  mark the v2026.12.07 issues fixed and list the two resume fixes 6.18.66 lacks (frozen).
+- Build: `VERIFIED v2026.12.08: <TO FILL IN>`. Release board test: <TO FILL IN>.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
-- Next release: carries the fixes for all three resume issues of v2026.12.07 (network gap: networkd drop-in, PR
-  #176; NVMe unsafe shutdown: 7.3 `0143`, PR #174; xHCI timeouts: 7.3 `0142`, 6.18 `post/0092`) and the USB reboot
-  panic fix (7.3 `0141`, 6.18 `post/0091`) and the USB resume re-init fix (7.3 `0144`, PR #179).
 - USB resume re-init (7.3 `0144`): post it to Armbian `cix-7.3` once armbian/build#11758 merges.
 - USB: follow the shutdown fix upstream (armbian/build#11758, which also carries CIX's xHCI resume fix as
-  `cix-6.18/0072`; cixtech/cix-linux-main#109). Both fixes go out in the next release of mine.
+  `cix-6.18/0072`; cixtech/cix-linux-main#109). Both fixes are in v2026.12.08.
 - Armbian: armbian/build#11761 (deep suspend for `current`) is approved; record the merge.
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups

@@ -145,26 +145,23 @@
       reboots on the release with a read loop on the stick). Cause: the Sky1 USB glue shutdown gates the controller
       clocks while the xHCI root hub is still live. Fix (7.3 `0141`, 6.18 `post/0091`) removes the host before the
       clocks go off. **Passed on both kernels (2026-12-07):** 6 of 6 reboots on 7.3.7 and 5 of 5 on 6.18.66, clean.
-      Goes out in the next release.
+      Released in v2026.12.08.
 - [x] xHCI ready timeouts on resume (about 25 s per resume in v2026.12.07): the controller was taken out of D3 after
       the power-lost check. CIX's Orange Pi fix (7.3 `0142`, 6.18 `post/0092`). **Passed on both kernels
-      (2026-12-07):** 2 of 2 deep suspends each with no timeouts (the release had 17 in the same test). Goes out in
-      the next release.
+      (2026-12-07):** 2 of 2 deep suspends each with no timeouts (the release had 17 in the same test). Released in v2026.12.08.
 - [x] USB host died now and then after a resume (found while testing `0142`): "HC died", -22 from the hub's resume,
       and the next suspend aborted. `xhci_resume()` restored the saved state instead of re-initialising. Fix (7.3
       `0144`, PR #179): the Sky1 platform driver sets power-lost on every system resume. **Passed on 7.3.7
-      (2026-12-07):** 11 of 11 deep suspends clean. 6.18 copy in `patches/6.18-untested/`. Goes out in the next
-      release.
+      (2026-12-07):** 11 of 11 deep suspends clean. 6.18 copy in `patches/6.18-untested/`. Released in v2026.12.08.
 - [x] NVMe unsafe shutdown on a warm reboot after a resume (v2026.12.07, both kernels): the firmware zeroes the SBSA
       watchdog offset over sleep, so when systemd starts the watchdog at shutdown it fires at once, before the kernel
       shuts the drive down. `sbsa_gwdt` now restores the offset and state at resume (7.3 `0143`; 6.18 is frozen, its
       copy is in `patches/6.18-untested/`). **Passed on 7.3.7 (2026-12-07):** 3 of 3 suspend-and-reboot cycles with
-      a full shutdown, Unsafe Shutdowns flat at 622 (the release kernel added 1 in the same test). Goes out in the
-      next release.
+      a full shutdown, Unsafe Shutdowns flat at 622 (the release kernel added 1 in the same test). Released in v2026.12.08.
 - [x] Network gap after a resume (v2026.12.07, intermittent, about 2 minutes): a systemd-networkd race on the resume's
       carrier drop (it drops the DHCP leases, an RA arrives, and "Nexthop id does not exist" puts the interface in
       Failed); not r8169, USB or PCIe. `install.sh stage` adds `IgnoreCarrierLoss=15s` for each r8169 port (PR #176).
-      **Passed (2026-12-07):** 4 of 4 resumes over 2 boots. Goes out in the next release.
+      **Passed (2026-12-07):** 4 of 4 resumes over 2 boots. Released in v2026.12.08.
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 
@@ -174,8 +171,10 @@
       touch are safe for this board (HISTORY 2026-12-07).
 - [x] Cloud cross-build, compile check only.
 - [x] 6.18 track frozen at 6.18.66 (2026-12-07). All 222 of its patches would apply exactly on 6.18.67 (checked, not applied).
-- [ ] Native build on the board and a one-time test boot (preflight, 2 deep suspends, warm reboots).
-- [ ] Merge together with the next release (`--prebuilt` needs a tarball for the new `KV`).
+- [x] Native build on the board and a one-time test boot (2026-12-07, `0cc82d3`): boot checks, 2 deep suspends with the
+      `sbsa_gwdt` restore line, a warm reboot after a resume reaching "Restarting system", NVMe Unsafe Shutdowns flat at
+      630; earlier run (`c9273f8`): HDMI, cpufreq on all 12 CPUs, a reboot under USB load clean.
+- [x] Released in v2026.12.08 (the bump merges just before the release build; `--prebuilt` needs a tarball for the new `KV`).
 
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto
