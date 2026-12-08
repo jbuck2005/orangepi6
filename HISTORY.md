@@ -2666,8 +2666,10 @@ track stays at 6.18.66, since it is frozen (entry above).
   7.3.8 logged the `sbsa_gwdt` restore and kept Unsafe Shutdowns flat at 630; 6.18.66 added 1 (631), the known
   frozen-6.18 issue.
 
-## 2026-12-08: armbian/build#11764 merged
+## 2026-12-08: v2026.12.08 published; armbian/build#11764 merged
 
+- v2026.12.08 was published at 12:01 UTC and marked latest (tag on `a13a72c`, SHA256SUMS `c3c1412…`). STATUS: the
+  7.3.8 section is marked released, with a publish line, and the upstream list's date moves to 2026-12-08.
 - armbian/build#11764 (the HDA DMA-pool fix for Armbian edge, `cix-7.3/4031`) was merged. Armbian edge no longer
   risks the intermittent `cix-ipbloq` HDA probe oops; `current` gets the same fix with #11761. STATUS updated.
 

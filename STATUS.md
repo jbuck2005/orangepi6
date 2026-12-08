@@ -165,7 +165,7 @@
 - [x] Board test of the release .debs (both track switches, checks and warm reboots on both kernels); published
       2026-12-02 and verified with `verify-release.sh --download v2026.12.02`.
 
-## Kernel 7.3.8; 6.18 frozen at 6.18.66 (2026-12-07, on branch `kernel/bump-7.3.8-6.18.67`)
+## Kernel 7.3.8; 6.18 frozen at 6.18.66 (2026-12-07, released in v2026.12.08)
 
 - [x] All 142 kernel 7 patches (with `0143` and `0144`) apply exactly on 7.3.8, no patch changed. The stable changes in files my patches
       touch are safe for this board (HISTORY 2026-12-07).
@@ -175,6 +175,8 @@
       `sbsa_gwdt` restore line, a warm reboot after a resume reaching "Restarting system", NVMe Unsafe Shutdowns flat at
       630; earlier run (`c9273f8`): HDMI, cpufreq on all 12 CPUs, a reboot under USB load clean.
 - [x] Released in v2026.12.08 (the bump merges just before the release build; `--prebuilt` needs a tarball for the new `KV`).
+- [x] v2026.12.08 published 2026-12-08 12:01 UTC, marked latest; tag on `a13a72c`, verified with
+      `verify-release.sh` (7 assets, both tracks). The `--prebuilt` default since PR #183.
 
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto
@@ -349,7 +351,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       firmware, without the VR retry string; `bench/FIRMWARE-20261118-DIFF.md`.) `bench/SPI-FLASH-RECOVERY.md` stays
       as reference only.
 
-## Upstream submissions (state on 2026-12-07)
+## Upstream submissions (state on 2026-12-08)
 - [x] armbian/build#11597 (merged 2026-12-05 18:33 UTC by igorpecovnik): "cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink"; the 21
       CIX patches this repo carries on 6.18.64, plus the DisplayPort no-sink fix, for Armbian's 6.18 `current`.
       Its review found bugs in the CIX rx8900 RTC, cpuinfo model-name and DP-HDMI bridge code that my copies share;
