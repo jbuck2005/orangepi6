@@ -2673,14 +2673,21 @@ track stays at 6.18.66, since it is frozen (entry above).
 - armbian/build#11764 (the HDA DMA-pool fix for Armbian edge, `cix-7.3/4031`) was merged. Armbian edge no longer
   risks the intermittent `cix-ipbloq` HDA probe oops; `current` gets the same fix with #11761. STATUS updated.
 
+## 2026-12-08: armbian/build#11761 and #11758 merged
+
+- Checked in Armbian's main (`466ecc2`): igorpecovnik merged armbian/build#11761 at 06:30 UTC (deep suspend for
+  `current`: the Sky1 PCIe driver, ACPI pinctrl with 4026, CIX's 0070/0072 resume fixes, the HDA resume fix and the
+  HDA DMA-pool fix `cix-6.18/2014`) and armbian/build#11758 at 11:26 UTC (the USB reboot-panic fix,
+  `cix-7.3/4030` and `cix-6.18/2012`). With #11597 and #11764, Armbian's `cix-p1` kernels now carry every fix of
+  mine that was posted to them. The Armbian HDA probe oops item is closed. STATUS and the open items updated; next
+  for Armbian: the USB resume re-init (7.3 `0144`).
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
-- USB resume re-init (7.3 `0144`): post it to Armbian `cix-7.3` once armbian/build#11758 merges.
-- USB: follow the shutdown fix upstream (armbian/build#11758, which also carries CIX's xHCI resume fix as
-  `cix-6.18/0072`; cixtech/cix-linux-main#109). Both fixes are in v2026.12.08.
-- Armbian: armbian/build#11761 (deep suspend for `current`) is approved; record the merge.
+- USB resume re-init (7.3 `0144`): post it to Armbian `cix-7.3` now that armbian/build#11758 is merged.
+- USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
   for now (7.3 `0139`, 6.18 `post/0089`).
