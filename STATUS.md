@@ -365,7 +365,12 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       Board test of that merged kernel (`6.18.66-current-cix-p1`, 2026-12-07): deep-suspend resume hangs, even with
       the system on NVMe. The firmware resume is fine, then the kernel stalls (RCU stall on CPUs 2 and 5) and hangs.
       It lacks my PCIe clock, pin hog and HDA resume fixes (7.3 `0138`-`0140`, 6.18 `post/0088`-`0090`); the fix is
-      posted as armbian/build#11761 (below).
+      posted as armbian/build#11761 (below). **Closed (2026-12-08):** Armbian main `466ecc2` `current` (6.18.67, with
+      #11597, #11761 and #11758), system on NVMe: 2 of 2 deep suspends passed with PCIe, USB and the network back,
+      and a warm reboot under USB load was clean.
+- [ ] Armbian `current` lacks the watchdog resume fix (7.3 `0143`), found in the same test: the warm reboot after a
+      resume was reset by `sbsa_gwdt` before the NVMe shutdown (Unsafe Shutdowns 631 to 632). An Armbian PR is being
+      prepared.
 - [x] armbian/build#11761 (opened 2026-12-07, merged 2026-12-08 06:30 UTC by igorpecovnik; all 40 CodeRabbit
       threads answered and resolved first): deep suspend for Armbian `current` (`cix-6.18`). Brings the Sky1 PCIe
       driver, the ACPI pinctrl with the UART name fix (4026), CIX's 0070/0072 resume fixes and 4030 (HDA resume).
