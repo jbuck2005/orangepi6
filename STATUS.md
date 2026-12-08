@@ -366,17 +366,17 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       the system on NVMe. The firmware resume is fine, then the kernel stalls (RCU stall on CPUs 2 and 5) and hangs.
       It lacks my PCIe clock, pin hog and HDA resume fixes (7.3 `0138`-`0140`, 6.18 `post/0088`-`0090`); the fix is
       posted as armbian/build#11761 (below).
-- [ ] armbian/build#11761 (opened 2026-12-07; approved, all 40 CodeRabbit threads answered and resolved, labelled
-      Ready to merge; not yet merged): deep suspend for Armbian `current` (`cix-6.18`). Brings the Sky1 PCIe
+- [x] armbian/build#11761 (opened 2026-12-07, merged 2026-12-08 06:30 UTC by igorpecovnik; all 40 CodeRabbit
+      threads answered and resolved first): deep suspend for Armbian `current` (`cix-6.18`). Brings the Sky1 PCIe
       driver, the ACPI pinctrl with the UART name fix (4026), CIX's 0070/0072 resume fixes and 4030 (HDA resume).
       Board-tested on `6.18.67-current-cix-p1`: run 2 passed 2 of 2 deep suspends; run 1 stopped at the UART naming
       stall, before 4026 was added. Later the same day the HDA DMA-pool fix was added as `cix-6.18/2014` (below) and
       re-tested: 7 boots, 6 reboots and 2 deep suspends clean.
-- [ ] Armbian HDA probe oops (found 2026-12-07 while testing #11758 in the Armbian build framework): intermittent;
+- [x] Armbian HDA probe oops (found 2026-12-07 while testing #11758 in the Armbian build framework): intermittent;
       the `cix-ipbloq` HDA DMA pool sat on firmware-reserved (RSVL) RAM, and KASLR could place the kernel over it.
       My kernels already fix it (7.3 `0107`, 6.18 `post/0060`, since v2026.12.02). For Armbian: `current` in #11761
-      as `cix-6.18/2014`; edge in armbian/build#11764 (`cix-7.3/4031`, merged
-      2026-12-08); `current` still waits for #11761.
+      as `cix-6.18/2014` (merged 2026-12-08); edge in armbian/build#11764 (`cix-7.3/4031`, merged 2026-12-08).
+      Both Armbian kernels now carry it.
 - [x] Board test of the #11597 build (`6.18.65-current-cix-p1`) on firmware 20261118: **the kernel is not at
       fault.** It locked up at about 49 s (hard LOCKUP on cpu 0 just after userspace starts) only because my test GRUB entry
       inherited the generic image's `/etc/default/grub`, which lacks `clk_ignore_unused` (the generic
@@ -427,8 +427,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       doesn't need it (no SIS_UTIL limit in `select_idle_capacity()` there). Armbian `cix-7.3` and
       cixtech/cix-linux-main#105 still carry the stop-gap (4017).
 - [ ] USB shutdown fix (the reboot panic with a USB stick: remove the xHCI host before its clocks go off; 7.3
-      `0141`, 6.18 `post/0091`), posted 2026-12-07, both open: armbian/build#11758 (with CIX's xHCI resume fix
-      as `cix-6.18/0072`) and cixtech/cix-linux-main#109. #11758 board results: edge 4 of 4 reboots and 2 of 2
+      `0141`, 6.18 `post/0091`), posted 2026-12-07: armbian/build#11758 merged 2026-12-08 11:26 UTC by
+      igorpecovnik (`cix-7.3/4030`, `cix-6.18/2012`; CIX's xHCI resume fix `cix-6.18/0072` went in with #11761);
+      cixtech/cix-linux-main#109 open. #11758 board results: edge 4 of 4 reboots and 2 of 2
       deep suspends, `current` 6 of 6 and 2 of 2.
 - [ ] cixtech/cix-linux-main#110 (issue, 2026-12-07): every CodeRabbit finding on CIX-owned patches from
       armbian/build#11597 and #11761 in one list (41 items), plus the 4 fixes Armbian made to CIX code. Follow-up
