@@ -429,9 +429,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       until 7.3 is announced as LTS, so further CIX fixes for Armbian go to `cix-7.3` (edge).
 - [ ] Mainline Linux: the SCMI sensors series (2 patches and a cover letter; `Fixes: 72804d1631b3`, Cc stable; the
       upstream form of my 7.3 `0047`, SCMI hwmon sensors kept when the firmware rejects the sensor-config call), sent by
-      James Buck on 2026-12-08: https://lore.kernel.org/r/20261208-scmi-cfg-v1-0-05705bc92b5b@gmail.com. Patch 2/2
-      (hwmon) applied by Guenter Roeck on 2026-12-08; patch 1/2 (`firmware: arm_scmi`, the SCMI maintainer's tree) not
-      yet picked up.
+      James Buck on 2026-12-08: https://lore.kernel.org/r/20261208-scmi-cfg-v1-0-05705bc92b5b@gmail.com. Both patches
+      (1/2 `firmware: arm_scmi`, 2/2 hwmon) applied by Guenter Roeck on 2026-12-08; not yet in a release.
 - [ ] Mainline Linux: the `sbsa_gwdt` resume fix (write WOR again at resume; my 7.3 `0143`), sent by James Buck on
       2026-12-08 to the watchdog maintainers (Wim Van Sebroeck, Guenter Roeck), linux-watchdog and stable:
       https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com. Applied by Guenter Roeck on
@@ -442,7 +441,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       Tested-by on 2026-11-30 after a 2x128-core Zen4c server run: neutral or better, negatives within run-to-run noise.
       Li kunyu added a Tested-by on 2026-12-01 from a 384-core Hygon server: mostly good, with some hackbench
       regression there; Chen Yu asked about that system's LLC size. It replaces my stop-gap as 7.3 `0055`
-      (https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/; not yet in tip or mainline). 6.18
+      (https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/). Applied to tip `sched/urgent` as
+      `c8d7d8951baa` ("sched/fair: Expand SIS_UTIL scan depth for small LLC system", 2026-12-07); not yet in Linus's
+      tree. 6.18
       doesn't need it (no SIS_UTIL limit in `select_idle_capacity()` there). Armbian `cix-7.3` and
       cixtech/cix-linux-main#105 still carry the stop-gap (4017).
 - [ ] USB shutdown fix (the reboot panic with a USB stick: remove the xHCI host before its clocks go off; 7.3

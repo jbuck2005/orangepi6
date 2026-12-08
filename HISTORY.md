@@ -2736,11 +2736,14 @@ track stays at 6.18.66, since it is frozen (entry above).
 - The 7.4-rc6 refresh (`0f26776`, with the mainline form of the watchdog fix) passed its board test; recorded on
   branch `kernel/7.4-rc-explore`.
 
-## 2026-12-08: Guenter Roeck applies the watchdog fix and the SCMI hwmon patch
+## 2026-12-08: watchdog fix and SCMI sensors series applied; SIS_UTIL fix in tip
 
-- Guenter Roeck replied "Applied" to the `sbsa_gwdt` WOR-on-resume patch (21:31 UTC) and to patch 2/2 (hwmon) of the
-  SCMI sensors series (21:35 UTC). Patch 1/2 (`firmware: arm_scmi`) goes through the SCMI maintainer's tree and is
-  not picked up yet. STATUS and the open items updated.
+- Guenter Roeck applied the `sbsa_gwdt` WOR-on-resume patch (21:31 UTC) and both patches of the SCMI sensors series
+  (1/2 `firmware: arm_scmi` at 21:34, 2/2 hwmon at 21:35 UTC, per patchwork).
+- Chen Yu's "sched/fair: Expand SIS_UTIL scan depth for small LLC system" (the fix for my 2026-11-24 regression
+  report, with James Buck's Reported-by and Tested-by) is in tip `sched/urgent` as `c8d7d8951baa` since 2026-12-07;
+  not yet in Linus's tree. 7.3 `0055` is the same patch.
+- STATUS and the open items updated.
 
 ## Open items
 
@@ -2770,7 +2773,7 @@ track stays at 6.18.66, since it is frozen (entry above).
   comes from the cpu10-11 pair above 2.4 GHz (workaround: cap that pair at 2.4 GHz); a confidence run with the cap on
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
-- Drop 0055 (now Chen Yu's SIS_UTIL fix) once it reaches a 7.3.y release; switch Armbian `cix-7.3` and
+- Drop 0055 (Chen Yu's SIS_UTIL fix, in tip `sched/urgent` as `c8d7d8951baa`) once it reaches a 7.3.y or 7.4 release; switch Armbian `cix-7.3` and
   cixtech/cix-linux-main#105 from the 4017 stop-gap to it.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
   cuts from the off state.
@@ -2787,8 +2790,7 @@ track stays at 6.18.66, since it is frozen (entry above).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
-- Mainline: SCMI sensors series patch 1/2 (`firmware: arm_scmi`) still to be picked up (2/2 applied); drop or refresh
-  7.3 `0047` once both are in a release.
+- Mainline: the SCMI sensors series is applied (both patches); drop 7.3 `0047` once it is in a 7.3.y or 7.4 release.
 - Mainline: the `sbsa_gwdt` WOR-on-resume patch is applied in the watchdog tree; drop 7.3 `0143` once it is in a
   7.3.y or 7.4 release.
 - CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
