@@ -2703,6 +2703,24 @@ track stays at 6.18.66, since it is frozen (entry above).
   HDA DMA pool, GPU coherency, the AER storm guard (#103), the NVMe shutdown (#106) and the USB reboot panic (#109).
   STATUS upstream list updated.
 
+## 2026-12-08: watchdog resume fix cut down for mainline Linux (board test passed)
+
+- I am sending the `sbsa_gwdt` resume fix to mainline Linux (linux-watchdog list). The mainline form is smaller than
+  `0143`: at resume it only writes WOR again from the current timeout before the watchdog can be enabled. It drops the
+  saved offset, the extra check in start and the log line. Firmware 20261118 leaves both WCS and WOR at 0 after
+  deep suspend, so the watchdog is disabled at resume and these do the same on this board.
+- Checked first: no fix for the same problem on lore. A September 2026 patch that stopped the watchdog around the
+  whole suspend transition (a different problem) was rejected and withdrawn.
+- The patch is based on mainline 7.4-rc6, checkpatch-clean and builds with `W=1` on arm64 with clang and gcc.
+- Branch `test/sbsa-gwdt-mainline-resume` swaps 7.3 `0143` for the mainline form, so the board can test the exact code
+  before it is sent.
+- Board test PASSED (7.3.8 test kernel, 10:04-10:32 AM Ottawa): three cycles of two `rtcwake` deep suspends and a warm
+  reboot, plus a control reboot. Every reboot completed its shutdown ("nvme0: shutdown complete in 41-52 ms",
+  "Restarting system"); Unsafe Shutdowns stayed at 632; no WARN or Oops. The mainline form can replace `0143`.
+- Left alone on purpose: `patches/6.18-untested/` keeps the larger form (6.18 is frozen, and that form is what
+  armbian/build#11775 board-tested on 6.18.67), and the 7.4-rc branch keeps `0144` until its next rebase on main.
+
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it

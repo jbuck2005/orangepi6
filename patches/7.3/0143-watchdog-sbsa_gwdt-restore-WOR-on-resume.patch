@@ -1,0 +1,54 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] watchdog: sbsa_gwdt: restore WOR on resume
+
+The driver programs the watchdog offset register (WOR) at probe and
+when the timeout changes, and only toggles WCS.EN across system sleep.
+It assumes that WOR keeps its value while the system is suspended.
+
+The SBSA does not require firmware to preserve WOR across a system
+suspend, and the firmware on the Orange Pi 6 (CIX Sky1, ACPI) does not:
+after resuming from deep suspend (S3), both WCS and WOR read back as 0.
+The watchdog is disabled at that point, so nothing happens until it is
+next enabled. When systemd then opens /dev/watchdog to arm it for the
+reboot, sbsa_gwdt_start() sets WCS.EN with WOR = 0, the watchdog
+expires immediately and resets the system before the kernel has shut
+down its devices. On this board that happens about 0.2 s after
+reboot.target is reached, and the NVMe drive records an unsafe
+shutdown for every reboot that follows a suspend.
+
+Program WOR from the current timeout at resume, before the watchdog
+can be enabled again. Writing WOR also refreshes the watchdog, so this
+is safe whether or not it is running.
+
+Fixes: 57d2caaabfc7 ("Watchdog: introduce ARM SBSA watchdog driver")
+Cc: stable@vger.kernel.org
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/watchdog/sbsa_gwdt.c | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/watchdog/sbsa_gwdt.c b/drivers/watchdog/sbsa_gwdt.c
+index 82ffeeadb..b91f4c372 100644
+--- a/drivers/watchdog/sbsa_gwdt.c
++++ b/drivers/watchdog/sbsa_gwdt.c
+@@ -433,11 +433,18 @@ static int __maybe_unused sbsa_gwdt_suspend(struct device *dev)
+ 	return 0;
+ }
+ 
+-/* Enable watchdog if necessary */
++/* Restore the timeout and enable watchdog if necessary */
+ static int __maybe_unused sbsa_gwdt_resume(struct device *dev)
+ {
+ 	struct sbsa_gwdt *gwdt = dev_get_drvdata(dev);
+ 
++	/*
++	 * Firmware is not required to preserve WOR across system sleep, and
++	 * some clear it. Enabling the watchdog with WOR = 0 makes it expire
++	 * at once, so program it again before it can be enabled.
++	 */
++	sbsa_gwdt_set_timeout(&gwdt->wdd, gwdt->wdd.timeout);
++
+ 	if (watchdog_hw_running(&gwdt->wdd))
+ 		sbsa_gwdt_start(&gwdt->wdd);
+ 
+
