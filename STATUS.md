@@ -181,6 +181,9 @@
 - [x] Released in v2026.12.08 (the bump merges just before the release build; `--prebuilt` needs a tarball for the new `KV`).
 - [x] v2026.12.08 published 2026-12-08 12:01 UTC, marked latest; tag on `a13a72c`, verified with
       `verify-release.sh` (7 assets, both tracks). The `--prebuilt` default since PR #183.
+- [x] Upgrade check (2026-12-09): the board moved to v2026.12.08 (7.3.8-sky1) through the normal package path and
+      passed 4 `rtcwake` deep suspends and 4 warm reboots: NVMe Unsafe Shutdowns flat at 633, no xHCI ready timeouts,
+      no "HC died", no WARN or Oops. The board runs v2026.12.08 from now on.
 
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto

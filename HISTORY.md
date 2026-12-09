@@ -2773,6 +2773,12 @@ track stays at 6.18.66, since it is frozen (entry above).
 - STATUS and the open item updated. The watchdog fix (applied by Guenter Roeck) and the scheduler fix (tip
   `sched/urgent`) are unchanged.
 
+## 2026-12-09: board on v2026.12.08 through the package path
+
+- 15:07-15:29 UTC: the board was upgraded to release v2026.12.08 (7.3.8-sky1) through the normal package path, then
+  passed 4 `rtcwake` deep suspends and 4 warm reboots. NVMe Unsafe Shutdowns stayed flat at 633, with no xHCI ready
+  timeouts, no "HC died" and no WARN or Oops. The board now runs v2026.12.08. STATUS updated.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
