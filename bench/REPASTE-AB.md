@@ -1,4 +1,4 @@
-# SoC re-paste A/B (2026-12-03)
+# SoC re-paste A/B (2026-12-03 to 2026-12-08)
 
 Does replacing the factory thermal paste on the CIX P1 lower its temperature under load? I measured the same
 loads before and after, with nothing else changed.
@@ -35,13 +35,23 @@ leave.
 All runs passed on both pastes: Set A 20 of 20, Set B 12 of 12, memory test 0 errors. No throttling, and the same
 power draw.
 
+**Re-paste 3 (Arctic MX-7, 2026-12-08)**, applied as a large blob in the centre plus a ring around the edge of the
+die, for full coverage and a thick layer. Same kernel, loads and cooling:
+
+| | Factory paste | Kryonaut (re-paste 2) | MX-7 (re-paste 3) |
+|---|---|---|---|
+| Set A, mean peak (20 runs) | 60.7 °C | 67.0 °C | 61.0 °C |
+| Set A, hottest run | 64 °C | 74 °C | 64 °C |
+| Set B, mean peak (12 runs) | 67.7 °C | 76.4 °C | 69.5 °C |
+| Set B, hottest run | 70 °C | 79 °C | 71 °C |
+| NVMe, hottest | 66 °C | 67 °C | 67 °C |
+
+All 32 MX-7 runs passed, with no throttling.
+
 ## Reading
 
-On this board the factory paste cools **better** than either re-paste: about 6-9 °C lower peaks under load. With a
-fixed-height mount, the thick factory layer seems to be what bridges the gap. If you re-paste an Orange Pi 6, use
-enough paste to fill that gap, and check the load temperatures afterwards; a thin, "correct" layer can make it much
-worse.
-
-## Next
-
-- A third paste (Arctic MX-7) for a three-way comparison, with the same loads.
+With full coverage and a thick layer, MX-7 comes within about 0.3 °C (Set A) and 1.8 °C (Set B) of the factory paste,
+where the Kryonaut blob was 6-9 °C worse. On this cooler, which sits on fixed pillars with no springs, how well the
+paste fills the fixed gap matters more than which paste it is. If you re-paste an Orange Pi 6, cover the whole die
+with a thick layer (a centre blob plus a ring around the edge worked here), and check the load temperatures
+afterwards; a thin, "correct" layer can make it much worse, and no paste I tried beat the factory one.

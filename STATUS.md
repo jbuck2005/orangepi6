@@ -257,7 +257,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       paste cools best. A thin Kryonaut layer spiked to 81 °C in 8 s; a larger Kryonaut blob ran 6.3 °C hotter on
       the reproducer (mean peak 67.0 vs 60.7 °C) and 8.7 °C hotter on everything at once (76.4 vs 67.7 °C). All runs
       still passed (20/20, 12/12, 0 memory errors), no throttling. The cooler's fixed screw pillars set the gap.
-- [ ] Third paste (Arctic MX-7), same loads, for a three-way comparison.
+- [x] Third paste, Arctic MX-7 as a centre blob plus a ring around the edge (2026-12-08): all 32 runs passed, no
+      throttling; mean peaks 61.0 °C (Set A) and 69.5 °C (Set B) against the factory paste's 60.7 and 67.7, and
+      Kryonaut's 67.0 and 76.4. With the fixed-pillar mount, full coverage and a thick layer matter more than the paste.
 - [x] ~~The same load on 20261019 as a control~~ Dropped with the A-B-A swap (2026-12-02).
 
 ## NVMe probe timeout after a warm reboot (fixed 2026-12-01, released in v2026.12.01)
