@@ -2745,6 +2745,15 @@ track stays at 6.18.66, since it is frozen (entry above).
   not yet in Linus's tree. 7.3 `0055` is the same patch.
 - STATUS and the open items updated.
 
+## 2026-12-09: SoC re-paste 3 (Arctic MX-7) completes the three-way comparison
+
+- Re-paste 3 on 2026-12-08, Arctic MX-7 applied as a large centre blob plus a ring around the edge, release 7.3.7,
+  same cooling: all 32 runs passed, no throttling. Set A mean peak 61.0 °C (hottest 64) against the factory paste's
+  60.7 (64) and Kryonaut's 67.0 (74); Set B 69.5 °C (71) against 67.7 (70) and 76.4 (79); NVMe hottest 67 °C
+  against 66 and 67.
+- The cooler sits on fixed pillars, so full coverage and a thick layer matter more than the paste type; none beat
+  the factory paste. bench/REPASTE-AB.md, README's re-paste tip and STATUS updated; open item closed.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -2754,7 +2763,6 @@ track stays at 6.18.66, since it is frozen (entry above).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
   for now (7.3 `0139`, 6.18 `post/0089`).
-- SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).

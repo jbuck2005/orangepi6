@@ -186,7 +186,9 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
   reproducer; at 7.5 V it idles around 61 C. A closed metal case with no fan gave 81-82 C, so a case needs a fan too.
 - **Think twice before re-pasting the SoC.** The stock cooler sits on fixed screw pillars with no springs, so the gap
   is fixed and the thick factory paste fills it. On my board a thin Kryonaut layer spiked to 81 C within seconds, and
-  a larger blob still ran 6-9 C hotter under load than the factory paste ([bench/REPASTE-AB.md](bench/REPASTE-AB.md)).
+  a larger blob still ran 6-9 C hotter under load than the factory paste. Arctic MX-7 as a centre blob plus a ring
+  around the edge (full coverage, thick layer) came within 0.3-1.8 C of the factory paste, but did not beat it
+  ([bench/REPASTE-AB.md](bench/REPASTE-AB.md)).
 - **Blue LED only, will not start:** once (2026-12-01) my board stopped powering on after a warm reboot: standby
   LED only, no output on the debug UART, the button and a 1-minute drain did nothing. It came back after about 9 hours
   unplugged with the firmware intact, so leave the board unplugged for several hours before treating it as dead. See
