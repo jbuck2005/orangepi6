@@ -2779,6 +2779,25 @@ track stays at 6.18.66, since it is frozen (entry above).
   passed 4 `rtcwake` deep suspends and 4 warm reboots. NVMe Unsafe Shutdowns stayed flat at 633, with no xHCI ready
   timeouts, no "HC died" and no WARN or Oops. The board now runs v2026.12.08. STATUS updated.
 
+## 2026-12-09: log review of 7.3.8; PHY uninitialised return and chatty drivers
+
+- Went through the v2026.12.08 board logs (boot, 4 suspends, 3 warm reboots) line by line. Firmware-side only, no
+  kernel work: the `I2C0.UXC0`-`UXC3` AE_NOT_FOUND errors (the DSDT points the USB-DP graph at Type-C controllers it
+  never defines), `_PSL` failures on 8 thermal zones (passive trip points with no passive device list) and the
+  missing TPM2 table. Expected: the "S" taint (A520 and A720 report different SpecSEI fields; upstream keeps the
+  taint on purpose), the SCMI fast-channel -95 notes, "watchdog did not stop" at shutdown.
+- 7.3 `0147`: `pcie_phy_common_init()` had no register sequence for the second PCIe PHY when the firmware sets its
+  x2 port to one lane (3 lanes over 3 ports). It logged "Invalid Phy Config" on every boot and then tested `ret`,
+  which was never set on that path (clang: `-Wsometimes-uninitialized`). My config zeroes the stack, so `ret` read as 0 and
+  the NIC links worked by luck; without `INIT_STACK_ALL_ZERO` the PHY power-on could fail and take both NIC ports
+  down. Now it keeps the firmware's PHY setup and says so. No PHY register is written.
+- 7.3 `0148`: the DSP remoteproc, CIX mailbox, rpmsg polling, NPU cluster set-up and Sky1 USB glue logged at info
+  level on every runtime PM step, kick, channel start or NPU job, and the release command line sends info to the
+  115200-baud serial console. In the 2026-12-07 suspend test this console flush held a kworker for 21 s (an RCU
+  stall). They are debug level now; the mailbox no longer prints a raw kernel address (`%px`).
+- Both compile clean with clang W=1 on the v2026.12.08 7.3.8 source (the pre-existing `xhci` set-but-unused warning
+  in `cdnsp-sky1.c` stays). Board test pending.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
