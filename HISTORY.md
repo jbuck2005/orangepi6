@@ -2779,6 +2779,36 @@ track stays at 6.18.66, since it is frozen (entry above).
   passed 4 `rtcwake` deep suspends and 4 warm reboots. NVMe Unsafe Shutdowns stayed flat at 633, with no xHCI ready
   timeouts, no "HC died" and no WARN or Oops. The board now runs v2026.12.08. STATUS updated.
 
+## 2026-12-09: boot preflight no longer forgets kernels when the journal search is empty
+
+- `scripts/preflight-boot.sh` refused release 7.3.8 as "not seen booting" although its own record
+  (`booted-kernels`) listed it. The kernel-list builder ends with a journal search for "Linux version", which exits 1
+  once the runtime journal no longer holds that line. Under `set -o pipefail` that failed the whole list, so the
+  record and the running kernel were ignored too. Now each source may come up empty without failing the list, and
+  `is_known` reads the list before matching (so `grep -q` stopping early can't fail it either).
+- `tests/test-preflight-boot.sh`: 3 new cases with a stub `journalctl` that finds nothing (the old script fails 2 of
+  them). All tests pass. `scripts/03-build.sh` does not have the board-side "built" line bug (a stale linux-7.3.7
+  directory): it builds and checks `$WORK/linux-$KV` against the expected kernel.release.
+## 2026-12-09: log review of 7.3.8; PHY uninitialised return and chatty drivers
+
+- Went through the v2026.12.08 board logs (boot, 4 suspends, 3 warm reboots) line by line. Firmware-side only, no
+  kernel work: the `I2C0.UXC0`-`UXC3` AE_NOT_FOUND errors (the DSDT points the USB-DP graph at Type-C controllers it
+  never defines), `_PSL` failures on 8 thermal zones (passive trip points with no passive device list) and the
+  missing TPM2 table. Expected: the "S" taint (A520 and A720 report different SpecSEI fields; upstream keeps the
+  taint on purpose), the SCMI fast-channel -95 notes, "watchdog did not stop" at shutdown.
+- 7.3 `0147`: `pcie_phy_common_init()` had no register sequence for the second PCIe PHY when the firmware sets its
+  x2 port to one lane (3 lanes over 3 ports). It logged "Invalid Phy Config" on every boot and then tested `ret`,
+  which was never set on that path (clang: `-Wsometimes-uninitialized`). My config zeroes the stack, so `ret` read as 0 and
+  the NIC links worked by luck; without `INIT_STACK_ALL_ZERO` the PHY power-on could fail and take both NIC ports
+  down. Now it keeps the firmware's PHY setup and says so. No PHY register is written.
+- 7.3 `0148`: the DSP remoteproc, CIX mailbox, rpmsg polling, NPU cluster set-up and Sky1 USB glue logged at info
+  level on every runtime PM step, kick, channel start or NPU job, and the release command line sends info to the
+  115200-baud serial console. In the 2026-12-07 suspend test this console flush held a kworker for 21 s (an RCU
+  stall). They are debug level now; the mailbox no longer prints a raw kernel address (`%px`).
+- Both compile clean with clang W=1 on the v2026.12.08 7.3.8 source (the pre-existing `xhci` set-but-unused warning
+  in `cdnsp-sky1.c` stays). **Passed on the board (2026-12-09, 12:32 PM, one-shot test boot):** only the new PHY info
+  line, no "Invalid Phy Config"; 0 chatty-driver lines at idle, after an NPU job (20 runs) and after 2 deep suspends;
+  NIC up, 6 PCIe links, 2 of 2 suspends, a clean warm reboot, NVMe Unsafe Shutdowns flat at 633.
 ## 2026-12-09: 30-suspend soak on 7.3.8; RTC update interrupt aborted 1 suspend
 
 - Soak on release v2026.12.08 (7.3.8), normal entry: 30 `rtcwake` deep suspends. After every resume all 12 CPUs'
@@ -2789,7 +2819,9 @@ track stays at 6.18.66, since it is frozen (entry above).
   RX8900 driver turns on the chip's 1 Hz update interrupt together with the alarm, and its suspend marked the device
   suspended before turning that interrupt off, so a tick in those few ms counted as a wake event. 7.3 `0149`
   turns the update interrupt off and flushes the work before arming the wake-up. clang W=1 clean on the 7.3.8
-  source. Board test pending.
+  source. **Passed on the board (2026-12-09, 1:08-3:55 PM):** a test kernel with `0147`-`0149` ran 90 of 90 `rtcwake`
+  deep suspends with no abort (suspend_stats fail 0, no "block system suspend"; the release had 1 in 30), every wake
+  from the RTC, no stuck CPU, no lockup, Oops or WARN, NVMe Unsafe Shutdowns flat at 633.
 
 ## Open items
 
