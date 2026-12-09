@@ -2830,6 +2830,13 @@ track stays at 6.18.66, since it is frozen (entry above).
 - The PHY fix was posted as cixtech/cix-linux-main#112 and armbian/build#11791. The RX8900 upstream PRs are still to
   come. Open items updated.
 
+## 2026-12-09: 6.18 ports of the PCIe PHY and RX8900 suspend fixes (untested)
+
+- 6.18.66 has both bugs: the same `pcie_phy_common_init()` else branch with an unset `ret`, and the same
+  `rx8900_suspend()` order. Ports of 7.3 `0147` and `0149` added to `patches/6.18-untested/` (6.18 is frozen; no
+  script applies them). Both apply exactly on the v2026.12.08 6.18.66 source and compile clean with clang W=1. Not
+  board-tested. README table updated.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it

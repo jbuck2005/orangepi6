@@ -24,4 +24,6 @@ A kernel built that way is your own: the repo's build guards, checks and release
 |---|---|---|
 | `watchdog-sbsa-restore-the-offset-...` | 7.3 `0143` | After a suspend and resume the firmware has changed the SBSA watchdog's offset and state; a reboot then resets the board before the NVMe shutdown (an unsafe shutdown on the SSD) |
 | `usb-cdns3-cdnsp-plat-re-initialise-...` | 7.3 `0144` | On a system resume the xHCI restored its saved state instead of re-initialising; once in a while the USB host died ("HC died") and the next suspend failed |
+| `phy-cix-pcie-keep-the-firmware-s-setup-...` | 7.3 `0147` | The second PCIe PHY with its x2 port at one lane (3 lanes) has no register sequence: it logged "Invalid Phy Config" and then tested an unset return value; only a zeroed stack kept both NIC ports working |
+| `rtc-rx8900-turn-the-update-interrupt-off-...` | 7.3 `0149` | About 1 in 30 `rtcwake` deep suspends aborted with EBUSY: the RTC's 1 Hz update interrupt counted as a wake event while the driver was suspending |
 | (no patch) | upstream | The 6.18.67 stable release and later ones: the repo stays at 6.18.66 |
