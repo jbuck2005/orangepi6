@@ -2779,6 +2779,18 @@ track stays at 6.18.66, since it is frozen (entry above).
   passed 4 `rtcwake` deep suspends and 4 warm reboots. NVMe Unsafe Shutdowns stayed flat at 633, with no xHCI ready
   timeouts, no "HC died" and no WARN or Oops. The board now runs v2026.12.08. STATUS updated.
 
+## 2026-12-09: 30-suspend soak on 7.3.8; RTC update interrupt aborted 1 suspend
+
+- Soak on release v2026.12.08 (7.3.8), normal entry: 30 `rtcwake` deep suspends. After every resume all 12 CPUs'
+  arch timer counts kept growing, and the log had no lockup, RCU stall, "HC died", xHCI timeout, WARN or Oops.
+  NVMe Unsafe Shutdowns stayed flat. The CPU3 hang after a resume seen once on 7.3.7 (2026-12-07, debug entry) did
+  not come back. The six `PCB_*` SCMI sensors read 0 while the other 14 read real values (firmware side).
+- One of the 30 suspends aborted with EBUSY: "rtc-rx8900: detected rtc wakeup event, block system suspend". The
+  RX8900 driver turns on the chip's 1 Hz update interrupt together with the alarm, and its suspend marked the device
+  suspended before turning that interrupt off, so a tick in those few ms counted as a wake event. 7.3 `0149`
+  turns the update interrupt off and flushes the work before arming the wake-up. clang W=1 clean on the 7.3.8
+  source. Board test pending.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
