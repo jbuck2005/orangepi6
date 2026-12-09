@@ -124,9 +124,11 @@
       (664 under Ubuntu's 0002), so the new permission check stopped the repo install at `stage`.
 - [x] Found in the .deb test and fixed before the release (`e06856e`): switching from the kernel-7 package to the
       6.18 package failed in the 6.18 postinst (the new `/boot` check did not handle a missing `/boot/sky1`).
-- [ ] Not tested yet: a real DP monitor or a dock, and HDMI audio by ear (playback runs without errors, not yet heard
-      on a monitor). Both wait until James is at the board. Suspend/resume now passes on both kernels (2026-12-06,
+- [ ] Not tested yet: a real DP monitor or a dock (waits until James is at the board). Suspend/resume now passes on both kernels (2026-12-06,
       below); `rtcwake` wakes the board from deep suspend with no RTC cell fitted, so suspend tests need no hands.
+- [x] HDMI audio, heard on the monitor (release 7.3.7, 2026-12-09): both channels play on ALSA `hw:1,3` ("HDMI/DP 4"),
+      the device for the connected output (DRM connector DP-5); `hw:1,0` is silent with nothing plugged into its
+      port. The monitor drops the first second or so of each new stream (its audio-mode switch, normal for HDMI).
 - [x] Deep suspend reset the board on my kernels (2026-12-04, fixed on both tracks 2026-12-06): an Oops in `sky1_pinctrl_suspend()` reading pads that
       have no register under ACPI, then `panic=10`. Fixed by 7.3 `0136` and 6.18 `post/0086` (under ACPI the pads are
       left to the firmware across suspend, as on Armbian). Resume then hung with all PCIe links down; fixed by 7.3

@@ -2754,6 +2754,16 @@ track stays at 6.18.66, since it is frozen (entry above).
 - The cooler sits on fixed pillars, so full coverage and a thick layer matter more than the paste type; none beat
   the factory paste. bench/REPASTE-AB.md, README's re-paste tip and STATUS updated; open item closed.
 
+## 2026-12-09: HDMI audio heard on the monitor; USB shutdown panic also hits poweroff
+
+- Release 7.3.7, 11:56 UTC: both channels play on ALSA `hw:1,3` ("HDMI/DP 4"), which drives the connected output
+  (DRM connector DP-5); `hw:1,0` is silent with nothing on its port. The monitor drops about the first second of each
+  new stream while it switches audio mode, which is normal for HDMI. HDMI audio moves from untested to tested in
+  README (new row), STATUS and the open items. (The MX-7 re-paste result is recorded in the 2026-12-09 entry above.)
+- README's known issue for the USB shutdown panic now covers poweroff too: on 2026-12-08 (23:18 UTC) the serial log
+  showed a poweroff on the v2026.12.07 7.3.7 kernel with a busy USB stick panic in `xhci_portsc_readl` and reset the
+  board instead of powering off. Fixed in v2026.12.08 (7.3 `0141`, 6.18 `post/0091`).
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -2792,9 +2802,8 @@ track stays at 6.18.66, since it is frozen (entry above).
   fixes are fully in mainline Linux (decision 2026-12-02); then drop them or switch to the upstream form. The hang itself is
   fixed by PR #71, released in v2026.12.01.
 - Review fixes of 2026-12-02 (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`) and the HDA pool fix (7.3 `0107`, 6.18
-  `post/0060`): passed the board test for v2026.12.02; suspend/resume passed on 2026-12-06; still untested: DP cold
-  plug and unplug with a real monitor and a dock, and HDMI audio by ear (playback runs without errors, not yet heard
-  on a monitor). Both are hands-on.
+  `post/0060`): passed the board test for v2026.12.02; suspend/resume passed on 2026-12-06; HDMI audio heard on the
+  monitor on 2026-12-09; still untested: DP cold plug and unplug with a real monitor and a dock (hands-on).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.

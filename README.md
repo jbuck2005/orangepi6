@@ -12,6 +12,7 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
 | NPU (Zhouyi X2, 3 cores) | working, open | CIX's 6.2.0 driver + Arm China's `libaipudrv` 4.1.0, installed with `setup.sh npu` |
 | USB | working | both kernels since v2026.11.29 (the v2026.11.25 7.3.5 kernel had no USB) |
 | Display output (HDMI) | working | since v2026.11.29; CIX display drivers; tested with a 1080p monitor on HDMI on 6.18.64 (5 of 5 replugs) and on 7.3.5 (patches `0091`-`0093`). The USB-C DP output is untested |
+| HDMI audio | working | tested on 7.3.7 (2026-12-09): both channels play on the connected HDMI output (ALSA `hw:1,3`); the monitor drops the first second or so of each new stream while it switches audio mode, which is normal |
 
 - **Base OS:** stock Armbian generic **UEFI arm64** image (Ubuntu 26.04 "resolute" userspace) on an NVMe SSD.
 - **Kernel (default):** Linux **7.3.8** from kernel.org with this repo's forward port of the
@@ -231,7 +232,8 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   Check it with `cat /sys/devices/system/cpu/cpu10/cpufreq/scaling_max_freq`. Other boards may differ. For no failures at
   all under this load, cap all four big cores (`cpu{0,1,10,11}`) at 2.2 GHz instead.
   Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md).
-- **Reboot could panic with a USB stick plugged in (v2026.12.07 and older; fixed in v2026.12.08):** at shutdown the
+- **Shutdown could panic with a busy USB storage device (v2026.12.07 and older; fixed in v2026.12.08):** a reboot
+  or a poweroff could panic in `xhci_portsc_readl` and reset the board instead of powering it off. At shutdown the
   Sky1 USB glue gated the controller clocks under a live xHCI root hub (7.3 `0141`, 6.18 `post/0091`).
 - **After a suspend and resume (v2026.12.07; fixed in v2026.12.08):** USB took about 25 s to come back (7.3 `0142`,
   6.18 `post/0092`); the network could drop for about 2 minutes (systemd-networkd race; `install.sh` drop-in
