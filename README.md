@@ -12,6 +12,7 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
 | NPU (Zhouyi X2, 3 cores) | working, open | CIX's 6.2.0 driver + Arm China's `libaipudrv` 4.1.0, installed with `setup.sh npu` |
 | USB | working | both kernels since v2026.11.29 (the v2026.11.25 7.3.5 kernel had no USB) |
 | Display output (HDMI) | working | since v2026.11.29; CIX display drivers; tested with a 1080p monitor on HDMI on 6.18.64 (5 of 5 replugs) and on 7.3.5 (patches `0091`-`0093`). The USB-C DP output is untested |
+| HDMI audio | working | tested on 7.3.7 (2026-12-09): both channels play on the connected HDMI output (ALSA `hw:1,3`); the monitor drops the first second or so of each new stream while it switches audio mode, which is normal |
 
 - **Base OS:** stock Armbian generic **UEFI arm64** image (Ubuntu 26.04 "resolute" userspace) on an NVMe SSD.
 - **Kernel (default):** Linux **7.3.8** from kernel.org with this repo's forward port of the
