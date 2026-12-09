@@ -433,12 +433,12 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       until 7.3 is announced as LTS, so further CIX fixes for Armbian go to `cix-7.3` (edge).
 - [ ] Mainline Linux: the SCMI sensors series (2 patches and a cover letter; `Fixes: 72804d1631b3`, Cc stable; the
       upstream form of my 7.3 `0047`, SCMI hwmon sensors kept when the firmware rejects the sensor-config call), sent by
-      James Buck on 2026-12-08: https://lore.kernel.org/r/20261208-scmi-cfg-v1-0-05705bc92b5b@gmail.com. Nothing
-      applied yet: Guenter Roeck's 2026-12-08 "Applied" was on 1/2 (`firmware: arm_scmi`), and he dropped it on
-      2026-12-09 because it belongs in the SCMI firmware tree. v2 of 1/2, sent 2026-12-09
-      (https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com), has Cristian Marussi's
-      Reviewed-by and waits for Sudeep Holla. 2/2 (hwmon) has Cristian Marussi's Reviewed-by, is not applied yet, and
-      has no effect until 1/2 lands.
+      James Buck on 2026-12-08: https://lore.kernel.org/r/20261208-scmi-cfg-v1-0-05705bc92b5b@gmail.com. 1/2
+      (`firmware: arm_scmi`) was applied by Guenter Roeck on 2026-12-08 and dropped on 2026-12-09 (it belongs in the
+      SCMI firmware tree); v2 of 1/2 (https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com)
+      has Cristian Marussi's Reviewed-by and waits for Sudeep Holla. 2/2 (hwmon) was applied by Guenter Roeck on
+      2026-12-08 (Cristian Marussi's Reviewed-by on 2026-12-09) and is still queued in hwmon, but has no effect until
+      1/2 lands.
 - [ ] Mainline Linux: the `sbsa_gwdt` resume fix (write WOR again at resume; my 7.3 `0143`), sent by James Buck on
       2026-12-08 to the watchdog maintainers (Wim Van Sebroeck, Guenter Roeck), linux-watchdog and stable:
       https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com. Applied by Guenter Roeck on

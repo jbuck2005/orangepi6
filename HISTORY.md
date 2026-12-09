@@ -2736,10 +2736,10 @@ track stays at 6.18.66, since it is frozen (entry above).
 - The 7.4-rc6 refresh (`0f26776`, with the mainline form of the watchdog fix) passed its board test; recorded on
   branch `kernel/7.4-rc-explore`.
 
-## 2026-12-08: watchdog fix applied; SIS_UTIL fix in tip
+## 2026-12-08: watchdog fix and SCMI sensors series applied; SIS_UTIL fix in tip
 
-- Guenter Roeck applied the `sbsa_gwdt` WOR-on-resume patch (21:31 UTC). This entry first said he had also applied
-  both SCMI sensors patches; that was wrong (corrected 2026-12-09, below).
+- Guenter Roeck applied the `sbsa_gwdt` WOR-on-resume patch (21:31 UTC) and both patches of the SCMI sensors series
+  (1/2 `firmware: arm_scmi` at 21:34, 2/2 hwmon at 21:35 UTC, per patchwork). He dropped 1/2 the next day (below).
 - Chen Yu's "sched/fair: Expand SIS_UTIL scan depth for small LLC system" (the fix for my 2026-11-24 regression
   report, with James Buck's Reported-by and Tested-by) is in tip `sched/urgent` as `c8d7d8951baa` since 2026-12-07;
   not yet in Linus's tree. 7.3 `0055` is the same patch.
@@ -2764,15 +2764,14 @@ track stays at 6.18.66, since it is frozen (entry above).
   showed a poweroff on the v2026.12.07 7.3.7 kernel with a busy USB stick panic in `xhci_portsc_readl` and reset the
   board instead of powering off. Fixed in v2026.12.08 (7.3 `0141`, 6.18 `post/0091`).
 
-## 2026-12-09: correction: nothing from the SCMI sensors series is applied yet
+## 2026-12-09: SCMI sensors patch 1/2 dropped from hwmon; v2 sent to the SCMI tree
 
-- Guenter Roeck's "Applied" of 2026-12-08 (21:35 UTC) was on patch 1/2 (`firmware: arm_scmi`), not on 2/2, and on
-  2026-12-09 he dropped 1/2 because it belongs in the SCMI firmware tree. James Buck sent v2 of 1/2 at 13:50 UTC
-  (https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com); it has Cristian Marussi's
-  Reviewed-by and waits for Sudeep Holla. 2/2 (hwmon) has Cristian Marussi's Reviewed-by, is not applied yet, and
-  does nothing until 1/2 lands.
-- Corrected STATUS, the 2026-12-08 entry above and the open item. The watchdog fix (applied by Guenter Roeck) and
-  the scheduler fix (tip `sched/urgent`) are unchanged.
+- Guenter Roeck dropped patch 1/2 (`firmware: arm_scmi`) at 14:58 UTC: it belongs in the SCMI firmware tree. James
+  Buck sent v2 of 1/2 at 13:50 UTC (https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com);
+  it has Cristian Marussi's Reviewed-by and waits for Sudeep Holla. 2/2 (hwmon), applied 2026-12-08 and reviewed
+  by Cristian Marussi on 2026-12-09, stays queued in hwmon but has no effect until 1/2 lands.
+- STATUS and the open item updated. The watchdog fix (applied by Guenter Roeck) and the scheduler fix (tip
+  `sched/urgent`) are unchanged.
 
 ## Open items
 
@@ -2817,7 +2816,7 @@ track stays at 6.18.66, since it is frozen (entry above).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
-- Mainline: SCMI sensors series: v2 of 1/2 waits for Sudeep Holla (SCMI firmware tree), 2/2 (hwmon) waits on 1/2; drop
+- Mainline: SCMI sensors series: v2 of 1/2 waits for Sudeep Holla (SCMI firmware tree), 2/2 is queued in hwmon; drop
   7.3 `0047` once both are in a 7.3.y or 7.4 release.
 - Mainline: the `sbsa_gwdt` WOR-on-resume patch is applied in the watchdog tree; drop 7.3 `0143` once it is in a
   7.3.y or 7.4 release.
