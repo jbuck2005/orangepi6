@@ -2823,6 +2823,13 @@ track stays at 6.18.66, since it is frozen (entry above).
   deep suspends with no abort (suspend_stats fail 0, no "block system suspend"; the release had 1 in 30), every wake
   from the RTC, no stuck CPU, no lockup, Oops or WARN, NVMe Unsafe Shutdowns flat at 633.
 
+## 2026-12-09: STATUS for the fixes after v2026.12.08; PHY fix posted upstream
+
+- STATUS has a new section for what is on main since v2026.12.08: 7.3 `0147` (PCIe PHY unset return), `0148`
+  (quieter CIX drivers), `0149` (rx8900 suspend abort, 90 of 90 suspends clean) and the boot preflight fix (#197).
+- The PHY fix was posted as cixtech/cix-linux-main#112 and armbian/build#11791. The RX8900 upstream PRs are still to
+  come. Open items updated.
+
 ## 2026-12-09: 6.18 ports of the PCIe PHY and RX8900 suspend fixes (untested)
 
 - 6.18.66 has both bugs: the same `pcie_phy_common_init()` else branch with an unset `ret`, and the same
@@ -2835,6 +2842,9 @@ track stays at 6.18.66, since it is frozen (entry above).
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
 - Armbian: follow armbian/build#11775 (watchdog resume restore) and #11776 (edge USB resume re-init).
+- PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 and armbian/build#11791.
+- RX8900 suspend-abort fix (7.3 `0149`): post it upstream (CIX and Armbian).
+- Next release: carries 7.3 `0147`-`0149` and the boot preflight fix (PR #197).
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
