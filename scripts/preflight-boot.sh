@@ -91,18 +91,27 @@ banner_release() { awk '{print $3}' <<<"$1"; }
 trim() { sed 's/[[:space:]]*$//' <<<"$1"; }
 
 # Kernels seen booting on this board: this preflight's own record, the running kernel, the bench loggers' per-boot
-# kernel logs, and a persistent journal if there is one.
+# kernel logs, and a persistent journal if there is one. Each source may be missing or empty (the journal search
+# exits 1 when the runtime journal no longer holds the boot's "Linux version" line), so none of them may fail the
+# list: under pipefail one empty source would hide the kernels the others found.
 known_kernels() {
   {
-    cat "$STATE/booted-kernels" 2>/dev/null
-    proc_version
+    cat "$STATE/booted-kernels" 2>/dev/null || true
+    proc_version || true
     if [ "$SYSTEM" = 1 ]; then
-      grep -ah -m1 -o 'Linux version .*' "$RD"/var/log/opi6-bench/boots/*/dmesg-*.log 2>/dev/null
-      timeout 20 journalctl -k -q -o cat --no-pager -g '^Linux version' 2>/dev/null
+      grep -ah -m1 -o 'Linux version .*' "$RD"/var/log/opi6-bench/boots/*/dmesg-*.log 2>/dev/null || true
+      timeout 20 journalctl -k -q -o cat --no-pager -g '^Linux version' 2>/dev/null || true
     fi
   } | sed 's/[[:space:]]*$//' | sort -u
 }
-is_known() { [ -n "$1" ] && known_kernels | grep -qxF -- "$(trim "$1")"; }
+# Read the whole list before matching: grep -q stops at the first match, and a writer cut off by that would fail
+# the pipeline under pipefail.
+is_known() {
+  local list
+  [ -n "$1" ] || return 1
+  list=$(known_kernels)
+  grep -qxF -- "$(trim "$1")" <<<"$list"
+}
 is_packaged() { [ "$SYSTEM" = 1 ] && dpkg -S "${1#"$RD"}" >/dev/null 2>&1; }
 
 # The entry GRUB boots when next_entry is empty: GRUB_DEFAULT, or this repository's "Sky1 (acpi)" default with its

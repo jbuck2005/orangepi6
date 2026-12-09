@@ -2779,6 +2779,17 @@ track stays at 6.18.66, since it is frozen (entry above).
   passed 4 `rtcwake` deep suspends and 4 warm reboots. NVMe Unsafe Shutdowns stayed flat at 633, with no xHCI ready
   timeouts, no "HC died" and no WARN or Oops. The board now runs v2026.12.08. STATUS updated.
 
+## 2026-12-09: boot preflight no longer forgets kernels when the journal search is empty
+
+- `scripts/preflight-boot.sh` refused release 7.3.8 as "not seen booting" although its own record
+  (`booted-kernels`) listed it. The kernel-list builder ends with a journal search for "Linux version", which exits 1
+  once the runtime journal no longer holds that line. Under `set -o pipefail` that failed the whole list, so the
+  record and the running kernel were ignored too. Now each source may come up empty without failing the list, and
+  `is_known` reads the list before matching (so `grep -q` stopping early can't fail it either).
+- `tests/test-preflight-boot.sh`: 3 new cases with a stub `journalctl` that finds nothing (the old script fails 2 of
+  them). All tests pass. `scripts/03-build.sh` does not have the board-side "built" line bug (a stale linux-7.3.7
+  directory): it builds and checks `$WORK/linux-$KV` against the expected kernel.release.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
