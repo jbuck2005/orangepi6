@@ -222,4 +222,18 @@ pre > "$T/out" 2>&1; grep -q "PASS entry .* found once: 'Advanced options" "$T/o
 mkcfg "$CIXLINE"; arm '1>0'
 pre > "$T/out" 2>&1
 grep -q "found once: 'Advanced options for Armbian GNU/Linux>Armbian GNU/Linux, with Linux $ARM'" "$T/out" && pass "by numbers too" || fail "number path not resolved"
+echo "-- the known-kernels list on the live board (2026-12-09: an empty journal search hid the preflight's own record)"
+# known_kernels and is_known as the script has them, with SYSTEM=1, a journalctl that finds nothing (exit 1) and a
+# record that lists the kernel
+mkdir -p "$T/kk/bin" "$T/kk/state"; printf '#!/bin/sh\nexit 1\n' > "$T/kk/bin/journalctl"; chmod +x "$T/kk/bin/journalctl"
+banner 7.3.8-sky1 > "$T/kk/state/booted-kernels"
+kk() {
+  PATH=$T/kk/bin:$PATH bash -c "set -uo pipefail; SYSTEM=1 RD='$T/kk' STATE='$T/kk/state'
+    proc_version() { banner $ARM; }; banner() { echo \"Linux version \$1 (build@orangepi6) (gcc 15) #1 SMP PREEMPT\"; }
+    $(sed -n -e '/^trim()/p' -e '/^known_kernels()/,/^}/p' -e '/^is_known()/,/^}/p' "$P")
+    is_known \"\$1\"" _ "$1"
+}
+kk "$(banner 7.3.8-sky1)" && pass "a kernel in the record is known though the journal search finds nothing" || fail "empty journal search hides the record"
+kk "$(banner $ARM)" && pass "the running kernel is known" || fail "running kernel not known"
+! kk "$(banner 7.3.9-sky1)" && pass "a kernel in no source is still unknown" || fail "unknown kernel accepted"
 done_testing

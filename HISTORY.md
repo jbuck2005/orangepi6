@@ -2779,6 +2779,16 @@ track stays at 6.18.66, since it is frozen (entry above).
   passed 4 `rtcwake` deep suspends and 4 warm reboots. NVMe Unsafe Shutdowns stayed flat at 633, with no xHCI ready
   timeouts, no "HC died" and no WARN or Oops. The board now runs v2026.12.08. STATUS updated.
 
+## 2026-12-09: boot preflight no longer forgets kernels when the journal search is empty
+
+- `scripts/preflight-boot.sh` refused release 7.3.8 as "not seen booting" although its own record
+  (`booted-kernels`) listed it. The kernel-list builder ends with a journal search for "Linux version", which exits 1
+  once the runtime journal no longer holds that line. Under `set -o pipefail` that failed the whole list, so the
+  record and the running kernel were ignored too. Now each source may come up empty without failing the list, and
+  `is_known` reads the list before matching (so `grep -q` stopping early can't fail it either).
+- `tests/test-preflight-boot.sh`: 3 new cases with a stub `journalctl` that finds nothing (the old script fails 2 of
+  them). All tests pass. `scripts/03-build.sh` does not have the board-side "built" line bug (a stale linux-7.3.7
+  directory): it builds and checks `$WORK/linux-$KV` against the expected kernel.release.
 ## 2026-12-09: log review of 7.3.8; PHY uninitialised return and chatty drivers
 
 - Went through the v2026.12.08 board logs (boot, 4 suspends, 3 warm reboots) line by line. Firmware-side only, no
@@ -2796,7 +2806,9 @@ track stays at 6.18.66, since it is frozen (entry above).
   115200-baud serial console. In the 2026-12-07 suspend test this console flush held a kworker for 21 s (an RCU
   stall). They are debug level now; the mailbox no longer prints a raw kernel address (`%px`).
 - Both compile clean with clang W=1 on the v2026.12.08 7.3.8 source (the pre-existing `xhci` set-but-unused warning
-  in `cdnsp-sky1.c` stays). Board test pending.
+  in `cdnsp-sky1.c` stays). **Passed on the board (2026-12-09, 12:32 PM, one-shot test boot):** only the new PHY info
+  line, no "Invalid Phy Config"; 0 chatty-driver lines at idle, after an NPU job (20 runs) and after 2 deep suspends;
+  NIC up, 6 PCIe links, 2 of 2 suspends, a clean warm reboot, NVMe Unsafe Shutdowns flat at 633.
 
 ## Open items
 
