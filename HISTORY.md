@@ -2837,13 +2837,21 @@ track stays at 6.18.66, since it is frozen (entry above).
   script applies them). Both apply exactly on the v2026.12.08 6.18.66 source and compile clean with clang W=1. Not
   board-tested. README table updated.
 
+## 2026-12-09: RX8900 fix and firmware ACPI report posted upstream
+
+- The RX8900 suspend-abort fix (7.3 `0149`) was posted as cixtech/cix-linux-main#114 and armbian/build#11793.
+- The firmware ACPI report (dangling `UXC0`-`UXC3` references, `_PSV` without `_PSL`, no TPM2 table, zero `PCB_*`
+  sensors, the PCIe lane-split value, the `_CPC` null registers) was posted as cixtech/bios#10.
+- armbian/build#11791 (PCIe PHY fix) was approved by igorpecovnik and labelled ready to merge.
+- STATUS: armbian/build#11775 and #11776 marked merged (2026-12-08 15:50 and 15:49 UTC). Open items updated.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
-- Armbian: follow armbian/build#11775 (watchdog resume restore) and #11776 (edge USB resume re-init).
-- PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 and armbian/build#11791.
-- RX8900 suspend-abort fix (7.3 `0149`): post it upstream (CIX and Armbian).
+- PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 and armbian/build#11791 (approved, ready to merge).
+- RX8900 suspend-abort fix (7.3 `0149`): follow cixtech/cix-linux-main#114 and armbian/build#11793.
+- Firmware ACPI report: follow cixtech/bios#10.
 - Next release: carries 7.3 `0147`-`0149` and the boot preflight fix (PR #197).
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
@@ -2873,7 +2881,7 @@ track stays at 6.18.66, since it is frozen (entry above).
   cuts from the off state.
 - Firmware 20261118: 28 of 28 uncapped reproducer runs clean on both kernels (2026-11-29); README/INSTALL now
   recommend it. (The A-B-A swap is dropped, 2026-12-02.)
-- TPM: the firmware has an MSFT0101 device but no TPM2 table; ask CIX/Orange Pi.
+- TPM: the firmware has an MSFT0101 device but no TPM2 table; reported in cixtech/bios#10.
 - NVMe: the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`) stay until the
   fixes are fully in mainline Linux (decision 2026-12-02); then drop them or switch to the upstream form. The hang itself is
   fixed by PR #71, released in v2026.12.01.
