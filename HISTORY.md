@@ -2754,12 +2754,15 @@ track stays at 6.18.66, since it is frozen (entry above).
 - The cooler sits on fixed pillars, so full coverage and a thick layer matter more than the paste type; none beat
   the factory paste. bench/REPASTE-AB.md, README's re-paste tip and STATUS updated; open item closed.
 
-## 2026-12-09: HDMI audio heard on the monitor
+## 2026-12-09: HDMI audio heard on the monitor; USB shutdown panic also hits poweroff
 
 - Release 7.3.7, 11:56 UTC: both channels play on ALSA `hw:1,3` ("HDMI/DP 4"), which drives the connected output
   (DRM connector DP-5); `hw:1,0` is silent with nothing on its port. The monitor drops about the first second of each
   new stream while it switches audio mode, which is normal for HDMI. HDMI audio moves from untested to tested in
   README (new row), STATUS and the open items. (The MX-7 re-paste result is recorded in the 2026-12-09 entry above.)
+- README's known issue for the USB shutdown panic now covers poweroff too: on 2026-12-08 (23:18 UTC) the serial log
+  showed a poweroff on the v2026.12.07 7.3.7 kernel with a busy USB stick panic in `xhci_portsc_readl` and reset the
+  board instead of powering off. Fixed in v2026.12.08 (7.3 `0141`, 6.18 `post/0091`).
 
 ## Open items
 
