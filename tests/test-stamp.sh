@@ -34,18 +34,20 @@ for t in 7 6.18; do
   make_tree "$W" "$t"
 done
 
+# track 7's own patch folder, as kernel.conf names it (patches/7.3 today)
+P7=$(KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$R/kernel.conf' && echo \$LOCAL_PATCHES")
 # kernel inputs changed after the tree was made: only that track's tree goes stale
 W=$T/inputs; mkdir -p "$W"; make_tree "$W" 7; make_tree "$W" 6.18
-p=$(find "$R/patches/7.3" -name '*.patch' | sort | head -1)
-echo "# changed" >> "$p"; commit_repo "change a 7.3 patch"
-expect_fail "7: a changed 7.3 patch makes the 7 tree stale" "other kernel inputs" check 7 "$W" built
-expect_ok "6.18: a 7.3 patch change leaves the 6.18 tree current" check 6.18 "$W" built
+p=$(find "$R/$P7" -name '*.patch' | sort | head -1)
+echo "# changed" >> "$p"; commit_repo "change a track 7 patch"
+expect_fail "7: a changed track 7 patch makes the 7 tree stale" "other kernel inputs" check 7 "$W" built
+expect_ok "6.18: a track 7 patch change leaves the 6.18 tree current" check 6.18 "$W" built
 p=$(find "$R/patches/6.18.66" -name '*.patch' | sort | head -1)
 echo "# changed" >> "$p"
 expect_fail "6.18: an uncommitted 6.18 patch edit makes it stale" "other kernel inputs" check 6.18 "$W" built
 git -C "$R" checkout -q -- patches/6.18.66
-touch "$R/patches/7.3/9999-stray.patch"
-W5=$T/stray; mkdir -p "$W5"; make_tree "$W5" 7; rm "$R/patches/7.3/9999-stray.patch"
+touch "$R/$P7/9999-stray.patch"
+W5=$T/stray; mkdir -p "$W5"; make_tree "$W5" 7; rm "$R/$P7/9999-stray.patch"
 expect_fail "7: a stray untracked patch counts as an input" "other kernel inputs" check 7 "$W5" built
 echo "# docs" >> "$R/README.md"; commit_repo "docs only"
 W6=$T/docs; mkdir -p "$W6"; make_tree "$W6" 7; echo "# more docs" >> "$R/README.md"; commit_repo "docs again"
@@ -56,7 +58,7 @@ W=$T/setup; mkdir -p "$W"; make_tree "$W" 7
 expect_ok "setup.sh source: current tree is already done" env KERNEL_TRACK=7 WORK="$W" bash "$R/scripts/setup.sh" source
 grep -q "already done for track 7" "$T/out" && pass "  ... and says so with the track" || fail "no 'already done' line"
 expect_ok "setup.sh build: current build is already done" env KERNEL_TRACK=7 WORK="$W" bash "$R/scripts/setup.sh" build
-p=$(find "$R/patches/7.3" -name '*.patch' | sort | head -1); echo "# again" >> "$p"; commit_repo "patch again"
+p=$(find "$R/$P7" -name '*.patch' | sort | head -1); echo "# again" >> "$p"; commit_repo "patch again"
 # stale now: setup.sh must run source again (it fails here on the stub linux-sky1, which is the point: it ran)
 env KERNEL_TRACK=7 WORK="$W" bash "$R/scripts/setup.sh" source > "$T/out" 2>&1
 grep -q "^== source" "$T/out" && ! grep -q "already done" "$T/out" && pass "setup.sh source: changed patches redo the source" \

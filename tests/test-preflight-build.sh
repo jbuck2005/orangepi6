@@ -39,6 +39,19 @@ expect_ok "this repository keeps them on both tracks" bash -c ". '$R/scripts/lib
 rm "$R"/patches/6.18.*/post/*-PCI-sky1-poll-the-firmware-s-link-state-from-the-ACPI-scan-to-the-probe.patch
 expect_fail "dropping the 6.18 link-poll diagnostic is refused" "track 6.18 is missing .*link-state" \
   bash -c ". '$R/scripts/lib-preflight.sh'; pf_check_keep_patches '$R'; [ \$PF_FAILS = 0 ]"
+make_repo
+P7=$(KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$R/kernel.conf' && echo \$LOCAL_PATCHES")
+rm "$R/$P7"/*-sched-fair-Expand-SIS_UTIL-scan-depth-for-small-LLC-system.patch
+expect_fail "dropping the kernel 7 SIS_UTIL fix is refused" "track 7 is missing .*SIS_UTIL" \
+  bash -c ". '$R/scripts/lib-preflight.sh'; pf_check_keep_patches '$R'; [ \$PF_FAILS = 0 ]"
+# track 7's folder comes from kernel.conf (LOCAL_PATCHES), not a fixed patches/7.3: moving the track to a new kernel
+# is then a kernel.conf change and a folder rename
+make_repo
+git -C "$R" mv "$P7" patches/7.9; sed -i "s#^    LOCAL_PATCHES=$P7\$#    LOCAL_PATCHES=patches/7.9#" "$R/kernel.conf"
+[ "$(bash -c ". '$R/scripts/lib-preflight.sh'; pf_patch_dirs '$R' 7")" = "$R/patches/7.9" ] \
+  && pass "track 7's patch folder follows kernel.conf" || fail "pf_patch_dirs 7: $(bash -c ". '$R/scripts/lib-preflight.sh'; pf_patch_dirs '$R' 7")"
+expect_ok "a renamed track 7 folder still passes the keep check" \
+  bash -c ". '$R/scripts/lib-preflight.sh'; pf_check_keep_patches '$R'; [ \$PF_FAILS = 0 ]"
 
 echo "-- scripts/preflight-build.sh"
 make_repo

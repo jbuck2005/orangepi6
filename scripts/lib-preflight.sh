@@ -145,27 +145,37 @@ PCI-sky1-tighten-the-resource-and-status-checks-of-the-NVMe-hand-off
 PCI-sky1-return-the-kthread-error-from-probe-check-for-a-missing-bus
 nvme-pci-only-warn-when-the-shutdown-did-not-complete
 "
-# pf_patch_dirs <repo> <track>: the folders a track's own patches are in.
+# Kernel 7 only: Chen Yu's SIS_UTIL scan-depth fix stays until a stable kernel that contains it is out AND the
+# kernel 7 track is built on it (decision 2026-12-10). Dropping it is a deliberate change of this list.
+PF_KEEP_PATCHES_7="
+sched-fair-Expand-SIS_UTIL-scan-depth-for-small-LLC-system
+"
+# pf_patch_dirs <repo> <track>: the folders a track's own patches are in, as kernel.conf names them (LOCAL_PATCHES
+# for kernel 7, so moving track 7 to a new kernel version is a kernel.conf change only).
 pf_patch_dirs() {
-  local kv
-  if [ "$2" = 7 ]; then echo "$1/patches/7.3"; return; fi
+  local lp kv
+  if [ "$2" = 7 ]; then
+    lp=$(KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$1/kernel.conf' && echo \$LOCAL_PATCHES")
+    echo "$1/$lp"; return
+  fi
   kv=$(KERNEL_TRACK=6.18 WORK=/nonexistent bash -c ". '$1/kernel.conf' && echo \$KV")
   echo "$1/patches/$kv $1/patches/$kv/post"
 }
 # pf_check_keep_patches <repo>: one line per track.
 pf_check_keep_patches() {
-  local repo=$1 t d slug missing found n
+  local repo=$1 t d slug missing found n keep
   for t in 7 6.18; do
-    missing=""; n=0
-    for slug in $PF_KEEP_PATCHES; do
+    missing=""; n=0; keep=$PF_KEEP_PATCHES
+    [ "$t" = 7 ] && keep="$keep $PF_KEEP_PATCHES_7"
+    for slug in $keep; do
       n=$((n + 1)); found=0
       for d in $(pf_patch_dirs "$repo" "$t"); do
         compgen -G "$d/[0-9]*-$slug.patch" >/dev/null && found=1
       done
       [ "$found" = 1 ] || missing+=" $slug"
     done
-    if [ -z "$missing" ]; then pf PASS "track $t keeps all $n AER/NVMe fix and debug patches"
-    else pf FAIL "track $t is missing patches that must stay on both tracks:$missing"; fi
+    if [ -z "$missing" ]; then pf PASS "track $t keeps all $n patches it must keep (AER/NVMe fixes and debug${PF_KEEP_PATCHES_7:+, kernel 7 SIS_UTIL})"
+    else pf FAIL "track $t is missing patches it must keep:$missing"; fi
   done
 }
 
