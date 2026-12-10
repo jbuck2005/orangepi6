@@ -3018,6 +3018,19 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - Checked under load (6 CPU burners on 4 CPUs): `test-install` 30 of 30, every other suite 6 of 6, then a plain
   `tests/run.sh` pass.
 
+## 2026-12-10: netconsole selftest knows a built-in netconsole
+
+- On release 7.3.8 netconsole is built in, so `tools/netconsole-selftest.sh` proved nothing there: `modprobe` did
+  nothing, `lsmod` could not see it, and its "network logging started" check matched the line from boot. Found on the
+  board while testing PR 217.
+- Built in (`/sys/module/netconsole` present, not in `/proc/modules`): it no longer loads anything. It lists the
+  enabled targets (configfs, or `netconsole=` on the command line), refuses when none sends to the conf's
+  `REMOTE_IP`, then sends the tag only and says that only the tag on the log host proves the path.
+- As a module (Armbian's kernel): unchanged, except that "started" must now be a new line from this load (a count
+  before and after), so an older line in the buffer no longer passes.
+- New `tests/test-netconsole-selftest.sh` (17 checks): both cases, a disabled target, a target to another host, a
+  command-line target, an already loaded module and a load that does not start.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
