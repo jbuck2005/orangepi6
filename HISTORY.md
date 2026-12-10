@@ -2942,11 +2942,22 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - I am not pursuing a return claim for the board. `bench/RMA-EVIDENCE.md` now says so at the top and stays as a
   summary of the fault on firmware 20261019; `bench/CRASH-ANALYSIS.md` no longer calls it a return-claim summary.
 
+## 2026-12-10: Armbian PCIe PHY PR merged; 200-suspend soak; display-after-resume bug
+
+- Armbian PR 11791 (the PCIe PHY unset return, 7.3 `0147`) was merged by igorpecovnik at 18:26 UTC.
+  cixtech/cix-linux-main#112 is still open.
+- Suspend soak on release 7.3.8 (v2026.12.08), 11:42 to 17:54 UTC: 200 of 200 `rtcwake` deep suspends clean (two runs
+  of 33 and 167 cycles), NVMe Unsafe Shutdowns flat at 633.
+- New bug: after a deep suspend HDMI loses hot-plug detect at the first resume, so the monitor stays dark. Reproduced
+  on 7.3.8; fix candidate 7.3 `0154` (pinctrl hog and PS185 pad restore at resume) is under board test. STATUS,
+  README known issues and the open items updated.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
-- PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 and armbian/build#11791 (approved, ready to merge).
+- PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 (the Armbian PR 11791 is merged).
+- Display after resume: board-test fix candidate 7.3 `0154` (HDMI hot-plug detect lost at the first deep suspend).
 - RX8900 suspend-abort fix (7.3 `0149`): follow cixtech/cix-linux-main#114 and armbian/build#11793.
 - Firmware ACPI report: follow cixtech/bios#10.
 - 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.

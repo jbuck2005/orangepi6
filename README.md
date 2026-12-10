@@ -214,6 +214,8 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
 Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](docs/npu.md) and [STATUS.md](STATUS.md).
 
 ## Known issues
+- **HDMI can stay dark after a deep suspend (v2026.12.08, 7.3.8):** HDMI loses hot-plug detect at the first resume.
+  Found 2026-12-10; a fix is under test on the board. Until then, use the console over serial or SSH after a resume.
 - **Network ports missing after a warm reboot (fixed):** with Realtek's `r8125` driver, every warm reboot from the
   sky1 kernel made the firmware fail PCIe link training for both RTL8125s (`ip -br link` shows only `lo`, even on
   Armbian) until a 30 s power cut. The sky1 kernel now uses `r8169`, which doesn't do this. If you still see it

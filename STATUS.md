@@ -188,8 +188,9 @@
 ## Fixes after v2026.12.08 (2026-12-09, on main, for the next release; kernel 7 only)
 - [x] 7.3 `0147` (PR #198): the PCIe PHY driver tested an unset return value when the firmware splits the second PHY
       into 3 lanes; it now keeps the firmware's PHY setup. Posted as cixtech/cix-linux-main#112 and
-      armbian/build#11791 (both open; #11791 approved by igorpecovnik and labelled ready to merge). Armbian edge
-      build with PR 11791 board-tested 2026-12-10: no "Invalid Phy Config", all 6 PCIe links up, 2 of 2 deep suspends.
+      armbian/build#11791. Armbian edge build with PR 11791 board-tested 2026-12-10: no "Invalid Phy Config", all 6
+      PCIe links up, 2 of 2 deep suspends. PR 11791 merged by igorpecovnik on 2026-12-10 18:26 UTC; the CIX one is
+      open.
 - [x] 7.3 `0148` (PR #198): CIX drivers that logged at info level on every runtime PM step or NPU job now log at debug
       level (the serial console flush had held a kworker for 21 s).
 - [x] 7.3 `0149` (PR #199): the rx8900 RTC's 1 Hz update interrupt could abort a suspend (1 in 30 on v2026.12.08); it
@@ -197,6 +198,12 @@
       Posted 2026-12-09 as cixtech/cix-linux-main#114 and armbian/build#11793 (both open). Armbian edge build with
       PR 11793 board-tested 2026-12-10: 30 of 30 deep suspends, 0 aborts, NVMe Unsafe Shutdowns flat (633).
 - [x] Boot preflight (PR #197): an empty journal search no longer hides the kernels known to boot.
+- [x] Suspend soak on release 7.3.8 (v2026.12.08), 2026-12-10 11:42 to 17:54 UTC: **200 of 200** `rtcwake` deep
+      suspends (two runs, 33 and 167 cycles), every resume clean: no stuck tasks, no error lines, NVMe Unsafe
+      Shutdowns flat at 633, CPU 43 C, SSD 33-34 C.
+- [ ] Display after resume (found 2026-12-10, release 7.3.8): HDMI loses hot-plug detect at the first deep suspend,
+      so the monitor stays dark after the resume. Reproduced on the board. Fix candidate 7.3 `0154` (restore the
+      pinctrl hog and the PS185 pads at resume) is under board test.
 
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto
@@ -480,8 +487,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       igorpecovnik (`cix-7.3/4030`, `cix-6.18/2012`; CIX's xHCI resume fix `cix-6.18/0072` went in with #11761);
       cixtech/cix-linux-main#109 open. #11758 board results: edge 4 of 4 reboots and 2 of 2
       deep suspends, `current` 6 of 6 and 2 of 2.
-- [ ] PCIe PHY unset return fix (7.3 `0147`), posted 2026-12-09: cixtech/cix-linux-main#112 and armbian/build#11791,
-      both open; #11791 approved by igorpecovnik and labelled ready to merge. Board-tested on an Armbian edge build
+- [ ] PCIe PHY unset return fix (7.3 `0147`), posted 2026-12-09: cixtech/cix-linux-main#112 (open) and
+      armbian/build#11791 (merged 2026-12-10 18:26 UTC by igorpecovnik). Board-tested on an Armbian edge build
       (2026-12-10): no "Invalid Phy Config", 6 PCIe links, 2 of 2 deep suspends.
 - [ ] RX8900 suspend-abort fix (7.3 `0149`: turn the 1 Hz update interrupt off before arming the wake-up), posted
       2026-12-09: cixtech/cix-linux-main#114 and armbian/build#11793, both open. Board-tested on an Armbian edge
