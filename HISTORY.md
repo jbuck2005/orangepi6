@@ -2930,7 +2930,7 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 
 ## 2026-12-10: scheduler RFC tested; 7.4 release plan; return-claim wording
 
-- Usama's LKML RFC "sched/fair: Use the idle hint to bypass SIS_UTIL on !SMT asym systems" tested on the board:
+- Usama Arif's LKML RFC "sched/fair: Use the idle hint to bypass SIS_UTIL on !SMT asym systems" tested on the board:
   7.3.8 against 7.3.8 plus the RFC, ABA order, 2026-12-10 03:07 to 10:47 UTC. Build Set A 20 of 20 per kernel,
   -0.2% (noise); full-load Set B 12 of 12, -0.2% (edge of noise); llama-bench within ±1%; no WARNING, Oops or
   lockup on the RFC kernel. Neutral on this system, as expected for a small asymmetric one. Tested-by sent to LKML.
