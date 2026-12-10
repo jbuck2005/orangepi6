@@ -11,9 +11,12 @@ TAG=v2026.12.02
 mkpatch() {  # $1 = file to write, $2 = name: a patch that adds the file <name>.c
   printf -- 'diff --git a/%s.c b/%s.c\nnew file mode 100644\n--- /dev/null\n+++ b/%s.c\n@@ -0,0 +1 @@\n+int %s;\n' "$2" "$2" "$2" "$2" > "$1"
 }
-rm -rf "$R/patches/7.3" "$R/patches/6.18.66"; mkdir -p "$R/patches/7.3" "$R/patches/6.18.66/post"
-mkpatch "$R/patches/7.3/0001-seven.patch" seven
-mkpatch "$R/patches/6.18.66/post/0001-post.patch" post618
+# the folders as kernel.conf names them, so this test follows a move of either track to a new kernel version
+P7=$(KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$R/kernel.conf' && echo \$LOCAL_PATCHES")
+P618=$(KERNEL_TRACK=6.18 WORK=/nonexistent bash -c ". '$R/kernel.conf' && echo \$SKY1_REFRESHED")
+rm -rf "${R:?}/$P7" "${R:?}/$P618"; mkdir -p "$R/$P7" "$R/$P618/post"
+mkpatch "$R/$P7/0001-seven.patch" seven
+mkpatch "$R/$P618/post/0001-post.patch" post618
 commit_repo "stub patches"
 
 # stub make: only what package-release.sh calls (modules_install)
