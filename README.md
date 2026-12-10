@@ -49,7 +49,7 @@ The full guide, with every firmware step, is [INSTALL.md](INSTALL.md). In short:
    [stop GRUB writing UEFI variables](INSTALL.md#recommended-stop-grub-writing-uefi-variables) (three commands).
 3. **Run the setup script** from Armbian, as your normal user:
    ```bash
-   sudo apt-get install -y git
+   sudo apt-get update && sudo apt-get install -y git
    git clone https://github.com/jbuck2005/orangepi6 && cd orangepi6
    scripts/setup.sh --prebuilt     # or scripts/setup.sh to build from source (20-60 min on the board)
    sudo reboot
@@ -144,7 +144,7 @@ images; if a flash fails, see [bench/SPI-FLASH-RECOVERY.md](bench/SPI-FLASH-RECO
   7.3.5, 5 on 6.18.64), where `20261019` failed 2 to 5 of every 5 runs. It appears to fix the
   [full-load crash](#known-issues); not yet proven by a swap back to 20261019 and forward again (A-B-A), so the
   frequency caps stay documented for 20261019. Memory still trains at 6000 MT/s (`Auto`). Details:
-  [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md#firmware-20261118-2026-112829).
+  [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md#firmware-20261118-2026-11-2829).
 - `opi6_bios_image_20261019` is the minimum. The shipped **V0.8** firmware (April 2026) was unstable at its default
   6400 MT/s: 1,227 corrected and 1 uncorrectable DDR ECC errors in 3 minutes of stress, and resets under load.
 - **Memory speed:** Esc > **CIX System Manager** > **Soc Configuration** > **Memory Configuration** >
@@ -282,11 +282,13 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   self-test write). On the board the initramfs now finishes in 2.85 s with a fresh log. Released in v2026.12.01.
 - **No USB on 7.3.5 kernels before v2026.11.29:** their USB glue never set up the controller roles, so no USB host
   came up on any port. Fixed in v2026.11.29 (7.3 `0061`); upgrade.
-- **Kernel 7 (7.3.8) is the default but has less time on the board than 6.18.66.** Its proving run on the 7.3.5
+- **Kernel 7 (7.3.8) is the default and the only track that still gets fixes.** Its proving run on the 7.3.5
   release build: 10 of 10 warm reboots and 3 of 3 cold boots clean, and 8 hours of full kernel builds and `stress-ng --verify`
   with all 16 stress rounds passing and 15 of 16 builds passing. One build failed after 49 s; its log was lost and
-  no kernel or memory error was logged, so the cause is not known (logs are now kept per cycle). For the most proven
-  kernel, use 6.18.66 (`KERNEL_TRACK=6.18`). Also:
+  no kernel or memory error was logged, so the cause is not known. A 10 h rerun with per-cycle logs passed 20 of 20
+  builds and 19 of 19 stress rounds, and on firmware 20261118 the 7.3.7 release kernel ran 11.7 hours of crash
+  hunting with no crash ([STATUS.md](STATUS.md)). 6.18.66 (`KERNEL_TRACK=6.18`) has the longest history but is
+  frozen (see above). Also:
   - the CIX display drivers are on since v2026.11.29 (patches `0091`-`0093`, HDMI tested); earlier 7.3.5
     releases have no display output;
   - two debug patches (`0050`, `0051`) are still in the series: they add a few log lines on each reboot and a

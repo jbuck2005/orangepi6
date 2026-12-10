@@ -2866,6 +2866,31 @@ mechanically ([docs/PR-TEXT-GUARD.md](docs/PR-TEXT-GUARD.md)):
 - `tests/test-closing-keywords.sh`: 54 checks, including the exact PR 202 wording, the hook in a real `git commit`,
   and the wrapper never reaching `gh pr create/edit/merge` after a refusal (stub `gh`).
 
+## 2026-12-09: install docs walked through again as a new owner (v2026.12.08)
+
+I read README, INSTALL and the `setup.sh --prebuilt` path again as someone with a new board, against release
+v2026.12.08. The release's asset names and its `SHA256SUMS` (`c3c1412...`) match what `setup.sh` downloads and what
+the docs name. The script changes from the 2026-12-02 walkthrough (`--prebuilt` needs only github.com, about 3 GB
+and no build tools; the Mali firmware package is named; the firmware date is checked) are all in. Doc changes:
+
+- INSTALL step 3: Armbian's UEFI arm64 page now lists 26.11.3 and also offers ISO, cloud and Debian images, and
+  Armbian has an Orange Pi 6 board page with images of its own. The guide now says which file to take (Ubuntu 26.04
+  "Resolute" Minimal (CLI), standard `.img.xz`) and that it is tested on the generic UEFI image only.
+- INSTALL: the "stop GRUB writing UEFI variables" step says that the boot checklist `setup.sh` offers before the
+  reboot refuses until it is done; step 5 explains that checked reboot line (`SERIAL_CAPTURE=none NETCONSOLE=none`
+  without a serial adapter or log host).
+- README quick start and INSTALL step 4: `sudo apt-get update` before installing git, so a fresh image with empty
+  package lists does not fail on the first command.
+- INSTALL: the 6.18.66 option says the track is frozen and lacks two resume fixes; the full-load item no longer
+  calls a swap back to 20261019 "still to do".
+- README known issues: the kernel 7 item adds the 10 h rerun (20 of 20 builds) and the 11.7 h crash hunt on 7.3.7,
+  and no longer sends readers to the frozen 6.18.66 as "the most proven kernel".
+- Link anchor `#firmware-20261118-2026-11-2829` in `bench/CRASH-ANALYSIS.md` was misspelled in README and three bench
+  files (link fix only).
+- `setup.sh --prebuilt` installs no compiler, so on an image without gcc its `packages` step printed
+  "gcc: command not found" next to an `ok` line. It now says "system gcc: not installed; only a source build needs
+  it" (`tests/run.sh` passes).
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
