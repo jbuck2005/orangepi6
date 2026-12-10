@@ -7,7 +7,7 @@ reproducible in about 1 to 3 minutes. Avoided by capping one big A720 pair, cpu1
 `echo 2400000 | sudo tee /sys/devices/system/cpu/cpu{10,11}/cpufreq/scaling_max_freq` (until the next boot; same on
 both kernel tracks). See [Weak-core hunt](#weak-core-hunt-and-clock-steps-2026-11-27-evening). Earlier workarounds:
 every core at 2.2 GHz (until 2026-11-27), then the four big cores at 2.2 GHz (2026-11-27 to 2026-11-28).
-A short evidence summary, for a return claim: [RMA-EVIDENCE.md](RMA-EVIDENCE.md).
+A short evidence summary: [RMA-EVIDENCE.md](RMA-EVIDENCE.md).
 
 ## Symptom
 
