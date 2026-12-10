@@ -2996,13 +2996,19 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   was back about 1 s after waking on 5 of 5 resumes, with no errors. The Armbian and CIX posts are next. STATUS and
   the open item updated.
 
+## 2026-12-10: display-after-resume fix posted upstream
+
+- Posted about 20:27 UTC as cixtech/cix-linux-main PR 115 (4042-4045) and armbian/build PR 11810 (4036-4039), both
+  open. `0154` stays mine only (CIX's ACPI pinctrl already re-applies the bridge's pad). STATUS (post-release item and
+  upstream list) and the open item updated.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
 - PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 (the Armbian PR 11791 is merged).
-- Display after resume (7.3 `0150`-`0154`, board-tested 2026-12-10, picture confirmed by eye): Armbian edge port (`cix-7.3` 4036-4039) passed its board test; offer `0150`-`0153` to CIX and Armbian (their
-  ACPI pinctrl already re-applies the bridge's pad, so `0154` is mine only); drop `0154` once CIX's full ACPI pinctrl
+- Display after resume (7.3 `0150`-`0154`, board-tested 2026-12-10, picture confirmed by eye): follow cixtech/cix-linux-main PR 115 and armbian/build PR 11810 (they carry `0150`-`0153`;
+  CIX's and Armbian's ACPI pinctrl already re-applies the bridge's pad, so `0154` is mine only); drop `0154` once CIX's full ACPI pinctrl
   support is ported.
 - RX8900 suspend-abort fix (7.3 `0149`): follow cixtech/cix-linux-main#114 and armbian/build#11793.
 - Firmware ACPI report: follow cixtech/bios#10.
