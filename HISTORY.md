@@ -2905,16 +2905,27 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - Two older HISTORY lines (2026-12-03 and 2026-12-08) put an Armbian reference right after a heading ending in
   "fix"/"fixes", which `scripts/check-closing-keywords.sh` refuses; they now say "Armbian PR 11672" and "Armbian PR 11775".
 
-## 2026-12-10: kernel 7 track ready to move to 7.4 with a kernel.conf change
+## 2026-12-10: kernel 7 can be built and released on a mainline X.Y tag
 
-- Preparing the switch of the kernel 7 track from 7.3.y to 7.4 (expected around 2026-12-20). The release and build
-  scripts already took track 7's version and patch folder from `kernel.conf`; the boot preflight's keep check
-  (`scripts/lib-preflight.sh`) and two tests still named `patches/7.3`. They now read `LOCAL_PATCHES` from
-  `kernel.conf`, so moving track 7 is `KV` + `LOCAL_PATCHES` there and the new patch folder. Checked by pointing
-  track 7 at a copy of the 7.4-rc6 series as `patches/7.4` with `KV=7.4.1`: the whole test suite passed.
-- The keep check now also guards Chen Yu's SIS_UTIL fix (`0055`) on track 7: it stays until a stable kernel that
-  contains it is out and the track is built on it.
-- No change to what is built or released: track 7 stays 7.3.8, 6.18 stays 6.18.66, release v2026.12.08 unchanged.
+- Preparing the move of the kernel 7 track from 7.3.y to 7.4 on the day 7.4 is tagged (expected around
+  2026-12-20), not only from 7.4.1. kernel.org publishes a mainline release as `linux-7.4.tar.xz`, signed by Linus
+  Torvalds, which unpacks to `linux-7.4/`, while the kernel calls itself 7.4.0. Stable releases (7.3.8, 6.18.66,
+  7.4.1, ...) are `linux-X.Y.Z.tar.xz`, signed by Greg Kroah-Hartman.
+- `kernel.conf` now derives from `KV` the tarball's name (`KSRC`) and the one key its signature must be from
+  (`KSRC_KEY`): for `KV=X.Y.0` it is `linux-X.Y` and Linus Torvalds' key (`KERNEL_MAINLINE_SIGNING_KEY`, pinned by
+  fingerprint), otherwise `linux-$KV` and `KERNEL_SIGNING_KEY` as before. `02-fetch-patch.sh`,
+  `package-release.sh` and `preflight-build.sh` fetch, check and unpack that tarball; the new
+  `guard_unpack_kernel` (`scripts/lib-guard.sh`) renames `linux-X.Y/` to `linux-X.Y.0/`, so the tree, the release
+  assets and the packages are named 7.4.0-sky1.
+- The boot preflight's keep check and two tests named `patches/7.3`; they now read `LOCAL_PATCHES` from
+  `kernel.conf`. Moving track 7 to 7.4 is then `KV=7.4.0` and `LOCAL_PATCHES=patches/7.4` in `kernel.conf` plus the
+  new patch folder. The keep check also guards Chen Yu's SIS_UTIL fix (`0055`) on track 7 until a stable kernel
+  that contains it is out and the track is built on it.
+- Tests: the release test now also packages a stub kernel 7 on 7.4.0 end to end (and fails without this change);
+  the source pin test checks the tarball name and key for stable and mainline versions. Pointing track 7 at the
+  7.4-rc6 series as `patches/7.4` with `KV=7.4.1` also passed the whole suite.
+- No change to what is built or released today: 7.3.8 and 6.18.66 are stable releases, so their tarball, key and
+  tree names are exactly as before; release v2026.12.08 unchanged.
 - All 144 patches of the 7.4-rc6 series apply exactly to mainline as of 2026-12-09 (`07aa4b02`, after rc6).
 
 ## Open items
@@ -2969,7 +2980,7 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - Mainline: the `sbsa_gwdt` WOR-on-resume patch is applied in the watchdog tree; drop 7.3 `0143` once it is in a
   7.3.y or 7.4 release.
 - CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
-- Kernel 7.4: move the exploratory track to each new rc and to the final `v7.4` tag (signed git tag, `KV=7.4.0`);
-  move release track 7 to 7.4 at 7.4.1 (the first Greg Kroah-Hartman signed tarball), after a board test.
+- Kernel 7.4: move the exploratory track to each new rc; on the `v7.4` tag move release track 7 to `KV=7.4.0`
+  (Linus Torvalds' tarball) after a board test; the first build checks that tarball's signature for real.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.

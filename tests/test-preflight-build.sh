@@ -76,12 +76,12 @@ H=$T/home; mkdir -p "$H"
 run_both() { env -u KERNEL_TRACK -u WORK HOME="$H" "$@" bash "$R/scripts/preflight-build.sh" --both-tracks; }
 run_both > "$T/out" 2>&1
 grep -q 'INFO both tracks: each is set from kernel.conf' "$T/out" && ! grep -q 'track is not named' "$T/out" && pass "the track is not asked for" || fail "track still required"
-grep -q "FAIL track 7: $H/sky1-build-7/linux-$(kv_of 7).tar.xz missing" "$T/out" && grep -q "FAIL track 6.18: $H/sky1-build-6.18/linux-$(kv_of 6.18).tar.xz missing" "$T/out" \
+grep -q "FAIL track 7: $H/sky1-build-7/linux-$(ks_of 7).tar.xz missing" "$T/out" && grep -q "FAIL track 6.18: $H/sky1-build-6.18/linux-$(ks_of 6.18).tar.xz missing" "$T/out" \
   && pass "a missing tarball is reported in that track's own folder" || { fail "tarball paths"; sed 's/^/      | /' "$T/out" | tail -8; }
 # stub kernel.org tarballs in ~/sky1-build-7 and ~/sky1-build-6.18, and a linux-sky1 checkout the copy is pinned to
 for t in 7 6.18; do
-  kv=$(kv_of $t); d=$H/sky1-build-$t; mkdir -p "$d/x/linux-$kv"; echo "VERSION = stub" > "$d/x/linux-$kv/Makefile"
-  tar cJf "$d/linux-$kv.tar.xz" -C "$d/x" "linux-$kv"; rm -rf "$d/x"
+  ks=$(ks_of $t); d=$H/sky1-build-$t; mkdir -p "$d/x/linux-$ks"; echo "VERSION = stub" > "$d/x/linux-$ks/Makefile"
+  tar cJf "$d/linux-$ks.tar.xz" -C "$d/x" "linux-$ks"; rm -rf "$d/x"
 done
 make_linux_sky1 "$H/sky1-build-7"
 sed -i "s/^SKY1_COMMIT=.*/SKY1_COMMIT=$(git -C "$H/sky1-build-7/linux-sky1" rev-parse HEAD)/" "$R/kernel.conf"
@@ -92,7 +92,7 @@ grep -q "PASS track 6.18: linux-sky1 at" "$T/out" && pass "the one linux-sky1 ch
 # the stub source is not Linux, so the series cannot apply: the run reaches the apply step and fails it
 grep -qE "FAIL track 7: .*patch failed" "$T/out" && grep -qE "FAIL track 6.18: .*(patch failed|no patches)" "$T/out" \
   && pass "both series are applied (and fail on a stub tree)" || { fail "apply step not reached"; sed 's/^/      | /' "$T/out" | tail -12; }
-mkdir -p "$T/w618"; mv "$H/sky1-build-6.18/linux-$(kv_of 6.18).tar.xz" "$T/w618/"
+mkdir -p "$T/w618"; mv "$H/sky1-build-6.18/linux-$(ks_of 6.18).tar.xz" "$T/w618/"
 run_both WORK618="$T/w618" > "$T/out" 2>&1
 grep -q "PASS track 6.18: kernel.org source $T/w618/" "$T/out" && pass "WORK618 names the 6.18 folder" || fail "WORK618 not used"
 echo "-- --both-tracks checks each track's own tree"
