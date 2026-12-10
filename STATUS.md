@@ -188,12 +188,14 @@
 ## Fixes after v2026.12.08 (2026-12-09, on main, for the next release; kernel 7 only)
 - [x] 7.3 `0147` (PR #198): the PCIe PHY driver tested an unset return value when the firmware splits the second PHY
       into 3 lanes; it now keeps the firmware's PHY setup. Posted as cixtech/cix-linux-main#112 and
-      armbian/build#11791 (both open; #11791 approved by igorpecovnik and labelled ready to merge).
+      armbian/build#11791 (both open; #11791 approved by igorpecovnik and labelled ready to merge). Armbian edge
+      build with PR 11791 board-tested 2026-12-10: no "Invalid Phy Config", all 6 PCIe links up, 2 of 2 deep suspends.
 - [x] 7.3 `0148` (PR #198): CIX drivers that logged at info level on every runtime PM step or NPU job now log at debug
       level (the serial console flush had held a kworker for 21 s).
 - [x] 7.3 `0149` (PR #199): the rx8900 RTC's 1 Hz update interrupt could abort a suspend (1 in 30 on v2026.12.08); it
       is now turned off before the wake-up is armed. **90 of 90** `rtcwake` deep suspends with no abort on 7.3.8.
-      Posted 2026-12-09 as cixtech/cix-linux-main#114 and armbian/build#11793 (both open).
+      Posted 2026-12-09 as cixtech/cix-linux-main#114 and armbian/build#11793 (both open). Armbian edge build with
+      PR 11793 board-tested 2026-12-10: 30 of 30 deep suspends, 0 aborts, NVMe Unsafe Shutdowns flat (633).
 - [x] Boot preflight (PR #197): an empty journal search no longer hides the kernels known to boot.
 
 ## Install path for a first-time user (2026-12-02, on main)
@@ -474,9 +476,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       cixtech/cix-linux-main#109 open. #11758 board results: edge 4 of 4 reboots and 2 of 2
       deep suspends, `current` 6 of 6 and 2 of 2.
 - [ ] PCIe PHY unset return fix (7.3 `0147`), posted 2026-12-09: cixtech/cix-linux-main#112 and armbian/build#11791,
-      both open; #11791 approved by igorpecovnik and labelled ready to merge.
+      both open; #11791 approved by igorpecovnik and labelled ready to merge. Board-tested on an Armbian edge build
+      (2026-12-10): no "Invalid Phy Config", 6 PCIe links, 2 of 2 deep suspends.
 - [ ] RX8900 suspend-abort fix (7.3 `0149`: turn the 1 Hz update interrupt off before arming the wake-up), posted
-      2026-12-09: cixtech/cix-linux-main#114 and armbian/build#11793, both open.
+      2026-12-09: cixtech/cix-linux-main#114 and armbian/build#11793, both open. Board-tested on an Armbian edge
+      build (2026-12-10): 30 of 30 deep suspends, 0 aborts, NVMe Unsafe Shutdowns flat.
 - [ ] cixtech/cix-linux-main#110 (issue, 2026-12-07): every CodeRabbit finding on CIX-owned patches from
       armbian/build#11597 and #11761 in one list (41 items), plus the 4 fixes Armbian made to CIX code. Follow-up
       comment: a `config_node` bug in CIX's pinctrl patch 00485 (does not affect the Orange Pi 6).

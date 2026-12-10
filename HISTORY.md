@@ -2128,7 +2128,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 
 ## 2026-12-03: Armbian PRs for the edge UART stall and the GPU coherency fix
 
-- armbian/build#11672: `cix-7.3/4026`, the fix for the `cix-p1` edge 7.3.7 stall at 1.44 s (UART names). Board-tested:
+- Armbian PR 11672: `cix-7.3/4026`, the fix for the `cix-p1` edge 7.3.7 stall at 1.44 s (UART names). Board-tested:
   the edge kernel boots past the stall.
 - armbian/build#11673: 4024/4025, which mark the GPU not DMA-coherent. Board-tested: the GPU checks pass on `current`
   6.18.66 and edge 7.3.7.
@@ -2692,7 +2692,7 @@ track stays at 6.18.66, since it is frozen (entry above).
 
 ## 2026-12-08: Armbian PRs for the watchdog and USB resume fixes
 
-- armbian/build#11775 (14:31 UTC): the SBSA watchdog resume restore (7.3 `0143`) as `cix-6.18/2015` and
+- Armbian PR 11775 (14:31 UTC): the SBSA watchdog resume restore (7.3 `0143`) as `cix-6.18/2015` and
   `cix-7.3/4033`. Board-tested on `current` and edge: a warm reboot after a resume keeps Unsafe Shutdowns flat.
 - armbian/build#11776: the USB resume re-init (7.3 `0144`) for edge as `cix-7.3/4032`. Board-tested: 0 "HC died" in
   7 resumes. STATUS and the open items updated.
@@ -2891,6 +2891,20 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   "gcc: command not found" next to an `ok` line. It now says "system gcc: not installed; only a source build needs
   it" (`tests/run.sh` passes).
 
+## 2026-12-10: Armbian PHY and RX8900 PRs board-tested; 7.4-rc6 refresh passed
+
+- Armbian edge build with PR 11793 (RX8900 suspend abort, 7.3 `0149` as Armbian `cix-7.3`): **PASS** at 01:49 UTC,
+  30 of 30 `rtcwake` deep suspends, 0 aborts, NVMe Unsafe Shutdowns flat at 633.
+- Armbian edge build with PR 11791 (PCIe PHY unset return, 7.3 `0147`): **PASS** at 02:07 UTC, no
+  "Invalid Phy Config" line, all 6 PCIe links up, 2 of 2 deep suspends.
+- Branch `kernel/7.4-rc-explore` refreshed to `32f4a35` (7.4-rc6 with 7.3 `0147`-`0149` carried as `0148`-`0150`):
+  all 144 patches apply exactly; board test **PASS** at 02:42 UTC, 2 of 2 deep suspends, Unsafe Shutdowns flat.
+  One difference: NPU `mobilenet_v2` takes 1.70 ms per inference on 7.4-rc6 against 1.33 ms on 7.3.8 (about 28%
+  slower); not yet looked into.
+- STATUS upstream items updated with the two Armbian board results.
+- Two older HISTORY lines (2026-12-03 and 2026-12-08) put an Armbian reference right after a heading ending in
+  "fix"/"fixes", which `scripts/check-closing-keywords.sh` refuses; they now say "Armbian PR 11672" and "Armbian PR 11775".
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -2898,6 +2912,7 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 and armbian/build#11791 (approved, ready to merge).
 - RX8900 suspend-abort fix (7.3 `0149`): follow cixtech/cix-linux-main#114 and armbian/build#11793.
 - Firmware ACPI report: follow cixtech/bios#10.
+- 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
 - Next release: carries 7.3 `0147`-`0149` and the boot preflight fix (PR #197).
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
