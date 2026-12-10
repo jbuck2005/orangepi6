@@ -2928,6 +2928,20 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   tree names are exactly as before; release v2026.12.08 unchanged.
 - All 144 patches of the 7.4-rc6 series apply exactly to mainline as of 2026-12-09 (`07aa4b02`, after rc6).
 
+## 2026-12-10: scheduler RFC tested; 7.4 release plan; return-claim wording
+
+- Usama's LKML RFC "sched/fair: Use the idle hint to bypass SIS_UTIL on !SMT asym systems" tested on the board:
+  7.3.8 against 7.3.8 plus the RFC, ABA order, 2026-12-10 03:07 to 10:47 UTC. Build Set A 20 of 20 per kernel,
+  -0.2% (noise); full-load Set B 12 of 12, -0.2% (edge of noise); llama-bench within ±1%; no WARNING, Oops or
+  lockup on the RFC kernel. Neutral on this system, as expected for a small asymmetric one. Tested-by sent to LKML.
+  New [bench/SCHED-IDLE-HINT-RFC.md](bench/SCHED-IDLE-HINT-RFC.md); STATUS upstream list updated.
+- Release plan: release track 7 moves to the mainline `v7.4` release, not 7.4.1; the release path supports it since
+  PR 208 (entry above).
+- `0055` (Chen Yu's SIS_UTIL fix) stays until a stable kernel that contains it is out and track 7 is built on it.
+  STATUS and the open item say so.
+- I am not pursuing a return claim for the board. `bench/RMA-EVIDENCE.md` now says so at the top and stays as a
+  summary of the fault on firmware 20261019; `bench/CRASH-ANALYSIS.md` no longer calls it a return-claim summary.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -2959,8 +2973,9 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   comes from the cpu10-11 pair above 2.4 GHz (workaround: cap that pair at 2.4 GHz); a confidence run with the cap on
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
-- Drop 0055 (Chen Yu's SIS_UTIL fix, in tip `sched/urgent` as `c8d7d8951baa`) once it reaches a 7.3.y or 7.4 release; switch Armbian `cix-7.3` and
-  cixtech/cix-linux-main#105 from the 4017 stop-gap to it.
+- Drop 0055 (Chen Yu's SIS_UTIL fix, in tip `sched/urgent` as `c8d7d8951baa`) only once a stable kernel that
+  contains it is out and track 7 is built on it; switch Armbian `cix-7.3` and cixtech/cix-linux-main#105 from the
+  4017 stop-gap to it.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
   cuts from the off state.
 - Firmware 20261118: 28 of 28 uncapped reproducer runs clean on both kernels (2026-11-29); README/INSTALL now

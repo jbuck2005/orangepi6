@@ -469,7 +469,12 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       `c8d7d8951baa` ("sched/fair: Expand SIS_UTIL scan depth for small LLC system", 2026-12-07); not yet in Linus's
       tree. 6.18
       doesn't need it (no SIS_UTIL limit in `select_idle_capacity()` there). Armbian `cix-7.3` and
-      cixtech/cix-linux-main#105 still carry the stop-gap (4017).
+      cixtech/cix-linux-main#105 still carry the stop-gap (4017). `0055` stays until a stable kernel that contains
+      the fix is out and track 7 is built on it.
+- [x] LKML: Usama's RFC "sched/fair: Use the idle hint to bypass SIS_UTIL on !SMT asym systems", tested on the
+      board on 7.3.8 (2026-12-10, A/B over about 7.7 h): no regression and no gain (build sets -0.2%, within noise;
+      llama-bench within ±1%), no stability issues. Tested-by sent to LKML on 2026-12-10. Details:
+      [bench/SCHED-IDLE-HINT-RFC.md](bench/SCHED-IDLE-HINT-RFC.md).
 - [ ] USB shutdown fix (the reboot panic with a USB stick: remove the xHCI host before its clocks go off; 7.3
       `0141`, 6.18 `post/0091`), posted 2026-12-07: armbian/build#11758 merged 2026-12-08 11:26 UTC by
       igorpecovnik (`cix-7.3/4030`, `cix-6.18/2012`; CIX's xHCI resume fix `cix-6.18/0072` went in with #11761);
