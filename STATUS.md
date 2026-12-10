@@ -204,7 +204,8 @@
 - [x] Display after resume (found 2026-12-10, release 7.3.8): HDMI lost hot-plug detect at the first deep suspend,
       so the monitor stayed dark after the resume. Fixed on main by 7.3 `0150`-`0154` (PR 212; `0154` restores the
       pinctrl hogs and the PS185 bridge pad at resume). Board-passed 2026-12-10 by HPD and stream readings: 8 of 8
-      resumes with HPD back at +1 s and the link trained and stream on by +3 s. Not yet in a release. Upstream:
+      resumes with HPD back at +1 s and the link trained and stream on by +3 s. Confirmed by eye at 19:46 UTC: the
+      monitor shows the text console after the resumes on the test kernel. Not yet in a release. Upstream:
       waiting for an Armbian edge board test of `cix-7.3` 4036-4039 before the PRs are opened.
 
 ## Install path for a first-time user (2026-12-02, on main)
