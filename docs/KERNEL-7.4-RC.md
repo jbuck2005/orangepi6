@@ -1,9 +1,9 @@
 # Exploring kernel 7.4-rc (forward port of the kernel 7 series)
 
-Status (2026-12-08): **exploratory; rc6 rebased on main with the mainline form of the watchdog fix boots and passes
-the board checks, deep suspend and a warm reboot after resume included.** My kernel 7 series (`patches/7.3/`, 142
+Status (2026-12-10): **exploratory; rc6 brought up to main with 7.3's `0147`-`0149` (PCIe PHY return value, quiet
+CIX logs, RX8900 suspend abort), cross build passed, board test pending.** My kernel 7 series (`patches/7.3/`, 145
 patches on 7.3.8) is forward-ported to mainline **v7.4-rc6**, the newest 7.4 release candidate, in `patches/7.4-rc6/`
-(141 patches). This is not a release track and changes nothing for the 7 and 6.18 tracks: they
+(144 patches). This is not a release track and changes nothing for the 7 and 6.18 tracks: they
 keep building 7.3.8 and 6.18.66 exactly as before.
 
 Board results:
@@ -51,6 +51,14 @@ Board results:
   fuzz; cpufreq on all 12 CPUs, NPU MobileNetV2 1.41 ms mean, vkmark 3721, both NICs, 3 PCIe links, no WARN or Oops.
   Two deep suspends clean (no xHCI ready timeouts, 17 USB devices back); a warm reboot after a resume shut the NVMe
   down in 46 ms and Unsafe Shutdowns stayed flat at 632.
+- 2026-12-09 evening: main (9e219e2) merged into the branch, without a rebase this time. 7.3's `0147` (PCIe PHY:
+  keep the firmware's setup for a 3-lane split, no uninitialised return), `0148` (CIX drivers' per-event messages
+  to debug level) and `0149` (RX8900: update interrupt off before arming the suspend wake-up) are carried as rc6
+  `0148`-`0150`. `0148` and `0150` are the 7.3 files unchanged; `0149` differs only in one hunk's line numbers
+  (`virtio_rpmsg_bus.c` is 2 lines shorter on rc6). All 144 files apply exactly to a clean v7.4-rc6 and give the
+  same tree as `git am` of the 7.3 files. Still no rc7 or 7.4. A full arm64 cross build (Image, all modules, the
+  non-Plus DTB) with the hardening passes; the touched drivers build with `W=1` with no new warnings. Board test
+  pending: one-shot test-slot boot with the preflight, two `rtcwake` deep suspends, a warm reboot after a resume.
 
 ## Building it
 
@@ -88,6 +96,7 @@ bracketed "Forward-ported to v7.4-rc5" note says what changed where the port dif
 | New | 1 | `0135` (display drivers on the 7.4 DRM API) |
 | Added on 7.3 later, carried as-is | 1 | `0136` (7.3 `0135`, SCMI clocks kept on under ACPI) |
 | Added on 7.3 later, carried as-is to rc6 | 9 | `0137`-`0145` (7.3 `0136`-`0144`, deep suspend, USB, watchdog; `0144` is the mainline form since 2026-12-08) |
+| Added on 7.3 later, carried to rc6 | 3 | `0148`-`0150` (7.3 `0147`-`0149`, PCIe PHY return, quiet CIX logs, RX8900 suspend; `0149` only re-offset) |
 | Already in mainline 7.4-rc6, dropped | 0 | none |
 
 The table describes the port to rc5. The move to rc6 changed no patch: the same files apply exactly.

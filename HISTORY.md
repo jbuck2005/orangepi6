@@ -2974,6 +2974,18 @@ mechanically ([docs/PR-TEXT-GUARD.md](docs/PR-TEXT-GUARD.md)):
   A warm reboot after a resume shut the NVMe down in 46 ms and reached "Restarting system"; Unsafe Shutdowns stayed
   flat at 632. So the mainline form of the watchdog fix covers rc6 too.
 
+## 2026-12-09: kernel 7.4-rc6 port brought up to main; PHY, quiet-log and RX8900 fixes carried
+
+- Branch `kernel/7.4-rc-explore`: main (9e219e2) merged in, not rebased. 7.3's `0147` (PCIe PHY: keep the
+  firmware's setup for a 3-lane split, no uninitialised return), `0148` (CIX drivers' per-event messages to debug
+  level) and `0149` (RX8900: update interrupt off before arming the suspend wake-up) carried as rc6 `0148`-`0150`.
+  `0148` and `0150` are the 7.3 files unchanged; `0149` differs only in one hunk's line numbers
+  (`virtio_rpmsg_bus.c` is 2 lines shorter on rc6).
+- v7.4-rc6 is still the newest tag. All 144 files apply exactly (`git apply`, no fuzz) to a clean v7.4-rc6, giving
+  the same tree as `git am` of the 7.3 files. Full arm64 cross build (Image, all modules, the non-Plus DTB) with
+  the hardening passes. Board test pending: one-shot test-slot boot with the preflight, two `rtcwake` deep
+  suspends with no RX8900 wake-up abort, a warm reboot after a resume with Unsafe Shutdowns flat.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
