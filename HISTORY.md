@@ -2826,7 +2826,7 @@ track stays at 6.18.66, since it is frozen (entry above).
 ## 2026-12-09: STATUS for the fixes after v2026.12.08; PHY fix posted upstream
 
 - STATUS has a new section for what is on main since v2026.12.08: 7.3 `0147` (PCIe PHY unset return), `0148`
-  (quieter CIX drivers), `0149` (rx8900 suspend abort, 90 of 90 suspends clean) and the boot preflight fix (#197).
+  (quieter CIX drivers), `0149` (rx8900 suspend abort, 90 of 90 suspends clean) and the boot preflight fix (PR 197).
 - The PHY fix was posted as cixtech/cix-linux-main#112 and armbian/build#11791. The RX8900 upstream PRs are still to
   come. Open items updated.
 
