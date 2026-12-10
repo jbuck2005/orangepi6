@@ -1,0 +1,4 @@
+#!/bin/bash
+# Refuse a commit message that would make GitHub close an issue or pull request (see
+# scripts/check-closing-keywords.sh). Turn on once per clone: git config core.hooksPath .githooks
+exec "$(git rev-parse --show-toplevel)/scripts/check-closing-keywords.sh" --commit-msg "$1"

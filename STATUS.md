@@ -124,9 +124,11 @@
       (664 under Ubuntu's 0002), so the new permission check stopped the repo install at `stage`.
 - [x] Found in the .deb test and fixed before the release (`e06856e`): switching from the kernel-7 package to the
       6.18 package failed in the 6.18 postinst (the new `/boot` check did not handle a missing `/boot/sky1`).
-- [ ] Not tested yet: a real DP monitor or a dock, and HDMI audio by ear (playback runs without errors, not yet heard
-      on a monitor). Both wait until James is at the board. Suspend/resume now passes on both kernels (2026-12-06,
+- [ ] Not tested yet: a real DP monitor or a dock (waits until James is at the board). Suspend/resume now passes on both kernels (2026-12-06,
       below); `rtcwake` wakes the board from deep suspend with no RTC cell fitted, so suspend tests need no hands.
+- [x] HDMI audio, heard on the monitor (release 7.3.7, 2026-12-09): both channels play on ALSA `hw:1,3` ("HDMI/DP 4"),
+      the device for the connected output (DRM connector DP-5); `hw:1,0` is silent with nothing plugged into its
+      port. The monitor drops the first second or so of each new stream (its audio-mode switch, normal for HDMI).
 - [x] Deep suspend reset the board on my kernels (2026-12-04, fixed on both tracks 2026-12-06): an Oops in `sky1_pinctrl_suspend()` reading pads that
       have no register under ACPI, then `panic=10`. Fixed by 7.3 `0136` and 6.18 `post/0086` (under ACPI the pads are
       left to the firmware across suspend, as on Armbian). Resume then hung with all PCIe links down; fixed by 7.3
@@ -158,8 +160,8 @@
       shuts the drive down. `sbsa_gwdt` now restores the offset and state at resume (7.3 `0143`; 6.18 is frozen, its
       copy is in `patches/6.18-untested/`). **Passed on 7.3.7 (2026-12-07):** 3 of 3 suspend-and-reboot cycles with
       a full shutdown, Unsafe Shutdowns flat at 622 (the release kernel added 1 in the same test). Released in v2026.12.08.
-      Since 2026-12-08 `0143` is the smaller mainline form (it only writes the offset again at resume), the patch I
-      send to linux-watchdog; it passed 3 of 3 cycles on 7.3.8 with Unsafe Shutdowns flat at 632.
+      Since 2026-12-08 `0143` is the smaller mainline form (it only writes the offset again at resume), the patch
+      sent to linux-watchdog on 2026-12-08 (upstream list below); it passed 3 of 3 cycles on 7.3.8 with Unsafe Shutdowns flat at 632.
 - [x] Network gap after a resume (v2026.12.07, intermittent, about 2 minutes): a systemd-networkd race on the resume's
       carrier drop (it drops the DHCP leases, an RA arrives, and "Nexthop id does not exist" puts the interface in
       Failed); not r8169, USB or PCIe. `install.sh stage` adds `IgnoreCarrierLoss=15s` for each r8169 port (PR #176).
@@ -179,6 +181,20 @@
 - [x] Released in v2026.12.08 (the bump merges just before the release build; `--prebuilt` needs a tarball for the new `KV`).
 - [x] v2026.12.08 published 2026-12-08 12:01 UTC, marked latest; tag on `a13a72c`, verified with
       `verify-release.sh` (7 assets, both tracks). The `--prebuilt` default since PR #183.
+- [x] Upgrade check (2026-12-09): the board moved to v2026.12.08 (7.3.8-sky1) through the normal package path and
+      passed 4 `rtcwake` deep suspends and 4 warm reboots: NVMe Unsafe Shutdowns flat at 633, no xHCI ready timeouts,
+      no "HC died", no WARN or Oops. The board runs v2026.12.08 from now on.
+
+## Fixes after v2026.12.08 (2026-12-09, on main, for the next release; kernel 7 only)
+- [x] 7.3 `0147` (PR #198): the PCIe PHY driver tested an unset return value when the firmware splits the second PHY
+      into 3 lanes; it now keeps the firmware's PHY setup. Posted as cixtech/cix-linux-main#112 and
+      armbian/build#11791 (both open; #11791 approved by igorpecovnik and labelled ready to merge).
+- [x] 7.3 `0148` (PR #198): CIX drivers that logged at info level on every runtime PM step or NPU job now log at debug
+      level (the serial console flush had held a kworker for 21 s).
+- [x] 7.3 `0149` (PR #199): the rx8900 RTC's 1 Hz update interrupt could abort a suspend (1 in 30 on v2026.12.08); it
+      is now turned off before the wake-up is armed. **90 of 90** `rtcwake` deep suspends with no abort on 7.3.8.
+      Posted 2026-12-09 as cixtech/cix-linux-main#114 and armbian/build#11793 (both open).
+- [x] Boot preflight (PR #197): an empty journal search no longer hides the kernels known to boot.
 
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto
@@ -257,7 +273,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       paste cools best. A thin Kryonaut layer spiked to 81 °C in 8 s; a larger Kryonaut blob ran 6.3 °C hotter on
       the reproducer (mean peak 67.0 vs 60.7 °C) and 8.7 °C hotter on everything at once (76.4 vs 67.7 °C). All runs
       still passed (20/20, 12/12, 0 memory errors), no throttling. The cooler's fixed screw pillars set the gap.
-- [ ] Third paste (Arctic MX-7), same loads, for a three-way comparison.
+- [x] Third paste, Arctic MX-7 as a centre blob plus a ring around the edge (2026-12-08): all 32 runs passed, no
+      throttling; mean peaks 61.0 °C (Set A) and 69.5 °C (Set B) against the factory paste's 60.7 and 67.7, and
+      Kryonaut's 67.0 and 76.4. With the fixed-pillar mount, full coverage and a thick layer matter more than the paste.
 - [x] ~~The same load on 20261019 as a control~~ Dropped with the A-B-A swap (2026-12-02).
 
 ## NVMe probe timeout after a warm reboot (fixed 2026-12-01, released in v2026.12.01)
@@ -353,7 +371,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       firmware, without the VR retry string; `bench/FIRMWARE-20261118-DIFF.md`.) `bench/SPI-FLASH-RECOVERY.md` stays
       as reference only.
 
-## Upstream submissions (state on 2026-12-08)
+## Upstream submissions (state on 2026-12-09)
 - [x] armbian/build#11597 (merged 2026-12-05 18:33 UTC by igorpecovnik): "cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink"; the 21
       CIX patches this repo carries on 6.18.64, plus the DisplayPort no-sink fix, for Armbian's 6.18 `current`.
       Its review found bugs in the CIX rx8900 RTC, cpuinfo model-name and DP-HDMI bridge code that my copies share;
@@ -370,12 +388,12 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       posted as armbian/build#11761 (below). **Closed (2026-12-08):** Armbian main `466ecc2` `current` (6.18.67, with
       #11597, #11761 and #11758), system on NVMe: 2 of 2 deep suspends passed with PCIe, USB and the network back,
       and a warm reboot under USB load was clean.
-- [ ] Armbian `current` lacks the watchdog resume fix (7.3 `0143`), found in the same test: the warm reboot after a
+- [x] Armbian `current` lacks the watchdog resume fix (7.3 `0143`), found in the same test: the warm reboot after a
       resume was reset by `sbsa_gwdt` before the NVMe shutdown (Unsafe Shutdowns 631 to 632). Posted 2026-12-08 as
-      armbian/build#11775 (open; `cix-6.18/2015`, `cix-7.3/4033`): board-tested on `current` and edge, Unsafe
-      Shutdowns flat.
-- [ ] armbian/build#11776 (open, 2026-12-08): the USB resume re-init (7.3 `0144`) for edge as `cix-7.3/4032`;
-      board-tested, 0 "HC died" in 7 resumes.
+      armbian/build#11775 (`cix-6.18/2015`, `cix-7.3/4033`), merged 2026-12-08 15:50 UTC: board-tested on `current`
+      and edge, Unsafe Shutdowns flat.
+- [x] armbian/build#11776 (2026-12-08): the USB resume re-init (7.3 `0144`) for edge as `cix-7.3/4032`, merged
+      2026-12-08 15:49 UTC; board-tested, 0 "HC died" in 7 resumes.
 - [x] armbian/build#11761 (opened 2026-12-07, merged 2026-12-08 06:30 UTC by igorpecovnik; all 40 CodeRabbit
       threads answered and resolved first): deep suspend for Armbian `current` (`cix-6.18`). Brings the Sky1 PCIe
       driver, the ACPI pinctrl with the UART name fix (4026), CIX's 0070/0072 resume fixes and 4030 (HDA resume).
@@ -427,13 +445,27 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       `--validate` identical; the NIC came back at 1 Gbps, NVMe at 1.1 GB/s, the DP output stayed connected.
       After the merge, the Armbian maintainers (igorpecovnik, EvilOlaf) agreed to leave the 6.18 `current` kernel alone
       until 7.3 is announced as LTS, so further CIX fixes for Armbian go to `cix-7.3` (edge).
+- [ ] Mainline Linux: the SCMI sensors series (2 patches and a cover letter; `Fixes: 72804d1631b3`, Cc stable; the
+      upstream form of my 7.3 `0047`, SCMI hwmon sensors kept when the firmware rejects the sensor-config call), sent by
+      James Buck on 2026-12-08: https://lore.kernel.org/r/20261208-scmi-cfg-v1-0-05705bc92b5b@gmail.com. 1/2
+      (`firmware: arm_scmi`) was applied by Guenter Roeck on 2026-12-08 and dropped on 2026-12-09 (it belongs in the
+      SCMI firmware tree); v2 of 1/2 (https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com)
+      has Cristian Marussi's Reviewed-by and waits for Sudeep Holla. 2/2 (hwmon) was applied by Guenter Roeck on
+      2026-12-08 (Cristian Marussi's Reviewed-by on 2026-12-09) and is still queued in hwmon, but has no effect until
+      1/2 lands.
+- [ ] Mainline Linux: the `sbsa_gwdt` resume fix (write WOR again at resume; my 7.3 `0143`), sent by James Buck on
+      2026-12-08 to the watchdog maintainers (Wim Van Sebroeck, Guenter Roeck), linux-watchdog and stable:
+      https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com. Applied by Guenter Roeck on
+      2026-12-08 (watchdog tree); not yet in a release.
 - [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
       32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
       Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. K Prateek Nayak (AMD) added a
       Tested-by on 2026-11-30 after a 2x128-core Zen4c server run: neutral or better, negatives within run-to-run noise.
       Li kunyu added a Tested-by on 2026-12-01 from a 384-core Hygon server: mostly good, with some hackbench
       regression there; Chen Yu asked about that system's LLC size. It replaces my stop-gap as 7.3 `0055`
-      (https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/; not yet in tip or mainline). 6.18
+      (https://lore.kernel.org/all/20261130081607.3814336-1-yu.c.chen@intel.com/). Applied to tip `sched/urgent` as
+      `c8d7d8951baa` ("sched/fair: Expand SIS_UTIL scan depth for small LLC system", 2026-12-07); not yet in Linus's
+      tree. 6.18
       doesn't need it (no SIS_UTIL limit in `select_idle_capacity()` there). Armbian `cix-7.3` and
       cixtech/cix-linux-main#105 still carry the stop-gap (4017).
 - [ ] USB shutdown fix (the reboot panic with a USB stick: remove the xHCI host before its clocks go off; 7.3
@@ -441,6 +473,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       igorpecovnik (`cix-7.3/4030`, `cix-6.18/2012`; CIX's xHCI resume fix `cix-6.18/0072` went in with #11761);
       cixtech/cix-linux-main#109 open. #11758 board results: edge 4 of 4 reboots and 2 of 2
       deep suspends, `current` 6 of 6 and 2 of 2.
+- [ ] PCIe PHY unset return fix (7.3 `0147`), posted 2026-12-09: cixtech/cix-linux-main#112 and armbian/build#11791,
+      both open; #11791 approved by igorpecovnik and labelled ready to merge.
+- [ ] RX8900 suspend-abort fix (7.3 `0149`: turn the 1 Hz update interrupt off before arming the wake-up), posted
+      2026-12-09: cixtech/cix-linux-main#114 and armbian/build#11793, both open.
 - [ ] cixtech/cix-linux-main#110 (issue, 2026-12-07): every CodeRabbit finding on CIX-owned patches from
       armbian/build#11597 and #11761 in one list (41 items), plus the 4 fixes Armbian made to CIX code. Follow-up
       comment: a `config_node` bug in CIX's pinctrl patch 00485 (does not affect the Orange Pi 6).
@@ -465,6 +501,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       control is still pending, and asking CIX to confirm the PM firmware's VR retry is the fix and whether Radxa
       O6/O6N firmware gets it.
 - [ ] cixtech/bios#9 (Restore AC Power Loss ignored).
+- [ ] cixtech/bios#10 (posted 2026-12-09): ACPI table report for firmware 20261118, checked against the disassembled
+      DSDT/SSDTs and the 7.3.8 log: dangling `I2C0.UXC0`-`UXC3` references from the DisplayPort `_DSD` endpoints
+      (`AE_NOT_FOUND`, logged by 7.3.8 only), thermal zones with `_PSV` but no `_PSL`, a TPM (`MSFT0101`) with no
+      TPM2 table, `PCB_*` SCMI sensors that read 0, the second PCIe PHY's lane-split value (see `0147`), and a
+      `_CPC` with null Enable/EPP registers (information only).
 
 ## CIX fixes, display and RTC (2026-11-28/29, released in v2026.11.29)
 Details: HISTORY.md (2026-11-28 and 2026-11-29).

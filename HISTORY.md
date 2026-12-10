@@ -2808,6 +2808,151 @@ track stays at 6.18.66, since it is frozen (entry above).
   armbian/build#11775 board-tested on 6.18.67), and the 7.4-rc branch keeps `0144` until its next rebase on main.
 
 
+## 2026-12-08: `sbsa_gwdt` resume fix sent to mainline Linux
+
+- James Buck sent the watchdog resume fix (the mainline form of 7.3 `0143`: write WOR again at resume) at 17:59 UTC
+  to Wim Van Sebroeck and Guenter Roeck, with linux-watchdog and stable on Cc:
+  https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com. STATUS upstream list updated.
+
+## 2026-12-08: SCMI sensors series sent to mainline Linux
+
+- James Buck sent the SCMI sensors series (2 patches and a cover letter, `Fixes: 72804d1631b3`, Cc stable) at
+  20:23 UTC: https://lore.kernel.org/r/20261208-scmi-cfg-v1-0-05705bc92b5b@gmail.com. It is the upstream form of
+  my 7.3 `0047` (the Sky1 firmware rejects the sensor-config call, and the driver then drops every sensor and its
+  thermal zone). STATUS upstream list updated.
+- The 7.4-rc6 refresh (`0f26776`, with the mainline form of the watchdog fix) passed its board test; recorded on
+  branch `kernel/7.4-rc-explore`.
+
+## 2026-12-08: watchdog fix and SCMI sensors series applied; SIS_UTIL fix in tip
+
+- Guenter Roeck applied the `sbsa_gwdt` WOR-on-resume patch (21:31 UTC) and both patches of the SCMI sensors series
+  (1/2 `firmware: arm_scmi` at 21:34, 2/2 hwmon at 21:35 UTC, per patchwork). He dropped 1/2 the next day (below).
+- Chen Yu's "sched/fair: Expand SIS_UTIL scan depth for small LLC system" (the fix for my 2026-11-24 regression
+  report, with James Buck's Reported-by and Tested-by) is in tip `sched/urgent` as `c8d7d8951baa` since 2026-12-07;
+  not yet in Linus's tree. 7.3 `0055` is the same patch.
+- STATUS and the open items updated.
+
+## 2026-12-09: SoC re-paste 3 (Arctic MX-7) completes the three-way comparison
+
+- Re-paste 3 on 2026-12-08, Arctic MX-7 applied as a large centre blob plus a ring around the edge, release 7.3.7,
+  same cooling: all 32 runs passed, no throttling. Set A mean peak 61.0 °C (hottest 64) against the factory paste's
+  60.7 (64) and Kryonaut's 67.0 (74); Set B 69.5 °C (71) against 67.7 (70) and 76.4 (79); NVMe hottest 67 °C
+  against 66 and 67.
+- The cooler sits on fixed pillars, so full coverage and a thick layer matter more than the paste type; none beat
+  the factory paste. bench/REPASTE-AB.md, README's re-paste tip and STATUS updated; open item closed.
+
+## 2026-12-09: HDMI audio heard on the monitor; USB shutdown panic also hits poweroff
+
+- Release 7.3.7, 11:56 UTC: both channels play on ALSA `hw:1,3` ("HDMI/DP 4"), which drives the connected output
+  (DRM connector DP-5); `hw:1,0` is silent with nothing on its port. The monitor drops about the first second of each
+  new stream while it switches audio mode, which is normal for HDMI. HDMI audio moves from untested to tested in
+  README (new row), STATUS and the open items. (The MX-7 re-paste result is recorded in the 2026-12-09 entry above.)
+- README's known issue for the USB shutdown panic now covers poweroff too: on 2026-12-08 (23:18 UTC) the serial log
+  showed a poweroff on the v2026.12.07 7.3.7 kernel with a busy USB stick panic in `xhci_portsc_readl` and reset the
+  board instead of powering off. Fixed in v2026.12.08 (7.3 `0141`, 6.18 `post/0091`).
+
+## 2026-12-09: SCMI sensors patch 1/2 dropped from hwmon; v2 sent to the SCMI tree
+
+- Guenter Roeck dropped patch 1/2 (`firmware: arm_scmi`) at 14:58 UTC: it belongs in the SCMI firmware tree. James
+  Buck sent v2 of 1/2 at 13:50 UTC (https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com);
+  it has Cristian Marussi's Reviewed-by and waits for Sudeep Holla. 2/2 (hwmon), applied 2026-12-08 and reviewed
+  by Cristian Marussi on 2026-12-09, stays queued in hwmon but has no effect until 1/2 lands.
+- STATUS and the open item updated. The watchdog fix (applied by Guenter Roeck) and the scheduler fix (tip
+  `sched/urgent`) are unchanged.
+
+## 2026-12-09: board on v2026.12.08 through the package path
+
+- 15:07-15:29 UTC: the board was upgraded to release v2026.12.08 (7.3.8-sky1) through the normal package path, then
+  passed 4 `rtcwake` deep suspends and 4 warm reboots. NVMe Unsafe Shutdowns stayed flat at 633, with no xHCI ready
+  timeouts, no "HC died" and no WARN or Oops. The board now runs v2026.12.08. STATUS updated.
+
+## 2026-12-09: boot preflight no longer forgets kernels when the journal search is empty
+
+- `scripts/preflight-boot.sh` refused release 7.3.8 as "not seen booting" although its own record
+  (`booted-kernels`) listed it. The kernel-list builder ends with a journal search for "Linux version", which exits 1
+  once the runtime journal no longer holds that line. Under `set -o pipefail` that failed the whole list, so the
+  record and the running kernel were ignored too. Now each source may come up empty without failing the list, and
+  `is_known` reads the list before matching (so `grep -q` stopping early can't fail it either).
+- `tests/test-preflight-boot.sh`: 3 new cases with a stub `journalctl` that finds nothing (the old script fails 2 of
+  them). All tests pass. `scripts/03-build.sh` does not have the board-side "built" line bug (a stale linux-7.3.7
+  directory): it builds and checks `$WORK/linux-$KV` against the expected kernel.release.
+## 2026-12-09: log review of 7.3.8; PHY uninitialised return and chatty drivers
+
+- Went through the v2026.12.08 board logs (boot, 4 suspends, 3 warm reboots) line by line. Firmware-side only, no
+  kernel work: the `I2C0.UXC0`-`UXC3` AE_NOT_FOUND errors (the DSDT points the USB-DP graph at Type-C controllers it
+  never defines), `_PSL` failures on 8 thermal zones (passive trip points with no passive device list) and the
+  missing TPM2 table. Expected: the "S" taint (A520 and A720 report different SpecSEI fields; upstream keeps the
+  taint on purpose), the SCMI fast-channel -95 notes, "watchdog did not stop" at shutdown.
+- 7.3 `0147`: `pcie_phy_common_init()` had no register sequence for the second PCIe PHY when the firmware sets its
+  x2 port to one lane (3 lanes over 3 ports). It logged "Invalid Phy Config" on every boot and then tested `ret`,
+  which was never set on that path (clang: `-Wsometimes-uninitialized`). My config zeroes the stack, so `ret` read as 0 and
+  the NIC links worked by luck; without `INIT_STACK_ALL_ZERO` the PHY power-on could fail and take both NIC ports
+  down. Now it keeps the firmware's PHY setup and says so. No PHY register is written.
+- 7.3 `0148`: the DSP remoteproc, CIX mailbox, rpmsg polling, NPU cluster set-up and Sky1 USB glue logged at info
+  level on every runtime PM step, kick, channel start or NPU job, and the release command line sends info to the
+  115200-baud serial console. In the 2026-12-07 suspend test this console flush held a kworker for 21 s (an RCU
+  stall). They are debug level now; the mailbox no longer prints a raw kernel address (`%px`).
+- Both compile clean with clang W=1 on the v2026.12.08 7.3.8 source (the pre-existing `xhci` set-but-unused warning
+  in `cdnsp-sky1.c` stays). **Passed on the board (2026-12-09, 12:32 PM, one-shot test boot):** only the new PHY info
+  line, no "Invalid Phy Config"; 0 chatty-driver lines at idle, after an NPU job (20 runs) and after 2 deep suspends;
+  NIC up, 6 PCIe links, 2 of 2 suspends, a clean warm reboot, NVMe Unsafe Shutdowns flat at 633.
+## 2026-12-09: 30-suspend soak on 7.3.8; RTC update interrupt aborted 1 suspend
+
+- Soak on release v2026.12.08 (7.3.8), normal entry: 30 `rtcwake` deep suspends. After every resume all 12 CPUs'
+  arch timer counts kept growing, and the log had no lockup, RCU stall, "HC died", xHCI timeout, WARN or Oops.
+  NVMe Unsafe Shutdowns stayed flat. The CPU3 hang after a resume seen once on 7.3.7 (2026-12-07, debug entry) did
+  not come back. The six `PCB_*` SCMI sensors read 0 while the other 14 read real values (firmware side).
+- One of the 30 suspends aborted with EBUSY: "rtc-rx8900: detected rtc wakeup event, block system suspend". The
+  RX8900 driver turns on the chip's 1 Hz update interrupt together with the alarm, and its suspend marked the device
+  suspended before turning that interrupt off, so a tick in those few ms counted as a wake event. 7.3 `0149`
+  turns the update interrupt off and flushes the work before arming the wake-up. clang W=1 clean on the 7.3.8
+  source. **Passed on the board (2026-12-09, 1:08-3:55 PM):** a test kernel with `0147`-`0149` ran 90 of 90 `rtcwake`
+  deep suspends with no abort (suspend_stats fail 0, no "block system suspend"; the release had 1 in 30), every wake
+  from the RTC, no stuck CPU, no lockup, Oops or WARN, NVMe Unsafe Shutdowns flat at 633.
+
+## 2026-12-09: STATUS for the fixes after v2026.12.08; PHY fix posted upstream
+
+- STATUS has a new section for what is on main since v2026.12.08: 7.3 `0147` (PCIe PHY unset return), `0148`
+  (quieter CIX drivers), `0149` (rx8900 suspend abort, 90 of 90 suspends clean) and the boot preflight fix (PR 197).
+- The PHY fix was posted as cixtech/cix-linux-main#112 and armbian/build#11791. The RX8900 upstream PRs are still to
+  come. Open items updated.
+
+## 2026-12-09: 6.18 ports of the PCIe PHY and RX8900 suspend fixes (untested)
+
+- 6.18.66 has both bugs: the same `pcie_phy_common_init()` else branch with an unset `ret`, and the same
+  `rx8900_suspend()` order. Ports of 7.3 `0147` and `0149` added to `patches/6.18-untested/` (6.18 is frozen; no
+  script applies them). Both apply exactly on the v2026.12.08 6.18.66 source and compile clean with clang W=1. Not
+  board-tested. README table updated.
+
+## 2026-12-09: RX8900 fix and firmware ACPI report posted upstream
+
+- The RX8900 suspend-abort fix (7.3 `0149`) was posted as cixtech/cix-linux-main#114 and armbian/build#11793.
+- The firmware ACPI report (dangling `UXC0`-`UXC3` references, `_PSV` without `_PSL`, no TPM2 table, zero `PCB_*`
+  sensors, the PCIe lane-split value, the `_CPC` null registers) was posted as cixtech/bios#10.
+- armbian/build#11791 (PCIe PHY fix) was approved by igorpecovnik and labelled ready to merge.
+- STATUS: armbian/build#11775 and #11776 marked merged (2026-12-08 15:50 and 15:49 UTC). Open items updated.
+
+## 2026-12-09: guard against pull request text that closes other issues or pull requests
+
+Merging this repository's PR 202 closed an approved Armbian pull request (PR 11791, reopened at once): its body put
+the word "fix" right before that pull request's reference, which GitHub reads as a closing keyword, across
+repositories and under the merger's name. A written rule against the wording was not enough, so it is now refused
+mechanically ([docs/PR-TEXT-GUARD.md](docs/PR-TEXT-GUARD.md)):
+
+- `scripts/check-closing-keywords.sh`: finds close/fix/resolve (any form, any case, optional colon) before a hash
+  reference, owner/repo reference, GH- reference or issue/pull URL, also across line breaks and through markdown.
+  Checks files, stdin, a commit message (`--commit-msg`) or a local range (`--range`).
+- `.githooks/commit-msg`: the same check at `git commit` (`git config core.hooksPath .githooks`).
+- `scripts/gh-pr.sh`: the only way to create, edit or merge a pull request. Checks the title, body and every commit
+  first and calls nothing on GitHub after a hit; re-checks the live pull request afterwards; before a merge also
+  refuses when GitHub lists issues the merge would close, and refuses `--admin`, `--fill`, `--web`, `--editor` and
+  `--template`. Works with `--repo` for other repositories.
+- `.github/workflows/pr-text-guard.yml`: check `closing-keywords` on every open, title/body edit and push. Made
+  required (with no bypass, admins included) by the ruleset in `.github/rulesets/main-closing-keywords.json`, one
+  `gh api` command in the doc.
+- `tests/test-closing-keywords.sh`: 54 checks, including the exact PR 202 wording, the hook in a real `git commit`,
+  and the wrapper never reaching `gh pr create/edit/merge` after a refusal (stub `gh`).
+
 ## 2026-12-08: kernel 7.4-rc6 port rebased on main; mainline form of the watchdog fix
 
 - Branch `kernel/7.4-rc-explore` rebased on main (316b4bc: 7.3.8, release v2026.12.08, PR #189). rc6 `0144` is now
@@ -2833,12 +2978,14 @@ track stays at 6.18.66, since it is frozen (entry above).
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
-- Armbian: follow armbian/build#11775 (watchdog resume restore) and #11776 (edge USB resume re-init).
+- PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 and armbian/build#11791 (approved, ready to merge).
+- RX8900 suspend-abort fix (7.3 `0149`): follow cixtech/cix-linux-main#114 and armbian/build#11793.
+- Firmware ACPI report: follow cixtech/bios#10.
+- Next release: carries 7.3 `0147`-`0149` and the boot preflight fix (PR #197).
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
   for now (7.3 `0139`, 6.18 `post/0089`).
-- SoC re-paste: a third paste (Arctic MX-7) with the same loads (`bench/REPASTE-AB.md`).
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
@@ -2857,23 +3004,26 @@ track stays at 6.18.66, since it is frozen (entry above).
   comes from the cpu10-11 pair above 2.4 GHz (workaround: cap that pair at 2.4 GHz); a confidence run with the cap on
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
-- Drop 0055 (now Chen Yu's SIS_UTIL fix) once it reaches a 7.3.y release; switch Armbian `cix-7.3` and
+- Drop 0055 (Chen Yu's SIS_UTIL fix, in tip `sched/urgent` as `c8d7d8951baa`) once it reaches a 7.3.y or 7.4 release; switch Armbian `cix-7.3` and
   cixtech/cix-linux-main#105 from the 4017 stop-gap to it.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
   cuts from the off state.
 - Firmware 20261118: 28 of 28 uncapped reproducer runs clean on both kernels (2026-11-29); README/INSTALL now
   recommend it. (The A-B-A swap is dropped, 2026-12-02.)
-- TPM: the firmware has an MSFT0101 device but no TPM2 table; ask CIX/Orange Pi.
+- TPM: the firmware has an MSFT0101 device but no TPM2 table; reported in cixtech/bios#10.
 - NVMe: the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`) stay until the
   fixes are fully in mainline Linux (decision 2026-12-02); then drop them or switch to the upstream form. The hang itself is
   fixed by PR #71, released in v2026.12.01.
 - Review fixes of 2026-12-02 (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`) and the HDA pool fix (7.3 `0107`, 6.18
-  `post/0060`): passed the board test for v2026.12.02; suspend/resume passed on 2026-12-06; still untested: DP cold
-  plug and unplug with a real monitor and a dock, and HDMI audio by ear (playback runs without errors, not yet heard
-  on a monitor). Both are hands-on.
+  `post/0060`): passed the board test for v2026.12.02; suspend/resume passed on 2026-12-06; HDMI audio heard on the
+  monitor on 2026-12-09; still untested: DP cold plug and unplug with a real monitor and a dock (hands-on).
 - NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
+- Mainline: SCMI sensors series: v2 of 1/2 waits for Sudeep Holla (SCMI firmware tree), 2/2 is queued in hwmon; drop
+  7.3 `0047` once both are in a 7.3.y or 7.4 release.
+- Mainline: the `sbsa_gwdt` WOR-on-resume patch is applied in the watchdog tree; drop 7.3 `0143` once it is in a
+  7.3.y or 7.4 release.
 - CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
