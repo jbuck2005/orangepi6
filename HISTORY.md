@@ -2952,12 +2952,37 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   on 7.3.8; fix candidate 7.3 `0154` (pinctrl hog and PS185 pad restore at resume) is under board test. STATUS,
   README known issues and the open items updated.
 
+## 2026-12-10: HDMI after a deep suspend fixed (7.3 `0150`-`0154`)
+
+- Cause (board captures 2026-12-10): the HDMI output is DP04 behind a PS185 DP-to-HDMI bridge. Deep suspend loses
+  the SoC's pad setup. The firmware sets the bridge's pad (I2S2_TWS as GPIO074 with pull-up, ACPI group
+  `pinctrl_dp_to_hdmi_ps185`) at boot, but my pinctrl driver has no ACPI pin groups and never sets it again (CIX's
+  driver re-applies it at every resume). So from the first resume the pad sat at its reset function (0x5c instead of
+  0xc4), the bridge never raised hot-plug detect, and the monitor stayed dark. The 14 ACPI hog pads that `0139`
+  applies at probe were reset the same way.
+- Three display-stack bugs kept it dark even when HPD was back: the resume modeset ran before the monitor answered
+  and the skipped stream was never retried; the discard path in linlon-dp never resumed the console's DRM client, so
+  every later hot-plug event was only queued; and a monitor change during sleep left a stale "connected".
+- Fixes: 7.3 `0150` (retry a skipped enable once the sink answers: link-status BAD plus a hotplug event), `0151`
+  (unset return in the DP PHY training helper, clang warning), `0152` (resume the DRM clients on the discard path),
+  `0153` (check HPD once, 1 s after resume), `0154` (pinctrl-sky1: apply the bridge's ACPI group with the hogs and
+  write every applied pad back in resume_early; `pinctrl_sky1.acpi_restore=0` turns that off, also at run time).
+  clang W=1 clean, checkpatch clean.
+- **Passed on the board (2026-12-10, 1:35-1:49 PM):** test kernel 7.3.8 + `0150`-`0154`. With the restore off,
+  HPD was lost after the first resume (as on the release). With it on, 8 of 8 resumes: HPD 1 at +1 s, link
+  trained and stream on by +3 s, "restored 15 of 15 ACPI pads", pinconf-pins the same as at boot, no WARN or Oops.
+  The first enable still lands before the monitor answers on about half the resumes; `0150` retrains about 0.4 s
+  later. Once, a second full modeset followed 10 s after a resume (cause not found; the picture stayed up).
+- 6.18 ports of all five in `patches/6.18-untested/` (they apply exactly on 6.18.66 and compile clean; 6.18 is frozen).
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
 - PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 (the Armbian PR 11791 is merged).
-- Display after resume: board-test fix candidate 7.3 `0154` (HDMI hot-plug detect lost at the first deep suspend).
+- Display after resume (7.3 `0150`-`0154`, board-tested 2026-12-10): offer `0150`-`0153` to CIX and Armbian (their
+  ACPI pinctrl already re-applies the bridge's pad, so `0154` is mine only); drop `0154` once CIX's full ACPI pinctrl
+  support is ported.
 - RX8900 suspend-abort fix (7.3 `0149`): follow cixtech/cix-linux-main#114 and armbian/build#11793.
 - Firmware ACPI report: follow cixtech/bios#10.
 - 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
