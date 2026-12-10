@@ -110,7 +110,7 @@ gpio_chip() {  # gpiochip whose parent device owns the S5 GPIO0 MMIO block
   local owner c; owner=$(iomem_owner 16004000)
   [ -n "$owner" ] || return 1
   for c in /sys/bus/gpio/devices/gpiochip*; do
-    readlink -f "$c" | grep -q "/$owner/" && { echo "${c##*/}"; return 0; }
+    readlink -f "$c" | grep >/dev/null "/$owner/" && { echo "${c##*/}"; return 0; }
   done
   return 1
 }
@@ -131,7 +131,7 @@ gpio_mode() {
   if driver_bound 16004000; then echo "none S5 GPIO driver bound but no gpiochip for it"; return; fi
   if mem read "$(reg 0x10)" >/dev/null 2>&1; then echo mem; else echo "none /dev/mem not readable"; fi
 }
-gpiod_v2() { gpioset --version 2>/dev/null | grep -q 'v2'; }
+gpiod_v2() { gpioset --version 2>/dev/null | grep >/dev/null 'v2'; }
 
 power() {  # power off SECS (cut, wait, restore) | power on
   local M mode chip l args=() inargs=()

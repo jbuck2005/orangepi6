@@ -3002,6 +3002,22 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   open. `0154` stays mine only (CIX's ACPI pinctrl already re-applies the bridge's pad). STATUS (post-release item and
   upstream list) and the open item updated.
 
+## 2026-12-10: tests no longer fail at random ("| grep -q" under pipefail)
+
+- `tests/run.sh` failed now and then and passed on a re-run. Reproduced under CPU load: `test-install` failed 2 of 8
+  runs, each time on a different source check such as `sed -n '/^f() {/,/^}/p' install.sh | grep -q need_board`.
+  Cause: under `pipefail`, `grep -q` exits at its first match, and if the producer is still writing it dies of
+  SIGPIPE (status 141), so the whole pipeline counts as failed although the text matched. How often it hits depends
+  on scheduling.
+- Fix: every such pipe now reads `| grep >/dev/null PATTERN`, which reads all its input (15 lines in 4 test files).
+  `tests/run.sh` refuses a test file that pipes into `grep -q` again.
+- The same pattern was in 21 lines of scripts that run with `pipefail`: `scripts/install.sh` (16, its self-checks
+  after writing the GRUB entries and the boot log area, which `die` on a miss), `scripts/nic-power.sh` (2),
+  `scripts/preflight-boot.sh` (2) and `tools/netconsole-selftest.sh` (1). Same change there; behaviour is otherwise
+  unchanged.
+- Checked under load (6 CPU burners on 4 CPUs): `test-install` 30 of 30, every other suite 6 of 6, then a plain
+  `tests/run.sh` pass.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
