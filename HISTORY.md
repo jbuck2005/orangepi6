@@ -2968,25 +2968,34 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   `0153` (check HPD once, 1 s after resume), `0154` (pinctrl-sky1: apply the bridge's ACPI group with the hogs and
   write every applied pad back in resume_early; `pinctrl_sky1.acpi_restore=0` turns that off, also at run time).
   clang W=1 clean, checkpatch clean.
-- **Passed on the board (2026-12-10, 1:35-1:49 PM):** test kernel 7.3.8 + `0150`-`0154`. With the restore off,
+- **Passed on the board (2026-12-10, 18:35-18:49 UTC), by HPD and stream readings:** test kernel 7.3.8 + `0150`-`0154`. With the restore off,
   HPD was lost after the first resume (as on the release). With it on, 8 of 8 resumes: HPD 1 at +1 s, link
   trained and stream on by +3 s, "restored 15 of 15 ACPI pads", pinconf-pins the same as at boot, no WARN or Oops.
   The first enable still lands before the monitor answers on about half the resumes; `0150` retrains about 0.4 s
-  later. Once, a second full modeset followed 10 s after a resume (cause not found; the picture stayed up).
+  later. Once, a second full modeset followed 10 s after a resume (cause not found; HPD and the stream stayed up in the readings). The picture itself is not yet
+  confirmed by eye.
 - 6.18 ports of all five in `patches/6.18-untested/` (they apply exactly on 6.18.66 and compile clean; 6.18 is frozen).
+
+## 2026-12-10: docs for the display-after-resume fix
+
+- STATUS: the display-after-resume item is fixed on main (PR 212), board-passed by HPD and stream readings over 8 of 8
+  resumes; upstream waits for an Armbian edge board test of `cix-7.3` 4036-4039. README keeps the known issue until a
+  release carries the fix and says it is fixed on main.
+- The PR 212 entry above now gives its test time in UTC, and says the picture is not yet confirmed by eye.
 
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
 - PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 (the Armbian PR 11791 is merged).
-- Display after resume (7.3 `0150`-`0154`, board-tested 2026-12-10): offer `0150`-`0153` to CIX and Armbian (their
+- Display after resume (7.3 `0150`-`0154`, board-tested 2026-12-10 by HPD and stream readings): confirm the picture by
+  eye after a resume; board-test the Armbian edge port (`cix-7.3` 4036-4039), then offer `0150`-`0153` to CIX and Armbian (their
   ACPI pinctrl already re-applies the bridge's pad, so `0154` is mine only); drop `0154` once CIX's full ACPI pinctrl
   support is ported.
 - RX8900 suspend-abort fix (7.3 `0149`): follow cixtech/cix-linux-main#114 and armbian/build#11793.
 - Firmware ACPI report: follow cixtech/bios#10.
 - 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
-- Next release: carries 7.3 `0147`-`0149` and the boot preflight fix (PR #197).
+- Next release: carries 7.3 `0147`-`0154` and the boot preflight fix (PR #197).
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
