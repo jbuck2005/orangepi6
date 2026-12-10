@@ -471,7 +471,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       doesn't need it (no SIS_UTIL limit in `select_idle_capacity()` there). Armbian `cix-7.3` and
       cixtech/cix-linux-main#105 still carry the stop-gap (4017). `0055` stays until a stable kernel that contains
       the fix is out and track 7 is built on it.
-- [x] LKML: Usama's RFC "sched/fair: Use the idle hint to bypass SIS_UTIL on !SMT asym systems", tested on the
+- [x] LKML: Usama Arif's RFC "sched/fair: Use the idle hint to bypass SIS_UTIL on !SMT asym systems", tested on the
       board on 7.3.8 (2026-12-10, A/B over about 7.7 h): no regression and no gain (build sets -0.2%, within noise;
       llama-bench within ±1%), no stability issues. Tested-by sent to LKML on 2026-12-10. Details:
       [bench/SCHED-IDLE-HINT-RFC.md](bench/SCHED-IDLE-HINT-RFC.md).
