@@ -201,9 +201,11 @@
 - [x] Suspend soak on release 7.3.8 (v2026.12.08), 2026-12-10 11:42 to 17:54 UTC: **200 of 200** `rtcwake` deep
       suspends (two runs, 33 and 167 cycles), every resume clean: no stuck tasks, no error lines, NVMe Unsafe
       Shutdowns flat at 633, CPU 43 C, SSD 33-34 C.
-- [ ] Display after resume (found 2026-12-10, release 7.3.8): HDMI loses hot-plug detect at the first deep suspend,
-      so the monitor stays dark after the resume. Reproduced on the board. Fix candidate 7.3 `0154` (restore the
-      pinctrl hog and the PS185 pads at resume) is under board test.
+- [x] Display after resume (found 2026-12-10, release 7.3.8): HDMI lost hot-plug detect at the first deep suspend,
+      so the monitor stayed dark after the resume. Fixed on main by 7.3 `0150`-`0154` (PR 212; `0154` restores the
+      pinctrl hogs and the PS185 bridge pad at resume). Board-passed 2026-12-10 by HPD and stream readings: 8 of 8
+      resumes with HPD back at +1 s and the link trained and stream on by +3 s. Not yet in a release. Upstream:
+      waiting for an Armbian edge board test of `cix-7.3` 4036-4039 before the PRs are opened.
 
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto
