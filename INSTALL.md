@@ -154,7 +154,8 @@ and firmware, installs the packages it needs and Mesa from the Ubuntu archive, i
 
 **Build it yourself instead?** `scripts/setup.sh` without `--prebuilt` makes the same kernel on the board: it
 fetches Linux 7.3.8 (the version in `kernel.conf`) from kernel.org (and checks its signature: it must be valid and
-made by Greg Kroah-Hartman's release key, whose fingerprint is pinned in `kernel.conf`), applies this repo's port
+made by Greg Kroah-Hartman's release key, or Linus Torvalds' for a first X.Y release; both fingerprints are pinned
+in `kernel.conf`), applies this repo's port
 of the Sky1 patches and its non-Plus device tree, and builds the kernel (`-j6`, 20 minutes to an hour). It then
 installs the kernel into `/boot/sky1/` and makes it the GRUB default. Cool the SSD first (see [What you
 need](#0-what-you-need)).

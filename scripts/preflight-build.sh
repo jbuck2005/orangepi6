@@ -7,7 +7,7 @@
 #                                                             kernel.org's source (a few minutes); with KERNEL_TRACK
 #                                                             (and WORK) also the checks of that track's build
 #
-# --both-tracks needs each track's kernel.org tarball (linux-<KV>.tar.xz) and a linux-sky1 checkout at the pinned
+# --both-tracks needs each track's kernel.org tarball (linux-<KSRC>.tar.xz, kernel.conf) and a linux-sky1 checkout at the pinned
 # commit, as 02-fetch-patch.sh leaves them in a build folder. Each track's folder is the first of: WORK7 / WORK618
 # (WORK for that track), $WORK, $WORK-<track>, ~/sky1-build-<track>, ~/sky1-build that has the tarball. So one
 # folder per track (~/sky1-build-7, ~/sky1-build-6.18) and one shared folder both work.
@@ -44,13 +44,13 @@ for t in 7 6.18; do
   pf INFO "track $t: $n patch files in this repository"
 done
 
-# track_work <track> <KV>: the build folder that holds that track's tarball or tree (see the top of this file)
+# track_work <track> <KV> [<KSRC>]: the build folder that holds that track's tarball or tree (see the top of this file)
 track_work() {
-  local t=$1 kv=$2 v d
+  local t=$1 kv=$2 ks=${3:-$2} v d
   v=WORK${t//./}; v=${!v:-}
   if [ -n "$v" ]; then echo "$v"; return; fi
   for d in ${WORK_GIVEN:+"$WORK_GIVEN" "$WORK_GIVEN-$t"} "$HOME/sky1-build-$t" "$HOME/sky1-build"; do
-    { [ -f "$d/linux-$kv.tar.xz" ] || [ -d "$d/linux-$kv" ]; } && { echo "$d"; return; }
+    { [ -f "$d/linux-$ks.tar.xz" ] || [ -d "$d/linux-$kv" ]; } && { echo "$d"; return; }
   done
   echo "${WORK_GIVEN:-$HOME/sky1-build-$t}"
 }
@@ -78,8 +78,8 @@ check_tree() {
 pf_section "the kernel tree"
 if [ "$SINGLE" = 0 ]; then
   for t in 7 6.18; do
-    kv=$(KERNEL_TRACK=$t WORK=/nonexistent bash -c ". '$REPO/kernel.conf' && echo \$KV")
-    while read -r st rest; do [ -n "$st" ] && pf "$st" "$rest"; done < <(check_tree "$t" "$(track_work "$t" "$kv")")
+    read -r kv ks < <(KERNEL_TRACK=$t WORK=/nonexistent bash -c ". '$REPO/kernel.conf' && echo \$KV \$KSRC")
+    while read -r st rest; do [ -n "$st" ] && pf "$st" "$rest"; done < <(check_tree "$t" "$(track_work "$t" "$kv" "$ks")")
   done
 elif [ -d "$TREE" ]; then
   if err=$( ( guard_check_tree "$TREE" source ) 2>&1 ); then pf PASS "$TREE was made for track $KERNEL_TRACK from this checkout's patches"
@@ -116,10 +116,10 @@ sy=$(timedatectl show -p NTPSynchronized --value 2>/dev/null)
 if [ "$BOTH" = 1 ]; then
   pf_section "both tracks' patch series apply exactly"
   for t in 7 6.18; do
-    kv=$(KERNEL_TRACK=$t WORK=/nonexistent bash -c ". '$REPO/kernel.conf' && echo \$KV")
-    tw=$(track_work "$t" "$kv")
-    if [ -f "$tw/linux-$kv.tar.xz" ]; then pf PASS "track $t: kernel.org source $tw/linux-$kv.tar.xz"
-    else pf FAIL "track $t: $tw/linux-$kv.tar.xz missing (KERNEL_TRACK=$t WORK=$tw scripts/02-fetch-patch.sh downloads and checks it; or set WORK${t//./} to the folder that has it)"; continue; fi
+    read -r kv ks < <(KERNEL_TRACK=$t WORK=/nonexistent bash -c ". '$REPO/kernel.conf' && echo \$KV \$KSRC")
+    tw=$(track_work "$t" "$kv" "$ks")
+    if [ -f "$tw/linux-$ks.tar.xz" ]; then pf PASS "track $t: kernel.org source $tw/linux-$ks.tar.xz"
+    else pf FAIL "track $t: $tw/linux-$ks.tar.xz missing (KERNEL_TRACK=$t WORK=$tw scripts/02-fetch-patch.sh downloads and checks it; or set WORK${t//./} to the folder that has it)"; continue; fi
     if sky=$(sky1_checkout "$tw" ${WORK_GIVEN:+"$WORK_GIVEN"} "$HOME/sky1-build-7" "$HOME/sky1-build-6.18" "$HOME/sky1-build"); then pf PASS "track $t: linux-sky1 at ${SKY1_COMMIT:0:12} ($sky)"
     else pf FAIL "track $t: no linux-sky1 at $SKY1_COMMIT in $tw (run 02-fetch-patch.sh once)"; continue; fi
     out=$tw/preflight-apply-$t.out
@@ -127,8 +127,8 @@ if [ "$BOTH" = 1 ]; then
       KERNEL_TRACK=$t; . "$REPO/kernel.conf"
       s=$(mktemp -d "$tw/preflight-apply.XXXXXX") || { echo "FAIL track $t: cannot make a scratch folder in $tw"; exit 1; }
       trap 'rm -rf "$s"' EXIT
-      echo "   track $t: unpacking linux-$KV.tar.xz ..."
-      tar xf "$tw/linux-$KV.tar.xz" -C "$s" || { echo "FAIL track $t: cannot unpack $tw/linux-$KV.tar.xz"; exit 1; }
+      echo "   track $t: unpacking linux-$KSRC.tar.xz ..."
+      guard_unpack_kernel "$tw/linux-$KSRC.tar.xz" "$s" || { echo "FAIL track $t: cannot unpack $tw/linux-$KSRC.tar.xz"; exit 1; }
       cd "$s/linux-$KV" || exit 1
       echo "   track $t: applying patches ..."
       if res=$(ALLOW_FUZZ=0 apply_sky1_patches "$sky" "$s/patch.log" 2>&1); then echo "PASS track $t: $res"
