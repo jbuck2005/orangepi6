@@ -2887,6 +2887,9 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   and no longer sends readers to the frozen 6.18.66 as "the most proven kernel".
 - Link anchor `#firmware-20261118-2026-11-2829` in `bench/CRASH-ANALYSIS.md` was misspelled in README and three bench
   files (link fix only).
+- `setup.sh --prebuilt` installs no compiler, so on an image without gcc its `packages` step printed
+  "gcc: command not found" next to an `ok` line. It now says "system gcc: not installed; only a source build needs
+  it" (`tests/run.sh` passes).
 
 ## Open items
 
