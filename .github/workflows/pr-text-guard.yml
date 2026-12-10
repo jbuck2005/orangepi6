@@ -1,0 +1,24 @@
+name: PR text guard
+# Fails when the pull request title, body or any commit message has wording that would make GitHub close another
+# issue or pull request on merge (see scripts/check-closing-keywords.sh), or when GitHub itself lists issues the merge
+# would close. Runs again whenever the title or body is edited or commits are pushed. Make "closing-keywords" a
+# required check on main (docs/PR-TEXT-GUARD.md) so a failing pull request cannot be merged.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+jobs:
+  closing-keywords:
+    name: closing-keywords
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: check the live title, body, commits and closing links
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: scripts/gh-pr.sh check "$PR" --repo "$REPO"

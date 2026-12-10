@@ -15,7 +15,7 @@ jobs:
       - name: shellcheck (scripts, kernel.conf, tests, initramfs at warning level; bench at error level)
         run: |
           shellcheck --version
-          shellcheck -x -S warning kernel.conf scripts/*.sh tests/*.sh tools/reboot-cycle.sh tools/plug-powercycle.sh packaging/kernel/orangepi6-check packaging/kernel/orangepi6-install
+          shellcheck -x -S warning kernel.conf scripts/*.sh tests/*.sh .githooks/commit-msg tools/reboot-cycle.sh tools/plug-powercycle.sh packaging/kernel/orangepi6-check packaging/kernel/orangepi6-install
           shellcheck -x -S error bench/*.sh
           shellcheck -s sh -S warning initramfs/*
   tests:
