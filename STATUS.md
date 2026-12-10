@@ -206,7 +206,9 @@
       pinctrl hogs and the PS185 bridge pad at resume). Board-passed 2026-12-10 by HPD and stream readings: 8 of 8
       resumes with HPD back at +1 s and the link trained and stream on by +3 s. Confirmed by eye at 19:46 UTC: the
       monitor shows the text console after the resumes on the test kernel. Not yet in a release. Upstream:
-      waiting for an Armbian edge board test of `cix-7.3` 4036-4039 before the PRs are opened.
+      the Armbian edge port (`cix-7.3` 4036-4039) passed its board test at 20:09 UTC, judged from the board's
+      readings: without it one suspend lost the picture; with it the picture was back about 1 s after waking, 5 of 5
+      resumes, no errors. The Armbian and CIX posts are next.
 
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto
