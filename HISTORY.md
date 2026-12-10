@@ -2845,6 +2845,27 @@ track stays at 6.18.66, since it is frozen (entry above).
 - armbian/build#11791 (PCIe PHY fix) was approved by igorpecovnik and labelled ready to merge.
 - STATUS: armbian/build#11775 and #11776 marked merged (2026-12-08 15:50 and 15:49 UTC). Open items updated.
 
+## 2026-12-09: guard against pull request text that closes other issues or pull requests
+
+Merging this repository's PR 202 closed an approved Armbian pull request (PR 11791, reopened at once): its body put
+the word "fix" right before that pull request's reference, which GitHub reads as a closing keyword, across
+repositories and under the merger's name. A written rule against the wording was not enough, so it is now refused
+mechanically ([docs/PR-TEXT-GUARD.md](docs/PR-TEXT-GUARD.md)):
+
+- `scripts/check-closing-keywords.sh`: finds close/fix/resolve (any form, any case, optional colon) before a hash
+  reference, owner/repo reference, GH- reference or issue/pull URL, also across line breaks and through markdown.
+  Checks files, stdin, a commit message (`--commit-msg`) or a local range (`--range`).
+- `.githooks/commit-msg`: the same check at `git commit` (`git config core.hooksPath .githooks`).
+- `scripts/gh-pr.sh`: the only way to create, edit or merge a pull request. Checks the title, body and every commit
+  first and calls nothing on GitHub after a hit; re-checks the live pull request afterwards; before a merge also
+  refuses when GitHub lists issues the merge would close, and refuses `--admin`, `--fill`, `--web`, `--editor` and
+  `--template`. Works with `--repo` for other repositories.
+- `.github/workflows/pr-text-guard.yml`: check `closing-keywords` on every open, title/body edit and push. Made
+  required (with no bypass, admins included) by the ruleset in `.github/rulesets/main-closing-keywords.json`, one
+  `gh api` command in the doc.
+- `tests/test-closing-keywords.sh`: 54 checks, including the exact PR 202 wording, the hook in a real `git commit`,
+  and the wrapper never reaching `gh pr create/edit/merge` after a refusal (stub `gh`).
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it

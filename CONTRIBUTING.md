@@ -28,6 +28,11 @@ Changes to `kernel.conf`, `scripts/` or `packaging/` need a passing CI run (shel
 `.github/workflows/ci.yml`); run `tests/run.sh` locally first. A new way for a build to go wrong gets a guard in
 `scripts/lib-guard.sh` that fails hard, and a test. Releases follow [docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md).
 
+## Pull request and commit text
+Create, edit and merge pull requests only through `scripts/gh-pr.sh`, and turn on the commit hook once per clone
+(`git config core.hooksPath .githooks`). Never put close/fix/resolve in front of an issue or pull request reference;
+write "PR 123" instead ([docs/PR-TEXT-GUARD.md](docs/PR-TEXT-GUARD.md)).
+
 ## Other rules
 - Commits are authored and committed by jbuck2005. No `Co-Authored-By` or other attribution trailers, in commits,
   pull requests or docs.
