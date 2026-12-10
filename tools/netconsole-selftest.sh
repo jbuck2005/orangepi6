@@ -12,7 +12,7 @@ for v in REMOTE_IP REMOTE_MAC LOCAL_IP LOCAL_MAC; do
   [[ "$x" =~ ^[0-9a-fA-F:.]+$ ]] || { echo "FAIL: $v in $CONF is empty or not an address" >&2; exit 1; }
   printf -v "$v" '%s' "$x"
 done
-if lsmod | grep -q '^netconsole '; then echo "FAIL: netconsole already loaded" >&2; exit 1; fi
+if lsmod | grep >/dev/null '^netconsole '; then echo "FAIL: netconsole already loaded" >&2; exit 1; fi
 TAG="sky1-netconsole-selftest-$(date +%s)"
 modprobe netconsole netconsole="+6665@$LOCAL_IP/$LOCAL_MAC,6666@$REMOTE_IP/$REMOTE_MAC"
 trap 'rmmod netconsole 2>/dev/null || true' EXIT

@@ -76,7 +76,7 @@ out=$(sky1_pending=1 sky1_failed=0 grub_run "")
 grep -q '^default=0$' <<<"$out" && grep -q '^saved sky1_failed=1$' <<<"$out" && pass "a boot that never confirmed still falls back (unchanged)" || fail "pending: $out"
 out=$(sky1_pending=1 sky1_failed=0 boot_once=true grub_run "")
 ! grep -q 'sky1_failed' <<<"$out" && pass "a one-time test boot leaves the marks alone (unchanged)" || fail "boot_once: $out"
-grep -A12 'boot_returned' "$I" | grep -q 'configfile' && pass "test entries reload the menu when they cannot boot" || fail "test entry has no way back"
+grep -A12 'boot_returned' "$I" | grep >/dev/null 'configfile' && pass "test entries reload the menu when they cannot boot" || fail "test entry has no way back"
 
 echo "-- a separate /boot partition is refused"
 expect_ok "/boot on the root filesystem passes" runp "check_boot_fs"
@@ -86,7 +86,7 @@ expect_ok "a /boot/sky1 that does not exist yet passes (its parent is on the roo
 expect_fail "  and is still refused when its parent is another filesystem" "not on the root filesystem" env BOOT_UUID=2222-boot PATH="$T/bin:$PATH" KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$I'; BOOTDIR='$T/boot/sky1'; check_boot_fs"
 expect_fail "/boot/sky1 on another filesystem" "not on the root filesystem" env BOOT_UUID=2222-boot PATH="$T/bin:$PATH" KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$I'; check_boot_fs"
 for f in stage make_default arm; do
-  sed -n "/^$f() {/,/^}/p" "$I" | grep -q 'check_boot_fs' && pass "$f checks it" || fail "$f does not call check_boot_fs"
+  sed -n "/^$f() {/,/^}/p" "$I" | grep >/dev/null 'check_boot_fs' && pass "$f checks it" || fail "$f does not call check_boot_fs"
 done
 
 echo "-- files GRUB loads are replaced by rename, never written in place"
@@ -99,7 +99,7 @@ expect_fail "a source that cannot be copied" "left as it was" run "put 644 '$T/m
 ! grep -nE '^[^#]*install -m644 [^|]*("\$BOOTDIR/|/boot/grub/grub.cfg)' "$I" && pass "no install straight onto /boot/sky1/* or grub.cfg" || fail "in-place install left"
 ! grep -nE '^[^#]*(update-grub|grub-mkconfig)[^|]*2>/dev/null' "$I" && pass "grub-mkconfig errors are not thrown away" || fail "grub errors hidden"
 PR=$SRC_REPO/packaging/kernel/prerm
-sed -n '/install.sh undefault/,/^      fi/p' "$PR" | grep -q 'exit 1' && pass "prerm stops when the GRUB default could not be handed back" || fail "prerm deletes the kernel after a failed undefault"
+sed -n '/install.sh undefault/,/^      fi/p' "$PR" | grep >/dev/null 'exit 1' && pass "prerm stops when the GRUB default could not be handed back" || fail "prerm deletes the kernel after a failed undefault"
 
 echo "-- board check (setup.sh preflight, install.sh stage and default, the .deb's preinst)"
 mkdir -p "$T/dmi" "$T/pci/0000:61:00.0" "$T/pci/0000:00:00.0" "$T/nopci/0000:00:00.0"
@@ -112,7 +112,7 @@ expect_fail "no DMI at all is refused" "not a CIX Sky1 board" bp SKY1_DMI_DIR="$
 expect_fail "a CIX board without RTL8125 (the Plus) is refused" "not the Orange Pi 6 \(non-Plus\)" bp SKY1_DMI_DIR="$T/dmi" SKY1_PCI_DIR="$T/nopci"
 expect_ok "SKY1_FORCE=1 overrides" bp SKY1_FORCE=1 SKY1_DMI_DIR="$T/pc" SKY1_PCI_DIR="$T/nopci"
 for f in stage make_default; do
-  sed -n "/^$f() {/,/^}/p" "$I" | grep -q 'need_board' && pass "install.sh $f checks the board" || fail "$f has no board check"
+  sed -n "/^$f() {/,/^}/p" "$I" | grep >/dev/null 'need_board' && pass "install.sh $f checks the board" || fail "$f has no board check"
 done
 grep -q 'why=$(board_problem)' "$SRC_REPO/scripts/setup.sh" && ! grep -q 'dmi/id/board_name' "$SRC_REPO/scripts/setup.sh" "$SRC_REPO/packaging/kernel/preinst" \
   && pass "setup.sh preflight and the preinst use the shared check, not their own" || fail "a second copy of the board check"
@@ -130,7 +130,7 @@ expect_ok "from a sky1 kernel, an Armbian first entry passes" cd_ 7.3.7-sky1 "$T
 expect_ok "from Armbian's kernel, its own first entry passes" cd_ 6.12.1-current-arm64 "$T/armbian.cfg"
 expect_fail "from Armbian's kernel, another first entry is refused" "not the running Armbian kernel" cd_ 6.12.9-current-arm64 "$T/armbian.cfg"
 expect_fail "a sky1 first entry is refused" "not an Armbian kernel|still referenced" cd_ 7.3.7-sky1 "$T/sky1first.cfg"
-sed -n '/^disarm() {/,/^}/p' "$I" | grep -A1 'genv unset next_entry' | grep -q check_disarmed && pass "disarm clears next_entry before the check can stop it" || fail "disarm checks before clearing next_entry"
+sed -n '/^disarm() {/,/^}/p' "$I" | grep -A1 'genv unset next_entry' | grep >/dev/null check_disarmed && pass "disarm clears next_entry before the check can stop it" || fail "disarm checks before clearing next_entry"
 echo "-- kernel command line of the entries"
 cl() { PATH=$T/bin:$PATH run "NETCON_CONF=/nonexistent; $1 cmdline $2 1111-root"; }
 for m in "DEFAULT=1:acpi" ":acpi" ":dt"; do
@@ -186,10 +186,10 @@ expect_ok "env.sh written under umask 002 passes after setup.sh's env_mode" tf "
 expect_ok "  and so does a hand-made netconsole.conf" tf "$T/w2/netconsole.conf" SUDO_UID="$(id -u)"
 [ "$(sed -n '/^packages() {/,/^}/p' "$S" | grep -A1 '> "\$WORK/env.sh"' | tail -1 | tr -d ' ')" = env_mode ] && pass "packages fixes the mode right after writing env.sh" || fail "packages does not call env_mode"
 for st in stage default_; do
-  sed -n "/^$st() {/,/^}/p" "$S" | grep -B1 'install.sh" \(stage\|default\)$' | grep -q '^  env_mode$' && pass "$st repairs an older env.sh before install.sh" || fail "$st does not call env_mode"
+  sed -n "/^$st() {/,/^}/p" "$S" | grep -B1 'install.sh" \(stage\|default\)$' | grep >/dev/null '^  env_mode$' && pass "$st repairs an older env.sh before install.sh" || fail "$st does not call env_mode"
 done
-grep -A1 '^ENV$' "$SRC_REPO/scripts/01-toolchain.sh" | grep -q 'chmod go-w "\$WORK/env.sh"' && pass "01-toolchain.sh fixes the mode of its env.sh" || fail "01-toolchain.sh leaves env.sh to the umask"
-sed -n '/^load_build() {/,/^}/p' "$I" | grep -B3 '\. "\$WORK/env.sh"' | grep -q 'trusted_file "\$WORK/env.sh"' && pass "load_build checks env.sh before sourcing it" || fail "env.sh sourced unchecked"
+grep -A1 '^ENV$' "$SRC_REPO/scripts/01-toolchain.sh" | grep >/dev/null 'chmod go-w "\$WORK/env.sh"' && pass "01-toolchain.sh fixes the mode of its env.sh" || fail "01-toolchain.sh leaves env.sh to the umask"
+sed -n '/^load_build() {/,/^}/p' "$I" | grep -B3 '\. "\$WORK/env.sh"' | grep >/dev/null 'trusted_file "\$WORK/env.sh"' && pass "load_build checks env.sh before sourcing it" || fail "env.sh sourced unchecked"
 ! grep -nE '^[^#]*\. "\$(NETCON_CONF|WORK/netconsole.conf)"' "$I" "$SRC_REPO/initramfs/sky1-bootlog" "$SRC_REPO/tools/netconsole-selftest.sh" \
   && ! grep -nE '^[^#]*\. "\$(NCONF|CONF)"' "$SRC_REPO/initramfs/sky1-bootlog" "$SRC_REPO/tools/netconsole-selftest.sh" \
   && pass "the netconsole conf is never sourced (install.sh, the initramfs logger, the self-test)" || fail "a conf is still sourced"

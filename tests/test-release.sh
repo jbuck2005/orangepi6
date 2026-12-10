@@ -192,6 +192,6 @@ grep -q "VERIFIED $TAG" "$T/out" && pass "  ... and it verified its own assets" 
 D74=$W74/release-7
 [ -f "$D74/sky1-kernel-7.4.0-sky1-$TAG-arm64.tar.xz" ] && [ -f "$D74/linux-7.4.0-sky1-$TAG-source.tar.xz" ] \
   && pass "  assets are named 7.4.0-sky1" || fail "7.4.0 assets: $(ls "$D74")"
-tar -tJf "$D74/linux-7.4.0-sky1-$TAG-source.tar.xz" | grep -q '^linux-7\.4\.0/seven\.c$' \
+tar -tJf "$D74/linux-7.4.0-sky1-$TAG-source.tar.xz" | grep >/dev/null '^linux-7\.4\.0/seven\.c$' \
   && pass "  the source tarball holds the patched tree as linux-7.4.0/" || fail "7.4.0 source tarball layout"
 done_testing
