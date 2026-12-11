@@ -185,7 +185,7 @@
       passed 4 `rtcwake` deep suspends and 4 warm reboots: NVMe Unsafe Shutdowns flat at 633, no xHCI ready timeouts,
       no "HC died", no WARN or Oops. The board runs v2026.12.08 from now on.
 
-## Fixes after v2026.12.08 (2026-12-09, on main, for the next release; kernel 7 only)
+## Fixes after v2026.12.08 (2026-12-09 to 2026-12-10, released in v2026.12.11; kernel 7 only)
 - [x] 7.3 `0147` (PR #198): the PCIe PHY driver tested an unset return value when the firmware splits the second PHY
       into 3 lanes; it now keeps the firmware's PHY setup. Posted as cixtech/cix-linux-main#112 and
       armbian/build#11791. Armbian edge build with PR 11791 board-tested 2026-12-10: no "Invalid Phy Config", all 6
@@ -210,6 +210,11 @@
       readings: without it one suspend lost the picture; with it the picture was back about 1 s after waking, 5 of 5
       resumes, no errors. Posted 2026-12-10 about 20:27 UTC as cixtech/cix-linux-main PR 115 (4042-4045) and
       armbian/build PR 11810 (4036-4039), both open.
+- [x] Released in v2026.12.11 (7.3.8 with `0147`-`0154`; 6.18.66 unchanged), published 2026-12-10 7:23 PM Ottawa, marked
+      latest; tag on `8a7f5ce`, SHA256SUMS `37b659a...`, verified with `scripts/verify-release.sh --download`.
+      Release board test of 7.3.8 (2026-12-10): checks all good, 10 of 10 deep suspends with the ACPI pads restored and
+      HDMI back by its registers, 3 warm reboots clean, NVMe Unsafe Shutdowns flat at 634. 6.18.66 is carried, not
+      board-tested for this release (only a short check).
 
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto

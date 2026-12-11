@@ -3031,6 +3031,30 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - New `tests/test-netconsole-selftest.sh` (17 checks): both cases, a disabled target, a target to another host, a
   command-line target, an already loaded module and a load that does not start.
 
+## 2026-12-11: release v2026.12.11 (HDMI after a deep suspend, PHY and RTC fixes, 7.3.8)
+
+- Release v2026.12.11 from main `8a7f5ce`: kernel 7 on 7.3.8 with 150 patches (v2026.12.08 had 142): `0147` (PCIe PHY
+  unset return), `0148` (quieter CIX drivers), `0149` (RX8900 suspend abort), `0150`-`0154` (HDMI after a deep
+  suspend), and `0143` in its mainline form (PR 189). 6.18 stays frozen at 6.18.66 (222 patches, unchanged); its
+  package is rebuilt only for the new tag and the script changes since v2026.12.08.
+- Scripts in the packages since v2026.12.08: `install.sh` self-checks no longer fail at random under `pipefail`
+  (PR 217); netconsole selftest knows a built-in netconsole (PR 218); kernel 7 can build on a mainline X.Y tag (PR
+  207/208, no change for 7.3.8).
+- Build: `VERIFIED v2026.12.11: 7 assets, tracks 7 6.18, commit 8a7f5ce2bdc2a1fd1b790e5cb6f0880608eaebdc, SHA256SUMS 37b659a5e80273ba7ade25a9c902c56ed40bdc8455d9c66e31481ae13a220090`.
+- Release board test of the 7.3.8 package (2026-12-10, 23:09-23:35 UTC): first boot through the normal default entry
+  ("Sky1 (acpi)", Armbian as the fallback), not a one-shot entry, after the boot checklist passed. `orangepi6-check`
+  all good, hardening 8 of 8 and the `HARDENING=speed` switch and back, NPU 608 runs/s (500 runs, `render` member),
+  no "Invalid Phy Config", 6 PCIe links, 14 USB root hubs, no info lines from the quieted CIX drivers, netconsole
+  selftest tag on the log host. 10 of 10 `rtcwake` deep suspends clean (counted in that boot's journal; the saved
+  dmesg had wrapped past the first), each with "restored 15 of 15 ACPI pads" and the HDMI hot-plug and stream
+  registers as at boot (judged by the registers, not by eye). No suspend aborts or xHCI ready timeouts. 3 warm reboots (one right
+  after the resumes, two with a USB stick being read) clean; NVMe Unsafe Shutdowns flat at 634 (judged by that count).
+- 6.18.66 is carried, not board-tested for this release: the same kernel as v2026.12.08, rebuilt for the tag. Its
+  package got a first boot, 2 deep suspends and 2 warm reboots before the test was stopped on purpose; as known, the
+  reboot after a resume added 1 unsafe shutdown (633 to 634) and HDMI hot-plug detect read 0 after each resume.
+- Published 2026-12-10 7:23 PM Ottawa; `scripts/verify-release.sh --download v2026.12.11` VERIFIED. `kernel.conf` makes it the
+  `--prebuilt` default for both tracks; README, INSTALL, STATUS, docs/packages.md and docs/npu.md updated.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -3042,7 +3066,6 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - RX8900 suspend-abort fix (7.3 `0149`): follow cixtech/cix-linux-main#114 and armbian/build#11793.
 - Firmware ACPI report: follow cixtech/bios#10.
 - 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
-- Next release: carries 7.3 `0147`-`0154` and the boot preflight fix (PR #197).
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
