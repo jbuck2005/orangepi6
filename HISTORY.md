@@ -3126,6 +3126,36 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
   carrying these four on my Orange Pi 6; 10 of 10 `rtcwake` deep suspends, USB and HDMI the same as at boot after
   each, and the board went back to the release kernel.
 
+## 2026-12-11: GPU frequency reporting and a DP teardown race (7.3 `0161`, `0162`)
+
+- Three leads left over from the v2026.12.11 review, worked from the code and the saved logs while the board ran a
+  soak, then board-tested.
+- `0161`: under SCMI perf (the GPU's DVFS on Sky1) panthor reported the core clock rate as the GPU frequency: 900
+  MHz at all times, not one of the six OPPs (72-1000 MHz). After each devfreq monitor resume this logged
+  "Couldn't update frequency transition information" (once a boot on 7.3.x) and lost the time in state; the
+  `simple_ondemand` governor scaled from 900 MHz instead of the OPP in use, so it went to 1000 MHz at 40-45% busy;
+  `cur_freq` and the fdinfo `drm-curfreq` (gpu_top) showed 900 MHz. It now reports the OPP last set, and a skipped
+  set reports the OPP still in use. Platforms without SCMI perf are unchanged.
+- `0162`: "clock_recovery_ok[NO], chanel_eq_ok[NO]" in 3 of the 35 deep suspends the 0160 soak log covers (and at
+  one reboot) comes from the suspend side, not the resume: the HPD IRQ work checked (and retrained) the DP link
+  between stream off and core off, after the bridge saw the video stop. The check is now skipped while no stream
+  is on; the next enable trains the link anyway. HDMI came back after every resume before and after.
+- RX8900 interrupt at about 2 a second while an alarm is pending (0160 soak): no patch. The CIX driver turns the 1
+  Hz update interrupt on with every armed alarm, because the chip's alarm only has minute resolution, and the RTC
+  core then re-arms the alarm on each tick. The second interrupt each second is most likely the level-low line
+  still asserted when the work re-enables the IRQ, so the work finds nothing to do. It costs a few I2C transfers a
+  second while awake with an alarm pending, and `0149`/`0160` keep it off during a suspend.
+- 6.18.66 ports in `patches/6.18-untested/` (compile-checked only): the governor part of `0161` (6.18 has no
+  `get_cur_freq()`, so no warning there) and `0162` unchanged.
+- Checks: both patches apply on the v2026.12.11 7.3.8 source and build with clang `LLVM=1 W=1` and the release
+  `.config` with no new warning; same for the 6.18.66 ports.
+- Board test 2026-12-11: I booted a 7.3.8 test kernel with both on my Orange Pi 6. The GPU clock now reads 72 MHz
+  idle and 1000 MHz under load (release: 900 MHz at all times); glmark2 4312 against 4333 on release. 20 of 20
+  `rtcwake` deep suspends worked, 2 of them with the GPU busy, and the DP link error did not appear once. The
+  board went back to the release kernel.
+- Armbian: the `0160` follow-up (`cix-7.3/4040`) passed an Armbian edge build on my board (150 of 150 `rtcwake`
+  deep suspends, no aborts) and is posted as armbian/build PR 11824, to merge after PR 11793.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -3135,10 +3165,8 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
   CIX's and Armbian's ACPI pinctrl already re-applies the bridge's pad, so `0154` is mine only); drop `0154` once CIX's full ACPI pinctrl
   support is ported.
 - RX8900 suspend-abort fix (7.3 `0149`, completed by `0160`): follow cixtech/cix-linux-main PR 114 and armbian/build
-  PR 11793 (`0160` added to PR 114 as `patches-7.3/4046`); add `0160` to PR 11793 after its Armbian edge board test.
+  PR 11793 (`0160` added to PR 114 as `patches-7.3/4046`); `0160` posted for Armbian as PR 11824 (after PR 11793).
 - linlon-dp plane check (7.3 `0157`): follow Sky1-Linux/linux-sky1 PR 51.
-- RX8900: find why its interrupt runs at about 2 per second while an alarm is pending.
-- GPU devfreq: the GPU clock reads 900 MHz under SCMI performance control, not one of its OPPs.
 - Firmware ACPI report: follow cixtech/bios#10.
 - 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
