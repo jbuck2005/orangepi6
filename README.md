@@ -215,6 +215,10 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
 Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](docs/npu.md) and [STATUS.md](STATUS.md).
 
 ## Known issues
+- **A deep suspend can be cut short by the RTC (v2026.12.11 and older; fixed on main, not yet released):** rare.
+  It happened once in 10 `rtcwake` suspends on a test kernel with the same RTC fix (`0149`), which had also passed 90
+  of 90; the release's own test was 10 of 10. The log says "rtc-rx8900 ... detected rtc wakeup event". Nothing is
+  lost; suspend again. 7.3 `0160` closes the gap (200 of 200 suspends on my board).
 - **HDMI could stay dark after a deep suspend (v2026.12.08 and older; fixed in v2026.12.11 on 7.3.8):** HDMI lost
   hot-plug detect at the first resume (7.3 `0150`-`0154`). 6.18.66 is frozen and does not get the fix (untested ports
   are in [patches/6.18-untested/](patches/6.18-untested/)); on 6.18.66, use the console over serial or SSH after a
