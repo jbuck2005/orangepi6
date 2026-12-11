@@ -3052,7 +3052,7 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - 6.18.66 is carried, not board-tested for this release: the same kernel as v2026.12.08, rebuilt for the tag. Its
   package got a first boot, 2 deep suspends and 2 warm reboots before the test was stopped on purpose; as known, the
   reboot after a resume added 1 unsafe shutdown (633 to 634) and HDMI hot-plug detect read 0 after each resume.
-- Published 2026-12-10 7:23 PM Ottawa; `scripts/verify-release.sh --download v2026.12.11` VERIFIED. `kernel.conf` makes it the
+- Published 2026-12-11 00:23 UTC (2026-12-10 7:23 PM Ottawa); `scripts/verify-release.sh --download v2026.12.11` VERIFIED. `kernel.conf` makes it the
   `--prebuilt` default for both tracks; README, INSTALL, STATUS, docs/packages.md and docs/npu.md updated.
 
 ## Open items
