@@ -3102,6 +3102,14 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   board test, 3 of 3 `rtcwake` deep suspends with HDMI back after each. The branch is now at `27cbb06`, which also
   carries 7.3 `0160` as rc6 `0156`.
 
+## 2026-12-11: RX8900 follow-up and linlon-dp check posted upstream
+
+- 7.3 `0160` (RX8900: keep the update interrupt off for the whole suspend) added to cixtech/cix-linux-main PR 114 as
+  `patches-7.3/4046`. The Armbian copy for PR 11793 waits for its edge board test.
+- 7.3 `0157` (linlon-dp plane check NULL pointer) posted as Sky1-Linux/linux-sky1 PR 51 (`patches-next` 0047).
+- Branch `kernel/7.4-rc-explore` is at `ea2d916` (one docs commit after `27cbb06`).
+- STATUS (post-release item and upstream list) and the open items updated.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -3111,8 +3119,8 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   CIX's and Armbian's ACPI pinctrl already re-applies the bridge's pad, so `0154` is mine only); drop `0154` once CIX's full ACPI pinctrl
   support is ported.
 - RX8900 suspend-abort fix (7.3 `0149`, completed by `0160`): follow cixtech/cix-linux-main PR 114 and armbian/build
-  PR 11793, and offer `0160` to both.
-- linlon-dp plane check (7.3 `0157`): offer it to Sky1-Linux, where the code came from.
+  PR 11793 (`0160` added to PR 114 as `patches-7.3/4046`); add `0160` to PR 11793 after its Armbian edge board test.
+- linlon-dp plane check (7.3 `0157`): follow Sky1-Linux/linux-sky1 PR 51.
 - RX8900: find why its interrupt runs at about 2 per second while an alarm is pending.
 - GPU devfreq: the GPU clock reads 900 MHz under SCMI performance control, not one of its OPPs.
 - Firmware ACPI report: follow cixtech/bios#10.

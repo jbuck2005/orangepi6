@@ -222,7 +222,9 @@
       (`0157`), no unset values on three `pci-sky1` error paths (`0158`) or for an unsupported ASoC sample rate
       (`0159`), and no RTC update interrupt during a suspend (`0160`, completes `0149`). Board soak 2026-12-11:
       **200 of 200** `rtcwake` deep suspends, no aborts, HDMI good at all 20 checks, NVMe Unsafe Shutdowns flat at
-      634. 6.18 ports in `patches/6.18-untested/`. Not yet in a release.
+      634. 6.18 ports in `patches/6.18-untested/`. Not yet in a release. Upstream: `0160` added to
+      cixtech/cix-linux-main PR 114 as `patches-7.3/4046`; `0157` posted as Sky1-Linux/linux-sky1 PR 51
+      (`patches-next` 0047); `0160` for Armbian PR 11793 waits for its edge board test.
 
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto
@@ -515,7 +517,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       board test first (5 of 5 resumes).
 - [ ] RX8900 suspend-abort fix (7.3 `0149`: turn the 1 Hz update interrupt off before arming the wake-up), posted
       2026-12-09: cixtech/cix-linux-main#114 and armbian/build#11793, both open. Board-tested on an Armbian edge
-      build (2026-12-10): 30 of 30 deep suspends, 0 aborts, NVMe Unsafe Shutdowns flat.
+      build (2026-12-10): 30 of 30 deep suspends, 0 aborts, NVMe Unsafe Shutdowns flat. Follow-up 7.3 `0160`
+      (keep the update interrupt off for the whole suspend) added to cixtech/cix-linux-main PR 114 as
+      `patches-7.3/4046` on 2026-12-11; the Armbian copy waits for an edge board test.
+- [ ] linlon-dp plane check NULL pointer (7.3 `0157`), posted 2026-12-11 as Sky1-Linux/linux-sky1 PR 51
+      (`patches-next` 0047), where the code came from. CIX's own driver is not affected.
 - [ ] cixtech/cix-linux-main#110 (issue, 2026-12-07): every CodeRabbit finding on CIX-owned patches from
       armbian/build#11597 and #11761 in one list (41 items), plus the 4 fixes Armbian made to CIX code. Follow-up
       comment: a `config_node` bug in CIX's pinctrl patch 00485 (does not affect the Orange Pi 6).
