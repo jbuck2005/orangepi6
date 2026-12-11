@@ -80,7 +80,8 @@ library as .deb packages (`sudo apt install ./orangepi6-kernel-7_*_arm64.deb`, s
 
 | Release | Kernel | NPU | State |
 |---|---|---|---|
-| [v2026.12.08](../../releases/tag/v2026.12.08) | 7.3.8 and 6.18.66 LTS | 6.2.0 driver | **Latest**: kernel 7 bumped to 7.3.8 (6.18 frozen at 6.18.66), no reboot panic with a USB stick, USB back at once after a resume, no network gap after a resume, a clean NVMe shutdown on a reboot after a resume (7.3.8); what `setup.sh --prebuilt` installs; also as .deb packages |
+| [v2026.12.11](../../releases/tag/v2026.12.11) | 7.3.8 and 6.18.66 LTS | 6.2.0 driver | **Latest**: HDMI comes back after a deep suspend (7.3.8), no RTC tick aborting a suspend, the PCIe PHY's unset return fixed, quieter CIX drivers on the serial console; 6.18.66 unchanged (frozen); what `setup.sh --prebuilt` installs; also as .deb packages |
+| [v2026.12.08](../../releases/tag/v2026.12.08) | 7.3.8 and 6.18.66 LTS | 6.2.0 driver | superseded by v2026.12.11: kernel 7 bumped to 7.3.8 (6.18 frozen at 6.18.66), no reboot panic with a USB stick, USB back at once after a resume, no network gap after a resume, a clean NVMe shutdown on a reboot after a resume (7.3.8); also as .deb packages |
 | [v2026.12.07](../../releases/tag/v2026.12.07) | 7.3.7 and 6.18.66 LTS | 6.2.0 driver | superseded by v2026.12.08: deep suspend (suspend to RAM) works on both kernels, kernel hardening on both tracks (about 2.5-2.8% slower, `HARDENING=speed` gives it back), SCMI clocks kept on under ACPI, a separate test-kernel slot, checklists before every build and boot; also as .deb packages |
 | [v2026.12.02](../../releases/tag/v2026.12.02) | 7.3.7 and 6.18.66 LTS | 6.2.0 driver | superseded by v2026.12.07: new stable kernels, HDA boot panic fix, quiet empty DisplayPort port, review fixes for the patches and scripts, NPU limited to the `render` group; also as .deb packages |
 | [v2026.12.01](../../releases/tag/v2026.12.01) | 7.3.5 and 6.18.64 LTS | 6.2.0 driver | superseded by v2026.12.02: NVMe warm-reboot fix, boot fallback fix after a quick reboot, boot logger stall fix, upstream SIS_UTIL fix on 7.3.5; also as .deb packages |
@@ -100,10 +101,10 @@ and every check it makes are in [docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.m
 # 1. per track, in its own folder: build from source (kernel.org signature checked, strict patching) and package
 export KERNEL_TRACK=7 WORK=~/sky1-build-7      # then the same with KERNEL_TRACK=6.18 WORK=~/sky1-build-6.18
 scripts/setup.sh preflight && scripts/setup.sh packages && scripts/setup.sh source && scripts/setup.sh build
-scripts/package-release.sh v2026.12.08         # into $WORK/release-<track>/; NPU_DEB=0 for the 6.18 track
+scripts/package-release.sh v2026.12.11         # into $WORK/release-<track>/; NPU_DEB=0 for the 6.18 track
 # 2. combine both tracks and check every asset before upload; after publishing, check the published release
-scripts/assemble-release.sh v2026.12.08 ~/release-v2026.12.08 ~/sky1-build-7/release-7 ~/sky1-build-6.18/release-6.18
-scripts/verify-release.sh --download v2026.12.08
+scripts/assemble-release.sh v2026.12.11 ~/release-v2026.12.11 ~/sky1-build-7/release-7 ~/sky1-build-6.18/release-6.18
+scripts/verify-release.sh --download v2026.12.11
 ```
 
 `package-release.sh` refuses to package unless the track is named, the tree was built for it by `setup.sh` from the
@@ -121,9 +122,9 @@ source is the one that was built, then calls `scripts/package-deb.sh`, which wri
 The packages can also be made on their own:
 
 ```bash
-KERNEL_TRACK=7 scripts/package-deb.sh from-release v2026.12.08   # kernel-7 package from a published release tarball
-KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.12.08
-scripts/package-deb.sh npu v2026.12.08                    # NPU package (on the board, arm64)
+KERNEL_TRACK=7 scripts/package-deb.sh from-release v2026.12.11   # kernel-7 package from a published release tarball
+KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.12.11
+scripts/package-deb.sh npu v2026.12.11                    # NPU package (on the board, arm64)
 sha256sum ~/sky1-build/release/*.deb
 ```
 
@@ -214,9 +215,10 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
 Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](docs/npu.md) and [STATUS.md](STATUS.md).
 
 ## Known issues
-- **HDMI can stay dark after a deep suspend (v2026.12.08, 7.3.8):** HDMI loses hot-plug detect at the first resume.
-  Fixed on main (7.3 `0150`-`0154`, 2026-12-10) for the next release. Until then, use the console over serial or SSH
-  after a resume.
+- **HDMI could stay dark after a deep suspend (v2026.12.08 and older; fixed in v2026.12.11 on 7.3.8):** HDMI lost
+  hot-plug detect at the first resume (7.3 `0150`-`0154`). 6.18.66 is frozen and does not get the fix (untested ports
+  are in [patches/6.18-untested/](patches/6.18-untested/)); on 6.18.66, use the console over serial or SSH after a
+  resume if the monitor stays dark.
 - **Network ports missing after a warm reboot (fixed):** with Realtek's `r8125` driver, every warm reboot from the
   sky1 kernel made the firmware fail PCIe link training for both RTL8125s (`ip -br link` shows only `lo`, even on
   Armbian) until a 30 s power cut. The sky1 kernel now uses `r8169`, which doesn't do this. If you still see it
@@ -319,7 +321,7 @@ pre-flight checks, per-run records and status reports.
 - **Phase 1, GPU:** done (2026-11-18), released as v2026.11.19 and v2026.11.19.1.
 - **Phase 2, NPU:** done (2026-11-22) on an open stack (CIX's 6.2.0 driver, Arm China's open `libaipudrv` 4.1.0),
   see [docs/npu.md](docs/npu.md). Released in v2026.11.22.1, v2026.11.23, v2026.11.25, v2026.11.29 and v2026.12.01 (6.18.64) and v2026.11.24, v2026.11.25, v2026.11.29 and v2026.12.01 (7.3.5), and in
-  v2026.12.02 and v2026.12.07 (6.18.66 and 7.3.7) and v2026.12.08 (6.18.66 and 7.3.8; `/dev/aipu` limited to the
+  v2026.12.02 and v2026.12.07 (6.18.66 and 7.3.7) and v2026.12.08 and v2026.12.11 (6.18.66 and 7.3.8; `/dev/aipu` limited to the
   `render` group).
 - **Kernel 7:** 7.3.5 merged as an optional track on 2026-11-22 (pre-release v2026.11.22), proven on the board and
   made the default on 2026-11-24 in v2026.11.24 (CPU gap fixed, NPU driver 6.2.0). 6.18.64 LTS stays available.
@@ -334,6 +336,9 @@ pre-flight checks, per-run records and status reports.
 - **USB and resume fixes, 7.3.8 (2026-12-07, released in v2026.12.08):** the USB reboot panic, the xHCI resume
   timeouts and USB host re-init, the post-resume network gap and the NVMe shutdown after a resume; kernel 7 bumped to
   7.3.8; 6.18 frozen at 6.18.66.
+- **Display after resume, PHY and RTC fixes (2026-12-09 to 2026-12-10, released in v2026.12.11):** HDMI back after a
+  deep suspend, the PCIe PHY unset return, the RX8900 suspend abort and quieter CIX drivers, all on 7.3.8; the
+  release path ready for the mainline 7.4 tag.
 - **Open:** NPU classification checked against ImageNet labels and more hub models;
   the USB-C DP output; auto power-on
   after a power cut (firmware). The full list is at the end of [HISTORY.md](HISTORY.md#open-items).
