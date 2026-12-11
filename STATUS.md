@@ -209,7 +209,7 @@
       the Armbian edge port (`cix-7.3` 4036-4039) passed its board test at 20:09 UTC, judged from the board's
       readings: without it one suspend lost the picture; with it the picture was back about 1 s after waking, 5 of 5
       resumes, no errors. Posted 2026-12-10 about 20:27 UTC as cixtech/cix-linux-main PR 115 (4042-4045) and
-      armbian/build PR 11810 (4036-4039), both open.
+      armbian/build PR 11810 (4036-4039), both open; PR 11810 approved by EvilOlaf on 2026-12-11.
 - [x] Released in v2026.12.11 (7.3.8 with `0147`-`0154`; 6.18.66 unchanged), published 2026-12-11 00:23 UTC
       (2026-12-10 7:23 PM Ottawa), marked latest; tag on `8a7f5ce`, SHA256SUMS `37b659a...`, verified with `scripts/verify-release.sh --download`.
       Release board test of 7.3.8 (2026-12-10): checks all good, 10 of 10 deep suspends with the ACPI pads restored and
@@ -511,7 +511,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       (2026-12-10): no "Invalid Phy Config", 6 PCIe links, 2 of 2 deep suspends.
 - [ ] Display after resume (7.3 `0150`-`0153`; `0154` is mine only, since CIX's ACPI pinctrl already re-applies the
       bridge's pad), posted 2026-12-10 about 20:27 UTC: cixtech/cix-linux-main PR 115 (4042-4045) and armbian/build
-      PR 11810 (4036-4039), both open. The Armbian edge build passed its board test first (5 of 5 resumes).
+      PR 11810 (4036-4039), both open; PR 11810 approved by EvilOlaf on 2026-12-11. The Armbian edge build passed its
+      board test first (5 of 5 resumes).
 - [ ] RX8900 suspend-abort fix (7.3 `0149`: turn the 1 Hz update interrupt off before arming the wake-up), posted
       2026-12-09: cixtech/cix-linux-main#114 and armbian/build#11793, both open. Board-tested on an Armbian edge
       build (2026-12-10): 30 of 30 deep suspends, 0 aborts, NVMe Unsafe Shutdowns flat.
