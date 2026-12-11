@@ -201,7 +201,7 @@ verify_links() {  # $1 = unpacked initrd root
     [ -e "$n/device" ] || continue
     # Under the sky1 kernel (r8125) the pin is supposed to apply; only check r8169 ports.
     [ "$(basename "$(readlink -f "$n/device/driver")")" = r8169 ] || continue
-    ! udevadm test-builtin net_setup_link "$n" 2>&1 | grep -q '10-sky1-' || die "${n##*/}: sky1 .link applies under Armbian"
+    ! udevadm test-builtin net_setup_link "$n" 2>&1 | grep >/dev/null '10-sky1-' || die "${n##*/}: sky1 .link applies under Armbian"
   done
   ok "$cnt NIC MAC pin(s) in initrd, inert under Armbian's r8169"
 }
@@ -237,7 +237,7 @@ verify() {
   cmp -s "$BOOTDIR/$DTB_NAME" "$SRC/arch/arm64/boot/dts/cix/$DTB_NAME" || die "DTB missing or stale"
   local D; D=$(dtc -q -I dtb -O dts "$BOOTDIR/$DTB_NAME") || die "dtc cannot read DTB"
   grep -q 'model = "Orange Pi 6";' <<<"$D" || die "DTB model is not Orange Pi 6"
-  for n in 0a070000 0a0d0000; do grep -A40 "pcie@$n {" <<<"$D" | grep -m1 'status =' | grep -q disabled || die "pcie@$n not disabled in DTB"; done
+  for n in 0a070000 0a0d0000; do grep -A40 "pcie@$n {" <<<"$D" | grep -m1 'status =' | grep >/dev/null disabled || die "pcie@$n not disabled in DTB"; done
   ok "DTB is the non-Plus Orange Pi 6 (unused PCIe ports disabled)"
   [ -s "$BOOTDIR/initrd.img" ] || die "initrd missing"
   local L; L=$(lsinitramfs "$BOOTDIR/initrd.img")
@@ -281,7 +281,7 @@ verify() {
       SKY1_KMSG=/dev/null SKY1_DMESG="echo $1" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" "${@:2}"
   }
   st_area 8192 "$SID"; st_run sky1-selftest-dmesg dump
-  if ! dd if="$S/dev/t0" bs=4096 skip=3 count=3 status=none | tr -d '\000' | grep -q 'sky1-selftest-dmesg'; then
+  if ! dd if="$S/dev/t0" bs=4096 skip=3 count=3 status=none | tr -d '\000' | grep >/dev/null 'sky1-selftest-dmesg'; then
     rm -rf "$S" "$T"; die "initrd's boot logger, run with the initrd's own tools, wrote nothing"
   fi
   [ "$(head -c 8192 "$S/dev/t0" | tr -d '\000' | wc -c)" -eq 0 ] || { rm -rf "$S" "$T"; die "initrd's boot logger wrote outside its area"; }
@@ -298,7 +298,7 @@ verify() {
   if ! timeout 20 env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$S/conf" SKY1_TMP="$S/tmp" \
       SKY1_BOOTLOG_STOP="$S/stop" SKY1_SYSBLOCK="$S/sys" SKY1_DEVDIR="$S/dev" SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" \
       SKY1_KMSG=/dev/null SKY1_DMESG="echo sky1-selftest-far" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" dump \
-    || ! tail -c 65536 "$S/dev/t0" | tr -d '\000' | grep -q 'sky1-selftest-far'; then
+    || ! tail -c 65536 "$S/dev/t0" | tr -d '\000' | grep >/dev/null 'sky1-selftest-far'; then
     rm -rf "$S" "$T"; die "initrd's boot logger cannot write 1 TiB into a disk within 20 s (dd does not seek)"
   fi
   ok "initrd's boot logger works with the initrd's own seeking dd (self-test, near and 1 TiB in), and only where its header is"
@@ -531,11 +531,11 @@ check_default_cfg() {  # $1 = grub.cfg
   [ "$(grep -c "menuentry \"$DEFAULT_ENTRY\"" "$cfg")" -eq 1 ] || die "default entry missing or duplicated"
   grep -q "set default=\"$DEFAULT_ENTRY\"" "$cfg" || die "default selection missing"
   grep -q 'set sky1_failed=1' "$cfg" || die "fallback logic missing"
-  grep -A4 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep -q 'save_env sky1_pending' || die "entry does not set sky1_pending"
-  grep -A8 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep -q 'sky1test=default' || die "entry lacks sky1test=default"
-  grep -A8 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep -q 'panic=10' || die "entry would not reboot on panic"
-  grep -A16 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep -q "if linux $BOOTDIR/vmlinuz " || die "entry does not check that the kernel loads"
-  grep -A16 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep -q 'configfile ' || die "entry has no way to Armbian when the kernel cannot be loaded"
+  grep -A4 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep >/dev/null 'save_env sky1_pending' || die "entry does not set sky1_pending"
+  grep -A8 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep >/dev/null 'sky1test=default' || die "entry lacks sky1test=default"
+  grep -A8 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep >/dev/null 'panic=10' || die "entry would not reboot on panic"
+  grep -A16 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep >/dev/null "if linux $BOOTDIR/vmlinuz " || die "entry does not check that the kernel loads"
+  grep -A16 "menuentry \"$DEFAULT_ENTRY\"" "$cfg" | grep >/dev/null 'configfile ' || die "entry has no way to Armbian when the kernel cannot be loaded"
   grep -q 'set fallback=0' "$cfg" || die "GRUB fallback entry not set"
   local which="generated grub.cfg"; [ "$cfg" = /boot/grub/grub.cfg ] && which="installed /boot/grub/grub.cfg"
   ok "$which: '$DEFAULT_ENTRY' is the default, Armbian is entry 0 and the fallback, syntax OK"
@@ -556,7 +556,7 @@ make_default() {
   put 644 "$tmpcfg" /boot/grub/grub.cfg; rm -f "$tmpcfg"; flush_fs /boot/grub/grub.cfg
   check_default_cfg /boot/grub/grub.cfg
   genv unset sky1_failed sky1_pending
-  ! grub-editenv list | grep -qE '^sky1_(failed|pending)=' || die "fallback state not cleared"
+  ! grub-editenv list | grep >/dev/null -E '^sky1_(failed|pending)=' || die "fallback state not cleared"
   ok "sky1 is the default boot; Armbian takes over automatically if a sky1 boot never comes up"
 }
 
@@ -623,13 +623,13 @@ check_grub_cfg() {  # $1 = grub.cfg to check, $2 = mode
   [ "$(grep -c "menuentry \"$ENTRY_PREFIX" "$cfg")" -eq 1 ] || die "more than one test entry"
   grep -qE '^GRUB_DEFAULT=0$' /etc/default/grub || die "GRUB_DEFAULT is not 0"
   grep -q 'next_entry' "$cfg" || die "grub.cfg lacks next_entry (no one-shot support)"
-  grep -A3 "menuentry \"$entry\"" "$cfg" | grep -q 'save_env sky1_picked' || die "test entry lacks the sky1_picked marker"
+  grep -A3 "menuentry \"$entry\"" "$cfg" | grep >/dev/null 'save_env sky1_picked' || die "test entry lacks the sky1_picked marker"
   # the hardening options' page shuffling is only active with this parameter (docs/HARDENING.md)
-  grep -A20 "menuentry \"$entry\"" "$cfg" | grep -q 'page_alloc.shuffle=' || die "test entry lacks its page_alloc.shuffle= switch"
+  grep -A20 "menuentry \"$entry\"" "$cfg" | grep >/dev/null 'page_alloc.shuffle=' || die "test entry lacks its page_alloc.shuffle= switch"
   ! grep -E "^menuentry 'Armbian.*sky1" "$cfg" >/dev/null || die "10_linux generated Armbian entries for the sky1 kernel"
   if [ "$2" = dt ]; then
-    grep -A20 "menuentry \"$entry\"" "$cfg" | grep -q "devicetree $BOOTDIR/$DTB_NAME" || die "dt entry lacks devicetree line"
-    grep -A20 "menuentry \"$entry\"" "$cfg" | grep -q 'acpi=off' || die "dt entry lacks acpi=off"
+    grep -A20 "menuentry \"$entry\"" "$cfg" | grep >/dev/null "devicetree $BOOTDIR/$DTB_NAME" || die "dt entry lacks devicetree line"
+    grep -A20 "menuentry \"$entry\"" "$cfg" | grep >/dev/null 'acpi=off' || die "dt entry lacks acpi=off"
   fi
   ok "grub.cfg: Armbian is entry 0, one test entry ($2), syntax OK"
 }
@@ -733,7 +733,7 @@ disarm() {
 # snippet is installed and the last default boot did not fail (sky1_failed), Armbian (entry 0) otherwise.
 default_boot_name() {
   if [ -f "$DEFAULT_SNIPPET" ] && grep -q "menuentry \"$DEFAULT_ENTRY\"" "${SKY1_GRUB_CFG:-/boot/grub/grub.cfg}" 2>/dev/null \
-     && ! grub-editenv list 2>/dev/null | grep -qx 'sky1_failed=1'; then
+     && ! grub-editenv list 2>/dev/null | grep >/dev/null -x 'sky1_failed=1'; then
     echo "'$DEFAULT_ENTRY' (falls back to Armbian if it never comes up)"
   else
     echo "Armbian (entry 0)"
@@ -752,7 +752,7 @@ case "${1:-}" in
   unstage-test) unstage_test ;;
   bootlog)
     echo "== GRUB markers: $(grub-editenv list | grep -E '^sky1_(picked|stage|pending|failed)=' | tr '\n' ' ' || true)"
-    grub-editenv list | grep -q '^sky1_picked=' || echo "   (none: GRUB has not booted the test entry since arming)"
+    grub-editenv list | grep >/dev/null '^sky1_picked=' || echo "   (none: GRUB has not booted the test entry since arming)"
     "$REPO/scripts/bootlog-area.sh" read "$BOOTLOG_CONF" ;;
   *) echo "usage: $0 stage|verify|arm dt|arm acpi|disarm|default|undefault|prune|unstage-test|bootlog"; exit 2 ;;
 esac

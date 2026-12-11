@@ -151,7 +151,9 @@ packages() {
   mkdir -p "$WORK"
   printf '# system toolchain (setup.sh)\nexport CC=gcc\nexport HOSTCC=gcc\n' > "$WORK/env.sh"
   env_mode
-  ok "$WORK/env.sh (system gcc $(gcc -dumpversion))"
+  # --prebuilt installs no compiler, so gcc can be missing: say so instead of "gcc: command not found"
+  local cc; cc=$(gcc -dumpversion 2>/dev/null) || cc="not installed; only a source build needs it"
+  ok "$WORK/env.sh (system gcc: $cc)"
 }
 
 fetch() {

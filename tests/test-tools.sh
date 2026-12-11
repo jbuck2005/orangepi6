@@ -38,7 +38,7 @@ printf '{"type":"homeassistant","url":"http://ha.invalid:8123","entity":"switch.
 pc() { PATH=$T/bin:$PATH CURL_LOG=$T/curl.log bash "$TOOLS/plug-powercycle.sh" "$@"; }
 : > "$T/curl.log"; expect_ok "a normal cycle" pc "$T/plug.json"
 [ "$(grep -c '^ARGS .*switch/turn_off' "$T/curl.log")" = 1 ] && [ "$(grep -c '^ARGS .*switch/turn_on' "$T/curl.log")" = 1 ] && pass "  off once, on once" || fail "calls: $(grep ^ARGS "$T/curl.log")"
-! grep '^ARGS' "$T/curl.log" | grep -q 's3cret-token-value' && pass "the token is in no curl command line" || fail "token on the command line"
+! grep '^ARGS' "$T/curl.log" | grep >/dev/null 's3cret-token-value' && pass "the token is in no curl command line" || fail "token on the command line"
 grep -q '^STDIN Authorization: Bearer s3cret-token-value$' "$T/curl.log" && grep -q '^ARGS .*-H @-' "$T/curl.log" && pass "  curl gets the header on stdin (-H @-)" || fail "header not on stdin"
 # killed during the off period: the plug must be turned back on
 printf '{"type":"homeassistant","url":"http://ha.invalid:8123","entity":"switch.board","token_file":"%s","offSeconds":%s}\n' "$T/token" 60 > "$T/plug60.json"
@@ -66,7 +66,7 @@ expect_fail "  and 19 s" "20 s or more" rcs 3 19 clean --quick
 expect_fail "20 s with --quick passes the floor" "run with sudo|sky1 default boot|sky1-grubenv missing" rcs 3 20 --quick
 expect_fail "120 s passes without --quick" "run with sudo|sky1 default boot|sky1-grubenv missing" rcs 3 120
 [ ! -f "$T/rc.conf" ] && pass "none of these started a cycle" || fail "a cycle state was written"
-{ bash "$RC" 2>/dev/null || true; } | grep -q 'Stopping a cycle' && pass "the help says how to stop a cycle" || fail "help lacks the stop instructions"
+{ bash "$RC" 2>/dev/null || true; } | grep >/dev/null 'Stopping a cycle' && pass "the help says how to stop a cycle" || fail "help lacks the stop instructions"
 
 echo "-- plug-watch.ps1 reads the documented token_file"
 PW=$TOOLS/plug-watch.ps1
@@ -83,11 +83,11 @@ printf '#!/bin/sh\nexit 1\n' > "$T/gbin/dmesg"; cp "$T/gbin/dmesg" "$T/gbin/sudo
 printf '#!/bin/sh\necho "stand-in: $2"\n' > "$T/gbin/timeout"; chmod +x "$T/gbin/"*
 PATH=$T/gbin:$PATH OUT=$T/gpu.txt bash "$SRC_REPO/scripts/gpu-test.sh" > "$T/gpu.out" 2>&1; rc=$?
 [ "$rc" != 0 ] && pass "exit status is not 0 when the kernel log could not be read" || fail "gpu-test.sh exit 0 without the kernel log"
-grep -A1 '^== GPU-related kernel errors' "$T/gpu.txt" | grep -q 'NOT CHECKED' && pass "  the errors section says NOT CHECKED, not nothing" || fail "silent: $(cat "$T/gpu.out")"
+grep -A1 '^== GPU-related kernel errors' "$T/gpu.txt" | grep >/dev/null 'NOT CHECKED' && pass "  the errors section says NOT CHECKED, not nothing" || fail "silent: $(cat "$T/gpu.out")"
 grep -q 'kernel errors are NOT checked' "$T/gpu.out" && pass "  and it says how to give it root for that part" || fail "no hint"
 printf '#!/bin/sh\ncase "$*" in *--level*) ;; *) echo "panthor 15000000.gpu: [drm] Initialized";; esac\n' > "$T/gbin/dmesg"
 PATH=$T/gbin:$PATH OUT=$T/gpu.txt bash "$SRC_REPO/scripts/gpu-test.sh" > "$T/gpu.out" 2>&1; rc=$?
-[ "$rc" = 0 ] && grep -A1 '^== GPU-related kernel errors' "$T/gpu.txt" | grep -qx 'none' && pass "with the kernel log readable and no errors it says 'none' and exits 0" || fail "readable case: rc=$rc"
+[ "$rc" = 0 ] && grep -A1 '^== GPU-related kernel errors' "$T/gpu.txt" | grep >/dev/null -x 'none' && pass "with the kernel log readable and no errors it says 'none' and exits 0" || fail "readable case: rc=$rc"
 
 echo "-- orangepi6-install (the .deb's wrapper for install.sh)"
 W=$SRC_REPO/packaging/kernel/orangepi6-install

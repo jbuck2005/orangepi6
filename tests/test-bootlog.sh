@@ -50,7 +50,7 @@ bl() { env -i PATH="${BPATH:-$PATH}" SKY1_BOOTLOG_CONF="$T/conf" SKY1_TMP="$T/tm
   SKY1_DMESG="echo bootlog-test-$1" "${@:2}"; }
 check() { local n=$1; shift; if "$@"; then pass "$n"; else fail "$n"; fi; }
 not() { ! "$@" >/dev/null 2>&1; }
-at_area() { tail -c $((65536 - 4096)) "$DISK" | tr -d '\000' | grep -q "$1"; }   # the log: after the header block
+at_area() { tail -c $((65536 - 4096)) "$DISK" | tr -d '\000' | grep >/dev/null "$1"; }   # the log: after the header block
 header_kept() { [ "$(tail -c 65536 "$DISK" | head -c 4096 | tr -d '\000')" = "SKY1BOOTLOG-AREA ${1:-$ID}" ]; }
 # the disk's first 64 KiB and the 64 KiB just before the area are still zero (the sparse rest is not read)
 nothing_before() {
@@ -183,7 +183,7 @@ else
     # a dump by the boot logger with this conf, then read it back from the raw disk
     env -i PATH="$PATH" SKY1_BOOTLOG_CONF="$C" SKY1_TMP="$T/tmp" SKY1_KMSG="$T/kmsg" SKY1_SYSBLOCK="$S2" SKY1_BOOTLOG_STOP="$T/stop2" \
       SKY1_BUSYBOX=/nonexistent SKY1_DMESG="echo bootlog-test-ext4" "$SH" "$BL" dump 2>/dev/null
-    check "the boot logger writes into the area, read shows it" bash -c "SKY1_SYSBLOCK='$S2' bash '$BA' read '$C' | grep -q bootlog-test-ext4"
+    check "the boot logger writes into the area, read shows it" bash -c "SKY1_SYSBLOCK='$S2' bash '$BA' read '$C' | grep >/dev/null bootlog-test-ext4"
     expect_ok "  and prove still passes (the header was not written over)" ba prove "$C" "$F"
     # the header is lost (an initrd from before the header existed wrote its log there): new id, same blocks
     chattr -i "$F" 2>/dev/null; dd if=/dev/zero of="$F" bs=4096 count=1 conv=notrunc,fsync status=none

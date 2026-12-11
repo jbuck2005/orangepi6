@@ -69,7 +69,7 @@ if [ "${NPU_DEB:-1}" = 1 ]; then "$REPO/scripts/package-deb.sh" npu "$TAG" "$OUT
 
 echo "== patched source"
 P=$OUT/src; mkdir -p "$P"
-tar -C "$P" -xf "$WORK/linux-$KV.tar.xz"
+guard_unpack_kernel "$WORK/linux-$KSRC.tar.xz" "$P" || guard_die "cannot unpack $WORK/linux-$KSRC.tar.xz"
 ( cd "$P/linux-$KV"
   apply_sky1_patches "$WORK/linux-sky1" "$OUT/patch.log" >/dev/null || guard_die "the patches no longer apply (see $OUT/patch.log)"
   cp "$REPO/dts/sky1-orangepi-6.dts" arch/arm64/boot/dts/cix/

@@ -8,9 +8,27 @@ for t in 7 6.18; do
   [[ "$(cf $t SKY1_COMMIT)" =~ ^[0-9a-f]{40}$ ]] && pass "$t: SKY1_COMMIT is a full 40-hex commit" || fail "$t: SKY1_COMMIT is '$(cf $t SKY1_COMMIT)'"
 done
 [ "$(cf 7 KERNEL_SIGNING_KEY)" = 647F28654894E3BD457199BE38DBBDC86092693E ] && pass "the kernel.org signing key is pinned by fingerprint" || fail "KERNEL_SIGNING_KEY"
+# which tarball and which key: a stable release (X.Y.Z) is Greg Kroah-Hartman's linux-X.Y.Z, a mainline release
+# (KV=X.Y.0) is Linus Torvalds' linux-X.Y
+for t in 7 6.18; do
+  kv=$(cf $t KV)
+  if [[ "$kv" =~ ^([0-9]+\.[0-9]+)\.0$ ]]; then want="${BASH_REMATCH[1]} $(cf $t KERNEL_MAINLINE_SIGNING_KEY) torvalds@kernel.org" what=mainline
+  else want="$kv $(cf $t KERNEL_SIGNING_KEY) gregkh@kernel.org" what=stable; fi
+  [ "$(cf $t KSRC) $(cf $t KSRC_KEY) $(cf $t KSRC_SIGNER)" = "$want" ] \
+    && pass "$t: $what $kv: tarball linux-$(cf $t KSRC), key $(cf $t KSRC_SIGNER)" || fail "$t: KSRC $(cf $t KSRC) $(cf $t KSRC_KEY)"
+done
+[ "$(cf 7 KERNEL_MAINLINE_SIGNING_KEY)" = ABAF11C65A2970B130ABE3C479BE3E4300411886 ] && pass "Linus Torvalds' key is pinned by fingerprint" || fail "KERNEL_MAINLINE_SIGNING_KEY"
+make_repo
+sed -i 's/^    KV=7\.[0-9.]*  /    KV=7.4.0  /' "$R/kernel.conf"
+cr() { KERNEL_TRACK=$1 WORK=/nonexistent bash -c ". '$R/kernel.conf' && echo \"\$$2\""; }
+[ "$(cr 7 KV)" = 7.4.0 ] || fail "test setup: KV is $(cr 7 KV)"
+[ "$(cr 7 KSRC) $(cr 7 KSRC_KEY) $(cr 7 KSRC_SIGNER)" = "7.4 ABAF11C65A2970B130ABE3C479BE3E4300411886 torvalds@kernel.org" ] \
+  && pass "mainline 7.4.0: tarball linux-7.4, Linus Torvalds' key, only his" || fail "7.4.0: $(cr 7 KSRC) $(cr 7 KSRC_KEY) $(cr 7 KSRC_SIGNER)"
+sed -i 's/^    KV=7\.4\.0  /    KV=7.4.10 /' "$R/kernel.conf"
+[ "$(cr 7 KSRC) $(cr 7 KSRC_SIGNER)" = "7.4.10 gregkh@kernel.org" ] && pass "7.4.10 is a stable release (not mistaken for X.Y.0)" || fail "7.4.10: $(cr 7 KSRC)"
 grep -q '\[ "\$(git -C linux-sky1 rev-parse HEAD)" = "\$SKY1_COMMIT" \]' "$F" && ! grep -q '"\$SKY1_COMMIT"\*' "$F" \
   && pass "02-fetch-patch.sh compares the commit exactly, not by prefix" || fail "commit compared by prefix"
-! grep -q 'Good signature from' "$F" && grep -q 'LC_ALL=C gpg --status-fd 1 --verify' "$F" && grep -q 'guard_check_sig "\$SIG" "\$KERNEL_SIGNING_KEY"' "$F" \
+! grep -q 'Good signature from' "$F" && grep -q 'LC_ALL=C gpg --status-fd 1 --verify' "$F" && grep -q 'guard_check_sig "\$SIG" "\$KSRC_KEY"' "$F" \
   && pass "the signature is judged from gpg's status output, not from the signer's name" || fail "signature check"
 
 # guard_check_sig on gpg status text
@@ -65,6 +83,6 @@ CURL_RC=18 expect_fail "a download that fails part way stops the script" "downlo
 [ -z "$(ls -A "$T/dl")" ] && pass "  and leaves neither the file nor a partial one" || fail "left behind: $(ls -A "$T/dl")"
 expect_ok "a finished download" gf
 [ "$(ls -A "$T/dl")" = x.tar.xz ] && pass "  is renamed to its final name" || fail "after success: $(ls -A "$T/dl")"
-grep -q 'guard_fetch .*linux-\$KV.tar.xz' "$F" && ! grep -q 'curl -fsSLO' "$F" && pass "02-fetch-patch.sh downloads through guard_fetch" || fail "direct curl -O left"
+grep -q 'guard_fetch .*linux-\$KSRC.tar.xz' "$F" && ! grep -q 'curl -fsSLO' "$F" && pass "02-fetch-patch.sh downloads through guard_fetch" || fail "direct curl -O left"
 grep -q 'delete it to download it afresh' "$F" && pass "a bad signature says that deleting the tarball forces a fresh download" || fail "no hint on a bad signature"
 done_testing

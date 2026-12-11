@@ -30,6 +30,8 @@ commit_repo() { git -C "$R" add -A && git -C "$R" -c user.name=t -c user.email=t
 
 # KV for a track, from the real kernel.conf
 kv_of() { KERNEL_TRACK=$1 WORK=/nonexistent bash -c ". '$SRC_REPO/kernel.conf' && echo \$KV"; }
+# the version in that track's kernel.org tarball name (KSRC: X.Y for a mainline X.Y.0 release, else KV)
+ks_of() { KERNEL_TRACK=$1 WORK=/nonexistent bash -c ". '$SRC_REPO/kernel.conf' && echo \$KSRC"; }
 
 # the neutral builder identity a release Image must carry (kernel.conf)
 builder() { KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$SRC_REPO/kernel.conf' && echo \$BUILD_USER@\$BUILD_HOST"; }

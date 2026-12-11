@@ -3,6 +3,9 @@
 A short summary of the full-load crash on one standard Orange Pi 6 (CIX P1 / CD8180), for a warranty or return
 claim. The full investigation, with every test set, is in [CRASH-ANALYSIS.md](CRASH-ANALYSIS.md).
 
+**Update 2026-12-10:** I am not pursuing a return claim. The board stays in use on firmware 20261118, and this page
+stays as a short summary of the fault on firmware 20261019.
+
 ## Update 2026-11-29: firmware 20261118
 
 After this evidence was gathered, Orange Pi published firmware `opi6_bios_image_20261118`
@@ -10,7 +13,7 @@ After this evidence was gathered, Orange Pi published firmware `opi6_bios_image_
 clock and no caps**, on both kernel tracks (23 on 7.3.5, 5 on 6.18.64; CPU at most 66 C), where firmware 20261019
 failed 2 to 5 of every 5 runs. So the new firmware appears to fix the fault. Not yet confirmed: no A-B-A swap
 (back to 20261019 to see the failures return, then 20261118 again) has been done. Details:
-[CRASH-ANALYSIS.md](CRASH-ANALYSIS.md#firmware-20261118-2026-112829).
+[CRASH-ANALYSIS.md](CRASH-ANALYSIS.md#firmware-20261118-2026-11-2829).
 
 Everything below is unchanged and was recorded on firmware 20261019, the latest firmware at the time.
 

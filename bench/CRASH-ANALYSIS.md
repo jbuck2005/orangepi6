@@ -1,13 +1,13 @@
 # Failure analysis: corruption crashes under full-chip load (2026-11-24)
 
 Status: **appears fixed by firmware `opi6_bios_image_20261118`** (28 of 28 uncapped runs clean on both kernels,
-[below](#firmware-20261118-2026-112829)); an A-B-A firmware swap is still to do. On firmware 20261019:
+[below](#firmware-20261118-2026-11-2829)); an A-B-A firmware swap is still to do. On firmware 20261019:
 reproducible in about 1 to 3 minutes. Avoided by capping one big A720 pair, cpu10-11
 (policy10, rated 2.5 GHz), at 2.4 GHz with every other core at full speed:
 `echo 2400000 | sudo tee /sys/devices/system/cpu/cpu{10,11}/cpufreq/scaling_max_freq` (until the next boot; same on
 both kernel tracks). See [Weak-core hunt](#weak-core-hunt-and-clock-steps-2026-11-27-evening). Earlier workarounds:
 every core at 2.2 GHz (until 2026-11-27), then the four big cores at 2.2 GHz (2026-11-27 to 2026-11-28).
-A short evidence summary, for a return claim: [RMA-EVIDENCE.md](RMA-EVIDENCE.md).
+A short evidence summary: [RMA-EVIDENCE.md](RMA-EVIDENCE.md).
 
 ## Symptom
 

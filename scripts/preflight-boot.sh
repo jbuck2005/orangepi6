@@ -153,7 +153,7 @@ pf_section "what GRUB boots next"
 if command -v grub-script-check >/dev/null; then
   if grub-script-check "$CFG" >/dev/null 2>&1; then pf PASS "grub.cfg syntax (grub-script-check)"; else pf FAIL "grub-script-check rejects $CFG"; fi
 else pf INFO "grub-script-check not installed; grub.cfg syntax not checked"; fi
-if [ -f "$ENV_FILE" ] && head -c 24 "$ENV_FILE" | grep -q '^# GRUB Environment Block'; then
+if [ -f "$ENV_FILE" ] && head -c 24 "$ENV_FILE" | grep >/dev/null '^# GRUB Environment Block'; then
   sz=$(stat -c %s "$ENV_FILE")
   [ "$sz" = 1024 ] && pf PASS "grubenv is a 1024-byte GRUB environment block" || pf FAIL "grubenv is $sz bytes, not 1024 (GRUB may ignore it)"
 else pf FAIL "grubenv $ENV_FILE missing or not a GRUB environment block"; fi
@@ -237,7 +237,7 @@ elif [ -n "$DTB" ]; then
   DFILE=$(resolve "$DTB" "$UUID") || DFILE=""
   if [ "${DTB##*/}" != sky1-orangepi-6.dtb ]; then pf FAIL "device tree ${DTB##*/} is not sky1-orangepi-6.dtb"
   elif [ -z "$DFILE" ] || [ ! -s "$DFILE" ]; then pf FAIL "device tree $DTB missing"
-  elif command -v dtc >/dev/null && ! dtc -q -I dtb -O dts "$DFILE" 2>/dev/null | grep -q 'model = "Orange Pi 6";'; then pf FAIL "device tree $DFILE does not say model \"Orange Pi 6\""
+  elif command -v dtc >/dev/null && ! dtc -q -I dtb -O dts "$DFILE" 2>/dev/null | grep >/dev/null 'model = "Orange Pi 6";'; then pf FAIL "device tree $DFILE does not say model \"Orange Pi 6\""
   else pf PASS "device tree $DTB (non-Plus)"; fi
   [ "$(pf_param_value "$ARGS" acpi)" = off ] && pf PASS "acpi=off with the device tree" || pf FAIL "device tree loaded without acpi=off: the kernel would mix ACPI and DT"
 else

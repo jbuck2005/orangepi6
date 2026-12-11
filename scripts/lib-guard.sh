@@ -195,6 +195,17 @@ guard_check_sig() {  # $1 = status text, $2 = pinned primary-key fingerprint (40
   [ "${primary^^}" = "$want" ]
 }
 
+# guard_unpack_kernel <tarball> <dir>: unpack the kernel.org tarball (kernel.conf: linux-$KSRC.tar.xz) into <dir>
+# as <dir>/linux-$KV. A mainline release (KV=X.Y.0) unpacks to linux-X.Y/ and is renamed; a stable one is already
+# linux-$KV. Any old linux-$KV or linux-$KSRC in <dir> is removed first.
+guard_unpack_kernel() {
+  local tb=$1 d=$2
+  rm -rf "${d:?}/linux-$KV" "${d:?}/linux-$KSRC"
+  tar xf "$tb" -C "$d" || return 1
+  [ -d "$d/linux-$KSRC" ] || { echo "$tb did not unpack to linux-$KSRC/" >&2; return 1; }
+  [ "$KSRC" = "$KV" ] || mv "$d/linux-$KSRC" "$d/linux-$KV"
+}
+
 # Releases, packages and the default boot carry release kernels only, never a SKY1_TEST=1 one.
 guard_no_test_kernel() {  # $1 = what is being done
   [ "${SKY1_TEST:-0}" = 0 ] || guard_die "$1 with SKY1_TEST=1: a test kernel ($KV$LOCALVER) is only ever booted once (install.sh arm), never released or made the default"

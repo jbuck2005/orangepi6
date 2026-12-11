@@ -11,9 +11,12 @@ TAG=v2026.12.02
 mkpatch() {  # $1 = file to write, $2 = name: a patch that adds the file <name>.c
   printf -- 'diff --git a/%s.c b/%s.c\nnew file mode 100644\n--- /dev/null\n+++ b/%s.c\n@@ -0,0 +1 @@\n+int %s;\n' "$2" "$2" "$2" "$2" > "$1"
 }
-rm -rf "$R/patches/7.3" "$R/patches/6.18.66"; mkdir -p "$R/patches/7.3" "$R/patches/6.18.66/post"
-mkpatch "$R/patches/7.3/0001-seven.patch" seven
-mkpatch "$R/patches/6.18.66/post/0001-post.patch" post618
+# the folders as kernel.conf names them, so this test follows a move of either track to a new kernel version
+P7=$(KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$R/kernel.conf' && echo \$LOCAL_PATCHES")
+P618=$(KERNEL_TRACK=6.18 WORK=/nonexistent bash -c ". '$R/kernel.conf' && echo \$SKY1_REFRESHED")
+rm -rf "${R:?}/$P7" "${R:?}/$P618"; mkdir -p "$R/$P7" "$R/$P618/post"
+mkpatch "$R/$P7/0001-seven.patch" seven
+mkpatch "$R/$P618/post/0001-post.patch" post618
 commit_repo "stub patches"
 
 # stub make: only what package-release.sh calls (modules_install)
@@ -31,13 +34,16 @@ chmod +x "$T/bin/make"; export PATH=$T/bin:$PATH
 
 # build_track <work> <track>: the stand-in kernel.org tarball, a patched + stamped tree, a recorded build
 build_track() {
-  local w=$1 t=$2 kv; kv=$(kv_of "$t"); local L=linux-$kv
+  # KV and the tarball's name (KSRC: linux-X.Y for a mainline X.Y.0) from the repository under test
+  local w=$1 t=$2 kv ks; read -r kv ks < <(KERNEL_TRACK=$t WORK=/nonexistent bash -c ". '$R/kernel.conf' && echo \$KV \$KSRC")
+  local L=linux-$kv
   mkdir -p "$w/x/$L/arch/arm64/boot/dts/cix" "$w/x/$L/drivers/gpu/drm/panthor" "$w/x/$L/drivers/net/ethernet/realtek/r8125"
   IFS=. read -r a b c <<<"$kv"
   printf 'VERSION = %s\nPATCHLEVEL = %s\nSUBLEVEL = %s\n' "$a" "$b" "$c" > "$w/x/$L/Makefile"
   echo "int x;" > "$w/x/$L/hello.c"; : > "$w/x/$L/arch/arm64/boot/dts/cix/Makefile"
   echo p > "$w/x/$L/drivers/gpu/drm/panthor/panthor_device.c"; echo r > "$w/x/$L/drivers/net/ethernet/realtek/r8125/r8125_n.c"
-  tar -C "$w/x" -cJf "$w/$L.tar.xz" "$L"; mv "$w/x/$L" "$w/$L"; rmdir "$w/x"
+  [ "$ks" = "$kv" ] || mv "$w/x/$L" "$w/x/linux-$ks"
+  tar -C "$w/x" -cJf "$w/linux-$ks.tar.xz" "linux-$ks"; mv "$w/x/linux-$ks" "$w/$L"; rmdir "$w/x"
   make_linux_sky1 "$w"; mkpatch "$w/linux-sky1/patches/0001-sky1.patch" sky1
   git -C "$w/linux-sky1" add -A; git -C "$w/linux-sky1" -c user.name=t -c user.email=t@t commit -qm p
   printf '# system toolchain\nexport CC=gcc\nexport HOSTCC=gcc\n' > "$w/env.sh"
@@ -173,4 +179,19 @@ expect_fail "package-release: Image rebuilt outside setup.sh" "Image changed aft
 expect_fail "package-deb: KERNEL_TRACK disagrees with the tree" "but .* is $(kv_of 6.18)-sky1" \
   env KERNEL_TRACK=7 bash "$R/scripts/package-deb.sh" kernel "$W6/linux-$(kv_of 6.18)" "$TAG" "$T/debout"
 expect_fail "package-deb from-release needs a track" "needs the track" env -u KERNEL_TRACK bash "$R/scripts/package-deb.sh" from-release "$TAG" "$T/debout"
+
+# Kernel 7 on a mainline release (the day Linus Torvalds tags X.Y): KV=X.Y.0, but kernel.org's tarball is linux-X.Y
+# and unpacks to linux-X.Y/. The release is built and packaged as X.Y.0 all the same.
+git -C "$R" reset -q --hard; git -C "$R" clean -qfd
+sed -i 's/^    KV=7\.[0-9.]*  /    KV=7.4.0  /' "$R/kernel.conf"; commit_repo "kernel 7 on mainline 7.4"
+W74=$T/b74; mkdir -p "$W74"
+build_track "$W74" 7 && pass "stub build for kernel 7 on mainline 7.4.0" || fail "stub build 7.4.0"
+[ -f "$W74/linux-7.4.tar.xz" ] && [ -d "$W74/linux-7.4.0" ] && pass "  tarball linux-7.4.tar.xz, tree linux-7.4.0" || fail "7.4.0 stub layout: $(ls "$W74")"
+expect_ok "package-release.sh, track 7 on 7.4.0" env KERNEL_TRACK=7 WORK="$W74" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG"
+grep -q "VERIFIED $TAG" "$T/out" && pass "  ... and it verified its own assets" || fail "7.4.0: package-release did not verify"
+D74=$W74/release-7
+[ -f "$D74/sky1-kernel-7.4.0-sky1-$TAG-arm64.tar.xz" ] && [ -f "$D74/linux-7.4.0-sky1-$TAG-source.tar.xz" ] \
+  && pass "  assets are named 7.4.0-sky1" || fail "7.4.0 assets: $(ls "$D74")"
+tar -tJf "$D74/linux-7.4.0-sky1-$TAG-source.tar.xz" | grep >/dev/null '^linux-7\.4\.0/seven\.c$' \
+  && pass "  the source tarball holds the patched tree as linux-7.4.0/" || fail "7.4.0 source tarball layout"
 done_testing

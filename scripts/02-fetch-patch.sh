@@ -32,19 +32,22 @@ if [ -n "${KERNEL_RC_TAG:-}" ]; then
 else
 # (release tracks: the signed kernel.org tarball; kept unindented so this path reads as before)
 # the tarball is kept between runs; it only gets its name once the download finished (guard_fetch)
-[ -f "linux-$KV.tar.xz" ] || guard_fetch "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.xz" "linux-$KV.tar.xz"
-guard_fetch "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KV.tar.sign" "linux-$KV.tar.sign"
+# (linux-$KSRC: the same as linux-$KV, except for a mainline X.Y.0 release, published as linux-X.Y; kernel.conf)
+[ -f "linux-$KSRC.tar.xz" ] || guard_fetch "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KSRC.tar.xz" "linux-$KSRC.tar.xz"
+guard_fetch "https://cdn.kernel.org/pub/linux/kernel/v$KM.x/linux-$KSRC.tar.sign" "linux-$KSRC.tar.sign"
 export GNUPGHOME=$WORK/gnupg; mkdir -p "$GNUPGHOME"; chmod 700 "$GNUPGHOME"
 # The key comes from kernel.org's WKD into a keyring of its own. Whatever arrives there, only a signature by
 # the pinned key counts: gpg's machine-readable status (not its translated messages) must report it valid
 # and name that fingerprint as the primary key (guard_check_sig in lib-guard.sh).
-gpg -q --auto-key-locate wkd --locate-keys gregkh@kernel.org >/dev/null
-SIG=$(xz -dc "linux-$KV.tar.xz" | LC_ALL=C gpg --status-fd 1 --verify "linux-$KV.tar.sign" - 2>"$WORK/gpg-verify.log") || true
-guard_check_sig "$SIG" "$KERNEL_SIGNING_KEY" || { cat "$WORK/gpg-verify.log" >&2; guard_die "linux-$KV.tar.xz: BAD SIGNATURE (no valid signature by $KERNEL_SIGNING_KEY).
+# Stable releases are signed by Greg Kroah-Hartman, mainline X.Y releases by Linus Torvalds (KSRC_KEY, kernel.conf).
+gpg -q --auto-key-locate wkd --locate-keys "$KSRC_SIGNER" >/dev/null
+SIG=$(xz -dc "linux-$KSRC.tar.xz" | LC_ALL=C gpg --status-fd 1 --verify "linux-$KSRC.tar.sign" - 2>"$WORK/gpg-verify.log") || true
+guard_check_sig "$SIG" "$KSRC_KEY" || { cat "$WORK/gpg-verify.log" >&2; guard_die "linux-$KSRC.tar.xz: BAD SIGNATURE (no valid signature by $KSRC_KEY).
        The tarball is kept and would be checked again as it is. If it may be damaged or incomplete (it was
        downloaded by an older version of this script, or the disk was full), delete it to download it afresh:
-       rm $WORK/linux-$KV.tar.xz"; }
-rm -rf linux-$KV && tar xf linux-$KV.tar.xz && cd linux-$KV
+       rm $WORK/linux-$KSRC.tar.xz"; }
+guard_unpack_kernel "linux-$KSRC.tar.xz" . || guard_die "cannot unpack linux-$KSRC.tar.xz"
+cd linux-$KV
 fi
 apply_sky1_patches ../linux-sky1 "$WORK/patch-$KV.log"
 cp "$REPO/dts/sky1-orangepi-6.dts" arch/arm64/boot/dts/cix/

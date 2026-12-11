@@ -156,6 +156,6 @@ forum and docs, the Orange Pi and Armbian forums, and general web search.
 ## 20261118 firmware and the full-load crash
 
 On firmware 20261118 the full-load crash reproducer passed 28 of 28 runs with every core at full speed, on both
-kernel tracks ([CRASH-ANALYSIS.md](CRASH-ANALYSIS.md#firmware-20261118-2026-112829)), so it appears to fix the
+kernel tracks ([CRASH-ANALYSIS.md](CRASH-ANALYSIS.md#firmware-20261118-2026-11-2829)), so it appears to fix the
 crash; an A-B-A swap is still to do. The README and INSTALL now recommend 20261118 and keep the cpu10-11 2.4 GHz cap
 as the fallback for 20261019. The power-loss defect on this page is the same on both versions.

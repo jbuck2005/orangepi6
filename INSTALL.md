@@ -70,8 +70,11 @@ to `Power On`: the firmware ignores that setting. See
 
 ## 3. Install Armbian
 Use the generic **Armbian UEFI arm64** image with the Ubuntu 26.04 ("resolute") userspace, from
-[armbian.com/uefi-arm64](https://www.armbian.com/uefi-arm64/) (I used Armbian 26.8.3; the minimal/server image is
-enough). It is an ordinary UEFI image: there is no Orange Pi 6 specific Armbian image to look for. Two ways to get
+[armbian.com/uefi-arm64](https://www.armbian.com/uefi-arm64/). I used Armbian 26.8.3; in December 2026 the page
+lists 26.11.3. Take the Ubuntu 26.04 "Resolute" **Minimal (CLI)** image in the standard format (an `.img.xz`), not
+one of the ISO or cloud (VHD, QCOW2) files, and not a Debian one: this guide is tested on the Ubuntu userspace only.
+Armbian now also has an Orange Pi 6 page ([armbian.com/boards/orangepi6](https://armbian.com/boards/orangepi6))
+with images of its own. I have not tested this guide on those, so use the generic UEFI arm64 image. Two ways to get
 it onto the NVMe SSD:
 
 **With an M.2 NVMe-to-USB adapter (what I did):** take the SSD out, put it in the adapter on another computer, write
@@ -103,6 +106,8 @@ Keep `/boot` on the root file system, as the image has it: the sky1 kernel's GRU
 
 ### Recommended: stop GRUB writing UEFI variables
 
+Don't skip this: the boot checklist that `setup.sh` offers before the reboot (`scripts/preflight-boot.sh`) refuses
+to reboot until every GRUB entry has `efi=noruntime` and `update_nvram` is false.
 Do this right after installing Armbian, before the first `apt upgrade`, which can upgrade GRUB's package and with it
 rewrite the firmware's boot entries. The firmware lives in one soldered SPI flash with no recovery mode, and its UEFI
 variables are stored in that same flash, so every variable write is a small risk ([docs/UEFI-NVRAM.md](docs/UEFI-NVRAM.md)).
@@ -135,12 +140,13 @@ sudo update-grub
 ## 4. Run the setup script
 From Armbian, as your normal user (not root):
 ```bash
+sudo apt-get update
 sudo apt-get install -y git
 git clone https://github.com/jbuck2005/orangepi6
 cd orangepi6
 scripts/setup.sh --prebuilt
 ```
-`--prebuilt` downloads the ready-to-run kernel of the release named in `kernel.conf` (now v2026.12.08, Linux 7.3.8)
+`--prebuilt` downloads the ready-to-run kernel of the release named in `kernel.conf` (now v2026.12.11, Linux 7.3.8)
 from this repo's GitHub Releases. It is built by exactly the process below, its SHA-256 is checked against the
 release's `SHA256SUMS`, and the matching patched kernel source is published next to it. The script checks the board
 and firmware, installs the packages it needs and Mesa from the Ubuntu archive, installs the kernel into
@@ -148,7 +154,8 @@ and firmware, installs the packages it needs and Mesa from the Ubuntu archive, i
 
 **Build it yourself instead?** `scripts/setup.sh` without `--prebuilt` makes the same kernel on the board: it
 fetches Linux 7.3.8 (the version in `kernel.conf`) from kernel.org (and checks its signature: it must be valid and
-made by Greg Kroah-Hartman's release key, whose fingerprint is pinned in `kernel.conf`), applies this repo's port
+made by Greg Kroah-Hartman's release key, or Linus Torvalds' for a first X.Y release; both fingerprints are pinned
+in `kernel.conf`), applies this repo's port
 of the Sky1 patches and its non-Plus device tree, and builds the kernel (`-j6`, 20 minutes to an hour). It then
 installs the kernel into `/boot/sky1/` and makes it the GRUB default. Cool the SSD first (see [What you
 need](#0-what-you-need)).
@@ -172,6 +179,10 @@ uname -r                      # 7.3.8-sky1 (6.18.66-sky1 on the LTS track)
 scripts/setup.sh check        # panthor, /dev/dri/renderD128, Vulkan = panvk, GLES = Panfrost, NPU driver
 scripts/gpu-test.sh           # optional: vulkaninfo, glmark2, vkmark; asks for sudo to read the kernel log
 ```
+At the end `setup.sh` prints a checked reboot, `sudo SERIAL_CAPTURE=none NETCONSOLE=none scripts/preflight-boot.sh
+--reboot`: it runs the boot checklist ([docs/BOOT-PREFLIGHT.md](docs/BOOT-PREFLIGHT.md)) and reboots only if it
+passes. Without a serial adapter or a log host, those two settings are right; a plain `sudo reboot` also works.
+
 If `uname -r` shows Armbian's own kernel instead, the sky1 boot did not come up and GRUB fell back to Armbian
 ([How the fallback works](#how-the-fallback-works)); `sudo scripts/install.sh bootlog` shows how far it got, and
 [Posting logs](#posting-logs) says what to send when you report it.
@@ -179,7 +190,9 @@ If `uname -r` shows Armbian's own kernel instead, the sky1 boot did not come up 
 ### Optional: kernel 6.18.66 LTS instead of 7.3.8
 The repo has two kernel tracks (see `kernel.conf`). **Kernel 7 is the default** (since v2026.11.24): kernel.org 7.3.8
 with this repo's forward port of the Sky1 patches (`patches/7.3/`). **6.18.66 LTS** is the long-tested alternative,
-with the same GPU and NPU support (see `docs/KERNEL-7.md` for how they compare). To install 6.18.66, put
+with the same GPU and NPU support (see `docs/KERNEL-7.md` for how they compare). It is frozen at 6.18.66 since
+2026-12-07: it gets no more fixes, and it lacks two resume fixes that kernel 7 has (see
+[Known issues in the README](README.md#known-issues)). To install 6.18.66, put
 `KERNEL_TRACK=6.18` in front of the setup command:
 ```bash
 KERNEL_TRACK=6.18 scripts/setup.sh --prebuilt  # or KERNEL_TRACK=6.18 scripts/setup.sh to build it
@@ -198,7 +211,7 @@ Kernels built from this repo carry CIX's 6.2.0 NPU driver. On the sky1 boot, `sc
 installs Arm China's open NPU library (`libaipudrv` 4.1.0, into `/usr/local`) and `npu-run`, and prints what the NPU
 reports. The NPU's device node `/dev/aipu` belongs to the `render` group (mode 0660): add yourself once with
 `sudo usermod -aG render "$USER"` and log in again, or use `sudo npu-run`. Compiled models come from CIX's model hub; see [docs/npu.md](docs/npu.md). No firmware is needed. Releases
-v2026.12.08, v2026.12.07, v2026.12.02, v2026.12.01, v2026.11.29 and v2026.11.25 (both tracks), v2026.11.24 (7.3.5) and v2026.11.22.1 and v2026.11.23 (6.18.64) have it; the earlier releases, including the 7.3.5
+v2026.12.11, v2026.12.08, v2026.12.07, v2026.12.02, v2026.12.01, v2026.11.29 and v2026.11.25 (both tracks), v2026.11.24 (7.3.5) and v2026.11.22.1 and v2026.11.23 (6.18.64) have it; the earlier releases, including the 7.3.5
 pre-release v2026.11.22, have the older driver, which the library does not work with.
 
 ### Other boards
@@ -272,8 +285,8 @@ and look through the result for serial numbers and host names.
   someone has to press the power button ([bench/RTC-AND-POWER-LOSS.md](bench/RTC-AND-POWER-LOSS.md)). (`scripts/nic-power.sh`, which switches the NIC rails
   through GPIO038/039, is experimental: it froze the board under Armbian.)
 - **Heavy full-chip load can corrupt memory (firmware 20261019; appears fixed by 20261118).** On firmware
-  `20261118` this load passed 28 of 28 runs at full speed on both kernels (a swap back to 20261019 to confirm is
-  still to do), so update the firmware first; the caps below are the fallback for 20261019. Rebuilding every module of a large kernel tree (each post-processed
+  `20261118` this load passed 28 of 28 runs at full speed on both kernels (not confirmed by swapping back to
+  20261019), so update the firmware first; the caps below are the fallback for 20261019. Rebuilding every module of a large kernel tree (each post-processed
   by `pahole`) on all 12 cores at full speed makes build tools crash, and sometimes the kernel, within minutes (2 to 5
   of 5 runs failed, on both kernels and on Armbian's stock kernel). On my board it comes from one big A720 pair, cpu10-11
   (rated 2.5 GHz), which lacks margin under this load: capped at 2.4 GHz with every other core at full speed

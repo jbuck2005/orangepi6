@@ -130,7 +130,8 @@ and checks that entry, the way back, and the board. It changes nothing in GRUB.
   checks on each track's own tree when one exists in that track's build folder, so a stale tree fails here too. For each track it unpacks kernel.org's source into a scratch
   folder and applies the whole series exactly, the way `02-fetch-patch.sh` does. Each track's build folder is the
   first of `WORK7` / `WORK618`, `$WORK`, `$WORK-<track>`, `~/sky1-build-<track>`, `~/sky1-build` that holds its
-  `linux-<KV>.tar.xz` (02-fetch-patch.sh downloads and checks it), so one folder per track and one shared folder both
+  kernel.org tarball (`linux-<KV>.tar.xz`, or `linux-X.Y.tar.xz` for a mainline X.Y.0; 02-fetch-patch.sh downloads and
+  checks it), so one folder per track and one shared folder both
   work. A `linux-sky1` checkout at the pinned commit in any of them serves both tracks. Progress every 15 s.
 
 ## Test kernels (`SKY1_TEST=1`)

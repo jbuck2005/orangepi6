@@ -2131,7 +2131,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 
 ## 2026-12-03: Armbian PRs for the edge UART stall and the GPU coherency fix
 
-- armbian/build#11672: `cix-7.3/4026`, the fix for the `cix-p1` edge 7.3.7 stall at 1.44 s (UART names). Board-tested:
+- Armbian PR 11672: `cix-7.3/4026`, the fix for the `cix-p1` edge 7.3.7 stall at 1.44 s (UART names). Board-tested:
   the edge kernel boots past the stall.
 - armbian/build#11673: 4024/4025, which mark the GPU not DMA-coherent. Board-tested: the GPU checks pass on `current`
   6.18.66 and edge 7.3.7.
@@ -2779,7 +2779,7 @@ track stays at 6.18.66, since it is frozen (entry above).
 
 ## 2026-12-08: Armbian PRs for the watchdog and USB resume fixes
 
-- armbian/build#11775 (14:31 UTC): the SBSA watchdog resume restore (7.3 `0143`) as `cix-6.18/2015` and
+- Armbian PR 11775 (14:31 UTC): the SBSA watchdog resume restore (7.3 `0143`) as `cix-6.18/2015` and
   `cix-7.3/4033`. Board-tested on `current` and edge: a warm reboot after a resume keeps Unsafe Shutdowns flat.
 - armbian/build#11776: the USB resume re-init (7.3 `0144`) for edge as `cix-7.3/4032`. Board-tested: 0 "HC died" in
   7 resumes. STATUS and the open items updated.
@@ -2953,6 +2953,195 @@ mechanically ([docs/PR-TEXT-GUARD.md](docs/PR-TEXT-GUARD.md)):
 - `tests/test-closing-keywords.sh`: 54 checks, including the exact PR 202 wording, the hook in a real `git commit`,
   and the wrapper never reaching `gh pr create/edit/merge` after a refusal (stub `gh`).
 
+## 2026-12-09: install docs walked through again as a new owner (v2026.12.08)
+
+I read README, INSTALL and the `setup.sh --prebuilt` path again as someone with a new board, against release
+v2026.12.08. The release's asset names and its `SHA256SUMS` (`c3c1412...`) match what `setup.sh` downloads and what
+the docs name. The script changes from the 2026-12-02 walkthrough (`--prebuilt` needs only github.com, about 3 GB
+and no build tools; the Mali firmware package is named; the firmware date is checked) are all in. Doc changes:
+
+- INSTALL step 3: Armbian's UEFI arm64 page now lists 26.11.3 and also offers ISO, cloud and Debian images, and
+  Armbian has an Orange Pi 6 board page with images of its own. The guide now says which file to take (Ubuntu 26.04
+  "Resolute" Minimal (CLI), standard `.img.xz`) and that it is tested on the generic UEFI image only.
+- INSTALL: the "stop GRUB writing UEFI variables" step says that the boot checklist `setup.sh` offers before the
+  reboot refuses until it is done; step 5 explains that checked reboot line (`SERIAL_CAPTURE=none NETCONSOLE=none`
+  without a serial adapter or log host).
+- README quick start and INSTALL step 4: `sudo apt-get update` before installing git, so a fresh image with empty
+  package lists does not fail on the first command.
+- INSTALL: the 6.18.66 option says the track is frozen and lacks two resume fixes; the full-load item no longer
+  calls a swap back to 20261019 "still to do".
+- README known issues: the kernel 7 item adds the 10 h rerun (20 of 20 builds) and the 11.7 h crash hunt on 7.3.7,
+  and no longer sends readers to the frozen 6.18.66 as "the most proven kernel".
+- Link anchor `#firmware-20261118-2026-11-2829` in `bench/CRASH-ANALYSIS.md` was misspelled in README and three bench
+  files (link fix only).
+- `setup.sh --prebuilt` installs no compiler, so on an image without gcc its `packages` step printed
+  "gcc: command not found" next to an `ok` line. It now says "system gcc: not installed; only a source build needs
+  it" (`tests/run.sh` passes).
+
+## 2026-12-10: Armbian PHY and RX8900 PRs board-tested; 7.4-rc6 refresh passed
+
+- Armbian edge build with PR 11793 (RX8900 suspend abort, 7.3 `0149` as Armbian `cix-7.3`): **PASS** at 01:49 UTC,
+  30 of 30 `rtcwake` deep suspends, 0 aborts, NVMe Unsafe Shutdowns flat at 633.
+- Armbian edge build with PR 11791 (PCIe PHY unset return, 7.3 `0147`): **PASS** at 02:07 UTC, no
+  "Invalid Phy Config" line, all 6 PCIe links up, 2 of 2 deep suspends.
+- Branch `kernel/7.4-rc-explore` refreshed to `32f4a35` (7.4-rc6 with 7.3 `0147`-`0149` carried as `0148`-`0150`):
+  all 144 patches apply exactly; board test **PASS** at 02:42 UTC, 2 of 2 deep suspends, Unsafe Shutdowns flat.
+  One difference: NPU `mobilenet_v2` takes 1.70 ms per inference on 7.4-rc6 against 1.33 ms on 7.3.8 (about 28%
+  slower); not yet looked into.
+- STATUS upstream items updated with the two Armbian board results.
+- Two older HISTORY lines (2026-12-03 and 2026-12-08) put an Armbian reference right after a heading ending in
+  "fix"/"fixes", which `scripts/check-closing-keywords.sh` refuses; they now say "Armbian PR 11672" and "Armbian PR 11775".
+
+## 2026-12-10: kernel 7 can be built and released on a mainline X.Y tag
+
+- Preparing the move of the kernel 7 track from 7.3.y to 7.4 on the day 7.4 is tagged (expected around
+  2026-12-20), not only from 7.4.1. kernel.org publishes a mainline release as `linux-7.4.tar.xz`, signed by Linus
+  Torvalds, which unpacks to `linux-7.4/`, while the kernel calls itself 7.4.0. Stable releases (7.3.8, 6.18.66,
+  7.4.1, ...) are `linux-X.Y.Z.tar.xz`, signed by Greg Kroah-Hartman.
+- `kernel.conf` now derives from `KV` the tarball's name (`KSRC`) and the one key its signature must be from
+  (`KSRC_KEY`): for `KV=X.Y.0` it is `linux-X.Y` and Linus Torvalds' key (`KERNEL_MAINLINE_SIGNING_KEY`, pinned by
+  fingerprint), otherwise `linux-$KV` and `KERNEL_SIGNING_KEY` as before. `02-fetch-patch.sh`,
+  `package-release.sh` and `preflight-build.sh` fetch, check and unpack that tarball; the new
+  `guard_unpack_kernel` (`scripts/lib-guard.sh`) renames `linux-X.Y/` to `linux-X.Y.0/`, so the tree, the release
+  assets and the packages are named 7.4.0-sky1.
+- The boot preflight's keep check and two tests named `patches/7.3`; they now read `LOCAL_PATCHES` from
+  `kernel.conf`. Moving track 7 to 7.4 is then `KV=7.4.0` and `LOCAL_PATCHES=patches/7.4` in `kernel.conf` plus the
+  new patch folder. The keep check also guards Chen Yu's SIS_UTIL fix (`0055`) on track 7 until a stable kernel
+  that contains it is out and the track is built on it.
+- Tests: the release test now also packages a stub kernel 7 on 7.4.0 end to end (and fails without this change);
+  the source pin test checks the tarball name and key for stable and mainline versions. Pointing track 7 at the
+  7.4-rc6 series as `patches/7.4` with `KV=7.4.1` also passed the whole suite.
+- No change to what is built or released today: 7.3.8 and 6.18.66 are stable releases, so their tarball, key and
+  tree names are exactly as before; release v2026.12.08 unchanged.
+- All 144 patches of the 7.4-rc6 series apply exactly to mainline as of 2026-12-09 (`07aa4b02`, after rc6).
+
+## 2026-12-10: scheduler RFC tested; 7.4 release plan; return-claim wording
+
+- Usama Arif's LKML RFC "sched/fair: Use the idle hint to bypass SIS_UTIL on !SMT asym systems" tested on the board:
+  7.3.8 against 7.3.8 plus the RFC, ABA order, 2026-12-10 03:07 to 10:47 UTC. Build Set A 20 of 20 per kernel,
+  -0.2% (noise); full-load Set B 12 of 12, -0.2% (edge of noise); llama-bench within ±1%; no WARNING, Oops or
+  lockup on the RFC kernel. Neutral on this system, as expected for a small asymmetric one. Tested-by sent to LKML.
+  New [bench/SCHED-IDLE-HINT-RFC.md](bench/SCHED-IDLE-HINT-RFC.md); STATUS upstream list updated.
+- Release plan: release track 7 moves to the mainline `v7.4` release, not 7.4.1; the release path supports it since
+  PR 208 (entry above).
+- `0055` (Chen Yu's SIS_UTIL fix) stays until a stable kernel that contains it is out and track 7 is built on it.
+  STATUS and the open item say so.
+- I am not pursuing a return claim for the board. `bench/RMA-EVIDENCE.md` now says so at the top and stays as a
+  summary of the fault on firmware 20261019; `bench/CRASH-ANALYSIS.md` no longer calls it a return-claim summary.
+
+## 2026-12-10: Armbian PCIe PHY PR merged; 200-suspend soak; display-after-resume bug
+
+- Armbian PR 11791 (the PCIe PHY unset return, 7.3 `0147`) was merged by igorpecovnik at 18:26 UTC.
+  cixtech/cix-linux-main#112 is still open.
+- Suspend soak on release 7.3.8 (v2026.12.08), 11:42 to 17:54 UTC: 200 of 200 `rtcwake` deep suspends clean (two runs
+  of 33 and 167 cycles), NVMe Unsafe Shutdowns flat at 633.
+- New bug: after a deep suspend HDMI loses hot-plug detect at the first resume, so the monitor stays dark. Reproduced
+  on 7.3.8; fix candidate 7.3 `0154` (pinctrl hog and PS185 pad restore at resume) is under board test. STATUS,
+  README known issues and the open items updated.
+
+## 2026-12-10: HDMI after a deep suspend fixed (7.3 `0150`-`0154`)
+
+- Cause (board captures 2026-12-10): the HDMI output is DP04 behind a PS185 DP-to-HDMI bridge. Deep suspend loses
+  the SoC's pad setup. The firmware sets the bridge's pad (I2S2_TWS as GPIO074 with pull-up, ACPI group
+  `pinctrl_dp_to_hdmi_ps185`) at boot, but my pinctrl driver has no ACPI pin groups and never sets it again (CIX's
+  driver re-applies it at every resume). So from the first resume the pad sat at its reset function (0x5c instead of
+  0xc4), the bridge never raised hot-plug detect, and the monitor stayed dark. The 14 ACPI hog pads that `0139`
+  applies at probe were reset the same way.
+- Three display-stack bugs kept it dark even when HPD was back: the resume modeset ran before the monitor answered
+  and the skipped stream was never retried; the discard path in linlon-dp never resumed the console's DRM client, so
+  every later hot-plug event was only queued; and a monitor change during sleep left a stale "connected".
+- Fixes: 7.3 `0150` (retry a skipped enable once the sink answers: link-status BAD plus a hotplug event), `0151`
+  (unset return in the DP PHY training helper, clang warning), `0152` (resume the DRM clients on the discard path),
+  `0153` (check HPD once, 1 s after resume), `0154` (pinctrl-sky1: apply the bridge's ACPI group with the hogs and
+  write every applied pad back in resume_early; `pinctrl_sky1.acpi_restore=0` turns that off, also at run time).
+  clang W=1 clean, checkpatch clean.
+- **Passed on the board (2026-12-10, 18:35-18:49 UTC), by HPD and stream readings:** test kernel 7.3.8 + `0150`-`0154`. With the restore off,
+  HPD was lost after the first resume (as on the release). With it on, 8 of 8 resumes: HPD 1 at +1 s, link
+  trained and stream on by +3 s, "restored 15 of 15 ACPI pads", pinconf-pins the same as at boot, no WARN or Oops.
+  The first enable still lands before the monitor answers on about half the resumes; `0150` retrains about 0.4 s
+  later. Once, a second full modeset followed 10 s after a resume (cause not found; HPD and the stream stayed up in the readings). The picture was confirmed by
+  eye at 19:46 UTC (entry below).
+- 6.18 ports of all five in `patches/6.18-untested/` (they apply exactly on 6.18.66 and compile clean; 6.18 is frozen).
+
+## 2026-12-10: docs for the display-after-resume fix
+
+- STATUS: the display-after-resume item is fixed on main (PR 212), board-passed by HPD and stream readings over 8 of 8
+  resumes; upstream waits for an Armbian edge board test of `cix-7.3` 4036-4039. README keeps the known issue until a
+  release carries the fix and says it is fixed on main.
+- The PR 212 entry above now gives its test time in UTC, and says the picture is not yet confirmed by eye.
+
+## 2026-12-10: display after resume confirmed by eye
+
+- At 19:46 UTC the monitor showed the board's text console after the resumes on the 7.3.8 + `0150`-`0154` test
+  kernel, which confirms the HPD and stream readings. STATUS and the PR 212 entry say so; the open item no longer
+  has a "confirm by eye" step.
+
+## 2026-12-10: Armbian edge port of the display-after-resume fix board-tested
+
+- Armbian edge build with `cix-7.3` 4036-4039 (the Armbian form of 7.3 `0150`-`0153`): **PASS** at 20:09 UTC, judged
+  from the board's readings, not by eye. Without the patches, one suspend lost the picture; with them, the picture
+  was back about 1 s after waking on 5 of 5 resumes, with no errors. The Armbian and CIX posts are next. STATUS and
+  the open item updated.
+
+## 2026-12-10: display-after-resume fix posted upstream
+
+- Posted about 20:27 UTC as cixtech/cix-linux-main PR 115 (4042-4045) and armbian/build PR 11810 (4036-4039), both
+  open. `0154` stays mine only (CIX's ACPI pinctrl already re-applies the bridge's pad). STATUS (post-release item and
+  upstream list) and the open item updated.
+
+## 2026-12-10: tests no longer fail at random ("| grep -q" under pipefail)
+
+- `tests/run.sh` failed now and then and passed on a re-run. Reproduced under CPU load: `test-install` failed 2 of 8
+  runs, each time on a different source check such as `sed -n '/^f() {/,/^}/p' install.sh | grep -q need_board`.
+  Cause: under `pipefail`, `grep -q` exits at its first match, and if the producer is still writing it dies of
+  SIGPIPE (status 141), so the whole pipeline counts as failed although the text matched. How often it hits depends
+  on scheduling.
+- Fix: every such pipe now reads `| grep >/dev/null PATTERN`, which reads all its input (15 lines in 4 test files).
+  `tests/run.sh` refuses a test file that pipes into `grep -q` again.
+- The same pattern was in 21 lines of scripts that run with `pipefail`: `scripts/install.sh` (16, its self-checks
+  after writing the GRUB entries and the boot log area, which `die` on a miss), `scripts/nic-power.sh` (2),
+  `scripts/preflight-boot.sh` (2) and `tools/netconsole-selftest.sh` (1). Same change there; behaviour is otherwise
+  unchanged.
+- Checked under load (6 CPU burners on 4 CPUs): `test-install` 30 of 30, every other suite 6 of 6, then a plain
+  `tests/run.sh` pass.
+
+## 2026-12-10: netconsole selftest knows a built-in netconsole
+
+- On release 7.3.8 netconsole is built in, so `tools/netconsole-selftest.sh` proved nothing there: `modprobe` did
+  nothing, `lsmod` could not see it, and its "network logging started" check matched the line from boot. Found on the
+  board while testing PR 217.
+- Built in (`/sys/module/netconsole` present, not in `/proc/modules`): it no longer loads anything. It lists the
+  enabled targets (configfs, or `netconsole=` on the command line), refuses when none sends to the conf's
+  `REMOTE_IP`, then sends the tag only and says that only the tag on the log host proves the path.
+- As a module (Armbian's kernel): unchanged, except that "started" must now be a new line from this load (a count
+  before and after), so an older line in the buffer no longer passes.
+- New `tests/test-netconsole-selftest.sh` (17 checks): both cases, a disabled target, a target to another host, a
+  command-line target, an already loaded module and a load that does not start.
+
+## 2026-12-11: release v2026.12.11 (HDMI after a deep suspend, PHY and RTC fixes, 7.3.8)
+
+- Release v2026.12.11 from main `8a7f5ce`: kernel 7 on 7.3.8 with 150 patches (v2026.12.08 had 142): `0147` (PCIe PHY
+  unset return), `0148` (quieter CIX drivers), `0149` (RX8900 suspend abort), `0150`-`0154` (HDMI after a deep
+  suspend), and `0143` in its mainline form (PR 189). 6.18 stays frozen at 6.18.66 (222 patches, unchanged); its
+  package is rebuilt only for the new tag and the script changes since v2026.12.08.
+- Scripts in the packages since v2026.12.08: `install.sh` self-checks no longer fail at random under `pipefail`
+  (PR 217); netconsole selftest knows a built-in netconsole (PR 218); kernel 7 can build on a mainline X.Y tag (PR
+  207/208, no change for 7.3.8).
+- Build: `VERIFIED v2026.12.11: 7 assets, tracks 7 6.18, commit 8a7f5ce2bdc2a1fd1b790e5cb6f0880608eaebdc, SHA256SUMS 37b659a5e80273ba7ade25a9c902c56ed40bdc8455d9c66e31481ae13a220090`.
+- Release board test of the 7.3.8 package (2026-12-10, 23:09-23:35 UTC): first boot through the normal default entry
+  ("Sky1 (acpi)", Armbian as the fallback), not a one-shot entry, after the boot checklist passed. `orangepi6-check`
+  all good, hardening 8 of 8 and the `HARDENING=speed` switch and back, NPU 608 runs/s (500 runs, `render` member),
+  no "Invalid Phy Config", 6 PCIe links, 14 USB root hubs, no info lines from the quieted CIX drivers, netconsole
+  selftest tag on the log host. 10 of 10 `rtcwake` deep suspends clean (counted in that boot's journal; the saved
+  dmesg had wrapped past the first), each with "restored 15 of 15 ACPI pads" and the HDMI hot-plug and stream
+  registers as at boot (judged by the registers, not by eye). No suspend aborts or xHCI ready timeouts. 3 warm reboots (one right
+  after the resumes, two with a USB stick being read) clean; NVMe Unsafe Shutdowns flat at 634 (judged by that count).
+- 6.18.66 is carried, not board-tested for this release: the same kernel as v2026.12.08, rebuilt for the tag. Its
+  package got a first boot, 2 deep suspends and 2 warm reboots before the test was stopped on purpose; as known, the
+  reboot after a resume added 1 unsafe shutdown (633 to 634) and HDMI hot-plug detect read 0 after each resume.
+- Published 2026-12-11 00:23 UTC (2026-12-10 7:23 PM Ottawa); `scripts/verify-release.sh --download v2026.12.11` VERIFIED. `kernel.conf` makes it the
+  `--prebuilt` default for both tracks; README, INSTALL, STATUS, docs/packages.md and docs/npu.md updated.
+
 ## 2026-12-08: kernel 7.4-rc6 port rebased on main; mainline form of the watchdog fix
 
 - Branch `kernel/7.4-rc-explore` rebased on main (316b4bc: 7.3.8, release v2026.12.08, PR #189). rc6 `0144` is now
@@ -2990,10 +3179,13 @@ mechanically ([docs/PR-TEXT-GUARD.md](docs/PR-TEXT-GUARD.md)):
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
-- PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 and armbian/build#11791 (approved, ready to merge).
+- PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 (the Armbian PR 11791 is merged).
+- Display after resume (7.3 `0150`-`0154`, board-tested 2026-12-10, picture confirmed by eye): follow cixtech/cix-linux-main PR 115 and armbian/build PR 11810 (they carry `0150`-`0153`;
+  CIX's and Armbian's ACPI pinctrl already re-applies the bridge's pad, so `0154` is mine only); drop `0154` once CIX's full ACPI pinctrl
+  support is ported.
 - RX8900 suspend-abort fix (7.3 `0149`): follow cixtech/cix-linux-main#114 and armbian/build#11793.
 - Firmware ACPI report: follow cixtech/bios#10.
-- Next release: carries 7.3 `0147`-`0149` and the boot preflight fix (PR #197).
+- 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
@@ -3016,8 +3208,9 @@ mechanically ([docs/PR-TEXT-GUARD.md](docs/PR-TEXT-GUARD.md)):
   comes from the cpu10-11 pair above 2.4 GHz (workaround: cap that pair at 2.4 GHz); a confidence run with the cap on
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
-- Drop 0055 (Chen Yu's SIS_UTIL fix, in tip `sched/urgent` as `c8d7d8951baa`) once it reaches a 7.3.y or 7.4 release; switch Armbian `cix-7.3` and
-  cixtech/cix-linux-main#105 from the 4017 stop-gap to it.
+- Drop 0055 (Chen Yu's SIS_UTIL fix, in tip `sched/urgent` as `c8d7d8951baa`) only once a stable kernel that
+  contains it is out and track 7 is built on it; switch Armbian `cix-7.3` and cixtech/cix-linux-main#105 from the
+  4017 stop-gap to it.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
   cuts from the off state.
 - Firmware 20261118: 28 of 28 uncapped reproducer runs clean on both kernels (2026-11-29); README/INSTALL now
@@ -3037,6 +3230,8 @@ mechanically ([docs/PR-TEXT-GUARD.md](docs/PR-TEXT-GUARD.md)):
 - Mainline: the `sbsa_gwdt` WOR-on-resume patch is applied in the watchdog tree; drop 7.3 `0143` once it is in a
   7.3.y or 7.4 release.
 - CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
+- Kernel 7.4: move the exploratory track to each new rc; on the `v7.4` tag move release track 7 to `KV=7.4.0`
+  (Linus Torvalds' tarball) after a board test; the first build checks that tarball's signature for real.
 - Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
   +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
 - Kernel 7.4-rc6 port (branch `kernel/7.4-rc-explore`): no open board test. The SCMI perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
