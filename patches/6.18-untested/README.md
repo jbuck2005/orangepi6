@@ -36,4 +36,8 @@ A kernel built that way is your own: the repo's build guards, checks and release
 | `PCI-sky1-don-t-use-unset-values-on-three-error-paths` | 7.3 `0158` | Three unset values on error paths (clang): the ACPI bridge set-up returned an unset value when the bus range could not be made, plus a PHY status read and a debugfs speed string |
 | `ASoC-cix-reject-a-sample-rate-with-no-mclk-setting` | 7.3 `0159` | An in-range sample rate with no mclk setting wrote an unset divider into the audio clock unit (clang; no such rate is offered today) |
 | `rtc-rx8900-keep-the-update-interrupt-off-for-the-whole-suspend` | 7.3 `0160` | Apply after the `0149` port above. The `0149` fix still let a suspend abort now and then (once in 10 in one run): most likely the RTC core turned the 1 Hz update interrupt back on with the next alarm after `0149` had turned it off |
+| `phy-cix-usb3-check-the-ref-clock-lookup-...` | 7.3 `0171` | A failed USB3 PHY ref clock lookup went unchecked (the apb clock was tested twice) |
+| `irqchip-sky1-pdc-don-t-call-init-code-from-probe` | 7.3 `0172` | The PDC interrupt controller's probe called `__init` code (a late probe or rebind jumps into freed memory) |
+| `watchdog-sky1-fix-the-enable-bit-test-in-restart` | 7.3 `0173` | Operator precedence in the Sky1 watchdog restart (no CIXH1005 on the Orange Pi 6) |
+| `usb-cdnsp-sky1-don-t-look-the-clocks-up-again-...` | 7.3 `0174` | Every Type-C role change added four clock lookups that were never released |
 | (no patch) | upstream | The 6.18.67 stable release and later ones: the repo stays at 6.18.66 |
