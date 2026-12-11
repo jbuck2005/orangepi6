@@ -3110,6 +3110,22 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - Branch `kernel/7.4-rc-explore` is at `ea2d916` (one docs commit after `27cbb06`).
 - STATUS (post-release item and upstream list) and the open items updated.
 
+## 2026-12-11: four small fixes from a review of the other CIX drivers (7.3 `0171`-`0174`)
+
+From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps did not cover:
+
+- `0171`: the USB3 PHY probe tested the apb clock twice instead of the ref clock, so a failed ref clock lookup
+  went on to `phy_init()` with an error pointer.
+- `0172`: the PDC interrupt controller's probe called `__init` code (a late probe or a sysfs rebind jumps into
+  freed memory); bind attributes are now suppressed, and the ioremap check and error path are corrected.
+- `0173`: operator precedence in the Sky1 watchdog restart (`!wcs_val & ENABLE`); no CIXH1005 on this board, latent.
+- `0174`: every Type-C role change looked the four USB controller clocks up again with `devm_clk_get()` and never
+  released them.
+- 6.18 ports in `patches/6.18-untested/` (compile-checked only).
+- Checks: clang W=1 on 7.3.8 and 6.18.66, no new warnings. Board test 2026-12-11: I booted a 7.3.8 test kernel
+  carrying these four on my Orange Pi 6; 10 of 10 `rtcwake` deep suspends, USB and HDMI the same as at boot after
+  each, and the board went back to the release kernel.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
