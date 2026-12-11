@@ -1,9 +1,9 @@
 # Exploring kernel 7.4-rc (forward port of the kernel 7 series)
 
-Status (2026-12-10): **exploratory; rc6 brought up to main with 7.3's `0147`-`0149` (PCIe PHY return value, quiet
-CIX logs, RX8900 suspend abort), cross build passed, board test pending.** My kernel 7 series (`patches/7.3/`, 145
-patches on 7.3.8) is forward-ported to mainline **v7.4-rc6**, the newest 7.4 release candidate, in `patches/7.4-rc6/`
-(144 patches). This is not a release track and changes nothing for the 7 and 6.18 tracks: they
+Status (2026-12-11): **exploratory; rc6 brought up to main with 7.3's `0150`-`0154` (display after resume),
+applies exactly to Linus Torvalds' tree after rc6, cross build passed, board test pending.** My kernel 7 series
+(`patches/7.3/`, 150 patches on 7.3.8) is forward-ported to mainline **v7.4-rc6**, the newest 7.4 release candidate,
+in `patches/7.4-rc6/` (149 patches). This is not a release track and changes nothing for the 7 and 6.18 tracks: they
 keep building 7.3.8 and 6.18.66 exactly as before.
 
 Board results:
@@ -59,6 +59,17 @@ Board results:
   same tree as `git am` of the 7.3 files. Still no rc7 or 7.4. A full arm64 cross build (Image, all modules, the
   non-Plus DTB) with the hardening passes; the touched drivers build with `W=1` with no new warnings. Board test
   pending: one-shot test-slot boot with the preflight, two `rtcwake` deep suspends, a warm reboot after a resume.
+- 2026-12-09 9:42 PM Ottawa, board test of that build (`32f4a35`, test slot): all 144 patches applied exactly, 2 of 2
+  deep suspends, Unsafe Shutdowns flat. NPU `mobilenet_v2` took 1.70 ms per inference against 1.33 ms on 7.3.8; not
+  yet looked into.
+- 2026-12-11: main (295b36e, release v2026.12.11) merged into the branch. 7.3's `0150`-`0154` (DP display after a
+  deep suspend: start the stream when the sink wakes, no unset PHY return, resume the DRM clients on the discard
+  path, one HPD check after resume, Sky1 pinctrl ACPI pads and HDMI bridge group restored at resume) are carried as
+  rc6 `0151`-`0155`, the 7.3 files unchanged. All 149 files apply exactly (`git apply`, no fuzz) to v7.4-rc6 and to
+  Linus Torvalds' tree as of 2026-12-10 (`b3b75d4`, after rc6). No rc7 or 7.4 yet. A full arm64 cross build
+  (Image, all modules, the DTBs) with the hardening passes on that tree. Chen Yu's SIS_UTIL fix is not in mainline
+  yet, so `0055` stays. Board test pending: one-shot test-slot boot with the preflight, two `rtcwake` deep suspends
+  with HDMI back after each, a warm reboot after a resume.
 
 ## Building it
 
@@ -97,6 +108,7 @@ bracketed "Forward-ported to v7.4-rc5" note says what changed where the port dif
 | Added on 7.3 later, carried as-is | 1 | `0136` (7.3 `0135`, SCMI clocks kept on under ACPI) |
 | Added on 7.3 later, carried as-is to rc6 | 9 | `0137`-`0145` (7.3 `0136`-`0144`, deep suspend, USB, watchdog; `0144` is the mainline form since 2026-12-08) |
 | Added on 7.3 later, carried to rc6 | 3 | `0148`-`0150` (7.3 `0147`-`0149`, PCIe PHY return, quiet CIX logs, RX8900 suspend; `0149` only re-offset) |
+| Added on 7.3 later, carried as-is to rc6 | 5 | `0151`-`0155` (7.3 `0150`-`0154`, display after resume) |
 | Already in mainline 7.4-rc6, dropped | 0 | none |
 
 The table describes the port to rc5. The move to rc6 changed no patch: the same files apply exactly.

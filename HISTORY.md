@@ -3175,6 +3175,18 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   the hardening passes. Board test pending: one-shot test-slot boot with the preflight, two `rtcwake` deep
   suspends with no RX8900 wake-up abort, a warm reboot after a resume with Unsafe Shutdowns flat.
 
+## 2026-12-11: kernel 7.4-rc6 port brought up to main; display-after-resume fixes carried
+
+- Branch `kernel/7.4-rc-explore`: main (295b36e, release v2026.12.11) merged in, not rebased. One conflict besides
+  HISTORY.md: `scripts/02-fetch-patch.sh`, where the branch's rc-tag path and main's mainline-tarball path (`KSRC`,
+  `guard_unpack_kernel`) meet; resolved as main's tarball path inside the branch's `else`.
+- 7.3's `0150`-`0154` (DP display after a deep suspend) carried as rc6 `0151`-`0155`, the 7.3 files unchanged.
+- Still no rc7, no 7.4 and no 7.3.9. All 149 files apply exactly (`git apply`, no fuzz) to Linus Torvalds' tree as of
+  2026-12-10 (`b3b75d4`, after rc6), and a full arm64 cross build (Image, all modules, the DTBs) with the hardening
+  passes there. Chen Yu's SIS_UTIL fix is not in mainline yet, so `0055` stays. Board test pending: one-shot
+  test-slot boot with the preflight, two `rtcwake` deep suspends with HDMI back after each, a warm reboot after a
+  resume.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
