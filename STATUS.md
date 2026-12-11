@@ -224,7 +224,12 @@
       **200 of 200** `rtcwake` deep suspends, no aborts, HDMI good at all 20 checks, NVMe Unsafe Shutdowns flat at
       634. 6.18 ports in `patches/6.18-untested/`. Not yet in a release. Upstream: `0160` added to
       cixtech/cix-linux-main PR 114 as `patches-7.3/4046`; `0157` posted as Sky1-Linux/linux-sky1 PR 51
-      (`patches-next` 0047); `0160` for Armbian PR 11793 waits for its edge board test.
+      (`patches-next` 0047); `0160` for Armbian posted as armbian/build PR 11824
+      (Armbian edge board test: 150 of 150 deep suspends clean).
+- [ ] 7.3 `0161` (GPU devfreq reports the OPP in use under SCMI perf, not the 900 MHz core clock rate) and `0162`
+      (no DP link check or retrain between stream off and core off): board test 2026-12-11: GPU clock 72 MHz idle,
+      1000 MHz under load (was 900 MHz always), 20 of 20 deep suspends, no DP link error. 6.18 ports in
+      `patches/6.18-untested/`.
 
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto
@@ -519,7 +524,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       2026-12-09: cixtech/cix-linux-main#114 and armbian/build#11793, both open. Board-tested on an Armbian edge
       build (2026-12-10): 30 of 30 deep suspends, 0 aborts, NVMe Unsafe Shutdowns flat. Follow-up 7.3 `0160`
       (keep the update interrupt off for the whole suspend) added to cixtech/cix-linux-main PR 114 as
-      `patches-7.3/4046` on 2026-12-11; the Armbian copy waits for an edge board test.
+      `patches-7.3/4046` on 2026-12-11; the Armbian copy is armbian/build PR 11824 (edge board test 150 of 150).
 - [ ] linlon-dp plane check NULL pointer (7.3 `0157`), posted 2026-12-11 as Sky1-Linux/linux-sky1 PR 51
       (`patches-next` 0047), where the code came from. CIX's own driver is not affected.
 - [ ] cixtech/cix-linux-main#110 (issue, 2026-12-07): every CodeRabbit finding on CIX-owned patches from
