@@ -3055,6 +3055,45 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - Published 2026-12-11 00:23 UTC (2026-12-10 7:23 PM Ottawa); `scripts/verify-release.sh --download v2026.12.11` VERIFIED. `kernel.conf` makes it the
   `--prebuilt` default for both tracks; README, INSTALL, STATUS, docs/packages.md and docs/npu.md updated.
 
+## 2026-12-11: six fixes from a log and clang review of v2026.12.11 (7.3 `0155`-`0160`)
+
+- Read the logs of the v2026.12.11 release test and built the CIX driver folders of the 7.3.8 release source with
+  clang (`LLVM=1 W=1`) and the release `.config`. My kernel sets `CONFIG_INIT_STACK_ALL_ZERO`, which hides unset
+  values at run time, so the build warnings found three of these.
+- `0155`: `pci-sky1` printed the kernel addresses of its mapped registers with `%px` at info level (9 lines a boot,
+  readable by any user while `dmesg_restrict` is 0). They are now debug lines that print the resource, not the
+  address.
+- `0156`: every resume logged 3 "spurious AER irq (aer_nf)" warnings (release 7.3.8, v2026.12.11). The IRQ core replays
+  the edge latched while device interrupts were off, and the AER status is clear by then. The first such interrupt
+  per line within 1 s of resume is now a debug line; a later one still warns.
+- `0157`: the linlon-dp plane check called `drm_dbg_atomic(kcrtc->base.dev, ...)` before `kcrtc` was set, when a
+  DRM master put a plane on a disabled CRTC. With `CONFIG_DRM_USE_DYNAMIC_DEBUG` off the argument is evaluated, so
+  this is a NULL pointer oops. It came with the Sky1-Linux forward port (my `0012`); CIX's own driver uses
+  `DRM_DEBUG_ATOMIC` and is not affected. Not on 6.18 (that series uses the CIX form).
+- `0158`: `pci-sky1` used unset values on three error paths: the bridge init return when the firmware gives no
+  bus range, the PHY status read for an unknown register, and the debugfs link speed name.
+- `0159`: the CIX ASoC card left the MCLK divider unset for a sample rate it has no setting for; it now refuses that
+  rate.
+- `0160`: one of 10 suspends in the board test of `0155`-`0159` was cut short by "rtc-rx8900 ... detected rtc wakeup
+  event", the case `0149` was meant to stop. Most likely (from the code; the log can't show it), the RTC core's
+  alarm work called the driver's set_alarm during suspend, and that turned the 1 Hz update interrupt back on after
+  `0149` had turned it off. `0149` alone had passed 90 of 90, so it is rare. The driver now keeps it off from
+  suspend to resume, clears a latched update flag, and waits for its interrupt and work to finish before the wake-up
+  is armed.
+- 6.18 ports of `0155`, `0156`, `0158`, `0159` and `0160` are in `patches/6.18-untested/` (compile-checked only; the
+  `0160` port applies after the `0149` port there).
+- Board test of `0155`-`0159` (2026-12-11, 12:16-12:34 UTC, test kernel on 7.3.8): no `vaddr` lines, no spurious AER
+  lines, HDMI back after 9 of 9 completed suspends, NVMe Unsafe Shutdowns flat at 634, USB, Ethernet, PCIe, GPU and
+  NPU as before; 1 of 10 suspends cut short by the RTC (this led to `0160`).
+- Board soak of `0155`-`0160` (2026-12-11, 13:40-17:18 UTC, main `295b36e` plus `0155`-`0160` on 7.3.8): **200 of
+  200** `rtcwake` deep suspends (`suspend_stats`: 200 successes, 0 failures), no "detected rtc wakeup event", no
+  spurious AER lines, HDMI good at all 20 checks, NVMe Unsafe Shutdowns flat at 634, and an RTC alarm set after the
+  soak fired on time.
+- Seen in the soak, not explained yet: the rx8900 interrupt ran at about 2 per second while an alarm was pending,
+  and 3 of about 35 journaled resumes logged a DP link-status "clock_recovery_ok[NO]" line (HDMI came back each time).
+- Not changed: the GPU devfreq warning "Couldn't update frequency transition information" once a boot. Under SCMI
+  performance control the GPU clock reads 900 MHz, which is not one of its OPPs (72 to 1000 MHz).
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -3063,7 +3102,11 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - Display after resume (7.3 `0150`-`0154`, board-tested 2026-12-10, picture confirmed by eye): follow cixtech/cix-linux-main PR 115 and armbian/build PR 11810 (they carry `0150`-`0153`;
   CIX's and Armbian's ACPI pinctrl already re-applies the bridge's pad, so `0154` is mine only); drop `0154` once CIX's full ACPI pinctrl
   support is ported.
-- RX8900 suspend-abort fix (7.3 `0149`): follow cixtech/cix-linux-main#114 and armbian/build#11793.
+- RX8900 suspend-abort fix (7.3 `0149`, completed by `0160`): follow cixtech/cix-linux-main PR 114 and armbian/build
+  PR 11793, and offer `0160` to both.
+- linlon-dp plane check (7.3 `0157`): offer it to Sky1-Linux, where the code came from.
+- RX8900: find why its interrupt runs at about 2 per second while an alarm is pending.
+- GPU devfreq: the GPU clock reads 900 MHz under SCMI performance control, not one of its OPPs.
 - Firmware ACPI report: follow cixtech/bios#10.
 - 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).

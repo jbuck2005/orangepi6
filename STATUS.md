@@ -216,6 +216,14 @@
       HDMI back by its registers, 3 warm reboots clean, NVMe Unsafe Shutdowns flat at 634. 6.18.66 is carried, not
       board-tested for this release (only a short check).
 
+## Fixes after v2026.12.11 (2026-12-11; kernel 7 only)
+- [x] 7.3 `0155`-`0160` from a log and clang review of v2026.12.11: no kernel addresses in the `pci-sky1` log
+      (`0155`), no spurious AER warnings at resume (`0156`), no NULL pointer oops in the linlon-dp plane check
+      (`0157`), no unset values on three `pci-sky1` error paths (`0158`) or for an unsupported ASoC sample rate
+      (`0159`), and no RTC update interrupt during a suspend (`0160`, completes `0149`). Board soak 2026-12-11:
+      **200 of 200** `rtcwake` deep suspends, no aborts, HDMI good at all 20 checks, NVMe Unsafe Shutdowns flat at
+      634. 6.18 ports in `patches/6.18-untested/`. Not yet in a release.
+
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto
       the SSD (an M.2-to-USB adapter, or a USB stick and `dd`), the step that stops GRUB writing UEFI variables right
