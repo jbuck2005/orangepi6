@@ -3094,6 +3094,14 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - Not changed: the GPU devfreq warning "Couldn't update frequency transition information" once a boot. Under SCMI
   performance control the GPU clock reads 900 MHz, which is not one of its OPPs (72 to 1000 MHz).
 
+## 2026-12-11: Armbian display PR approved; 7.4-rc6 port passed with the display fixes
+
+- armbian/build PR 11810 (the display-after-resume fix, `cix-7.3` 4036-4039) was approved by EvilOlaf.
+  cixtech/cix-linux-main PR 115 is still open.
+- Branch `kernel/7.4-rc-explore`: `1ad3e6b` (7.4-rc6 with 7.3 `0150`-`0154` carried as `0151`-`0155`) passed its
+  board test, 3 of 3 `rtcwake` deep suspends with HDMI back after each. The branch is now at `27cbb06`, which also
+  carries 7.3 `0160` as rc6 `0156`.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
