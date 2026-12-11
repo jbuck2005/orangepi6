@@ -3187,6 +3187,16 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   test-slot boot with the preflight, two `rtcwake` deep suspends with HDMI back after each, a warm reboot after a
   resume.
 
+## 2026-12-11: kernel 7.4-rc6 port: RX8900 suspend fix completed
+
+- 7.3's `0160` (RX8900: keep the update interrupt off for the whole suspend) carried as rc6 `0156`, the 7.3 file
+  unchanged (its message names the 7.3 number `0149`, which is rc6 `0150`). It completes `0150`: the RTC core's
+  alarm work turned the update interrupt back on during suspend, so 1 of 10 suspends on 7.3.8 was still cut short.
+  On 7.3.8 it passed 200 of 200 deep suspends (2026-12-11).
+- The four RX8900 patches give the same `rtc-rx8900.c` on rc6 as on 7.3, and the RTC core parts `0156` relies on
+  (`rtc_timer_do_work()`, `ops_lock`, `irqwork`) are the same in v7.4-rc6. 150 patches. Board test pending, with the
+  next rc6 board test.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
