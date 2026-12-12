@@ -33,7 +33,7 @@ index d381ac8b2..28a1243f0 100644
  	  If you say yes here you get support for RTC function in SKY1
  	  EVB.
 diff --git a/drivers/rtc/rtc-rx8900.c b/drivers/rtc/rtc-rx8900.c
-index 5edef5563..925c0ba93 100755
+index 5edef5563..925c0ba93 100644
 --- a/drivers/rtc/rtc-rx8900.c
 +++ b/drivers/rtc/rtc-rx8900.c
 @@ -51,6 +51,7 @@

@@ -10,7 +10,9 @@ The Rx and Tx polls return 0 at budget 0, but rtl8125_poll_msix_other()
 always completed NAPI and returned 1. With a
 budget of 0 return 0 straight away; that vector has no Tx work.
 
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
+diff --git a/drivers/net/ethernet/realtek/r8125/r8125_n.c b/drivers/net/ethernet/realtek/r8125/r8125_n.c
 --- a/drivers/net/ethernet/realtek/r8125/r8125_n.c
 +++ b/drivers/net/ethernet/realtek/r8125/r8125_n.c
 @@ -17234,6 +17234,14 @@

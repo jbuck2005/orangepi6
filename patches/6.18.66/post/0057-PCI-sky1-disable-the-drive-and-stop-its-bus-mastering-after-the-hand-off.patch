@@ -1,7 +1,7 @@
 From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 Subject: [PATCH] PCI: sky1: disable the drive and stop its bus mastering after the hand-off
 
-The scan-time hand-off (7.3 0102 / 6.18.64 post/0055) shuts the
+The scan-time hand-off (7.3 0102 / 6.18 post/0055) shuts the
 firmware's NVMe controller down (CC.SHN) but leaves it enabled and with
 Bus Master Enable set until the probe resets its link. On 6.18.64 that
 went with the PCIe SMMU stopping at its first invalidation (CFGI_CD for
@@ -19,6 +19,7 @@ bit 0 is the disable, bit 1 the bus-master clear.
 
 Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
+diff --git a/drivers/pci/controller/cadence/pci-sky1.c b/drivers/pci/controller/cadence/pci-sky1.c
 --- a/drivers/pci/controller/cadence/pci-sky1.c
 +++ b/drivers/pci/controller/cadence/pci-sky1.c
 @@ -2978,6 +2978,49 @@

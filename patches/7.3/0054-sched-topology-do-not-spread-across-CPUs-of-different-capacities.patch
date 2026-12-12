@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: orangepi6 kernel-7 port
-Subject: [PATCH] sched topology do not spread across CPUs of different capacities
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] sched/topology: do not spread across CPUs of different capacities
 
 On 7.3.5 one to four of eight busy threads sit on the little cores
 (capacity 279) while big cores idle, costing ~12% on llama.cpp against
@@ -11,6 +11,8 @@ child of an asymmetric-capacity domain; 7.x no longer does. Load
 balancing at MC takes prefer_sibling from the busiest group's flags (the
 child's), so it evens nr_running across the five clusters, little one
 included. Restore the 6.18 rule.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
  kernel/sched/topology.c | 11 +++++++++++
  1 file changed, 11 insertions(+)

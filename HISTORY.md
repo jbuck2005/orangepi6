@@ -3211,6 +3211,42 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
   `rtcwake` deep suspends, none aborted; an RTC alarm fired on time before and after; HDMI connected at all 10
   checks, no kernel warnings, NVMe unsafe-shutdown count unchanged. The board went back to the release kernel.
 
+## 2026-12-12: patch headers: authorship, sign-offs, diff headers and file modes
+
+Header and mode changes only: the code of every changed patch is the same, byte for byte.
+
+- 7.3 `0044`-`0054` were exported with `From: orangepi6 kernel-7 port`, no address and no `Signed-off-by`, which
+  `git am` refuses. They are my own fixes from the first kernel 7 boots (see 2026-11-19 and 2026-11-21; `0048`
+  restores the effect of a Sky1 LTS patch with my own code, and its message says so), so they now carry my name,
+  address and sign-off, and the subsystem prefixes are back in the subjects (`PCI: sky1:` instead of `PCI sky1`).
+- My sign-off added where it was missing: 7.3 `0056`, `0058`, `0135`; 6.18 `post/0001`-`0004`, `post/0012`,
+  `post/0085`. CIX's RX8900 driver (7.3 `0059`, 6.18 `post/0014`) keeps Jianfeng Liu as its author and gets my
+  sign-off as the one who refreshed it, as the other CIX patches here already have. The Sky1-Linux exports (7.3
+  `0001`-`0043`, the refreshed 6.18 patches) are left as they are.
+- The plain diffs got `diff --git` headers: 7.3 `0058`, `0103`, `0104`; 6.18 `post/0001`, `0002`, `0056`, `0057`.
+- The NPU driver (7.3 `0016`) and the RX8900 driver (7.3 `0059`, 6.18 `post/0014`) created their sources as
+  executable (100755). They are 100644 now, and so is the mode in every later patch on those files (7.3 `0036`,
+  `0043`, `0046`, `0056`, `0094`, `0123`, `0134`, `0148`, `0149`, `0160`; 6.18 `post/0047`, `post/0075` and the two
+  RX8900 ports in `patches/6.18-untested/`): `git apply` keeps a file's mode but warns when a patch's `index` line
+  names another one. On 6.18 the NPU driver comes from the Sky1 series as 100755, so `post/0012` and
+  `post/0084` keep that; the 7.3 VPU, r8125 and display sources from the Sky1 export (`0012`, `0013`, `0015`) are
+  also still 100755.
+- Stale references in patch messages: 7.3 `0104` and 6.18 `post/0057` named "6.18.64 post/0055", and 7.3 `0092`
+  "6.18.64 post/0045" (now "6.18"); "folded into 0052" in 7.3 `0087` and 6.18 `post/0041` means CIX's 0052 (here 7.3
+  `0083`, 6.18 `post/0038`); "folded into 0025" in 7.3 `0062` means CIX's 0025 (here `0063`).
+- 7.3 has no `0145` or `0146`: no patch on main has had those numbers since the v2026.12.08 release (`0147`, PR 198,
+  came right after `0144`), so nothing is missing there.
+- `patches/6.18-untested/README.md`: apply the ports in table order, since a shell glob puts the `0160` port before the
+  `0149` port it needs; and 7.3 `0148` (log levels only) and `0157` (a bug the 6.18 series doesn't have) are not
+  ported, on purpose.
+- Checked without a kernel tree: every hunk is unchanged; old and new forms of each changed patch apply to the same
+  result on a preimage made from its own context lines; and the whole 7.3 series, and 6.18 `post/` plus the two
+  RX8900 ports, applied in order to the files they create, give the same contents, with 100644 now for the NPU and
+  RX8900 sources and no mode warnings from `git apply`.
+- Every patch file goes into the build guard's inputs hash, so a tree made before this change is reported as made
+  from other inputs: `setup.sh` remakes the source and rebuilds it (the kernel is the same). Released assets are not
+  affected.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when

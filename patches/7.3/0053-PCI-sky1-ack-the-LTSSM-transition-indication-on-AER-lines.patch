@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: orangepi6 kernel-7 port
-Subject: [PATCH] PCI sky1 ack the LTSSM transition indication on AER lines
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] PCI: sky1: ack the LTSSM transition indication on AER lines
 
 The 0051 dump on the board showed what holds aer_nf asserted: local err0
 bit 31, the LTSSM-transition indication, latched and not masked, with every
@@ -10,6 +10,8 @@ slave indication bit, LTSSM status channels, then the latched bit) and
 treat the interrupt as handled. LTSSM-only interrupts still count towards
 the 0045 guard, which now counts only bursts (a gap of more than 1 s
 resets it), so a link that keeps changing state cannot hold the CPU.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
  drivers/pci/controller/cadence/pci-sky1.c | 61 +++++++++++++++++++++++--------
  drivers/pci/controller/cadence/pci-sky1.h |  1 +

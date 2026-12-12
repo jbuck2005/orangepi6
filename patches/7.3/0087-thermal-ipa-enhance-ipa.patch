@@ -2,7 +2,7 @@ From: Jianfeng Liu <Jianfeng.Liu@cixtech.com>
 Subject: [PATCH] thermal: ipa: enhance ipa
 
 From cixtech/cix-linux-main patches-7.3/0064-thermal-ipa-enhance-ipa.patch
-(commit 3d5f823). Applied with offsets; its cppc_cpufreq.c #ifndef move is already folded into 0052 here.
+(commit 3d5f823). Applied with offsets; its cppc_cpufreq.c #ifndef move is already folded into CIX 0052 (0083 here).
 
 Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---

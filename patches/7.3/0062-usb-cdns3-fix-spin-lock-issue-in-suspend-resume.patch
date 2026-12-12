@@ -7,7 +7,8 @@ the resume call returns, before updating cdns->in_lpm.
 
 The cdnsp-pci.c and cdnsp-plat.c parts of the original patch are gone:
 upstream removed the cdnsp-pci PM ops entirely, and the cdnsp-plat.c
-hunk is folded into 0025 which now creates that file.
+hunk is folded into CIX 0025, which creates that file in CIX's tree
+(0063 here).
 
 From cixtech/cix-linux-main patches-7.3/0029-usb-cdns3-fix-spin-lock-issue-in-suspend-resume.patch
 (commit 3d5f823).

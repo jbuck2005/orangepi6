@@ -1,12 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: orangepi6 kernel-7 port
-Subject: [PATCH] cpufreq cppc skip redundant perf requests
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] cpufreq: cppc: skip redundant perf requests
 
 Restores the effect of Sky1's LTS patch 'cpufreq: cppc: Skip redundant
 frequency updates', which was dropped in the 7.x port because set_target
 now also refreshes the min/max limits. Skip the PCC mailbox write only when
 desired, min and max perf are all unchanged, and force the next write after
 a failure.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
  drivers/cpufreq/cppc_cpufreq.c | 18 +++++++++++++++++-
  1 file changed, 17 insertions(+), 1 deletion(-)
