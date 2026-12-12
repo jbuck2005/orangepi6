@@ -6,7 +6,7 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
 
 ## How this project is built
 
-I build this project with heavy use of an AI assistant, and I want to be upfront about that rather than hide it.
+I built this project with heavy use of an AI assistant, and I want to be upfront about that rather than hide it.
 
 The AI helps me draft patches, review code, hunt bugs, write documentation, and keep a lot of parallel work organized. What it does not do is decide. I orchestrate the whole effort: I direct the work, review every change against how the hardware actually behaves, catch and correct the mistakes it makes, and reject the fixes that look plausible but are wrong. Every kernel 7 patch is tested on my own Orange Pi 6; the 6.18 ports are marked untested. Nothing lands until I've verified it. Every commit is authored, signed, and pushed under my name, and I'm accountable for all of it.
 
