@@ -3185,10 +3185,15 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
   in `armbian/build`), 3 Armbian PRs open, 8 CIX PRs and 3 issues open, 2 patches applied in mainline, 4 Sky1-Linux
   PRs open. It also lists my repo patches that are not sent upstream (yet).
 
+## 2026-12-12: no end date in the disclosure notice
+
+- `SECURITY.md` no longer gives an end date: the fixes stay private until CIX ships its own or the coordinated
+  disclosure window ends. The open item says the same.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
-  the window ends (mid-January 2027, or earlier if CIX ships fixes), then replace the notice with the advisory.
+  CIX ships its fixes or the coordinated disclosure window ends, then replace the notice with the advisory.
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
 - PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 (the Armbian PR 11791 is merged).
