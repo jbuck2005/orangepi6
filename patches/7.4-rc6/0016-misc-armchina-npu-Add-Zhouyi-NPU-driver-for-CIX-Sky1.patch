@@ -58,49 +58,49 @@ Add ARM China Zhouyi AI accelerator driver with ACPI DVFS.
  drivers/misc/armchina-npu/zhouyi/zhouyi.h     |  104 +
  46 files changed, 11865 insertions(+)
  create mode 100644 drivers/misc/armchina-npu/Kconfig
- create mode 100755 drivers/misc/armchina-npu/Makefile
+ create mode 100644 drivers/misc/armchina-npu/Makefile
  create mode 100644 drivers/misc/armchina-npu/aipu.c
- create mode 100755 drivers/misc/armchina-npu/aipu_common.c
- create mode 100755 drivers/misc/armchina-npu/aipu_common.h
- create mode 100755 drivers/misc/armchina-npu/aipu_dma_buf.c
- create mode 100755 drivers/misc/armchina-npu/aipu_dma_buf.h
- create mode 100755 drivers/misc/armchina-npu/aipu_io.c
- create mode 100755 drivers/misc/armchina-npu/aipu_io.h
- create mode 100755 drivers/misc/armchina-npu/aipu_irq.c
- create mode 100755 drivers/misc/armchina-npu/aipu_irq.h
- create mode 100755 drivers/misc/armchina-npu/aipu_job_manager.c
- create mode 100755 drivers/misc/armchina-npu/aipu_job_manager.h
- create mode 100755 drivers/misc/armchina-npu/aipu_mm.c
- create mode 100755 drivers/misc/armchina-npu/aipu_mm.h
- create mode 100755 drivers/misc/armchina-npu/aipu_partition.h
- create mode 100755 drivers/misc/armchina-npu/aipu_priv.c
- create mode 100755 drivers/misc/armchina-npu/aipu_priv.h
- create mode 100755 drivers/misc/armchina-npu/aipu_tcb.c
- create mode 100755 drivers/misc/armchina-npu/aipu_tcb.h
- create mode 100755 drivers/misc/armchina-npu/config.h
- create mode 100755 drivers/misc/armchina-npu/default/Makefile
- create mode 100755 drivers/misc/armchina-npu/default/default.c
- create mode 100755 drivers/misc/armchina-npu/include/armchina_aipu.h
- create mode 100755 drivers/misc/armchina-npu/include/armchina_aipu_soc.h
+ create mode 100644 drivers/misc/armchina-npu/aipu_common.c
+ create mode 100644 drivers/misc/armchina-npu/aipu_common.h
+ create mode 100644 drivers/misc/armchina-npu/aipu_dma_buf.c
+ create mode 100644 drivers/misc/armchina-npu/aipu_dma_buf.h
+ create mode 100644 drivers/misc/armchina-npu/aipu_io.c
+ create mode 100644 drivers/misc/armchina-npu/aipu_io.h
+ create mode 100644 drivers/misc/armchina-npu/aipu_irq.c
+ create mode 100644 drivers/misc/armchina-npu/aipu_irq.h
+ create mode 100644 drivers/misc/armchina-npu/aipu_job_manager.c
+ create mode 100644 drivers/misc/armchina-npu/aipu_job_manager.h
+ create mode 100644 drivers/misc/armchina-npu/aipu_mm.c
+ create mode 100644 drivers/misc/armchina-npu/aipu_mm.h
+ create mode 100644 drivers/misc/armchina-npu/aipu_partition.h
+ create mode 100644 drivers/misc/armchina-npu/aipu_priv.c
+ create mode 100644 drivers/misc/armchina-npu/aipu_priv.h
+ create mode 100644 drivers/misc/armchina-npu/aipu_tcb.c
+ create mode 100644 drivers/misc/armchina-npu/aipu_tcb.h
+ create mode 100644 drivers/misc/armchina-npu/config.h
+ create mode 100644 drivers/misc/armchina-npu/default/Makefile
+ create mode 100644 drivers/misc/armchina-npu/default/default.c
+ create mode 100644 drivers/misc/armchina-npu/include/armchina_aipu.h
+ create mode 100644 drivers/misc/armchina-npu/include/armchina_aipu_soc.h
  create mode 100644 drivers/misc/armchina-npu/include/cix_sky1_soc.h
- create mode 100755 drivers/misc/armchina-npu/r329/Makefile
- create mode 100755 drivers/misc/armchina-npu/r329/r329.c
- create mode 100755 drivers/misc/armchina-npu/sky1/Makefile
+ create mode 100644 drivers/misc/armchina-npu/r329/Makefile
+ create mode 100644 drivers/misc/armchina-npu/r329/r329.c
+ create mode 100644 drivers/misc/armchina-npu/sky1/Makefile
  create mode 100644 drivers/misc/armchina-npu/sky1/sky1.c
- create mode 100755 drivers/misc/armchina-npu/zhouyi/Makefile
- create mode 100755 drivers/misc/armchina-npu/zhouyi/v1.c
- create mode 100755 drivers/misc/armchina-npu/zhouyi/v1.h
- create mode 100755 drivers/misc/armchina-npu/zhouyi/v1v2_priv.c
- create mode 100755 drivers/misc/armchina-npu/zhouyi/v2.c
- create mode 100755 drivers/misc/armchina-npu/zhouyi/v2.h
- create mode 100755 drivers/misc/armchina-npu/zhouyi/v3.c
- create mode 100755 drivers/misc/armchina-npu/zhouyi/v3.h
- create mode 100755 drivers/misc/armchina-npu/zhouyi/v3_1.c
- create mode 100755 drivers/misc/armchina-npu/zhouyi/v3_1.h
- create mode 100755 drivers/misc/armchina-npu/zhouyi/v3_1_priv.c
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/Makefile
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/v1.c
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/v1.h
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/v1v2_priv.c
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/v2.c
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/v2.h
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/v3.c
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/v3.h
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/v3_1.c
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/v3_1.h
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/v3_1_priv.c
  create mode 100644 drivers/misc/armchina-npu/zhouyi/v3_priv.c
- create mode 100755 drivers/misc/armchina-npu/zhouyi/zhouyi.c
- create mode 100755 drivers/misc/armchina-npu/zhouyi/zhouyi.h
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/zhouyi.c
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/zhouyi.h
 
 diff --git a/drivers/misc/Kconfig b/drivers/misc/Kconfig
 index c40e89cc5..4ef17c309 100644
@@ -197,7 +197,7 @@ index 000000000..6433b2826
 +
 +	  For other SoCs, say N.
 diff --git a/drivers/misc/armchina-npu/Makefile b/drivers/misc/armchina-npu/Makefile
-new file mode 100755
+new file mode 100644
 index 000000000..f276bed41
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/Makefile
@@ -693,7 +693,7 @@ index 000000000..bc1ce2ff5
 +MODULE_LICENSE("GPL");
 +MODULE_DESCRIPTION("ArmChina Zhouyi NPU accelerator driver");
 diff --git a/drivers/misc/armchina-npu/aipu_common.c b/drivers/misc/armchina-npu/aipu_common.c
-new file mode 100755
+new file mode 100644
 index 000000000..2bb8c6cd6
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_common.c
@@ -1014,7 +1014,7 @@ index 000000000..2bb8c6cd6
 +	return ret;
 +}
 diff --git a/drivers/misc/armchina-npu/aipu_common.h b/drivers/misc/armchina-npu/aipu_common.h
-new file mode 100755
+new file mode 100644
 index 000000000..423fd95df
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_common.h
@@ -1061,7 +1061,7 @@ index 000000000..423fd95df
 +
 +#endif /* __AIPU_COMMON_H__ */
 diff --git a/drivers/misc/armchina-npu/aipu_dma_buf.c b/drivers/misc/armchina-npu/aipu_dma_buf.c
-new file mode 100755
+new file mode 100644
 index 000000000..c7cae6938
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_dma_buf.c
@@ -1399,7 +1399,7 @@ index 000000000..c7cae6938
 +
 +MODULE_IMPORT_NS("DMA_BUF");
 diff --git a/drivers/misc/armchina-npu/aipu_dma_buf.h b/drivers/misc/armchina-npu/aipu_dma_buf.h
-new file mode 100755
+new file mode 100644
 index 000000000..cbc81bb7b
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_dma_buf.h
@@ -1439,7 +1439,7 @@ index 000000000..cbc81bb7b
 +
 +#endif /* __AIPU_DMA_BUF_H__ */
 diff --git a/drivers/misc/armchina-npu/aipu_io.c b/drivers/misc/armchina-npu/aipu_io.c
-new file mode 100755
+new file mode 100644
 index 000000000..89fe2f52a
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_io.c
@@ -1527,7 +1527,7 @@ index 000000000..89fe2f52a
 +		 region->phys, offset, (u32)data);
 +}
 diff --git a/drivers/misc/armchina-npu/aipu_io.h b/drivers/misc/armchina-npu/aipu_io.h
-new file mode 100755
+new file mode 100644
 index 000000000..a9995e1cf
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_io.h
@@ -1560,7 +1560,7 @@ index 000000000..a9995e1cf
 +
 +#endif /* __AIPU_IO_H__ */
 diff --git a/drivers/misc/armchina-npu/aipu_irq.c b/drivers/misc/armchina-npu/aipu_irq.c
-new file mode 100755
+new file mode 100644
 index 000000000..a4bad6e2f
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_irq.c
@@ -1692,7 +1692,7 @@ index 000000000..a4bad6e2f
 +	flush_workqueue(irq_obj->aipu_wq);
 +}
 diff --git a/drivers/misc/armchina-npu/aipu_irq.h b/drivers/misc/armchina-npu/aipu_irq.h
-new file mode 100755
+new file mode 100644
 index 000000000..a9b99b72b
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_irq.h
@@ -1741,7 +1741,7 @@ index 000000000..a9b99b72b
 +
 +#endif /* __AIPU_IRQ_H__ */
 diff --git a/drivers/misc/armchina-npu/aipu_job_manager.c b/drivers/misc/armchina-npu/aipu_job_manager.c
-new file mode 100755
+new file mode 100644
 index 000000000..da4622ccf
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_job_manager.c
@@ -3494,7 +3494,7 @@ index 000000000..da4622ccf
 +	return 0;
 +}
 diff --git a/drivers/misc/armchina-npu/aipu_job_manager.h b/drivers/misc/armchina-npu/aipu_job_manager.h
-new file mode 100755
+new file mode 100644
 index 000000000..b3d45af1e
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_job_manager.h
@@ -3738,7 +3738,7 @@ index 000000000..b3d45af1e
 +
 +#endif /* __AIPU_JOB_MANAGER_H__ */
 diff --git a/drivers/misc/armchina-npu/aipu_mm.c b/drivers/misc/armchina-npu/aipu_mm.c
-new file mode 100755
+new file mode 100644
 index 000000000..acd18f1e6
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_mm.c
@@ -5962,7 +5962,7 @@ index 000000000..acd18f1e6
 +	*size = 0;
 +}
 diff --git a/drivers/misc/armchina-npu/aipu_mm.h b/drivers/misc/armchina-npu/aipu_mm.h
-new file mode 100755
+new file mode 100644
 index 000000000..597659efb
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_mm.h
@@ -6235,7 +6235,7 @@ index 000000000..597659efb
 +void aipu_mm_set_final_htbuf_index(struct aipu_memory_manager *mm, int index);
 +#endif /* __AIPU_MM_H__ */
 diff --git a/drivers/misc/armchina-npu/aipu_partition.h b/drivers/misc/armchina-npu/aipu_partition.h
-new file mode 100755
+new file mode 100644
 index 000000000..95b91c132
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_partition.h
@@ -6392,7 +6392,7 @@ index 000000000..95b91c132
 +
 +#endif /* __AIPU_PARTITION_H__ */
 diff --git a/drivers/misc/armchina-npu/aipu_priv.c b/drivers/misc/armchina-npu/aipu_priv.c
-new file mode 100755
+new file mode 100644
 index 000000000..7b26b7109
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_priv.c
@@ -6707,7 +6707,7 @@ index 000000000..7b26b7109
 +	return NULL;
 +}
 diff --git a/drivers/misc/armchina-npu/aipu_priv.h b/drivers/misc/armchina-npu/aipu_priv.h
-new file mode 100755
+new file mode 100644
 index 000000000..ee06bcab4
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_priv.h
@@ -6802,7 +6802,7 @@ index 000000000..ee06bcab4
 +struct aipu_job_manager *get_job_manager(struct aipu_partition *partition);
 +#endif /* __AIPU_PRIV_H__ */
 diff --git a/drivers/misc/armchina-npu/aipu_tcb.c b/drivers/misc/armchina-npu/aipu_tcb.c
-new file mode 100755
+new file mode 100644
 index 000000000..631be1dc5
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_tcb.c
@@ -6871,7 +6871,7 @@ index 000000000..631be1dc5
 +	return 0;
 +}
 diff --git a/drivers/misc/armchina-npu/aipu_tcb.h b/drivers/misc/armchina-npu/aipu_tcb.h
-new file mode 100755
+new file mode 100644
 index 000000000..9adc1a9ce
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/aipu_tcb.h
@@ -7016,7 +7016,7 @@ index 000000000..9adc1a9ce
 +
 +#endif /* __AIPU_TCB_H__ */
 diff --git a/drivers/misc/armchina-npu/config.h b/drivers/misc/armchina-npu/config.h
-new file mode 100755
+new file mode 100644
 index 000000000..01aad7340
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/config.h
@@ -7040,7 +7040,7 @@ index 000000000..01aad7340
 +
 +#endif /* __CONFIG_H__ */
 diff --git a/drivers/misc/armchina-npu/default/Makefile b/drivers/misc/armchina-npu/default/Makefile
-new file mode 100755
+new file mode 100644
 index 000000000..e3bb9ef03
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/default/Makefile
@@ -7052,7 +7052,7 @@ index 000000000..e3bb9ef03
 +armchina_npu-$(CONFIG_ARMCHINA_NPU_SOC_DEFAULT) += $(DEFAULT_SOC_FILES)
 \ No newline at end of file
 diff --git a/drivers/misc/armchina-npu/default/default.c b/drivers/misc/armchina-npu/default/default.c
-new file mode 100755
+new file mode 100644
 index 000000000..a39f0c972
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/default/default.c
@@ -7146,7 +7146,7 @@ index 000000000..a39f0c972
 +MODULE_AUTHOR("Toby Huang");
 +MODULE_DESCRIPTION("ArmChina Zhouyi AI accelerator driver");
 diff --git a/drivers/misc/armchina-npu/include/armchina_aipu.h b/drivers/misc/armchina-npu/include/armchina_aipu.h
-new file mode 100755
+new file mode 100644
 index 000000000..4c456bee2
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/include/armchina_aipu.h
@@ -7851,7 +7851,7 @@ index 000000000..4c456bee2
 +
 +#endif /* __UAPI_MISC_ARMCHINA_AIPU_H__ */
 diff --git a/drivers/misc/armchina-npu/include/armchina_aipu_soc.h b/drivers/misc/armchina-npu/include/armchina_aipu_soc.h
-new file mode 100755
+new file mode 100644
 index 000000000..c235f4071
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/include/armchina_aipu_soc.h
@@ -7942,7 +7942,7 @@ index 000000000..c60b5b906
 +
 +#endif /* __CIX_SKY1_SOC_H__ */
 diff --git a/drivers/misc/armchina-npu/r329/Makefile b/drivers/misc/armchina-npu/r329/Makefile
-new file mode 100755
+new file mode 100644
 index 000000000..ee65f24f5
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/r329/Makefile
@@ -7954,7 +7954,7 @@ index 000000000..ee65f24f5
 +armchina_npu-$(CONFIG_ARMCHINA_NPU_SOC_R329) += $(R329_SOC_FILES)
 \ No newline at end of file
 diff --git a/drivers/misc/armchina-npu/r329/r329.c b/drivers/misc/armchina-npu/r329/r329.c
-new file mode 100755
+new file mode 100644
 index 000000000..c21fe74c5
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/r329/r329.c
@@ -8120,7 +8120,7 @@ index 000000000..c21fe74c5
 +module_platform_driver(aipu_platform_driver);
 +MODULE_LICENSE("GPL v2");
 diff --git a/drivers/misc/armchina-npu/sky1/Makefile b/drivers/misc/armchina-npu/sky1/Makefile
-new file mode 100755
+new file mode 100644
 index 000000000..d6538426f
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/sky1/Makefile
@@ -8706,7 +8706,7 @@ index 000000000..80daab087
 +module_platform_driver(aipu_platform_driver);
 +MODULE_LICENSE("GPL v2");
 diff --git a/drivers/misc/armchina-npu/zhouyi/Makefile b/drivers/misc/armchina-npu/zhouyi/Makefile
-new file mode 100755
+new file mode 100644
 index 000000000..59ce04746
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/Makefile
@@ -8725,7 +8725,7 @@ index 000000000..59ce04746
 +armchina_npu-$(CONFIG_ARMCHINA_NPU_ARCH_V3_1) += $(ZHOUYI_V3_1_FILES)
 \ No newline at end of file
 diff --git a/drivers/misc/armchina-npu/zhouyi/v1.c b/drivers/misc/armchina-npu/zhouyi/v1.c
-new file mode 100755
+new file mode 100644
 index 000000000..92bbc630e
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/v1.c
@@ -9002,7 +9002,7 @@ index 000000000..92bbc630e
 +	return &zhouyi_v1_ops;
 +}
 diff --git a/drivers/misc/armchina-npu/zhouyi/v1.h b/drivers/misc/armchina-npu/zhouyi/v1.h
-new file mode 100755
+new file mode 100644
 index 000000000..ca85aac46
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/v1.h
@@ -9042,7 +9042,7 @@ index 000000000..ca85aac46
 +
 +#endif /* __V1_H__ */
 diff --git a/drivers/misc/armchina-npu/zhouyi/v1v2_priv.c b/drivers/misc/armchina-npu/zhouyi/v1v2_priv.c
-new file mode 100755
+new file mode 100644
 index 000000000..54ff8d79b
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/v1v2_priv.c
@@ -9280,7 +9280,7 @@ index 000000000..54ff8d79b
 +	return &v1v2_priv_ops;
 +}
 diff --git a/drivers/misc/armchina-npu/zhouyi/v2.c b/drivers/misc/armchina-npu/zhouyi/v2.c
-new file mode 100755
+new file mode 100644
 index 000000000..25eb6d876
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/v2.c
@@ -9693,7 +9693,7 @@ index 000000000..25eb6d876
 +	return &zhouyi_v2_ops;
 +}
 diff --git a/drivers/misc/armchina-npu/zhouyi/v2.h b/drivers/misc/armchina-npu/zhouyi/v2.h
-new file mode 100755
+new file mode 100644
 index 000000000..17e3e4133
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/v2.h
@@ -9753,7 +9753,7 @@ index 000000000..17e3e4133
 +
 +#endif /* __V2_H__ */
 diff --git a/drivers/misc/armchina-npu/zhouyi/v3.c b/drivers/misc/armchina-npu/zhouyi/v3.c
-new file mode 100755
+new file mode 100644
 index 000000000..eec6aa05a
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/v3.c
@@ -10282,7 +10282,7 @@ index 000000000..eec6aa05a
 +	return &zhouyi_v3_ops;
 +}
 diff --git a/drivers/misc/armchina-npu/zhouyi/v3.h b/drivers/misc/armchina-npu/zhouyi/v3.h
-new file mode 100755
+new file mode 100644
 index 000000000..2202a1ff3
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/v3.h
@@ -10715,7 +10715,7 @@ index 000000000..2202a1ff3
 +
 +#endif /* __V3_H__ */
 diff --git a/drivers/misc/armchina-npu/zhouyi/v3_1.c b/drivers/misc/armchina-npu/zhouyi/v3_1.c
-new file mode 100755
+new file mode 100644
 index 000000000..ff7fd5ec7
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/v3_1.c
@@ -11095,7 +11095,7 @@ index 000000000..ff7fd5ec7
 +	return &zhouyi_v3_1_ops;
 +}
 diff --git a/drivers/misc/armchina-npu/zhouyi/v3_1.h b/drivers/misc/armchina-npu/zhouyi/v3_1.h
-new file mode 100755
+new file mode 100644
 index 000000000..128a6ab63
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/v3_1.h
@@ -11557,7 +11557,7 @@ index 000000000..128a6ab63
 +
 +#endif /* __V3_1_H__ */
 diff --git a/drivers/misc/armchina-npu/zhouyi/v3_1_priv.c b/drivers/misc/armchina-npu/zhouyi/v3_1_priv.c
-new file mode 100755
+new file mode 100644
 index 000000000..eab534a87
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/v3_1_priv.c
@@ -11957,7 +11957,7 @@ index 000000000..5d1e20079
 +	return &v3_priv_ops;
 +}
 diff --git a/drivers/misc/armchina-npu/zhouyi/zhouyi.c b/drivers/misc/armchina-npu/zhouyi/zhouyi.c
-new file mode 100755
+new file mode 100644
 index 000000000..95cf92edd
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/zhouyi.c
@@ -12144,7 +12144,7 @@ index 000000000..95cf92edd
 +	return TSM_QOS_SLOW;
 +}
 diff --git a/drivers/misc/armchina-npu/zhouyi/zhouyi.h b/drivers/misc/armchina-npu/zhouyi/zhouyi.h
-new file mode 100755
+new file mode 100644
 index 000000000..83ac0102f
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/zhouyi.h

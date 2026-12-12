@@ -6,13 +6,15 @@ From cixtech/cix-linux-main patches-7.3/0049-add-hym8563-rx8900-rtc-driver.patch
 It binds the RA8900CE/RX8900 at ACPI HID RX008900 (I2C3, address 0x32 on the Orange Pi 6
 Plus), which no in-kernel driver matches in ACPI mode (cixtech/cix-linux-main#39).
 Needs CONFIG_RTC_DRV_RX8900=y (bool).
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
  drivers/rtc/Kconfig       |    9 +
  drivers/rtc/Makefile      |    1 +
  drivers/rtc/rtc-hym8563.c |    7 +
  drivers/rtc/rtc-rx8900.c  | 1057 +++++++++++++++++++++++++++++++++++++
  4 files changed, 1074 insertions(+)
- create mode 100755 drivers/rtc/rtc-rx8900.c
+ create mode 100644 drivers/rtc/rtc-rx8900.c
 
 diff --git a/drivers/rtc/Kconfig b/drivers/rtc/Kconfig
 index 73ec9230e..c1fad4294 100644
@@ -67,7 +69,7 @@ index e638d08b1..5638bbfb9 100644
  	.probe		= hym8563_probe,
  	.id_table	= hym8563_id,
 diff --git a/drivers/rtc/rtc-rx8900.c b/drivers/rtc/rtc-rx8900.c
-new file mode 100755
+new file mode 100644
 index 000000000..0c4ad3688
 --- /dev/null
 +++ b/drivers/rtc/rtc-rx8900.c

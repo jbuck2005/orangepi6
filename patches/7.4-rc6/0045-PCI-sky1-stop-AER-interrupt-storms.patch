@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: orangepi6 kernel-7 port
-Subject: [PATCH] PCI sky1 stop AER interrupt storms
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] PCI: sky1: stop AER interrupt storms
 
 On 7.3.5 the NVMe root port's AER line fired continuously right after link
 training (1730 interrupts in 19 s) with nothing latched: root error status 0,
@@ -18,6 +18,8 @@ lockup and panic. 6.18 with the same driver code never saw the interrupt.
   misbehaves.
 
 The root cause (why the line asserts on 7.x) is not known yet.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
  drivers/pci/controller/cadence/pci-sky1.c | 68 ++++++++++++++++++++---
  drivers/pci/controller/cadence/pci-sky1.h |  2 +

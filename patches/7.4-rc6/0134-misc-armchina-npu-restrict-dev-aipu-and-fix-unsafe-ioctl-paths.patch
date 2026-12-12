@@ -40,7 +40,7 @@ Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
  4 files changed, 126 insertions(+), 46 deletions(-)
 
 diff --git a/drivers/misc/armchina-npu/aipu_dma_buf.c b/drivers/misc/armchina-npu/aipu_dma_buf.c
-index 72f4f4e46..8d6f60061 100755
+index 72f4f4e46..8d6f60061 100644
 --- a/drivers/misc/armchina-npu/aipu_dma_buf.c
 +++ b/drivers/misc/armchina-npu/aipu_dma_buf.c
 @@ -107,8 +107,30 @@ static void aipu_dma_vunmap(struct dma_buf *dmabuf, struct iosys_map *map)
@@ -223,7 +223,7 @@ index 72f4f4e46..8d6f60061 100755
  	im_buf = devm_kzalloc(mm->dev, sizeof(*im_buf), GFP_KERNEL);
  	if (!im_buf) {
 diff --git a/drivers/misc/armchina-npu/aipu_job_manager.c b/drivers/misc/armchina-npu/aipu_job_manager.c
-index 000da78ed..88ce9db59 100755
+index 000da78ed..88ce9db59 100644
 --- a/drivers/misc/armchina-npu/aipu_job_manager.c
 +++ b/drivers/misc/armchina-npu/aipu_job_manager.c
 @@ -253,9 +253,10 @@ inline bool is_job_ok_for_core(struct aipu_partition *core, struct aipu_job_desc
@@ -241,7 +241,7 @@ index 000da78ed..88ce9db59 100755
  	struct aipu_partition *core = NULL;
  
 diff --git a/drivers/misc/armchina-npu/aipu_mm.c b/drivers/misc/armchina-npu/aipu_mm.c
-index 4a33a401a..73dfc60af 100755
+index 4a33a401a..73dfc60af 100644
 --- a/drivers/misc/armchina-npu/aipu_mm.c
 +++ b/drivers/misc/armchina-npu/aipu_mm.c
 @@ -3893,6 +3893,37 @@ static struct aipu_iova_buffer *aipu_mm_v3_find_buffer_by_iova(struct aipu_memor
@@ -320,7 +320,7 @@ index 4a33a401a..73dfc60af 100755
  
  	dev_dbg(mm->dev, "V3: freed buffer IOVA 0x%llx size 0x%llx ASID %d\n",
 diff --git a/drivers/misc/armchina-npu/aipu_priv.c b/drivers/misc/armchina-npu/aipu_priv.c
-index 1f29f7087..e6200c254 100755
+index 1f29f7087..e6200c254 100644
 --- a/drivers/misc/armchina-npu/aipu_priv.c
 +++ b/drivers/misc/armchina-npu/aipu_priv.c
 @@ -15,7 +15,11 @@ static int init_misc_dev(struct aipu_priv *aipu)

@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: orangepi6 kernel-7 port
-Subject: [PATCH] cix adapt Sky1 drivers to 7.x kernel APIs
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] cix: adapt Sky1 drivers to 7.x kernel APIs
 
 Build fixes for kernel 7.x API changes in Sky1 drivers that merged cleanly
 but no longer compile:
@@ -12,6 +12,8 @@ but no longer compile:
   This is partial: linlon-dp and trilin still need the new private-object
   (atomic_create_state) and panel allocation APIs, so DRM_CIX is disabled
   on this track (kernel.conf KCONFIG_EXTRA).
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
  drivers/gpu/drm/cix/cix_virtual.c             |  6 ++--
  drivers/gpu/drm/cix/dptx/trilin_dptx.c        |  8 ++---

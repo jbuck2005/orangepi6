@@ -16,6 +16,8 @@ Mark the SCMI clocks CLK_IGNORE_UNUSED when the provider comes from ACPI,
 so the kernel boots without relying on the command line. Clocks that a
 driver enables and disables are handled as before.
 
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+
 [7.3 0135 on the 7.3 track; it applies as-is to v7.4-rc5. Numbered 0136 here because 0135 is the 7.4 DRM port.]
 ---
  drivers/clk/clk-scmi.c | 10 ++++++++++

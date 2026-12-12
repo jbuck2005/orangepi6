@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: orangepi6 kernel-7 port
-Subject: [PATCH] PCI sky1 clear latched local errors on AER interrupts
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] PCI: sky1: clear latched local errors on AER interrupts
 
 sky1_pcie_enable_local_irq() masks the AER-class local errors (PHY error,
 replay timer/rollover, FC, completion timeout, ...) from the local IRQ, and
@@ -11,6 +11,8 @@ registers all zero (dev_sts 0x3950). Clear stale local errors before
 enabling the interrupts, and when an AER interrupt finds nothing in the AER
 registers, clear and report latched local errors and count it as handled.
 The 0045 spurious-interrupt cut-off still covers anything else.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
  drivers/pci/controller/cadence/pci-sky1.c | 40 ++++++++++++++++++++++-
  1 file changed, 39 insertions(+), 1 deletion(-)

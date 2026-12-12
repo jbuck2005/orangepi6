@@ -1,12 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: orangepi6 kernel-7 port
-Subject: [PATCH] PCI sky1 re enable an AER line after a spurious burst
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] PCI: sky1: re-enable an AER line after a spurious burst
 
 On the board the spurious AER interrupts are a short burst while the
 link comes up (64 on aer_nf in about 0.16 s, everything clear afterwards),
 yet 0045 switched the line off for the whole boot. Switch it back on 2 s
 later, up to 5 times, then leave it off for good. Cancel a pending
 re-enable on shutdown and remove.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
  drivers/pci/controller/cadence/pci-sky1.c | 54 +++++++++++++++++++++--
  drivers/pci/controller/cadence/pci-sky1.h |  4 ++

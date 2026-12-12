@@ -3222,6 +3222,19 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   its clocks up again on every role change) carried as rc6 `0164`-`0167`, the 7.3 files unchanged.
 - All 161 files apply exactly (`git apply`, no fuzz) to v7.4-rc6. Board test pending, with the next rc6 board test.
 
+## 2026-12-12: kernel 7.4-rc6 port: RX8900 flag write carried, patch headers brought up to 7.3
+
+- 7.3's `0175` (RX8900: at suspend, clear only the update flag; writing the flag register back could also clear an
+  alarm flag set between the read and the write) carried as rc6 `0168`, the 7.3 file unchanged.
+- The header fixes merged on main for 7.3 (authorship and sign-offs, `diff --git` lines, file modes, a stale
+  reference) applied to the rc6 copies of the same patches: `0016`, `0036`, `0043`-`0054`, `0056`, `0058`, `0059`,
+  `0062`, `0087`, `0092`, `0094`, `0103`, `0104`, `0123`, `0134`, rc6 `0136` (7.3 `0135`), rc6 `0149`/`0150` (7.3
+  `0148`/`0149`) and rc6 `0156` (7.3 `0160`). Where the rc6 file has a port note or a regenerated diff, only the
+  header change was made by hand; the code each patch adds is unchanged.
+- All 162 files apply exactly (`git apply`, no fuzz; `0168` with no offset either) to v7.4-rc6. The objects the
+  carried fixes touch build with clang `LLVM=1 W=1` (Sky1 next config + the track's KCONFIG_EXTRA, RX8900 on):
+  no warning in `rtc-rx8900.c`, nothing new elsewhere. Board test pending, with the next rc6 board test.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
