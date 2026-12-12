@@ -3465,6 +3465,20 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   kernel, a kernel being staged and a test kernel being staged (the old hook fails two of the four);
   `tests/test-install.sh` checks that stage writes `kernel.release.new` before `mkinitramfs`.
 
+## 2026-12-12: stage checks the new initrd before it replaces the old one
+
+- Follow-up to the entry above: the refused stage on the board left `/boot/sky1` as it was, but only because the
+  check in `verify` died; it ran on `initrd.img` after the new set had been renamed into place, so a bad initrd could
+  still have reached the default entry.
+- `install.sh`: the initrd checks from `verify` (modules for the kernel, the boot logger, its config and busybox, the
+  NVMe probe retry, the init-top/init-bottom wiring, the logger's self-test) are now one function, `check_initrd`.
+  stage runs it on `initrd.img.new` after `mkinitramfs` and before `boot_set_commit`; a failed check drops the new set
+  and leaves the old kernel and initrd in place. `verify` still runs it on the installed initrd, so a stage now
+  checks the initrd twice (one more unpack, a few seconds).
+- Tests: `tests/test-install.sh` checks that stage runs the check before the commit and drops the set on a failure,
+  that `verify` still checks the installed initrd, and that `check_initrd` refuses an empty initrd and one without
+  the boot logger.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
