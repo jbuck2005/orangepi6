@@ -419,6 +419,9 @@ stage() {
   # Clean environment: env.sh exports LD_LIBRARY_PATH=<toolchain>/rtlib, and copy_exec follows
   # it, which put libcrypto.so.3 under /home/.../tc/rtlib in the initrd (modprobe and udevd
   # then fail at boot). mkinitramfs must resolve libraries exactly as the booted system will.
+  # The initramfs hook (initramfs/hook-sky1-bootlog) only adds the boot logger and the NVMe retry to an initrd for
+  # the kernel that $BOOTDIR names, so name the new kernel first, as part of the boot set (renamed with the rest).
+  echo "$KREL" > "$BOOTDIR/kernel.release.new" || { boot_set_drop; die "cannot write $BOOTDIR/kernel.release.new; $BOOTDIR left as it was"; }
   echo "  building the initramfs for $KREL (mkinitramfs)"
   env -u LD_LIBRARY_PATH -u CC -u HOSTCC PATH=/usr/sbin:/usr/bin:/sbin:/bin \
     mkinitramfs -d "$CONFDIR" -o "$BOOTDIR/initrd.img.new" "$KREL" 2> >(grep -v 'Kernel configuration /boot/config-' >&2) \
@@ -427,7 +430,6 @@ stage() {
   boot_set_add "$SRC/arch/arm64/boot/Image" vmlinuz
   boot_set_add "$SRC/arch/arm64/boot/dts/cix/$DTB_NAME" "$DTB_NAME"
   boot_set_add "$SRC/.config" config
-  echo "$KREL" > "$BOOTDIR/kernel.release.new" || { boot_set_drop; die "cannot write $BOOTDIR/kernel.release.new; $BOOTDIR left as it was"; }
   boot_set_commit
   flush_fs "$BOOTDIR/vmlinuz"   # the renames, where GRUB reads them (again at the end, with everything else)
   ok "$BOOTDIR: kernel, initrd, DTB, config and kernel.release of $KREL replaced together"

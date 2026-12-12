@@ -214,6 +214,23 @@ else
   fi
 fi
 
+echo "-- the initramfs hook picks the kernel being staged"
+# A copy of the hook with initramfs-tools' hook-functions replaced by a copy_exec that records what it copies.
+HK=$T/hook; mkdir -p "$HK/root/boot/sky1" "$HK/root/etc" "$HK/root/usr/sbin"
+sed 's|^\. /usr/share/initramfs-tools/hook-functions$|copy_exec() { echo "$1 -> $2" >> "$HK_LOG"; }|' \
+  "$SRC_REPO/initramfs/hook-sky1-bootlog" > "$HK/hook"
+echo "AREA=x" > "$HK/root/etc/sky1-bootlog.conf"; : > "$HK/root/usr/sbin/sky1-bootlog"
+hk() { rm -rf "$HK/dest" "$HK/log"; mkdir -p "$HK/dest"; : > "$HK/log"
+  HK_LOG=$HK/log SKY1_ROOT=$HK/root version=$1 DESTDIR=$HK/dest "$SH" "$HK/hook" 2>/dev/null; }
+logger_in() { grep -- '-> /bin/sky1-bootlog$' "$HK/log" >/dev/null && [ -f "$HK/dest/etc/sky1-bootlog.conf" ]; }
+echo 7.3.8-sky1 > "$HK/root/boot/sky1/kernel.release"
+hk 7.3.8-sky1; logger_in && pass "the kernel named in /boot/sky1/kernel.release gets the boot logger" || fail "release kernel: $(cat "$HK/log")"
+hk 7.4.0-sky1; ! logger_in && pass "  another kernel (Armbian's own initrd builds) does not" || fail "foreign kernel got the logger"
+echo 7.4.0-sky1 > "$HK/root/boot/sky1/kernel.release.new"
+hk 7.4.0-sky1; logger_in && pass "the kernel being staged (kernel.release.new, before the rename) gets it too" || fail "staged kernel: $(cat "$HK/log")"
+rm -f "$HK/root/boot/sky1/kernel.release.new"; mkdir -p "$HK/root/boot/sky1-test"; echo 7.3.8-sky1t > "$HK/root/boot/sky1-test/kernel.release.new"
+hk 7.3.8-sky1t; logger_in && pass "  and so does a test kernel being staged in /boot/sky1-test" || fail "staged test kernel: $(cat "$HK/log")"
+
 echo "-- the initramfs scripts parse"
 for f in sky1-bootlog hook-sky1-bootlog init-top-sky1-bootlog init-bottom-sky1-bootlog; do
   check "$f" "$SH" -n "$SRC_REPO/initramfs/$f"
