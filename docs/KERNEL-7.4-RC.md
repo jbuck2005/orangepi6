@@ -1,9 +1,10 @@
 # Exploring kernel 7.4-rc (forward port of the kernel 7 series)
 
 Status (2026-12-11): **exploratory; rc6 brought up to main with 7.3's `0150`-`0154` (display after resume),
-`0155`-`0159` (PCIe, display check, audio) and `0160` (RX8900 suspend), applies exactly to v7.4-rc6, board test
-pending.** My kernel 7 series (`patches/7.3/`, 156 patches on 7.3.8) is forward-ported to mainline
-**v7.4-rc6**, the newest 7.4 release candidate, in `patches/7.4-rc6/` (155 patches). This is not a release track and changes
+`0155`-`0159` (PCIe, display check, audio), `0160` (RX8900 suspend) and `0161`-`0162` (GPU frequency, DP
+teardown), applies exactly to v7.4-rc6, board test pending.** My kernel 7 series (`patches/7.3/`, 158 patches on
+7.3.8) is forward-ported to mainline **v7.4-rc6**, the newest 7.4 release candidate, in `patches/7.4-rc6/` (157
+patches). This is not a release track and changes
 nothing for the 7 and 6.18 tracks: they keep building 7.3.8 and 6.18.66 exactly as before.
 
 Board results:
@@ -77,6 +78,9 @@ Board results:
   replayed at resume, linlon-dp plane check without an unset CRTC, pci-sky1 unset values on error paths, ASoC cix
   rate with no mclk setting) carried as rc6 `0157`-`0161`, the 7.3 files unchanged; all 155 files apply exactly to
   v7.4-rc6. Board test pending.
+- 2026-12-11: 7.3's `0161` (panthor reports the GPU OPP in use under SCMI perf) and `0162` (dptx: no link check or
+  retrain while no stream is on) carried as rc6 `0162` and `0163`, the 7.3 files unchanged; all 157 files apply
+  exactly to v7.4-rc6. Board test pending.
 
 ## Building it
 
@@ -118,6 +122,7 @@ bracketed "Forward-ported to v7.4-rc5" note says what changed where the port dif
 | Added on 7.3 later, carried as-is to rc6 | 5 | `0151`-`0155` (7.3 `0150`-`0154`, display after resume) |
 | Added on 7.3 later, carried as-is to rc6 | 1 | `0156` (7.3 `0160`, RX8900 update interrupt off for the whole suspend) |
 | Added on 7.3 later, carried as-is to rc6 | 5 | `0157`-`0161` (7.3 `0155`-`0159`, PCIe messages and error paths, linlon-dp plane check, ASoC mclk) |
+| Added on 7.3 later, carried as-is to rc6 | 2 | `0162`-`0163` (7.3 `0161`-`0162`, GPU frequency under SCMI perf, DP teardown) |
 | Already in mainline 7.4-rc6, dropped | 0 | none |
 
 The table describes the port to rc5. The move to rc6 changed no patch: the same files apply exactly.

@@ -3205,6 +3205,16 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   with `0160`: 200 of 200 deep suspends (2026-12-11).
 - All 155 files apply exactly (`git apply`, no fuzz) to v7.4-rc6. Board test pending, with the next rc6 board test.
 
+## 2026-12-11: kernel 7.4-rc6 port: GPU frequency and DP teardown fixes carried
+
+- 7.3's `0161` (panthor: under SCMI perf, report the GPU OPP last set, not the 900 MHz core clock, so devfreq keeps
+  its statistics and `simple_ondemand` scales from the real frequency) and `0162` (dptx: no link check or retrain
+  while no stream is on, the source of the odd `clock_recovery_ok[NO]` on the way into a suspend) carried as rc6
+  `0162` and `0163`, the 7.3 files unchanged. The `panthor_devfreq.c` they patch is the same on rc6 as on 7.3.8,
+  and so is the `trilin_dptx.c` function.
+- All 157 files apply exactly (`git apply`, no fuzz) to v7.4-rc6. Board test pending, after the 7.3.8 board test of
+  `0161` and `0162`.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
