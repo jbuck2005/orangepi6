@@ -119,7 +119,7 @@ it another way, or it only matters to my build).
 | IOMMU / DMA | 0116, 0117, 0118, 0119 | SMMU quirk gating, suspend/resume and event recovery; DMA-350 resume |
 | USB | 0061, 0063, 0171, 0174 | Controller roles at probe, resume locking, clock lookups |
 | Display / audio | 0096, 0105, 0125-0130, 0133, 0154, 0159 | Cold-plug, hotplug and HDMI audio fixes, pad restore at resume, sample-rate check |
-| Power / thermal / clocks | 0048, 0122, 0131, 0132, 0135, 0161 | CPPC request skipping, thermal binding, backlight, clocks under ACPI, GPU frequency reporting |
+| Power / thermal / clocks | 0048, 0122, 0131, 0132, 0135, 0161 | CPPC request skipping (`0048`, based on Entrpi's Sky1 patch), thermal binding, backlight, clocks under ACPI, GPU frequency reporting |
 | Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0172, 0173 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, interrupt controller probe, watchdog restart |
 | NPU | 0046, 0056, 0134 | NPU driver update to CIX 6.2.0, IRQ flags, device limited to the render group |
 
