@@ -8,6 +8,17 @@ apply_sky1_patches() {
   dir=$s/$SKY1_PATCHES
   [ -z "${LOCAL_PATCHES:-}" ] || dir=${REPO:?REPO not set}/$LOCAL_PATCHES
   ls "$dir"/*.patch >/dev/null 2>&1 || { echo "no patches in $dir"; return 1; }
+  # A refreshed patch replaces the upstream patch of the same name. One whose name matches none (upstream renamed or
+  # dropped it) would be skipped without a word, and the build would go on without it: stop instead.
+  local nref=0 bad=0
+  if [ -z "${LOCAL_PATCHES:-}" ] && [ -n "${SKY1_REFRESHED:-}" ]; then
+    for p in "$REPO/$SKY1_REFRESHED"/*.patch; do
+      [ -f "$p" ] || continue
+      nref=$((nref+1))
+      [ -f "$dir/${p##*/}" ] || { echo "refreshed patch $SKY1_REFRESHED/${p##*/} matches no patch in $dir (renamed or dropped upstream?)"; bad=1; }
+    done
+    [ "$bad" = 0 ] || return 1
+  fi
   : > "$log"
   for up in "$dir"/*.patch; do
     p=$up
@@ -22,6 +33,7 @@ apply_sky1_patches() {
       { echo "== REJECT ${p##*/}"; echo "$out"; } >> "$log"; echo "patch rejected: $p (see $log)"; return 1
     fi
   done
+  [ "$r" = "$nref" ] || { echo "$r of the $nref refreshed patches in $SKY1_REFRESHED were used"; return 1; }
   # patches this repo adds after the series, for API changes in $KV (none fuzzed)
   if [ -z "${LOCAL_PATCHES:-}" ] && [ -n "${SKY1_REFRESHED:-}" ]; then
     for p in "$REPO/$SKY1_REFRESHED"/post/*.patch; do

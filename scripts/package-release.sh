@@ -34,6 +34,25 @@ OUT=$WORK/release-$KERNEL_TRACK; rm -rf "$OUT"; mkdir -p "$OUT"
 # shellcheck disable=SC1091
 . "$WORK/env.sh"
 
+# series_files: every file the patch series touches, as a path in the kernel tree, one per line. Taken from all the
+# patch files this track can apply (this repo's port; or linux-sky1's series, its refreshed copies here and the post
+# patches): "diff --git a/X b/Y" lines, and "--- a/X" / "+++ b/Y" for plain diffs (any first path component).
+series_files() {
+  local p
+  {
+    if [ -n "${LOCAL_PATCHES:-}" ]; then
+      for p in "$REPO/$LOCAL_PATCHES"/*.patch; do [ -f "$p" ] && cat "$p"; done
+    else
+      for p in "$WORK/linux-sky1/$SKY1_PATCHES"/*.patch; do [ -f "$p" ] && cat "$p"; done
+      if [ -n "${SKY1_REFRESHED:-}" ]; then
+        for p in "$REPO/$SKY1_REFRESHED"/*.patch "$REPO/$SKY1_REFRESHED"/post/*.patch; do [ -f "$p" ] && cat "$p"; done
+      fi
+    fi
+    true
+  } | sed -n -e 's|^diff --git a/\([^ ]*\) b/\([^ ]*\)$|\1\n\2|p' -e 's|^[-+][-+][-+] [^/ ]*/\([^\t ]*\).*$|\1|p' \
+    | { grep -v '^dev/null$' || true; } | LC_ALL=C sort -u
+}
+
 echo "== modules"
 STAGE=$OUT/stage/linux-$KV
 mkdir -p "$STAGE/include/config" "$STAGE/arch/arm64/boot/dts/cix"
@@ -74,12 +93,20 @@ guard_unpack_kernel "$WORK/linux-$KSRC.tar.xz" "$P" || guard_die "cannot unpack 
   # shellcheck disable=SC2016  # literal make syntax
   grep -q sky1-orangepi-6.dtb arch/arm64/boot/dts/cix/Makefile || echo 'dtb-$(CONFIG_ARCH_CIX) += sky1-orangepi-6.dtb' >> arch/arm64/boot/dts/cix/Makefile
   cp "$SRC/.config" .config )
-# the shipped source must be the one that was built: same DTS, same config, same patched C files
+# the shipped source must be the one that was built: same DTS, same config, and every file the patches touch the same
 cmp -s "$P/linux-$KV/arch/arm64/boot/dts/cix/sky1-orangepi-6.dts" "$SRC/arch/arm64/boot/dts/cix/sky1-orangepi-6.dts" || { echo "DTS differs"; exit 1; }
 cmp -s "$P/linux-$KV/.config" "$SRC/.config" || { echo ".config differs"; exit 1; }
-for f in drivers/gpu/drm/panthor/panthor_device.c drivers/net/ethernet/realtek/r8125/r8125_n.c arch/arm64/boot/dts/cix/Makefile; do
-  cmp -s "$P/linux-$KV/$f" "$SRC/$f" || { echo "source differs from the built tree: $f"; exit 1; }
-done
+cmp -s "$P/linux-$KV/arch/arm64/boot/dts/cix/Makefile" "$SRC/arch/arm64/boot/dts/cix/Makefile" || { echo "source differs from the built tree: arch/arm64/boot/dts/cix/Makefile"; exit 1; }
+n=0
+while read -r f; do
+  # a file the series deletes is in neither tree
+  if [ -e "$P/linux-$KV/$f" ] || [ -e "$SRC/$f" ]; then
+    cmp -s "$P/linux-$KV/$f" "$SRC/$f" || { echo "source differs from the built tree: $f"; exit 1; }
+  fi
+  n=$((n + 1))
+done < <(series_files)
+[ "$n" -gt 0 ] || guard_die "found no file names in the patch series (series_files)"
+echo "  the source matches the built tree in the $n files the patches touch, the DTS, its Makefile and .config"
 tar -C "$P" "${TAR_OWNER[@]}" -cJf "$OUT/linux-$KREL-$TAG-source.tar.xz" "linux-$KV"
 rm -rf "$P"
 
