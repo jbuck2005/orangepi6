@@ -3330,6 +3330,18 @@ From a read-only review of the repo (2026-12-11).
 - 7.3 `0175` said the RX8900 source is 100755; since the patch header clean-up every patch on that file says
   100644, so `git apply` gave a mode warning. Only the `index` line changes.
 
+## 2026-12-12: 7.3 `0172` read freed memory on its new error path
+
+- The repo review found that `0172` (merged on main, not in any release) freed `cd` and then returned
+  `PTR_ERR(cd->pdc_base)` when the PDC register mapping fails. It now takes the error code before the free.
+  Only that error path changes; the 6.18 port in `patches/6.18-untested/` gets the same change.
+- The 7.4-rc6 copy of `0172` (rc6 `0165`, not yet on `kernel/7.4-rc-explore`) gets the same change before it lands.
+- Checks: both files apply to the hunks' own context with `git apply --check`.
+- Board test 2026-12-11: I built release 7.3.8 with the corrected `0172` and ran it on my Orange Pi 6: no section
+  mismatch in the build, no PDC errors at boot, no `bind`/`unbind` files for the driver, 10 of 10 `rtcwake` deep
+  suspends with no kernel warnings, and the board went back to the release kernel. The changed line runs only when
+  the register mapping fails, which it does not on this board, so that path is checked by reading the code.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
