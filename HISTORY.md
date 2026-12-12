@@ -3448,6 +3448,23 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   suspend) and the `0180` teardown on the fixed kernel.
 - docs/UPSTREAM-CONTRIBUTIONS.md: `0176`-`0180` added to "not sent" and the count of my 7.3 patches brought to 95.
 
+## 2026-12-12: stage builds the initrd with the boot logger again
+
+- Found on the board: on main, `install.sh stage` stopped with "initrd lacks the boot logger" when it staged a kernel
+  whose release differs from the one in `/boot/sky1` (or `/boot/sky1-test`). The release-tag `install.sh` staged the
+  same kernel fine.
+- Cause: since PR 243, stage writes `kernel.release` with the rest of the boot set, after `mkinitramfs`. The
+  initramfs hook (`initramfs/hook-sky1-bootlog`) adds the boot logger, its config, its busybox and the NVMe probe retry
+  only for the kernel that `kernel.release` names, so at build time it still saw the old release and added nothing.
+  The check in `verify` caught it, but only after the new set had been renamed into place.
+- Fix: stage writes `kernel.release.new` before it builds the initrd (it is still renamed with the rest of the set,
+  and dropped on a failure), and the hook also accepts the release in `kernel.release.new`. Armbian's own initrd
+  builds still get nothing from it.
+- Not a docs gap: stage installs the logger, its config and the hook itself; an existing user needs no extra step.
+- Tests: `tests/test-bootlog.sh` runs the hook (a copy with a stand-in `copy_exec`) for the release kernel, a foreign
+  kernel, a kernel being staged and a test kernel being staged (the old hook fails two of the four);
+  `tests/test-install.sh` checks that stage writes `kernel.release.new` before `mkinitramfs`.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when

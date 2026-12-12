@@ -241,6 +241,11 @@ expect_fail "an entry it did not make that boots /boot/sky1-test stops unstage-t
 [ ! -s "$T/ub/log" ] && [ -e "$T/ub/45" ] && pass "then nothing is removed (another snippet is left alone)" || fail "removed: $(cat "$T/ub/log")"
 printf "menuentry 'Armbian GNU/Linux, with Linux 6.12.1-current-arm64' {\n}\nmenuentry \"hand-made\" {\n linux /boot/sky1-test/vmlinuz\n}\n" > "$T/sky1test.cfg"
 expect_fail "check_disarmed refuses a grub.cfg that still boots /boot/sky1-test" "/boot/sky1-test\\) is still referenced" cd_ 6.12.1-current-arm64 "$T/sky1test.cfg"
+# the initramfs hook only acts for the kernel $BOOTDIR names: kernel.release.new must exist before mkinitramfs runs
+st=$(sed -n '/^stage() {/,/^}/p' "$I")
+krn=$(grep -n 'kernel.release.new"' <<<"$st" | head -1 | cut -d: -f1); mki=$(grep -n 'mkinitramfs -d' <<<"$st" | head -1 | cut -d: -f1)
+[ -n "$krn" ] && [ -n "$mki" ] && [ "$krn" -lt "$mki" ] && pass "stage names the new kernel (kernel.release.new) before it builds the initrd" \
+  || fail "kernel.release.new (line ${krn:-none}) is not written before mkinitramfs (line ${mki:-none})"
 echo "-- stage replaces kernel, initrd, DTB, config and kernel.release together, after the initrd is built"
 BD=$T/bootset; mkdir -p "$BD"
 for f in vmlinuz initrd.img sky1-orangepi-6.dtb config kernel.release; do echo "old $f" > "$BD/$f"; echo "new $f" > "$T/src-$f"; done
