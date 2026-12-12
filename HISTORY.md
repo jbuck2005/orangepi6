@@ -3156,6 +3156,11 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
 - Armbian: the `0160` follow-up (`cix-7.3/4040`) passed an Armbian edge build on my board (150 of 150 `rtcwake`
   deep suspends, no aborts) and is posted as armbian/build PR 11824, to merge after PR 11793.
 
+## 2026-12-12: README says how this project is built
+
+- New README section "How this project is built", right after the introduction: I build this project with heavy use
+  of an AI assistant, I direct and verify the work on my own board, and every commit is mine to answer for.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
