@@ -142,8 +142,8 @@ From Armbian, as your normal user (not root):
 ```bash
 sudo apt-get update
 sudo apt-get install -y git
-git clone https://github.com/jbuck2005/orangepi6
-cd orangepi6
+git clone https://github.com/jbuck2005/orangepi6 ~/orangepi6
+cd ~/orangepi6
 scripts/setup.sh --prebuilt
 ```
 `--prebuilt` downloads the ready-to-run kernel of the release named in `kernel.conf` (now v2026.12.11, Linux 7.3.8)
@@ -241,17 +241,19 @@ training (see Known issues); on any other board the kernel may not boot.
   initrd, DTB and `grub.cfg` by rename, so a full disk or a power cut leaves the old file, not a truncated one.
 - `/boot` must be on the root filesystem (Armbian's default). With a separate `/boot` partition `stage`, `default`
   and `arm` refuse: the entries load `/boot/sky1/...` from the root filesystem.
-- `scripts/install.sh undefault` makes Armbian the default for good.
+- `sudo scripts/install.sh undefault` makes Armbian the default for good.
 - To test the fallback: `sudo systemctl disable sky1-boot-confirm sky1-boot-report`, then reboot twice. The first
   boot comes up on sky1 with `sky1_pending=1` left set, and the second falls back to Armbian with `sky1_failed=1`.
-  Then `sudo systemctl enable sky1-boot-confirm sky1-boot-report` and run `install.sh default` again.
+  Then `sudo systemctl enable sky1-boot-confirm sky1-boot-report` and run
+  `sudo WORK=$HOME/sky1-build scripts/install.sh default` again.
   (`systemctl mask` does not work here: the units are real files in `/etc/systemd/system`, so mask reports
   "File ... already exists".)
-- `scripts/install.sh bootlog` shows the GRUB markers and the raw early-boot log of the last sky1 boot.
+- `sudo scripts/install.sh bootlog` shows the GRUB markers and the raw early-boot log of the last sky1 boot.
   The log lives in `/var/lib/sky1/bootlog.bin`, which the initramfs writes straight to the disk. Leave that file
   alone (it is marked immutable): the logger only writes where it finds the file's header, so after the file was
   deleted or moved, or the root filesystem was resized or copied to another disk, there is no boot log until
-  `scripts/install.sh stage` has run again (`install.sh verify` reports it).
+  `sudo KERNEL_TRACK=7 WORK=$HOME/sky1-build scripts/install.sh stage` (`KERNEL_TRACK=6.18` on the 6.18 track) has
+  run again (`install.sh verify` reports it).
 
 ### Posting logs
 When you report a problem, these help: `sudo scripts/install.sh bootlog`, `/var/log/sky1-boot-report.txt` and
@@ -318,9 +320,10 @@ and look through the result for serial numbers and host names.
 The **2x2 "DEBUG" header** sits just below the left network jack. The row nearest the jack is RX (left) and TX
 (right), and the far row is GND. It's UART2: 3.3 V, 115200 8N1. Connect adapter TX to board RX and adapter RX to
 board TX, and leave the adapter's VCC unconnected. The firmware, GRUB and the sky1 kernel all log there.
-`scripts/install.sh arm acpi` with `SERIAL=1` arms a one-time test boot that keeps all output on the serial console.
+`install.sh arm acpi` with `SERIAL=1` arms a one-time test boot that keeps all output on the serial console.
 Arming runs the boot checklist ([docs/BOOT-PREFLIGHT.md](docs/BOOT-PREFLIGHT.md)), so say whether the capture is
-running: `sudo SERIAL=1 SERIAL_CAPTURE=on scripts/install.sh arm acpi`, then reboot with
+running: `sudo SERIAL=1 SERIAL_CAPTURE=on KERNEL_TRACK=7 WORK=$HOME/sky1-build scripts/install.sh arm acpi`
+(`KERNEL_TRACK=6.18` on the 6.18 track), then reboot with
 `sudo SERIAL_CAPTURE=on scripts/preflight-boot.sh --reboot`.
 `bench/serial-log.ps1` is a timestamping logger for Windows.
 

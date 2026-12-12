@@ -3290,6 +3290,17 @@ From a read-only review of the repo (2026-12-11).
   commit for the package's copyright file, and the NPU package's postinst only prints hints and changes no group.
 - Checks: `tests/run.sh`, the CI shellcheck lines and actionlint pass here (shellcheck 0.11.0).
 
+## 2026-12-12: install commands in the docs run as written
+
+- `install.sh` needs `WORK` for `stage`, `verify`, `arm` and `default`, and `sudo` drops variables set before it,
+  so the variables now go after `sudo` in every command that lacked them: `arm` in README, INSTALL,
+  docs/BOOT-PREFLIGHT.md and docs/KERNEL-7.md (with `SERIAL_CAPTURE=on`, which `arm` needs, and the track named),
+  `default` in README, INSTALL and docs/HARDENING.md, and `stage` in INSTALL. `undefault` and `bootlog` got their
+  `sudo`.
+- The clone in the README quick start and INSTALL goes to `~/orangepi6`, which the step after the reboot changes to.
+- README gave 15 minutes of hands-on time, INSTALL half an hour: README now says half an hour for the firmware and
+  Armbian, then a few minutes for the setup script, as INSTALL does.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
