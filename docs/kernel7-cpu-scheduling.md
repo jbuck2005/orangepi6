@@ -8,21 +8,22 @@
 > treats an LLC with fewer than 32 CPUs as if it had 32 when `update_idle_cpu_scan()` sets `nr_idle_scan`, capped
 > at the LLC size. On this board's 12-CPU LLC the hint stays at 12 (the whole domain) up to about 65% utilization,
 > instead of dropping to about 6 at 8 busy CPUs. Tested (2026-11-27 posting) on 7.3.5 without the stop-gap: 121.7/35.8 tok/s with
-> `SIS_UTIL` on and 121.8/35.7 off, the same as the stop-gap (121.7/35.7). Not yet in tip or mainline when taken;
-> drop it at the first 7.3.y that carries it. The 6.18 track doesn't need it: 6.18 has no `SIS_UTIL` limit in
+> `SIS_UTIL` on and 121.8/35.7 off, the same as the stop-gap (121.7/35.7). Not yet in tip or mainline when taken.
+> **2026-12-07:** applied to tip `sched/urgent` as `c8d7d8951baa`; not yet in a stable release. `0055` stays until a
+> stable kernel that contains it is out and track 7 is built on it. The 6.18 track doesn't need it: 6.18 has no `SIS_UTIL` limit in
 > `select_idle_capacity()`. The rest of this page describes the stop-gap as it was found and measured.
 
 Kernel 7.3.5 on the Orange Pi 6 ran CPU-bound multi-threaded work about 12% slower than 6.18.64. For llama.cpp
 token generation it was about 18% slower. Patch `patches/7.3/0055-sched-fair-scan-the-whole-asym-capacity-domain-on-wakeup.patch`
-on the `kernel-7` branch fixes it. With the patch, 7.3.5 as booted is as fast as 7.3.5 pinned to the big cores, and
+(the stop-gap, then on the `kernel-7` branch) fixed it. With the patch, 7.3.5 as booted is as fast as 7.3.5 pinned to the big cores, and
 within about 2% of 6.18.64. `taskset` is no longer needed.
 
 This page covers the symptom, how the cause was found, the cause, the fix, every measurement, and how to reproduce
 them.
 
-The kernel 7 track, including `0055` and `docs/KERNEL-7.md`, lives on the `kernel-7` branch. The diagnostic scripts in
-`bench/` (`cpu-diag.sh`, `sched-ab.sh`, `util-probe.sh`) are on both `main` and `kernel-7`, and they work on any
-kernel.
+The kernel 7 track, including `0055` and `docs/KERNEL-7.md`, has been on `main` since 2026-11-22 (it was developed on
+the `kernel-7` branch). The diagnostic scripts in `bench/` (`cpu-diag.sh`, `sched-ab.sh`, `util-probe.sh`) are on
+`main` and work on any kernel.
 
 ## The board's CPUs
 

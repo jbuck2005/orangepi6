@@ -3309,6 +3309,22 @@ From a read-only review of the repo (2026-12-11).
 - A city named next to a few times (STATUS, HISTORY, docs/nvme-warm-reboot.md) is gone: UTC times stay as they were,
   and the two morning times say "local time".
 
+## 2026-12-12: stale pages brought up to 7.3.8
+
+- docs/KERNEL-7.md: titled 7.3.8, with a current status line (7.3.8 since v2026.12.08, latest release v2026.12.11,
+  6.18 frozen at 6.18.66) and the settings table at 6.18.66 / 7.3.8 and v2026.12.11; the 7.3.5 notes are marked as
+  history.
+- CONTRIBUTING.md: both kernel tracks are on `main` (it still named 6.18 on `main` and an experimental kernel 7
+  branch). docs/nic-r8125-vs-r8169.md: kernel 7 uses `r8169` too. docs/kernel7-cpu-scheduling.md: Chen Yu's fix is
+  in tip `sched/urgent` as `c8d7d8951baa`, and the track is on `main`.
+- STATUS: `0161`/`0162` checked off (merged in PR 225, board-tested 2026-12-11), `0171`-`0174` added (PR 224), the
+  display-after-resume fix marked released, the upstream section dated 2026-12-11, the 6.18.64 heading no longer
+  names a deleted branch, and a Security line that points to SECURITY.md.
+- README: the `patches/7.3/` row says which patches are mine, which is Chen Yu's and which are CIX's; the Security
+  section says CVE IDs have been requested, as SECURITY.md does.
+- Open items: the dropped firmware A-B-A item is gone, the two cixtech/bios#10 items are one, and the hardening item
+  keeps only what is still open.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
@@ -3323,7 +3339,7 @@ From a read-only review of the repo (2026-12-11).
   PR 11793 (`0160` added to PR 114 as `patches-7.3/4046`); `0160` posted for Armbian as PR 11824 (after PR 11793).
   `0175` (clear only the update flag, board-tested 100 of 100) to be folded into both.
 - linlon-dp plane check (7.3 `0157`): follow Sky1-Linux/linux-sky1 PR 51.
-- Firmware ACPI report: follow cixtech/bios#10.
+- Firmware ACPI report, including the TPM (an MSFT0101 device but no TPM2 table): follow cixtech/bios#10.
 - 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
@@ -3352,9 +3368,6 @@ From a read-only review of the repo (2026-12-11).
   4017 stop-gap to it.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
   cuts from the off state.
-- Firmware 20261118: 28 of 28 uncapped reproducer runs clean on both kernels (2026-11-29); README/INSTALL now
-  recommend it. (The A-B-A swap is dropped, 2026-12-02.)
-- TPM: the firmware has an MSFT0101 device but no TPM2 table; reported in cixtech/bios#10.
 - NVMe: the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`) stay until the
   fixes are fully in mainline Linux (decision 2026-12-02); then drop them or switch to the upstream form. The hang itself is
   fixed by PR #71, released in v2026.12.01.
@@ -3371,5 +3384,5 @@ From a read-only review of the repo (2026-12-11).
 - CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
 - Kernel 7.4: move the exploratory track to each new rc; on the `v7.4` tag move release track 7 to `KV=7.4.0`
   (Linus Torvalds' tarball) after a board test; the first build checks that tarball's signature for real.
-- Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
-  +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
+- Kernel hardening (docs/HARDENING.md, released in v2026.12.07): `HARDENING=speed` itself (all three switches off)
+  is not measured.
