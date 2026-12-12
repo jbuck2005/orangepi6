@@ -3503,6 +3503,12 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   `0173` taken off the "not sent" list (now "not sent upstream", since some went only to Sky1-Linux). STATUS and the
   open items updated.
 
+## 2026-12-12: RX8900 review follow-up pushed upstream
+
+- 7.3 `0175` (the suspend clears only the RTC update flag) was pushed to cixtech/cix-linux-main PR 114 (head
+  `537b6b82`) and armbian/build PR 11824 (head `23e7b622`). docs/UPSTREAM-CONTRIBUTIONS.md lists it on both rows and
+  drops its "also in flight" line; STATUS and the open items updated.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
@@ -3515,7 +3521,7 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   support is ported.
 - RX8900 suspend-abort fix (7.3 `0149`, completed by `0160`): follow cixtech/cix-linux-main PR 114 and armbian/build
   PR 11793 (`0160` added to PR 114 as `patches-7.3/4046`); `0160` posted for Armbian as PR 11824 (after PR 11793).
-  `0175` (clear only the update flag, board-tested 100 of 100) to be folded into both.
+  `0175` (clear only the update flag, board-tested 100 of 100) pushed to both PRs on 2026-12-12.
 - linlon-dp plane check (7.3 `0157`): follow Sky1-Linux/linux-sky1 PR 51.
 - CIX driver review fixes (7.3 `0159`, `0162`, `0171`, `0172`, `0174`): follow cixtech/cix-linux-main PR 118 and
   armbian/build PR 11830.

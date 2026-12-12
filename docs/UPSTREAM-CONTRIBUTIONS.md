@@ -43,7 +43,7 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 |---|---|---|
 | [11793](https://github.com/armbian/build/pull/11793) | Deep suspend aborted by the RTC's 1 Hz update interrupt (cix-7.3/4035) | **Approved** by iav and igorpecovnik, ready to merge; 30/30 clean on Armbian edge |
 | [11810](https://github.com/armbian/build/pull/11810) | Screen stays dark after deep suspend (cix-7.3/4036-4039) | **Approved** by EvilOlaf, ready to merge |
-| [11824](https://github.com/armbian/build/pull/11824) | Keeps that RTC interrupt off for the whole suspend (cix-7.3/4040) | Open, needs 11793 first; 150/150 clean on Armbian edge |
+| [11824](https://github.com/armbian/build/pull/11824) | Keeps that RTC interrupt off for the whole suspend (cix-7.3/4040), plus the review follow-up (0175: clear only the update flag, pushed Dec 12) | Open, needs 11793 first; 150/150 clean on Armbian edge |
 | [11830](https://github.com/armbian/build/pull/11830) | Five small CIX driver fixes (cix-7.3/4041-4045): the DP link check with no stream on (0162), the USB3 PHY reference clock check (0171), the PDC probe calling init code (0172, corrected), the Type-C role change clock lookups (0174) and an unsupported audio sample rate (0159) | Open, posted Dec 12 |
 | [11836](https://github.com/armbian/build/pull/11836) | Unset values on three `pci-sky1` error paths (0158, cix-7.3/4046) | Open, posted Dec 12 |
 | [11837](https://github.com/armbian/build/pull/11837) | The RX8900 RTC suspend fix on the current 6.18 kernel (cix-6.18/2016, 2017) | Open, posted Dec 12 |
@@ -60,7 +60,7 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | [107](https://github.com/cixtech/cix-linux-main/pull/107) | PCIe probe ignored a failed probe-thread start |
 | [109](https://github.com/cixtech/cix-linux-main/pull/109) | Reboot panic with a USB stick plugged in (7.3 and 6.18) |
 | [112](https://github.com/cixtech/cix-linux-main/pull/112) | PCIe PHY lane split returned an unset value |
-| [114](https://github.com/cixtech/cix-linux-main/pull/114) | RTC interrupt aborting deep suspend, plus follow-up 4046 (200/200 clean) |
+| [114](https://github.com/cixtech/cix-linux-main/pull/114) | RTC interrupt aborting deep suspend, plus follow-up 4046 (200/200 clean) and the review follow-up (0175: clear only the update flag, pushed Dec 12) |
 | [115](https://github.com/cixtech/cix-linux-main/pull/115) | Screen dark after deep suspend (4042-4045) |
 | [118](https://github.com/cixtech/cix-linux-main/pull/118) | Five small CIX driver fixes (4047-4051): the DP link check with no stream on (0162), the USB3 PHY reference clock check (0171), the PDC probe calling init code (0172, corrected), the Type-C role change clock lookups (0174) and an unsupported audio sample rate (0159) |
 | [119](https://github.com/cixtech/cix-linux-main/pull/119) | Unset values on three `pci-sky1` error paths (0158, as 4052) |
@@ -126,7 +126,5 @@ it another way, or it only matters to my build).
 | Power / thermal / clocks | 0048, 0122, 0131, 0132, 0135, 0179 | CPPC request skipping (`0048`, based on Entrpi's Sky1 patch), thermal binding, backlight, clocks under ACPI, PWM state at resume |
 | Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0177 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, DSP teardown |
 | NPU | 0046, 0056, 0134 | NPU driver update to CIX 6.2.0, IRQ flags, device limited to the render group |
-
-Also in flight: a small RTC follow-up from review for CIX PR 114 and Armbian PR 11824 after its board soak.
 
 The [HISTORY.md](../HISTORY.md) open items say which upstream item each repo patch is waiting on.
