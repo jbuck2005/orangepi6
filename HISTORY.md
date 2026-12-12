@@ -3398,6 +3398,11 @@ From a read-only review of the repo (2026-12-11).
   Skip redundant frequency updates". I compared the two: `0048` also checks min and max perf and clears the stored
   level after a failed write, and copies no line. Its message now names Entrpi. The kernel code is unchanged.
 
+## 2026-12-12: docs credit Entrpi for 0048 too
+
+- docs/UPSTREAM-CONTRIBUTIONS.md and docs/KERNEL-7.md now say that 7.3 `0048` (CPPC request skipping) is based on
+  Entrpi's Sky1 patch "cpufreq: cppc: Skip redundant frequency updates", as its commit message does since PR 245.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when

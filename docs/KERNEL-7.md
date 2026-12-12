@@ -150,7 +150,7 @@ Orion O6 / Sky1 XCP boards.
     thermal zone when it fails. Fixed in `0047`: uses the id and registers the zone anyway.
   - CPU performance 12-20% below 6.18.14 (llama.cpp 1.5B Q4, 8 threads: pp512 108.6 vs 123.8,
     tg128 29.5 vs 36.6). Candidates: the CPPC "skip redundant update" patch that was dropped in
-    the port (restored in `0048`), and the new cache-aware load balancing (`CONFIG_SCHED_CACHE=y`,
+    the port (restored in `0048`, based on Entrpi's Sky1 patch), and the new cache-aware load balancing (`CONFIG_SCHED_CACHE=y`,
     on by default in 7.x). `bench/cpu-diag.sh` records topology, governor and frequencies and runs
     the benchmark as booted, with LLC balancing off, with the performance governor, and pinned to
     the biggest cores. Run it on both kernels and compare.
