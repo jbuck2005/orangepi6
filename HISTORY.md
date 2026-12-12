@@ -3158,9 +3158,10 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
 
 ## 2026-12-11: SECURITY.md and a coordinated disclosure notice
 
-- I'm reporting security problems in CIX vendor kernel code this repo carries privately to CIX; the fixes stay
-  out of this repo until the 30-day window ends or CIX ships its own, and CVE IDs are likely. The new
-  `SECURITY.md` says so, without details, and says how to report a security problem privately; README links it.
+- I reported security problems in CIX vendor kernel code this repo carries privately to CIX, and CVE IDs have
+  been requested; the fixes stay out of this repo until the window ends (mid-January 2027) or CIX ships its own.
+  The new `SECURITY.md` says so, without details, and says how to report a security problem privately; README
+  links it.
 
 ## 2026-12-12: README says how this project is built
 
@@ -3169,8 +3170,8 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
 
 ## Open items
 
-- Coordinated disclosure (SECURITY.md): report to CIX, request CVE IDs, then publish the fixes and replace the
-  notice with the advisory.
+- Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
+  the window ends (mid-January 2027, or earlier if CIX ships fixes), then replace the notice with the advisory.
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
 - PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 (the Armbian PR 11791 is merged).
