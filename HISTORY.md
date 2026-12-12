@@ -600,7 +600,7 @@ Change:
   package (with the warning), stages 7.3.5 and makes it the default; installing the 6.18 package switches back the
   same way. Armbian stayed entry 0 throughout, `/lib/modules` ends with only Armbian's and 6.18.64-sky1, `dpkg --audit`
   is clean, and after a warm reboot `orangepi6-check` passes. dpkg runs the installed package's own prerm, so the
-  board's first (same-version) package had to be reinstalled first. Versioning (James): every package version ends in the
+  board's first (same-version) package had to be reinstalled first. Versioning (my decision): every package version ends in the
   release tag plus a Debian revision, `6.18.64-2026.11.22.1-1`; a rebuild of the same tag with changed packaging takes
   `DEB_REVISION=2`, 3, ... and upgrades over the earlier build.
 - Retest with the revision: over the first test package, `apt install` of the `-1` 6.18 and NPU packages upgrades
@@ -962,7 +962,7 @@ not compared):
 
 ## 2026-11-29: the rest of CIX's fixes (both tracks)
 
-James asked for every remaining CIX patch, since the board may not always run headless. New 7.3 `0070`-`0090` and
+I wanted every remaining CIX patch carried, since the board may not always run headless. New 7.3 `0070`-`0090` and
 6.18.64 `post/0023`-`0044`, all from cixtech/cix-linux-main `3d5f823`. Each patch names its CIX source, and hand
 ports say what changed.
 - Suspend/resume: SMMU suspend/resume and IRQ re-arm on resume (0037, 0070), PWM, DMA-350 (DP audio after resume),
@@ -1014,7 +1014,7 @@ ports say what changed.
 
 ## 2026-11-29: CIX's display update ported to the 6.18 track
 
-James wants display covered too, so CIX's two remaining display patches were checked against Sky1's display stack.
+I want display covered too, so CIX's two remaining display patches were checked against Sky1's display stack.
 - 00101 + 1007 (CIX's 26Q2 linlon-dp/trilin-dptx update, about 30 vendor fixes): ported by hand as 6.18.64
   `post/0045`. 164 of 193 hunks applied exactly or were already there; the other 29 were rewritten against Sky1's code. The port keeps
   Sky1's own choices: no render node on the DPU, fbdev always on, the DP-to-HDMI bridge power GPIO across
@@ -1330,7 +1330,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 ## 2026-11-29: STATUS: review fixes from armbian/build #11597
 
 - STATUS's upstream section notes the PR #78 review fixes (on main, build-tested, not yet board-tested) and that the
-  Armbian push waits on James; open item added for their boot test.
+  Armbian push waits on me; open item added for their boot test.
 
 ## 2026-11-29: NVMe fix v2 finding; SPI flash recovery note
 
@@ -1501,7 +1501,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 ## 2026-11-30: upstream SIS_UTIL fix
 
 - Chen Yu's final scheduler fix for the SIS_UTIL regression (small LLCs scanned as if they had 32 CPUs; Fixes
-  61ea17a63719) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and Christian Loehle,
+  61ea17a63719) carries my Reported-by and Tested-by and reviews from Vincent Guittot and Christian Loehle,
   and fixes the regression on the Orange Pi 6 and Radxa O6. It replaces my stop-gap on the 7.3 track (below); 6.18
   doesn't need it. STATUS updated.
 
@@ -1615,7 +1615,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - He also found the limiter appears disabled in Radxa 1.3.3 (PMCF at 0x404000, layout shifted about 0x24; the slot
   matching my enable mask is `ff ff ff ff`). His objection to the VR retry is withdrawn, so both the VR retry and the
   limiter remain candidate fixes in 20261118; the A-B-A run on 20261019 is the next test (needs a 1.8 V programmer).
-- James replied on cixtech/bios#7 (https://github.com/cixtech/bios/issues/7#issuecomment-7309734333): agreed it is a
+- I replied on cixtech/bios#7 (https://github.com/cixtech/bios/issues/7#issuecomment-7309734333): agreed it is a
   different fault; the A-B-A run on 20261019 waits for a 1.8 V programmer.
 - `bench/FIRMWARE-20261118-DIFF.md`, `bench/CRASH-ANALYSIS.md` and STATUS corrected.
 
@@ -1825,7 +1825,7 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 
 ## 2026-12-02: NPU access stays limited to the render group (decision and documentation)
 
-- Decision (James, 2026-12-02): keep `/dev/aipu` at `root:render 0660` (udev rule `60-sky1-npu.rules`, from the
+- Decision (mine, 2026-12-02): keep `/dev/aipu` at `root:render 0660` (udev rule `60-sky1-npu.rules`, from the
   audit work) rather than reopening it to every account. Reason: the NPU driver's ioctls are not memory-safe, so with
   the old `0666` node any local account could crash or compromise the kernel through it.
 - `docs/npu.md` now explains why, what it means (only `render` members and root can use the NPU) and the possible
@@ -1886,7 +1886,7 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
   a programmer clip does not fit its leads and desoldering it is not an option, so a bad flash could not be
   recovered. Which 20261118 change fixes the full-load crash (VR retry or limiter) is left to CIX on cixtech/bios#7.
 - Hands-on board tests (suspend/resume, a real DP monitor or dock, HDMI audio, USB-C data, a watchdog reset) wait
-  until James is at the board.
+  until I'm at the board.
 - STATUS, the open items, README's roadmap line and the firmware docs updated to match.
 
 ## 2026-12-02: v2 of the NVMe and AER fixes upstream
@@ -1914,7 +1914,7 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 
 - armbian/build#11652 opened: it updates the `cix-7.3` (edge) copies of 4016 (AER storm guard) and 4022 (NVMe
   hand-off) to v2.
-- Decisions (James): signed release checksums are a later objective; the CIX thermal patches and the built-in
+- Decisions (mine): signed release checksums are a later objective; the CIX thermal patches and the built-in
   display support on 7.3 stay; a low-risk kernel hardening subset is approved for both tracks once a benchmark shows
   its cost; `grub2/update_nvram=false` plus `efi=noruntime` on Armbian's own boot entries is approved and being
   applied on the board.
@@ -2229,7 +2229,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   `bench/harden-ab.sh` (on that branch). Result: 3.5% slower overall (geometric mean), over the 3% limit. TCP sockets
   over loopback were 7% slower and the NPU 18% slower (its baseline runs were noisy, so that number is soft). Most
   other tests were 0-5% slower.
-- Plan (James): record the cost, then a few more short runs to see how much of it is run-to-run variability. The
+- Plan (mine): record the cost, then a few more short runs to see how much of it is run-to-run variability. The
   6.18 results are still to come. Nothing is merged. STATUS has a new "Kernel hardening cost" section.
 
 ## 2026-12-03: armbian/build#11672 and #11673 approved
@@ -2534,7 +2534,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   running; `start` also restores the offset. Before, resume only re-enabled it and trusted WOR. Builds clean (clang,
   W=1) on both release source trees. The 6.18 track is frozen as of 2026-12-07, so its copy of the fix is kept
   outside the build in `patches/6.18-untested/` (compile-checked, never applied by the build). Details in docs/nvme-warm-reboot.md.
-- Board test (2026-12-07, Ottawa time): on the release 7.3.7 kernel one suspend and a reboot reproduced it (Unsafe
+- Board test (2026-12-07): on the release 7.3.7 kernel one suspend and a reboot reproduced it (Unsafe
   Shutdowns 621 after the resume, 622 after the reboot; the serial log resets 0.1 s into the shutdown with no NVMe
   "shutdown complete"). The 7.3.7 test kernel with `0143` passed: after every resume it logged "resume: firmware left
   WCS 0x0 WOR 0x0 (Linux left 0x0, 0x12a05f200), restoring", so the firmware zeroes the offset over sleep (with WOR 0,
@@ -2545,9 +2545,9 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 
 ## 2026-12-07: 6.18 track frozen at 6.18.66
 
-- James froze the 6.18 track: no further updates, releases keep 6.18.66, and new kernel fixes go to kernel 7 only.
+- I froze the 6.18 track: no further updates, releases keep 6.18.66, and new kernel fixes go to kernel 7 only.
   Armbian is expected to drop its 6.18 kernel at the end of the year.
-- New `patches/6.18-untested/` (James: offer untested ports): 6.18.66 ports of kernel 7 fixes made after the freeze,
+- New `patches/6.18-untested/` (my decision: offer untested ports): 6.18.66 ports of kernel 7 fixes made after the freeze,
   compile-checked only, not board-tested, use at your own risk. No script applies it; `tests/test-untested-patches.sh`
   checks that. First patch: the watchdog resume fix (7.3 `0143`); its README also lists the 6.18.67 stable bump as
   not carried. README and STATUS link the folder.
@@ -2714,7 +2714,7 @@ track stays at 6.18.66, since it is frozen (entry above).
 - The patch is based on mainline 7.4-rc6, checkpatch-clean and builds with `W=1` on arm64 with clang and gcc.
 - Branch `test/sbsa-gwdt-mainline-resume` swaps 7.3 `0143` for the mainline form, so the board can test the exact code
   before it is sent.
-- Board test PASSED (7.3.8 test kernel, 10:04-10:32 AM Ottawa): three cycles of two `rtcwake` deep suspends and a warm
+- Board test PASSED (7.3.8 test kernel, 10:04-10:32 AM local time): three cycles of two `rtcwake` deep suspends and a warm
   reboot, plus a control reboot. Every reboot completed its shutdown ("nvme0: shutdown complete in 41-52 ms",
   "Restarting system"); Unsafe Shutdowns stayed at 632; no WARN or Oops. The mainline form can replace `0143`.
 - Left alone on purpose: `patches/6.18-untested/` keeps the larger form (6.18 is frozen, and that form is what
@@ -2723,13 +2723,13 @@ track stays at 6.18.66, since it is frozen (entry above).
 
 ## 2026-12-08: `sbsa_gwdt` resume fix sent to mainline Linux
 
-- James Buck sent the watchdog resume fix (the mainline form of 7.3 `0143`: write WOR again at resume) at 17:59 UTC
+- I sent the watchdog resume fix (the mainline form of 7.3 `0143`: write WOR again at resume) at 17:59 UTC
   to Wim Van Sebroeck and Guenter Roeck, with linux-watchdog and stable on Cc:
   https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com. STATUS upstream list updated.
 
 ## 2026-12-08: SCMI sensors series sent to mainline Linux
 
-- James Buck sent the SCMI sensors series (2 patches and a cover letter, `Fixes: 72804d1631b3`, Cc stable) at
+- I sent the SCMI sensors series (2 patches and a cover letter, `Fixes: 72804d1631b3`, Cc stable) at
   20:23 UTC: https://lore.kernel.org/r/20261208-scmi-cfg-v1-0-05705bc92b5b@gmail.com. It is the upstream form of
   my 7.3 `0047` (the Sky1 firmware rejects the sensor-config call, and the driver then drops every sensor and its
   thermal zone). STATUS upstream list updated.
@@ -2741,7 +2741,7 @@ track stays at 6.18.66, since it is frozen (entry above).
 - Guenter Roeck applied the `sbsa_gwdt` WOR-on-resume patch (21:31 UTC) and both patches of the SCMI sensors series
   (1/2 `firmware: arm_scmi` at 21:34, 2/2 hwmon at 21:35 UTC, per patchwork). He dropped 1/2 the next day (below).
 - Chen Yu's "sched/fair: Expand SIS_UTIL scan depth for small LLC system" (the fix for my 2026-11-24 regression
-  report, with James Buck's Reported-by and Tested-by) is in tip `sched/urgent` as `c8d7d8951baa` since 2026-12-07;
+  report, with my Reported-by and Tested-by) is in tip `sched/urgent` as `c8d7d8951baa` since 2026-12-07;
   not yet in Linus's tree. 7.3 `0055` is the same patch.
 - STATUS and the open items updated.
 
@@ -2766,12 +2766,12 @@ track stays at 6.18.66, since it is frozen (entry above).
 
 ## 2026-12-09: SCMI sensors patch 1/2 dropped from hwmon; v2 sent to the SCMI tree
 
-- Guenter Roeck dropped patch 1/2 (`firmware: arm_scmi`) at 14:58 UTC: it belongs in the SCMI firmware tree. James
-  Buck sent v2 of 1/2 at 13:50 UTC (https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com);
+- Guenter Roeck dropped patch 1/2 (`firmware: arm_scmi`) at 14:58 UTC: it belongs in the SCMI firmware tree. I sent
+  v2 of 1/2 at 13:50 UTC (https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com);
   it has Cristian Marussi's Reviewed-by and waits for Sudeep Holla. 2/2 (hwmon), applied 2026-12-08 and reviewed
   by Cristian Marussi on 2026-12-09, stays queued in hwmon but has no effect until 1/2 lands.
 - Before sending, v2 of 1/2 passed a board test of the exact code (branch `test/scmi-sensors-v2`, 7.3.8 test
-  kernel with 7.3 `0047` swapped for v2 1/2 plus 2/2, 7:31 AM Ottawa): "Sensor Version 1.0", no "Error enabling
+  kernel with 7.3 `0047` swapped for v2 1/2 plus 2/2, 7:31 AM local time): "Sensor Version 1.0", no "Error enabling
   sensor", all 20 scmi inputs and 13 thermal zones kept, readings the same as the release kernel, no WARN or Oops.
   v1 had been prepared the same way on branch `test/scmi-sensors-mainline` (2026-12-08). Both test branches are
   deleted; the patches are on lore.
@@ -3057,7 +3057,7 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - 6.18.66 is carried, not board-tested for this release: the same kernel as v2026.12.08, rebuilt for the tag. Its
   package got a first boot, 2 deep suspends and 2 warm reboots before the test was stopped on purpose; as known, the
   reboot after a resume added 1 unsafe shutdown (633 to 634) and HDMI hot-plug detect read 0 after each resume.
-- Published 2026-12-11 00:23 UTC (2026-12-10 7:23 PM Ottawa); `scripts/verify-release.sh --download v2026.12.11` VERIFIED. `kernel.conf` makes it the
+- Published 2026-12-11 00:23 UTC; `scripts/verify-release.sh --download v2026.12.11` VERIFIED. `kernel.conf` makes it the
   `--prebuilt` default for both tracks; README, INSTALL, STATUS, docs/packages.md and docs/npu.md updated.
 
 ## 2026-12-11: six fixes from a log and clang review of v2026.12.11 (7.3 `0155`-`0160`)
@@ -3301,6 +3301,14 @@ From a read-only review of the repo (2026-12-11).
 - README gave 15 minutes of hands-on time, INSTALL half an hour: README now says half an hour for the firmware and
   Armbian, then a few minutes for the setup script, as INSTALL does.
 
+## 2026-12-12: STATUS and HISTORY in the first person
+
+- STATUS and HISTORY named me in the third person in places (decisions, patches sent upstream, tests that wait
+  for me at the board). They now say "my decision", "I sent" and "until I'm at the board", as the rest of the docs
+  do. Names in upstream patches and other people's names are unchanged.
+- A city named next to a few times (STATUS, HISTORY, docs/nvme-warm-reboot.md) is gone: UTC times stay as they were,
+  and the two morning times say "local time".
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
@@ -3328,7 +3336,7 @@ From a read-only review of the repo (2026-12-11).
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (cases A and B on both kernels, D on 6.18.66);
   case C needs a real DP monitor.
-- CIX batch A on the board: USB-C data and a watchdog reset are untested (wait until James is at the board).
+- CIX batch A on the board: USB-C data and a watchdog reset are untested (wait until I'm at the board).
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
   HDMI) on the next board build.
 - NPU: check classification against ImageNet ground truth; more hub models.

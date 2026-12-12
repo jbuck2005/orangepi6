@@ -1,10 +1,10 @@
 # Status
 
 ## Kernel 6.18 track frozen (2026-12-07)
-- [x] James's decision: no more updates to the 6.18 track. Releases keep 6.18.66 as it is; new kernel fixes go to
+- [x] My decision: no more updates to the 6.18 track. Releases keep 6.18.66 as it is; new kernel fixes go to
       kernel 7 only. Armbian is expected to drop 6.18 at year end.
 - [x] Fixes that would apply to 6.18 but are not carried: [patches/6.18-untested/](patches/6.18-untested/), with
-      6.18 ports that are compile-checked only, not board-tested, and never applied by any script (James,
+      6.18 ports that are compile-checked only, not board-tested, and never applied by any script (my decision,
       2026-12-07). First: the watchdog resume fix (7.3 `0143`); the 6.18.67 stable bump is listed there too.
 
 ## Phase 1: GPU (working, 2026-11-18)
@@ -124,7 +124,7 @@
       (664 under Ubuntu's 0002), so the new permission check stopped the repo install at `stage`.
 - [x] Found in the .deb test and fixed before the release (`e06856e`): switching from the kernel-7 package to the
       6.18 package failed in the 6.18 postinst (the new `/boot` check did not handle a missing `/boot/sky1`).
-- [ ] Not tested yet: a real DP monitor or a dock (waits until James is at the board). Suspend/resume now passes on both kernels (2026-12-06,
+- [ ] Not tested yet: a real DP monitor or a dock (waits until I'm at the board). Suspend/resume now passes on both kernels (2026-12-06,
       below); `rtcwake` wakes the board from deep suspend with no RTC cell fitted, so suspend tests need no hands.
 - [x] HDMI audio, heard on the monitor (release 7.3.7, 2026-12-09): both channels play on ALSA `hw:1,3` ("HDMI/DP 4"),
       the device for the connected output (DRM connector DP-5); `hw:1,0` is silent with nothing plugged into its
@@ -211,8 +211,8 @@
       readings: without it one suspend lost the picture; with it the picture was back about 1 s after waking, 5 of 5
       resumes, no errors. Posted 2026-12-10 about 20:27 UTC as cixtech/cix-linux-main PR 115 (4042-4045) and
       armbian/build PR 11810 (4036-4039), both open; PR 11810 approved by EvilOlaf on 2026-12-11.
-- [x] Released in v2026.12.11 (7.3.8 with `0147`-`0154`; 6.18.66 unchanged), published 2026-12-11 00:23 UTC
-      (2026-12-10 7:23 PM Ottawa), marked latest; tag on `8a7f5ce`, SHA256SUMS `37b659a...`, verified with `scripts/verify-release.sh --download`.
+- [x] Released in v2026.12.11 (7.3.8 with `0147`-`0154`; 6.18.66 unchanged), published 2026-12-11 00:23 UTC,
+      marked latest; tag on `8a7f5ce`, SHA256SUMS `37b659a...`, verified with `scripts/verify-release.sh --download`.
       Release board test of 7.3.8 (2026-12-10): checks all good, 10 of 10 deep suspends with the ACPI pads restored and
       HDMI back by its registers, 3 warm reboots clean, NVMe Unsafe Shutdowns flat at 634. 6.18.66 is carried, not
       board-tested for this release (only a short check).
@@ -416,7 +416,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       CIX patches this repo carries on 6.18.64, plus the DisplayPort no-sink fix, for Armbian's 6.18 `current`.
       Its review found bugs in the CIX rx8900 RTC, cpuinfo model-name and DP-HDMI bridge code that my copies share;
       fixed on main for both tracks (PR #78: 6.18 `post/0047`-`0049`, 7.3 `0094`-`0096`), build-tested, no board
-      test yet. Pushing the same fixes to the Armbian PR waits on James. Also found: Armbian's patch splitter reads a
+      test yet. Pushing the same fixes to the Armbian PR waits on me. Also found: Armbian's patch splitter reads a
       body line starting with "From " as an mbox separator, which breaks `cix-6.18/0047-drm-cix-fix-hdmi-str.patch`;
       Fixed: the 0047 patch (its commit body had a line starting with "From ") was reworded and pushed to the PR,
       with a comment explaining it. Review state (2026-12-04): all 21 CodeRabbit review threads answered and
@@ -487,18 +487,18 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       until 7.3 is announced as LTS, so further CIX fixes for Armbian go to `cix-7.3` (edge).
 - [ ] Mainline Linux: the SCMI sensors series (2 patches and a cover letter; `Fixes: 72804d1631b3`, Cc stable; the
       upstream form of my 7.3 `0047`, SCMI hwmon sensors kept when the firmware rejects the sensor-config call), sent by
-      James Buck on 2026-12-08: https://lore.kernel.org/r/20261208-scmi-cfg-v1-0-05705bc92b5b@gmail.com. 1/2
+      me on 2026-12-08: https://lore.kernel.org/r/20261208-scmi-cfg-v1-0-05705bc92b5b@gmail.com. 1/2
       (`firmware: arm_scmi`) was applied by Guenter Roeck on 2026-12-08 and dropped on 2026-12-09 (it belongs in the
       SCMI firmware tree); v2 of 1/2 (https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com)
       has Cristian Marussi's Reviewed-by and waits for Sudeep Holla. 2/2 (hwmon) was applied by Guenter Roeck on
       2026-12-08 (Cristian Marussi's Reviewed-by on 2026-12-09) and is still queued in hwmon, but has no effect until
       1/2 lands.
-- [ ] Mainline Linux: the `sbsa_gwdt` resume fix (write WOR again at resume; my 7.3 `0143`), sent by James Buck on
+- [ ] Mainline Linux: the `sbsa_gwdt` resume fix (write WOR again at resume; my 7.3 `0143`), sent by me on
       2026-12-08 to the watchdog maintainers (Wim Van Sebroeck, Guenter Roeck), linux-watchdog and stable:
       https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com. Applied by Guenter Roeck on
       2026-12-08 (watchdog tree); not yet in a release.
 - [x] LKML: the SIS_UTIL idle-scan report. Chen Yu's final fix (scale LLCs with fewer than 32 CPUs as if they had
-      32; `Fixes: 61ea17a63719`) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and
+      32; `Fixes: 61ea17a63719`) carries my Reported-by and Tested-by and reviews from Vincent Guittot and
       Christian Loehle; it removes the regression on the Orange Pi 6 and Radxa O6. K Prateek Nayak (AMD) added a
       Tested-by on 2026-11-30 after a 2x128-core Zen4c server run: neutral or better, negatives within run-to-run noise.
       Li kunyu added a Tested-by on 2026-12-01 from a 384-core Hygon server: mostly good, with some hackbench
@@ -551,7 +551,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       own `0001` when 7.4 is released.
 - [ ] cixtech/cix_opensource__npu_driver issue #2 and PR #3; Arm-China/Compass_NPU_Driver issue #5.
 - [ ] cixtech/bios#7 (full-load crash; a Radxa O6N owner's similar resets turned out to be his power supply, 2026-12-01;
-      James replied agreeing it is a different fault and that the 20261019 A-B-A run waits for a 1.8 V programmer:
+      I replied agreeing it is a different fault and that the 20261019 A-B-A run waits for a 1.8 V programmer:
       https://github.com/cixtech/bios/issues/7#issuecomment-7309734333). Follow-up posted 2026-11-29 with the
       20261118 result on the O6N `llama-bench` load (3/3 clean, 47.2 t/s, 98-100% of max clock), noting the A-B-A
       control is still pending, and asking CIX to confirm the PM firmware's VR retry is the fix and whether Radxa
@@ -572,7 +572,7 @@ Details: HISTORY.md (2026-11-28 and 2026-11-29).
 - [x] Display on 6.18.64 (CIX's 26Q2 display update, `post/0045`): HDMI with a 1080p monitor, EDID read, link
       trained, 5 of 5 replugs. DP ports with HPD but no sink on AUX now report disconnected (`post/0046`), so the
       console lands on HDMI.
-- [ ] Batch A on the board: USB-C data and a watchdog reset are untested; they wait until James is at the board.
+- [ ] Batch A on the board: USB-C data and a watchdog reset are untested; they wait until I'm at the board.
 - [ ] The USB-C DisplayPort output (no monitor with a DP-capable USB-C input yet).
 - [ ] TPM: the firmware has an MSFT0101 device but no TPM2 table (firmware ask). Confirmed in a read-only baseline on
       20261118 (2026-11-29): the ACPI table list has no TPM2, MSFT0101 is present, and no driver binds to it.
