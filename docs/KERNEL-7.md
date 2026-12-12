@@ -380,7 +380,7 @@ Orion O6 / Sky1 XCP boards.
 Every hang needs a ~30 s power-off. Watch the serial log on the PC that captures it.
 
 1. Build natively and stage, then do a one-shot boot with
-   `sudo SERIAL=1 EXTRA_CMDLINE=initcall_debug ./scripts/install.sh arm acpi`.
+   `sudo SERIAL=1 SERIAL_CAPTURE=on EXTRA_CMDLINE=initcall_debug KERNEL_TRACK=7 WORK=$HOME/sky1-build scripts/install.sh arm acpi`.
 2. Test A: `sudo systemctl reboot`. Note the last lines on the serial log:
    - the last "shutdown" device line or "PM: Calling ..." syscore line means that callback hangs;
    - "reboot: Restarting system" but no "reboot: calling restart handlers" means the hang is in

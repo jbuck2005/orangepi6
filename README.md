@@ -2,7 +2,7 @@
 
 An open, low-effort Linux install for the **Orange Pi 6** (standard, non-Plus: 90x90 mm board, CIX P1 / CD8180,
 Mali-G720, Zhouyi X2 NPU, 2x RTL8125), on stock Armbian with a mainline-based kernel and open GPU and NPU drivers.
-One script takes a fresh Armbian install to a working GPU, NPU and network in about 15 minutes of hands-on time.
+One script takes a fresh Armbian install to a working GPU, NPU and network in a few minutes of hands-on time.
 
 ## How this project is built
 
@@ -58,7 +58,7 @@ The full guide, with every firmware step, is [INSTALL.md](INSTALL.md). In short:
 3. **Run the setup script** from Armbian, as your normal user:
    ```bash
    sudo apt-get update && sudo apt-get install -y git
-   git clone https://github.com/jbuck2005/orangepi6 && cd orangepi6
+   git clone https://github.com/jbuck2005/orangepi6 ~/orangepi6 && cd ~/orangepi6
    scripts/setup.sh --prebuilt     # or scripts/setup.sh to build from source (20-60 min on the board)
    sudo reboot
    cd ~/orangepi6 && uname -r      # 7.3.8-sky1
@@ -66,7 +66,8 @@ The full guide, with every firmware step, is [INSTALL.md](INSTALL.md). In short:
    scripts/setup.sh npu            # optional: NPU library and npu-run (built on the board)
    ```
 
-Hands-on time is about 15 minutes. `--prebuilt` downloads the release kernel and checks it against the release's
+Hands-on time is about half an hour for the firmware and Armbian (steps 1 and 2), then a few minutes for the setup
+script ([INSTALL.md](INSTALL.md)). `--prebuilt` downloads the release kernel and checks it against the release's
 `SHA256SUMS`; the source path fetches kernel.org 7.3.8, checks its signature against the key fingerprint pinned in `kernel.conf`, patches it strictly (no fuzz) and
 builds it on the board. Either way the kernel goes into `/boot/sky1/` and every step is verified (`install.sh verify`).
 
@@ -319,7 +320,8 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 The **2x2 "DEBUG" header** just below the left network jack is UART2: 3.3 V, **115200 8N1**. The row nearest the
 jack is RX (left) and TX (right); the far row is GND. Cross TX/RX to a 3.3 V USB-serial adapter and leave its VCC
 unconnected. The firmware, GRUB and the sky1 kernel all log there. The firmware has no SPCR table, so serial test
-boots (`SERIAL=1 scripts/install.sh arm acpi`) use `earlycon=pl011,mmio32,0x040d0000`.
+boots (`sudo SERIAL=1 SERIAL_CAPTURE=on KERNEL_TRACK=7 WORK=$HOME/sky1-build scripts/install.sh arm acpi`) use
+`earlycon=pl011,mmio32,0x040d0000`.
 `bench/serial-log.ps1` is a timestamping logger for Windows. Every board test follows
 [bench/TEST-PROCESS.md](bench/TEST-PROCESS.md): boot-persistent loggers, temperatures on the serial console,
 pre-flight checks, per-run records and status reports.
@@ -397,9 +399,9 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 GRUB marks every sky1 boot as pending, and `sky1-boot-confirm.service` clears the mark once userspace is up (written
 in place and flushed past the ext4 journal, so a reboot right after boot keeps it). If the
 mark is still set at the next boot (a hang, panic or power loss), GRUB boots **Armbian** instead and keeps it as the
-default until you run `scripts/install.sh default` again. `scripts/install.sh undefault` makes Armbian the default
-for good. GRUB changes are generated into a temp file and checked (`grub-script-check`, Armbian is still entry 0)
-before they're installed, and `grub.cfg`, the kernel, the initrd and the DTB are replaced by rename, never written in
+default until you run `sudo WORK=$HOME/sky1-build scripts/install.sh default` again.
+`sudo scripts/install.sh undefault` makes Armbian the default for good. GRUB changes are generated into a temp file
+and checked (`grub-script-check`, Armbian is still entry 0) before they're installed, and `grub.cfg`, the kernel, the initrd and the DTB are replaced by rename, never written in
 place. If GRUB cannot load the sky1 kernel or initrd at all, the entry itself marks the boot failed and returns to the
 menu, which then boots Armbian.
 
@@ -424,4 +426,5 @@ the `netconsole=` option does nothing on these kernels, because it starts before
 
 ## Device-tree route
 With the Sky1 patches, the GPU is powered through SCMI in ACPI mode, so the `acpi=off` + device-tree route
-documented for the Plus isn't needed. It's still available as a one-time test boot: `install.sh arm dt`.
+documented for the Plus isn't needed. It's still available as a one-time test boot:
+`sudo SERIAL_CAPTURE=on KERNEL_TRACK=7 WORK=$HOME/sky1-build scripts/install.sh arm dt` (`KERNEL_TRACK=6.18` on the 6.18 track).
