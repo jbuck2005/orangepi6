@@ -220,7 +220,7 @@
       HDMI back by its registers, 3 warm reboots clean, NVMe Unsafe Shutdowns flat at 634. 6.18.66 is carried, not
       board-tested for this release (only a short check).
 
-## Fixes after v2026.12.11 (2026-12-11; kernel 7 only)
+## Fixes after v2026.12.11 (2026-12-11 to 2026-12-12, on main, for the next release)
 - [x] 7.3 `0155`-`0160` from a log and clang review of v2026.12.11: no kernel addresses in the `pci-sky1` log
       (`0155`), no spurious AER warnings at resume (`0156`), no NULL pointer oops in the linlon-dp plane check
       (`0157`), no unset values on three `pci-sky1` error paths (`0158`) or for an unsupported ASoC sample rate
@@ -237,10 +237,17 @@
 - [x] 7.3 `0171`-`0174` from a review of the other CIX drivers (USB3 PHY ref clock check, PDC probe calling init
       code, watchdog restart enable-bit test, Type-C role change clock lookups), merged (PR 224): clang W=1 with no
       new warnings; board test 2026-12-11: 10 of 10 deep suspends, USB and HDMI the same as at boot after each. 6.18
-      ports in `patches/6.18-untested/`. Not yet in a release.
+      ports in `patches/6.18-untested/`. Not yet in a release. `0172` corrected (PR 242): it now takes the PDC error
+      code before freeing the memory that holds it; board test 10 of 10 deep suspends.
 - [x] 7.3 `0175` (RX8900: the suspend clears only the update flag, so an alarm flag set at that moment is kept;
       found in review of Armbian PR 11824), merged (PR 234): board test 2026-12-11: 100 of 100 deep suspends, alarm
       on time before and after. 6.18 port in `patches/6.18-untested/`. Not yet in a release.
+- [x] `install.sh` (PR 243): the kernel, initrd, DTB and `.config` are staged together, so a failed step leaves the
+      old set whole; a package upgrade makes Armbian the default until the new kernel is staged; an unnamed track is
+      refused; `default` clears the stale test-entry marker. Board-tested. Not yet in a release.
+- [x] Repo review fixes (PRs 235-240): patch headers and sign-offs, stricter build-script checks, CI shellcheck and
+      actionlint, install commands that run as written, first person in STATUS and HISTORY, stale pages brought up
+      to 7.3.8.
 
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto

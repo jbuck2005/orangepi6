@@ -3335,7 +3335,7 @@ From a read-only review of the repo (2026-12-11).
 - The repo review found that `0172` (merged on main, not in any release) freed `cd` and then returned
   `PTR_ERR(cd->pdc_base)` when the PDC register mapping fails. It now takes the error code before the free.
   Only that error path changes; the 6.18 port in `patches/6.18-untested/` gets the same change.
-- The 7.4-rc6 copy of `0172` (rc6 `0165`, not yet on `kernel/7.4-rc-explore`) gets the same change before it lands.
+- The 7.4-rc6 copy of `0172` (not yet on `kernel/7.4-rc-explore`) gets the same change before it lands.
 - Checks: both files apply to the hunks' own context with `git apply --check`.
 - Board test 2026-12-11: I built release 7.3.8 with the corrected `0172` and ran it on my Orange Pi 6: no section
   mismatch in the build, no PDC errors at boot, no `bind`/`unbind` files for the driver, 10 of 10 `rtcwake` deep
@@ -3385,6 +3385,12 @@ From a read-only review of the repo (2026-12-11).
   passed on the board, apart from two `test-setup.sh` free-space checks that fail only because the board's `/tmp` is
   an 8 GB tmpfs. Not tried on the board: the upgrade from one kernel package to the next (covered by the stub tests).
   The marker clearing in `default` came after this run.
+
+## 2026-12-12: STATUS brought up to the merges since v2026.12.11
+
+- STATUS "Fixes after v2026.12.11" now also lists the `0172` correction (PR 242), the `install.sh` staging change
+  (PR 243) and the repo review fixes (PRs 235-240), and spans 2026-12-11 to 2026-12-12.
+- The `0172` entry names its 7.4-rc6 copy only as that, so it isn't taken for a 7.3 patch number.
 
 ## Open items
 
