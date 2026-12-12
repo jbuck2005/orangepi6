@@ -3195,6 +3195,22 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
 - armbian/build PR 11793 (the RX8900 suspend-abort patch, 7.3 `0149`) was approved by iav and igorpecovnik and is
   ready to merge. Its follow-up (7.3 `0160`) is armbian/build PR 11824, to merge after it. STATUS updated.
 
+## 2026-12-11: RX8900: clear only the update flag at suspend (7.3 `0175`)
+
+- Review of the Armbian copy of `0160` (PR 11824, by CodeRabbit): when the suspend drops a latched update flag, it
+  read the flag register and wrote it back without UF. The flags are cleared by writing 0 and kept by writing 1, so
+  an alarm flag set in the few microseconds between the read and the write was cleared too, and that alarm lost.
+  `0175` writes 1 to every bit but UF. The same change goes into the `4046` (CIX PR 114) and `4040` (Armbian PR
+  11824) files.
+- Also checked: an alarm that fired before the suspend started is handled as a normal alarm and the suspend goes on
+  (with no wake-up timer, since the alarm time has passed). That is how the driver behaved before `0149` and `0160`
+  too; `0160` only makes sure such an alarm is delivered before the device is marked suspended. No change.
+- 6.18 port in `patches/6.18-untested/` (after the `0160` port). Checks: clang `LLVM=1 W=1` on 7.3.8 and 6.18.66, no
+  warnings.
+- Board test 2026-12-11: I built release 7.3.8 with `0175` added and ran it on my Orange Pi 6: 100 of 100
+  `rtcwake` deep suspends, none aborted; an RTC alarm fired on time before and after; HDMI connected at all 10
+  checks, no kernel warnings, NVMe unsafe-shutdown count unchanged. The board went back to the release kernel.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
@@ -3207,6 +3223,7 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
   support is ported.
 - RX8900 suspend-abort fix (7.3 `0149`, completed by `0160`): follow cixtech/cix-linux-main PR 114 and armbian/build
   PR 11793 (`0160` added to PR 114 as `patches-7.3/4046`); `0160` posted for Armbian as PR 11824 (after PR 11793).
+  `0175` (clear only the update flag, board-tested 100 of 100) to be folded into both.
 - linlon-dp plane check (7.3 `0157`): follow Sky1-Linux/linux-sky1 PR 51.
 - Firmware ACPI report: follow cixtech/bios#10.
 - 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
