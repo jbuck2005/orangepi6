@@ -241,7 +241,8 @@
       code before freeing the memory that holds it; board test 10 of 10 deep suspends.
 - [x] 7.3 `0175` (RX8900: the suspend clears only the update flag, so an alarm flag set at that moment is kept;
       found in review of Armbian PR 11824), merged (PR 234): board test 2026-12-11: 100 of 100 deep suspends, alarm
-      on time before and after. 6.18 port in `patches/6.18-untested/`. Not yet in a release.
+      on time before and after. 6.18 port in `patches/6.18-untested/`. Not yet in a release. Pushed on 2026-12-12 to
+      cixtech/cix-linux-main PR 114 and armbian/build PR 11824.
 - [x] 7.3 `0176`-`0180` (USB controller waits for its wrapper and PHY under ACPI, DSP remoteproc remove order, HDA
       stop after a failed probe, PWM state restored at resume, display pixel clock put twice at teardown): clang W=1
       with no new warnings; board test 2026-12-12: USB, PWM, HDA as expected, 10 of 10 deep suspends. Not yet in a
