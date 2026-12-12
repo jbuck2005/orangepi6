@@ -242,6 +242,10 @@
 - [x] 7.3 `0175` (RX8900: the suspend clears only the update flag, so an alarm flag set at that moment is kept;
       found in review of Armbian PR 11824), merged (PR 234): board test 2026-12-11: 100 of 100 deep suspends, alarm
       on time before and after. 6.18 port in `patches/6.18-untested/`. Not yet in a release.
+- [x] 7.3 `0176`-`0180` (USB controller waits for its wrapper and PHY under ACPI, DSP remoteproc remove order, HDA
+      stop after a failed probe, PWM state restored at resume, display pixel clock put twice at teardown): clang W=1
+      with no new warnings; board test 2026-12-12: USB, PWM, HDA as expected, 10 of 10 deep suspends. Not yet in a
+      release.
 - [x] `install.sh` (PR 243): the kernel, initrd, DTB and `.config` are staged together, so a failed step leaves the
       old set whole; a package upgrade makes Armbian the default until the new kernel is staged; an unnamed track is
       refused; `default` clears the stale test-entry marker. Board-tested. Not yet in a release.
