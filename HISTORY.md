@@ -3162,6 +3162,11 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
   out of this repo until the 30-day window ends or CIX ships its own, and CVE IDs are likely. The new
   `SECURITY.md` says so, without details, and says how to report a security problem privately; README links it.
 
+## 2026-12-12: README says how this project is built
+
+- New README section "How this project is built", right after the introduction: I build this project with heavy use
+  of an AI assistant, I direct and verify the work on my own board, and every commit is mine to answer for.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): report to CIX, request CVE IDs, then publish the fixes and replace the
