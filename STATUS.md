@@ -550,6 +550,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       `patches-7.3/4046` on 2026-12-11; the Armbian copy is armbian/build PR 11824 (edge board test 150 of 150).
 - [ ] linlon-dp plane check NULL pointer (7.3 `0157`), posted 2026-12-11 as Sky1-Linux/linux-sky1 PR 51
       (`patches-next` 0047), where the code came from. CIX's own driver is not affected.
+- [ ] Posted 2026-12-12 about 20:46 UTC: Sky1-Linux/linux-sky1 PR 52 (`0161`), PR 53 (`0162`), PR 54 (`0155`), PR 55
+      (`0158`) and PR 56 (`0173`) as Sky1 LTS patch files 0155-0159, and PR 47 updated to v3 (adds `0156`); cixtech/cix-linux-main PR 119 (`0158` as
+      4052); armbian/build PR 11836 (`0158` as edge 4046) and PR 11837 (the RX8900 fix on `cix-6.18` current, 2016 and 2017).
 - [ ] cixtech/cix-linux-main#110 (issue, 2026-12-07): every CodeRabbit finding on CIX-owned patches from
       armbian/build#11597 and #11761 in one list (41 items), plus the 4 fixes Armbian made to CIX code. Follow-up
       comment: a `config_node` bug in CIX's pinctrl patch 00485 (does not affect the Orange Pi 6).

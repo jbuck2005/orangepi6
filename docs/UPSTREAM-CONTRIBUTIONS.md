@@ -10,11 +10,11 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | | |
 |---|---|
 | **Armbian** | **13 PRs merged**, **28 patch files** I wrote shipping in `armbian/build` (17 in `cix-7.3` edge, 11 in `cix-6.18` current), plus 1 vendor fix I brought over |
-| Armbian, in review | 4 PRs open (11 more patch files) |
-| **CIX** (`cixtech/cix-linux-main`) | **9 PRs open** (18 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
+| Armbian, in review | 6 PRs open (14 more patch files: 12 for edge, 2 for current) |
+| **CIX** (`cixtech/cix-linux-main`) | **10 PRs open** (19 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
 | CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
 | Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
-| Sky1-Linux | 4 PRs + 1 issue open |
+| Sky1-Linux | 9 PRs + 1 issue open |
 | This repo | **95 kernel patches I wrote** on Linux 7.3.8 ([patches/7.3](../patches/7.3)), 21 ports in [patches/6.18-untested](../patches/6.18-untested), 13 [releases](https://github.com/jbuck2005/orangepi6/releases) |
 
 ## 1. Armbian (armbian/build)
@@ -45,6 +45,8 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | [11810](https://github.com/armbian/build/pull/11810) | Screen stays dark after deep suspend (cix-7.3/4036-4039) | **Approved** by EvilOlaf, ready to merge |
 | [11824](https://github.com/armbian/build/pull/11824) | Keeps that RTC interrupt off for the whole suspend (cix-7.3/4040) | Open, needs 11793 first; 150/150 clean on Armbian edge |
 | [11830](https://github.com/armbian/build/pull/11830) | Five small CIX driver fixes (cix-7.3/4041-4045): the DP link check with no stream on (0162), the USB3 PHY reference clock check (0171), the PDC probe calling init code (0172, corrected), the Type-C role change clock lookups (0174) and an unsupported audio sample rate (0159) | Open, posted Dec 12 |
+| [11836](https://github.com/armbian/build/pull/11836) | Unset values on three `pci-sky1` error paths (0158, cix-7.3/4046) | Open, posted Dec 12 |
+| [11837](https://github.com/armbian/build/pull/11837) | The RX8900 RTC suspend fix on the current 6.18 kernel (cix-6.18/2016, 2017) | Open, posted Dec 12 |
 
 ## 2. CIX (cixtech/cix-linux-main)
 
@@ -61,6 +63,7 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | [114](https://github.com/cixtech/cix-linux-main/pull/114) | RTC interrupt aborting deep suspend, plus follow-up 4046 (200/200 clean) |
 | [115](https://github.com/cixtech/cix-linux-main/pull/115) | Screen dark after deep suspend (4042-4045) |
 | [118](https://github.com/cixtech/cix-linux-main/pull/118) | Five small CIX driver fixes (4047-4051): the DP link check with no stream on (0162), the USB3 PHY reference clock check (0171), the PDC probe calling init code (0172, corrected), the Type-C role change clock lookups (0174) and an unsupported audio sample rate (0159) |
+| [119](https://github.com/cixtech/cix-linux-main/pull/119) | Unset values on three `pci-sky1` error paths (0158, as 4052) |
 
 Closed: [104](https://github.com/cixtech/cix-linux-main/pull/104), fixed regulators under ACPI rejected on 7.3.6 (NVMe
 missing). The fix stays in my kernel as 0106.
@@ -94,14 +97,21 @@ missing). The fix stays in my kernel as 0106.
 
 ## 4. Sky1-Linux (Sky1-Linux/linux-sky1), all open
 
-- PR [47](https://github.com/Sky1-Linux/linux-sky1/pull/47) AER storms, [49](https://github.com/Sky1-Linux/linux-sky1/pull/49)
+- PR [47](https://github.com/Sky1-Linux/linux-sky1/pull/47) AER storms (v3 on Dec 12 adds 0156, no spurious AER
+  warnings at resume), [49](https://github.com/Sky1-Linux/linux-sky1/pull/49)
   NVMe hand-off, [50](https://github.com/Sky1-Linux/linux-sky1/pull/50) probe-thread error,
   [51](https://github.com/Sky1-Linux/linux-sky1/pull/51) display oops (unset CRTC in plane check).
+- Posted Dec 12: PR [52](https://github.com/Sky1-Linux/linux-sky1/pull/52) GPU devfreq reports the OPP in use (0161),
+  [53](https://github.com/Sky1-Linux/linux-sky1/pull/53) no DP link check with no stream on (0162),
+  [54](https://github.com/Sky1-Linux/linux-sky1/pull/54) no kernel addresses in the `pci-sky1` log (0155),
+  [55](https://github.com/Sky1-Linux/linux-sky1/pull/55) no unset values on `pci-sky1` error paths (0158),
+  [56](https://github.com/Sky1-Linux/linux-sky1/pull/56) watchdog restart enable-bit test (0173). In Sky1-Linux's LTS
+  series they are patch files 0155-0159.
 - Issue [48](https://github.com/Sky1-Linux/linux-sky1/issues/48): r8125 loses both NICs after a warm reboot; r8169 works.
 - NPU: cixtech/cix_opensource__npu_driver issue 2 + PR 3 (buffer free fails with libaipudrv 4.1.0);
   Arm-China/Compass_NPU_Driver issue 5 (same bug, user side).
 
-## 5. My fixes not sent to Armbian or CIX (yet)
+## 5. My fixes not sent upstream (yet)
 
 All in [patches/7.3](../patches/7.3) and in my releases. Some are not worth sending (Armbian or CIX already handle
 it another way, or it only matters to my build).
@@ -109,15 +119,14 @@ it another way, or it only matters to my build).
 | Area | Patches | What they fix |
 |---|---|---|
 | Kernel 7 port | 0044, 0091, 0092 | Sky1 drivers on the 7.x kernel and 7.3 DRM APIs |
-| PCIe / NVMe | 0097, 0098, 0100, 0101, 0103, 0115, 0155, 0156, 0158 | NVMe host-memory and shutdown logging, link tracing, a use-after-free, address leak in logs, resume noise, unset values on error paths |
+| PCIe / NVMe | 0097, 0098, 0100, 0101, 0103, 0115 | NVMe host-memory and shutdown logging, link tracing, a use-after-free |
 | IOMMU / DMA | 0116, 0117, 0118, 0119 | SMMU quirk gating, suspend/resume and event recovery; DMA-350 resume |
 | USB | 0061, 0063, 0176 | Controller roles at probe, resume locking, waiting for the wrapper and USB3 PHY under ACPI |
 | Display / audio | 0096, 0105, 0125-0130, 0133, 0154, 0178, 0180 | Cold-plug, hotplug and HDMI audio fixes, pad restore at resume, HDA clocks after a failed probe, display controller teardown |
-| Power / thermal / clocks | 0048, 0122, 0131, 0132, 0135, 0161, 0179 | CPPC request skipping (`0048`, based on Entrpi's Sky1 patch), thermal binding, backlight, clocks under ACPI, GPU frequency reporting, PWM state at resume |
-| Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0173, 0177 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, watchdog restart, DSP teardown (0173 belongs with Sky1-Linux, not CIX) |
+| Power / thermal / clocks | 0048, 0122, 0131, 0132, 0135, 0179 | CPPC request skipping (`0048`, based on Entrpi's Sky1 patch), thermal binding, backlight, clocks under ACPI, PWM state at resume |
+| Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0177 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, DSP teardown |
 | NPU | 0046, 0056, 0134 | NPU driver update to CIX 6.2.0, IRQ flags, device limited to the render group |
 
-Also in flight: a small RTC follow-up from review for CIX PR 114 and Armbian PR 11824 after its board soak, and the
-0161/0162 copies for Sky1-Linux.
+Also in flight: a small RTC follow-up from review for CIX PR 114 and Armbian PR 11824 after its board soak.
 
 The [HISTORY.md](../HISTORY.md) open items say which upstream item each repo patch is waiting on.
