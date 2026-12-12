@@ -3178,6 +3178,13 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
 - "How this project is built" now says every kernel 7 patch is tested on my board and the 6.18 ports are marked
   untested (they are compile-checked only), instead of "every patch is tested".
 
+## 2026-12-12: a tally of my fixes sent upstream
+
+- [docs/UPSTREAM-CONTRIBUTIONS.md](docs/UPSTREAM-CONTRIBUTIONS.md) lists every fix I wrote that went to Armbian, CIX,
+  mainline Linux and Sky1-Linux, with a link and a status for each: 13 Armbian PRs merged (28 of my patch files ship
+  in `armbian/build`), 3 Armbian PRs open, 8 CIX PRs and 3 issues open, 2 patches applied in mainline, 4 Sky1-Linux
+  PRs open. It also lists my repo patches that are not sent upstream (yet).
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when

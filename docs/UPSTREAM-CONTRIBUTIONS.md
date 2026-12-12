@@ -1,0 +1,129 @@
+# My fixes sent upstream: Armbian, CIX, mainline Linux and Sky1-Linux
+
+Last updated 2026-12-11. This is a count of the fixes from this project that I wrote (author jbuck2005) and where each one
+landed. Fixes by CIX, Sky1-Linux, Armbian
+developers or anyone else that my kernel carries are not counted. Every kernel 7 fix here was built and run on my
+Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
+
+## Headline numbers
+
+| | |
+|---|---|
+| **Armbian** | **13 PRs merged**, **28 patch files** I wrote shipping in `armbian/build` (17 in `cix-7.3` edge, 11 in `cix-6.18` current), plus 1 vendor fix I brought over |
+| Armbian, in review | 3 PRs open (6 more patch files), 1 more drafted |
+| **CIX** (`cixtech/cix-linux-main`) | **8 PRs open** (13 patch files), 3 issues filed; 1 more patch drafted. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
+| CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
+| Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
+| Sky1-Linux | 4 PRs + 1 issue open |
+| This repo | **90 kernel patches I wrote** on Linux 7.3.8 ([patches/7.3](../patches/7.3)), 21 ports in [patches/6.18-untested](../patches/6.18-untested), 13 [releases](https://github.com/jbuck2005/orangepi6/releases) |
+
+## 1. Armbian (armbian/build)
+
+### Merged (13 PRs)
+
+| Merged | PR | What it fixes | My patch files |
+|---|---|---|---|
+| Nov 26 | [11552](https://github.com/armbian/build/pull/11552) | PCIe AER interrupt storms (hard lockup on the NVMe root port) and the big.LITTLE wake-up scan regression from 7.2 | cix-7.3/4016, 4017 |
+| Dec 1 | [11628](https://github.com/armbian/build/pull/11628) | Firmware's NVMe reset with no shutdown: unsafe shutdown on every boot, no root disk on about 2% of boots | cix-7.3/4022 |
+| Dec 2 | [11652](https://github.com/armbian/build/pull/11652) | v2 of the AER storm guard and the NVMe hand-off after review | cix-7.3/4016, 4022 |
+| Dec 4 | [11672](https://github.com/armbian/build/pull/11672) | Edge kernel stalled at 1.4 s: debug UART names swapped under ACPI | cix-7.3/4026, cix-6.18/4026 |
+| Dec 4 | [11673](https://github.com/armbian/build/pull/11673) | GPU marked DMA-coherent under ACPI though it does not snoop (GPU buffer corruption) | cix-7.3/4024, 4025, cix-6.18/4024 |
+| Dec 4 | [11681](https://github.com/armbian/build/pull/11681) | Sky1 panthor changes leaking to other GPUs; build without ACPI | cix-7.3/4027, 4028, 4029 |
+| Dec 5 | [11597](https://github.com/armbian/build/pull/11597) | Brought CIX's 6.18 fixes to the current kernel; DP detect with no monitor; RX8900 RTC build/setup; CPU model name | cix-6.18/2008, 2009, 2010, 4016, 4022 (and brought over CIX's 0047 HDMI resume fix); cix-7.3/4018, 4019, 4020 |
+| Dec 8 | [11761](https://github.com/armbian/build/pull/11761) | Current 6.18 hung on resume from deep suspend: added the Sky1 PCIe driver, pin controller and resume fixes; HDA init verbs to a powered-down controller; HDA DMA pool on RAM the kernel also uses (random oops at boot) | cix-6.18/2013, 2014 (+ driver bring-over) |
+| Dec 8 | [11764](https://github.com/armbian/build/pull/11764) | Same HDA DMA pool corruption on edge | cix-7.3/4031 |
+| Dec 8 | [11758](https://github.com/armbian/build/pull/11758) | Reboot panic with a USB stick plugged in | cix-7.3/4030, cix-6.18/2012 |
+| Dec 8 | [11775](https://github.com/armbian/build/pull/11775) | Watchdog fired at once after resume (firmware wipes its setting over sleep), making the next shutdown unsafe for the NVMe | cix-7.3/4033, cix-6.18/2015 |
+| Dec 8 | [11776](https://github.com/armbian/build/pull/11776) | USB took about 25 s to come back after resume | cix-7.3/4032 |
+| Dec 10 | [11791](https://github.com/armbian/build/pull/11791) | PCIe PHY returned an unset value for a lane split with no sequence | cix-7.3/4034 |
+
+### Open, in review
+
+| PR | What it fixes | Status |
+|---|---|---|
+| [11793](https://github.com/armbian/build/pull/11793) | Deep suspend aborted by the RTC's 1 Hz update interrupt (cix-7.3/4035) | **Approved** by iav and igorpecovnik, ready to merge; 30/30 clean on Armbian edge |
+| [11810](https://github.com/armbian/build/pull/11810) | Screen stays dark after deep suspend (cix-7.3/4036-4039) | **Approved** by EvilOlaf, ready to merge |
+| [11824](https://github.com/armbian/build/pull/11824) | Keeps that RTC interrupt off for the whole suspend (cix-7.3/4040) | Open, needs 11793 first; 150/150 clean on Armbian edge |
+
+### Drafted, not posted yet
+
+- cix-7.3/4041: don't check or retrain the DP link while no stream is on (my 0162). Waits on a board test and my OK.
+
+## 2. CIX (cixtech/cix-linux-main)
+
+### PRs (all open)
+
+| PR | What it fixes |
+|---|---|
+| [103](https://github.com/cixtech/cix-linux-main/pull/103) | PCIe AER interrupt storms (v2 from review) |
+| [105](https://github.com/cixtech/cix-linux-main/pull/105) | Wake-up scan cut short on big.LITTLE (7.2+ scheduler regression) |
+| [106](https://github.com/cixtech/cix-linux-main/pull/106) | Firmware's NVMe reset with no shutdown (v2) |
+| [107](https://github.com/cixtech/cix-linux-main/pull/107) | PCIe probe ignored a failed probe-thread start |
+| [109](https://github.com/cixtech/cix-linux-main/pull/109) | Reboot panic with a USB stick plugged in (7.3 and 6.18) |
+| [112](https://github.com/cixtech/cix-linux-main/pull/112) | PCIe PHY lane split returned an unset value |
+| [114](https://github.com/cixtech/cix-linux-main/pull/114) | RTC interrupt aborting deep suspend, plus follow-up 4046 (200/200 clean) |
+| [115](https://github.com/cixtech/cix-linux-main/pull/115) | Screen dark after deep suspend (4042-4045) |
+
+Closed: [104](https://github.com/cixtech/cix-linux-main/pull/104), fixed regulators under ACPI rejected on 7.3.6 (NVMe
+missing). The fix stays in my kernel as 0106.
+
+### Issues and requests
+
+- [108](https://github.com/cixtech/cix-linux-main/issues/108): SCMI perf device dropped under ACPI on Linux 7.4 (NPU
+  and GPU lose frequency scaling).
+- [110](https://github.com/cixtech/cix-linux-main/issues/110): my review findings on patches-6.18 (PCIe, pinctrl,
+  regulator, USB, RTC, DMA, panthor, ACPI thermal, cpuinfo) from the Armbian sync.
+- [111](https://github.com/cixtech/cix-linux-main/issues/111): asked CIX to fold in five of my fixes already merged in
+  Armbian (HDA DMA pool, GPU coherency, AER storms, NVMe hand-off, USB reboot panic). Jianfeng Liu replied Dec 9 that
+  he will look into them.
+
+### Drafted, not posted yet
+
+- patches-7.3/4047: the DP link-check fix (my 0162).
+
+### CIX firmware (cixtech/bios)
+
+- [7](https://github.com/cixtech/bios/issues/7): memory corruption under all-core load on the old firmware (fixed in
+  firmware 20261118).
+- [9](https://github.com/cixtech/bios/issues/9): "Restore AC Power Loss = Power On" is saved but does nothing.
+- [10](https://github.com/cixtech/bios/issues/10): ACPI table problems seen from Linux on firmware 11/18/2026.
+
+## 3. Mainline Linux
+
+- **Applied:** `watchdog: sbsa_gwdt`: restore the watchdog offset on resume (Guenter Roeck, watchdog-next, Dec 8).
+  [lore](https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com)
+- **Applied:** `hwmon: scmi`: keep sensors when the firmware has no SENSOR_CONFIG_SET (patch 2/2, Guenter Roeck,
+  hwmon, Dec 8). Patch 1/2 v2 has Cristian Marussi's Reviewed-by and waits for Sudeep Holla.
+  [lore](https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com)
+- **Credited:** I reported the SIS_UTIL wake-up scan regression on big.LITTLE; Chen Yu's fix (tip sched/urgent
+  c8d7d8951baa) carries my Reported-by, and I sent a Tested-by on Usama Arif's follow-up RFC (Dec 10).
+
+## 4. Sky1-Linux (Sky1-Linux/linux-sky1), all open
+
+- PR [47](https://github.com/Sky1-Linux/linux-sky1/pull/47) AER storms, [49](https://github.com/Sky1-Linux/linux-sky1/pull/49)
+  NVMe hand-off, [50](https://github.com/Sky1-Linux/linux-sky1/pull/50) probe-thread error,
+  [51](https://github.com/Sky1-Linux/linux-sky1/pull/51) display oops (unset CRTC in plane check).
+- Issue [48](https://github.com/Sky1-Linux/linux-sky1/issues/48): r8125 loses both NICs after a warm reboot; r8169 works.
+- NPU: cixtech/cix_opensource__npu_driver issue 2 + PR 3 (buffer free fails with libaipudrv 4.1.0);
+  Arm-China/Compass_NPU_Driver issue 5 (same bug, user side).
+
+## 5. My fixes not sent to Armbian or CIX (yet)
+
+All in [patches/7.3](../patches/7.3) and in my releases. Some are not worth sending (Armbian or CIX already handle
+it another way, or it only matters to my build).
+
+| Area | Patches | What they fix |
+|---|---|---|
+| Kernel 7 port | 0044, 0091, 0092 | Sky1 drivers on the 7.x kernel and 7.3 DRM APIs |
+| PCIe / NVMe | 0097, 0098, 0100, 0101, 0103, 0115, 0155, 0156, 0158 | NVMe host-memory and shutdown logging, link tracing, a use-after-free, address leak in logs, resume noise, unset values on error paths |
+| IOMMU / DMA | 0116, 0117, 0118, 0119 | SMMU quirk gating, suspend/resume and event recovery; DMA-350 resume |
+| USB | 0061, 0063, 0171, 0174 | Controller roles at probe, resume locking, clock lookups |
+| Display / audio | 0096, 0105, 0125-0130, 0133, 0154, 0159 | Cold-plug, hotplug and HDMI audio fixes, pad restore at resume, sample-rate check |
+| Power / thermal / clocks | 0048, 0122, 0131, 0132, 0135, 0161 | CPPC request skipping, thermal binding, backlight, clocks under ACPI, GPU frequency reporting |
+| Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0172, 0173 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, interrupt controller probe, watchdog restart |
+| NPU | 0046, 0056, 0134 | NPU driver update to CIX 6.2.0, IRQ flags, device limited to the render group |
+
+Also in flight: a small RTC follow-up from review for CIX PR 114 and Armbian PR 11824 after its board soak, and the
+0161/0162 copies for Sky1-Linux.
+
+The [HISTORY.md](../HISTORY.md) open items say which upstream item each repo patch is waiting on.
