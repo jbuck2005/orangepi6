@@ -23,7 +23,7 @@
 #     --log     also append everything to FILE (default /var/log/net-resume-watch-<time>.log); pcap beside it
 # Output is printed live line by line and copied to the log with tee. Needs root (rtcwake, tcpdump).
 set -uo pipefail
-CYCLES=2 SLEEP=30 WATCH=180 GAP=30 IFACE= LOG=
+CYCLES=2 SLEEP=30 WATCH=180 GAP=30 IFACE='' LOG=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --cycles) CYCLES=$2; shift 2 ;; --sleep) SLEEP=$2; shift 2 ;; --watch) WATCH=$2; shift 2 ;;
@@ -83,7 +83,7 @@ for c in $(seq 1 "$CYCLES"); do
   rtcwake -m mem -s "$SLEEP" >/dev/null 2>&1; rc=$?
   t1=$(date +%s)
   echo "== cycle $c back rc=$rc $(date +%T)"
-  rx0=$(cnt rx_packets) tx0=$(cnt tx_packets) first_ok= last_bad=
+  rx0=$(cnt rx_packets) tx0=$(cnt tx_packets) first_ok='' last_bad=''
   echo "   t  carrier networkd     ipv4               route arp-gw     ping     rx+   tx+   rx_dropped"
   for s in $(seq 1 "$WATCH"); do
     p=$(ping -n -c1 -W1 -I "$IFACE" "$GW" 2>/dev/null | sed -n 's/.*time=\([0-9.]*\) ms.*/\1ms/p')

@@ -24,7 +24,7 @@ itself, and `sudo SERIAL_CAPTURE=on scripts/preflight-boot.sh --reboot` replaces
 kernel. Post its verdict line with the boot. A new kind of mistake gets a rule there and a test.
 
 ## Build scripts
-Changes to `kernel.conf`, `scripts/` or `packaging/` need a passing CI run (shellcheck and `tests/run.sh`, see
+Changes to `kernel.conf`, `scripts/` or `packaging/` need a passing CI run (shellcheck, actionlint and `tests/run.sh`, see
 `.github/workflows/ci.yml`); run `tests/run.sh` locally first. A new way for a build to go wrong gets a guard in
 `scripts/lib-guard.sh` that fails hard, and a test. Releases follow [docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md).
 

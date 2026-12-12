@@ -3276,6 +3276,20 @@ From a read-only review of the repo (2026-12-11).
 - Docs: docs/nic-r8125-vs-r8169.md (keep `NIC_DRIVER=r8125` set for the build), docs/packages.md (`RELEASE_URL`).
 - Checks: `tests/run.sh` and shellcheck pass. The release path itself runs at the next release build on my board.
 
+## 2026-12-12: CI checks the package scripts, the board tools and the workflows
+
+From a read-only review of the repo (2026-12-11).
+
+- shellcheck in CI now covers the kernel package's `preinst`, `postinst`, `prerm` and `postrm` and the NPU package's
+  `postinst` (dpkg runs them as root), and `tools/net-resume-watch.sh` and `tools/netconsole-selftest.sh`. The two
+  warnings that came up (`IFACE= LOG=` style empty assignments in `net-resume-watch.sh`) are fixed.
+- A new CI job runs actionlint (release v1.7.7, built from source with Go) on the workflows; both pass today.
+- `tests/test-install.sh`: a newer shellcheck (0.11) reads the bash builtin `set` called just before the test
+  defines its GRUB stand-in `set()` as a call to a function defined later (SC2218); a comment marks it as meant.
+- New `tests/test-npu.sh`: `npu-umd.sh` pins libaipudrv to a full commit and checks it, `package-deb.sh` takes that
+  commit for the package's copyright file, and the NPU package's postinst only prints hints and changes no group.
+- Checks: `tests/run.sh`, the CI shellcheck lines and actionlint pass here (shellcheck 0.11.0).
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when

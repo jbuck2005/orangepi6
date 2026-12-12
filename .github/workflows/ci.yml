@@ -1,6 +1,8 @@
 name: CI
-# Build-process checks: shellcheck on every script, and tests/run.sh (track guard, tree stamps, and the release
-# package/assemble/verify chain on stub kernels for both tracks). No kernel is built here; releases come from the board.
+# Build-process checks: shellcheck on every script (the kernel package's maintainer scripts and the NPU package's
+# postinst included: dpkg runs them as root), actionlint on the workflows, and tests/run.sh (track guard, tree stamps,
+# and the release package/assemble/verify chain on stub kernels for both tracks). No kernel is built here; releases
+# come from the board.
 on:
   push:
     branches: [main]
@@ -12,12 +14,28 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: shellcheck (scripts, kernel.conf, tests, initramfs at warning level; bench at error level)
+      - name: shellcheck (scripts, kernel.conf, tests, tools, package scripts, initramfs at warning level; bench at error level)
         run: |
           shellcheck --version
-          shellcheck -x -S warning kernel.conf scripts/*.sh tests/*.sh .githooks/commit-msg tools/reboot-cycle.sh tools/plug-powercycle.sh packaging/kernel/orangepi6-check packaging/kernel/orangepi6-install
+          shellcheck -x -S warning kernel.conf scripts/*.sh tests/*.sh .githooks/commit-msg \
+            tools/reboot-cycle.sh tools/plug-powercycle.sh tools/net-resume-watch.sh tools/netconsole-selftest.sh \
+            packaging/kernel/orangepi6-check packaging/kernel/orangepi6-install \
+            packaging/kernel/preinst packaging/kernel/postinst packaging/kernel/prerm packaging/kernel/postrm packaging/npu/postinst
           shellcheck -x -S error bench/*.sh
           shellcheck -s sh -S warning initramfs/*
+  actionlint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+      - name: actionlint (the workflows; pinned release, built from source)
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          "$RUNNER_TEMP/bin/actionlint" -version
+          "$RUNNER_TEMP/bin/actionlint"
   tests:
     runs-on: ubuntu-24.04
     steps:
