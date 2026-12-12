@@ -3446,6 +3446,7 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   kernel. Not exercised on the board: `0176`'s defer path (needs firmware without the device link), `0177` (no
   DSP firmware installed), `0178`'s failed-probe path, `0179`'s own path (no consumer here holds the PWM on across
   suspend) and the `0180` teardown on the fixed kernel.
+- docs/UPSTREAM-CONTRIBUTIONS.md: `0176`-`0180` added to "not sent" and the count of my 7.3 patches brought to 95.
 
 ## Open items
 

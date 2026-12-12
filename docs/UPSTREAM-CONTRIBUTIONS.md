@@ -15,7 +15,7 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
 | Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
 | Sky1-Linux | 4 PRs + 1 issue open |
-| This repo | **90 kernel patches I wrote** on Linux 7.3.8 ([patches/7.3](../patches/7.3)), 21 ports in [patches/6.18-untested](../patches/6.18-untested), 13 [releases](https://github.com/jbuck2005/orangepi6/releases) |
+| This repo | **95 kernel patches I wrote** on Linux 7.3.8 ([patches/7.3](../patches/7.3)), 21 ports in [patches/6.18-untested](../patches/6.18-untested), 13 [releases](https://github.com/jbuck2005/orangepi6/releases) |
 
 ## 1. Armbian (armbian/build)
 
@@ -111,10 +111,10 @@ it another way, or it only matters to my build).
 | Kernel 7 port | 0044, 0091, 0092 | Sky1 drivers on the 7.x kernel and 7.3 DRM APIs |
 | PCIe / NVMe | 0097, 0098, 0100, 0101, 0103, 0115, 0155, 0156, 0158 | NVMe host-memory and shutdown logging, link tracing, a use-after-free, address leak in logs, resume noise, unset values on error paths |
 | IOMMU / DMA | 0116, 0117, 0118, 0119 | SMMU quirk gating, suspend/resume and event recovery; DMA-350 resume |
-| USB | 0061, 0063 | Controller roles at probe, resume locking |
-| Display / audio | 0096, 0105, 0125-0130, 0133, 0154 | Cold-plug, hotplug and HDMI audio fixes, pad restore at resume |
-| Power / thermal / clocks | 0048, 0122, 0131, 0132, 0135, 0161 | CPPC request skipping (`0048`, based on Entrpi's Sky1 patch), thermal binding, backlight, clocks under ACPI, GPU frequency reporting |
-| Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0173 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, watchdog restart (0173 belongs with Sky1-Linux, not CIX) |
+| USB | 0061, 0063, 0176 | Controller roles at probe, resume locking, waiting for the wrapper and USB3 PHY under ACPI |
+| Display / audio | 0096, 0105, 0125-0130, 0133, 0154, 0178, 0180 | Cold-plug, hotplug and HDMI audio fixes, pad restore at resume, HDA clocks after a failed probe, display controller teardown |
+| Power / thermal / clocks | 0048, 0122, 0131, 0132, 0135, 0161, 0179 | CPPC request skipping (`0048`, based on Entrpi's Sky1 patch), thermal binding, backlight, clocks under ACPI, GPU frequency reporting, PWM state at resume |
+| Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0173, 0177 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, watchdog restart, DSP teardown (0173 belongs with Sky1-Linux, not CIX) |
 | NPU | 0046, 0056, 0134 | NPU driver update to CIX 6.2.0, IRQ flags, device limited to the render group |
 
 Also in flight: a small RTC follow-up from review for CIX PR 114 and Armbian PR 11824 after its board soak, and the
