@@ -3325,6 +3325,11 @@ From a read-only review of the repo (2026-12-11).
 - Open items: the dropped firmware A-B-A item is gone, the two cixtech/bios#10 items are one, and the hardening item
   keeps only what is still open.
 
+## 2026-12-12: 0175 file mode
+
+- 7.3 `0175` said the RX8900 source is 100755; since the patch header clean-up every patch on that file says
+  100644, so `git apply` gave a mode warning. Only the `index` line changes.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
