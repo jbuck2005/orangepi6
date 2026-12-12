@@ -3,27 +3,51 @@
 # package replaces this one, its postinst then makes itself the default.
 set -e
 KREL=@KREL@
+SHARE=${ORANGEPI6_SHARE:-/usr/share/orangepi6}; BOOT=${ORANGEPI6_BOOT:-/boot/sky1}   # test hooks
+GRUBD=${ORANGEPI6_GRUBD:-/etc/grub.d}; STATE=${ORANGEPI6_STATE:-/var/lib/sky1}       # test hooks
+# set by an upgrade that made Armbian the default for its duration; the new version's postinst reads it
+REDEFAULT=$STATE/redefault-after-upgrade
 case "$1" in
   remove)
+    rm -f "$REDEFAULT"
     # Removing the running kernel is allowed (apt removes it this way when the other track's package replaces
     # it), as Debian's own kernel packages allow it: the system keeps running, but can't load modules until it
     # reboots, and the next boot is the new sky1 kernel, or Armbian's if none is installed.
     if [ "$(uname -r)" = "$KREL" ]; then
       echo "orangepi6-kernel: removing the running kernel $KREL. Reboot soon; until then modules can't be loaded." >&2
     fi
-    if [ "$(cat /boot/sky1/kernel.release 2>/dev/null)" = "$KREL" ]; then
+    if [ "$(cat "$BOOT/kernel.release" 2>/dev/null)" = "$KREL" ]; then
       # If GRUB's default cannot be handed back, grub.cfg still boots /boot/sky1/vmlinuz with this package's
       # modules: removing them now would leave the default entry pointing at nothing. Stop the removal instead.
-      if ! bash /usr/share/orangepi6/scripts/install.sh undefault; then
+      if ! bash "$SHARE/scripts/install.sh" undefault; then
         echo "orangepi6-kernel: could not make Armbian the GRUB default again (see the message above)." >&2
         echo "  Nothing was removed: $KREL is still the default boot. Fix GRUB (sudo grub-mkconfig -o /tmp/x shows the" >&2
         echo "  error), then remove the package again. SKY1_FORCE_REMOVE=1 removes it anyway." >&2
         [ "${SKY1_FORCE_REMOVE:-0}" = 1 ] || exit 1
       fi
-      bash /usr/share/orangepi6/scripts/install.sh disarm >/dev/null ||
+      bash "$SHARE/scripts/install.sh" disarm >/dev/null ||
         echo "orangepi6-kernel: the one-time test entry could not be checked as removed (see the message above; sudo update-grub rebuilds the menu)" >&2
-      rm -f /boot/sky1/vmlinuz /boot/sky1/initrd.img /boot/sky1/sky1-orangepi-6.dtb /boot/sky1/config /boot/sky1/kernel.release
-      rmdir /boot/sky1 2>/dev/null || true
+      rm -f "$BOOT/vmlinuz" "$BOOT/initrd.img" "$BOOT/sky1-orangepi-6.dtb" "$BOOT/config" "$BOOT/kernel.release"
+      rmdir "$BOOT" 2>/dev/null || true
     fi ;;
+  upgrade)
+    # dpkg replaces this package's modules (and drops this release's module tree when the release changes) before
+    # the new version's postinst puts the new kernel in /boot/sky1. Until then the "Sky1 (acpi)" default would boot
+    # this kernel without its modules, and that boot would still be confirmed. So Armbian is the default for the
+    # upgrade; the new postinst makes the new kernel the default again once it is staged and checked.
+    if [ "$(cat "$BOOT/kernel.release" 2>/dev/null)" = "$KREL" ] && [ -f "$GRUBD/44_sky1_default" ]; then
+      echo "orangepi6-kernel: Armbian is the GRUB default until the new kernel is installed"
+      if bash "$SHARE/scripts/install.sh" undefault; then
+        mkdir -p "$STATE"; echo "$KREL" > "$REDEFAULT"
+      else
+        echo "orangepi6-kernel: could not make Armbian the GRUB default for the upgrade (see the message above)." >&2
+        echo "  Nothing was changed: $KREL is still installed and the default boot. Fix GRUB (sudo grub-mkconfig -o /tmp/x" >&2
+        echo "  shows the error), then upgrade again. SKY1_FORCE_REMOVE=1 upgrades anyway." >&2
+        [ "${SKY1_FORCE_REMOVE:-0}" = 1 ] || exit 1
+      fi
+    fi ;;
+  failed-upgrade)
+    # dpkg asks the new version's prerm after the old one stopped an upgrade; the reason above still holds
+    exit 1 ;;
 esac
 exit 0

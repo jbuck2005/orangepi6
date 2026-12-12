@@ -88,7 +88,13 @@ lists them; I hold `linux-image-current-arm64`, `linux-dtb-current-arm64` and `a
 leave the holds as they are.
 
 Versions are `<kernel>-<release tag>-<revision>`, e.g. `6.18.64-2026.11.23-1`, so a later release's package
-upgrades an earlier one. An upgrade that keeps the same kernel release (a rebuild of 6.18.64) replaces the running kernel's modules:
+upgrades an earlier one. While an upgrade runs, Armbian is the GRUB default: dpkg replaces the modules before the
+new postinst puts the new kernel in `/boot/sky1`, and in between "Sky1 (acpi)" would boot the old kernel without its
+modules. The old package's prerm makes Armbian the default (the upgrade stops if it cannot), and the new postinst
+makes the new kernel the default once it is staged and checked, also with `SKY1_MAKE_DEFAULT=no` when the kernel it
+replaced was the default. If the new postinst fails, Armbian stays the default until `sudo dpkg --configure -a`
+succeeds. This needs the prerm of the version being upgraded to have it, so it applies from the upgrade after the
+first package that carries it. An upgrade that keeps the same kernel release (a rebuild of 6.18.64) replaces the running kernel's modules:
 reboot right after it. The revision is 1 for the first build of a tag; a rebuild of the
 same tag with changed packaging takes `DEB_REVISION=2` (then 3, ...), so apt upgrades over the earlier build instead
 of skipping it as "already the newest version".

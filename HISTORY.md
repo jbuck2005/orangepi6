@@ -3342,6 +3342,50 @@ From a read-only review of the repo (2026-12-11).
   suspends with no kernel warnings, and the board went back to the release kernel. The changed line runs only when
   the register mapping fails, which it does not on this board, so that path is checked by reading the code.
 
+## 2026-12-12: install: the kernel and initrd are staged together
+
+From a read-only review of the repo (2026-12-11).
+
+- `install.sh stage` built the initrd after it had already renamed the new kernel, DTB and `.config` into
+  `/boot/sky1`: a failed `mkinitramfs` (or a failed boot-logger or NIC step before it) left the new kernel with the
+  old initrd under the live "Sky1 (acpi)" default. Now everything the initrd needs is set up first, the initrd is
+  built as `initrd.img.new`, and the kernel, initrd, DTB, `.config` and `kernel.release` are written and flushed as
+  `.new` files and renamed into place one right after the other. Any failure before the renames leaves the old set
+  whole; a power cut inside the renames is the only window left.
+- Kernel package upgrades: dpkg replaced the modules (and dropped the old release's tree when the release changed)
+  before the new postinst staged the new kernel, so a postinst that failed left the default booting the old kernel
+  without modules, and that boot was still confirmed. The prerm now makes Armbian the default for the upgrade (the
+  upgrade stops if it cannot) and leaves a note in `/var/lib/sky1`; the new postinst makes the new kernel the default
+  again once it is staged, also with `SKY1_MAKE_DEFAULT=no` when the replaced kernel was the default, and an aborted
+  upgrade gives the default back to the old kernel. It takes effect from the upgrade after the first package with it
+  (dpkg runs the old version's prerm).
+- `install.sh` checked neither the track nor the tree: sudo drops `KERNEL_TRACK`, so `install.sh stage` took the
+  track remembered in `$WORK`, against `kernel.conf`. `stage` now needs the track named (as `setup.sh` passes it),
+  and `stage`, `verify`, `arm` and `default` only take a tree stamped for that track (`guard_check_tree ... install`,
+  as `setup.sh stage` already did). `arm`, `default` and `verify` still accept the remembered track: they only compare
+  `/boot/sky1` with the tree and change no kernel, so a wrong track fails their checks.
+- Smaller `install.sh` fixes: a bad `HARDENING` stopped only the `$(...)` that built the command line, so the GRUB
+  entry could be written without it (arm and default caught it earlier; now the snippet writers stop too, and the
+  comment says what really happens); a dead `earlycon` branch for dt entries removed; `verify`'s temporary folders
+  (the unpacked initrd) are removed on every failure; a failed re-run of `default` no longer deletes the working
+  `44_sky1_default` snippet (the next `update-grub` would have dropped the Sky1 default); `prune` keeps a module tree
+  that a kernel package owns and says so.
+- Tests: `tests/test-install.sh` covers the boot set (a set with the initrd missing changes nothing), the stage
+  order, the track and tree checks, the snippet writers with a bad `HARDENING`, the snippet kept on a failed
+  `default`, `prune` with a package-owned tree, and the prerm/postinst upgrade, abort and remove paths on stubs (new
+  test hooks `ORANGEPI6_SHARE`, `ORANGEPI6_BOOT`, `ORANGEPI6_GRUBD`, `ORANGEPI6_STATE`, `ORANGEPI6_LIB`).
+- Docs: INSTALL.md (the boot set, the track after sudo), docs/packages.md (upgrades), `install.sh`'s usage lines.
+- `default` now also clears the test entry's `sky1_picked`/`sky1_stage` markers (it prints them first): they
+  describe the test boot that led to it, and `install.sh bootlog` kept showing "Sky1 test (acpi)" after every later
+  default boot.
+- Checks: `tests/run.sh` and shellcheck pass.
+- Board test 2026-12-11: on my Orange Pi 6, a `stage` with the new `install.sh` replaced the boot set in one step (no
+  `.new` files left), `stage` without a named track was refused, an armed one-shot boot of the staged kernel came up,
+  `default` made it the default again, and the release kernel came back byte for byte the same. The test suites
+  passed on the board, apart from two `test-setup.sh` free-space checks that fail only because the board's `/tmp` is
+  an 8 GB tmpfs. Not tried on the board: the upgrade from one kernel package to the next (covered by the stub tests).
+  The marker clearing in `default` came after this run.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when

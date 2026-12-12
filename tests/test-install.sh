@@ -97,10 +97,10 @@ expect_ok "put replaces a file" run "put 644 '$T/new' '$T/boot/vmlinuz'"
 echo old > "$T/boot/vmlinuz"
 expect_fail "a source that cannot be copied" "left as it was" run "put 644 '$T/missing' '$T/boot/vmlinuz'"
 [ "$(cat "$T/boot/vmlinuz")" = old ] && [ ! -e "$T/boot/vmlinuz.new" ] && pass "  leaves the old file whole and no temporary file" || fail "put failure result"
-! grep -nE '^[^#]*install -m644 [^|]*("\$BOOTDIR/|/boot/grub/grub.cfg)' "$I" && pass "no install straight onto /boot/sky1/* or grub.cfg" || fail "in-place install left"
+! grep -nE '^[^#]*install -m644 [^|]*("\$BOOTDIR/|/boot/grub/grub.cfg)' "$I" | grep -v '\.new"' && pass "no install straight onto /boot/sky1/* or grub.cfg" || fail "in-place install left"
 ! grep -nE '^[^#]*(update-grub|grub-mkconfig)[^|]*2>/dev/null' "$I" && pass "grub-mkconfig errors are not thrown away" || fail "grub errors hidden"
 PR=$SRC_REPO/packaging/kernel/prerm
-sed -n '/install.sh undefault/,/^      fi/p' "$PR" | grep >/dev/null 'exit 1' && pass "prerm stops when the GRUB default could not be handed back" || fail "prerm deletes the kernel after a failed undefault"
+sed -n '/install.sh"\{0,1\} undefault/,/^      fi/p' "$PR" | grep >/dev/null 'exit 1' && pass "prerm stops when the GRUB default could not be handed back" || fail "prerm deletes the kernel after a failed undefault"
 
 echo "-- board check (setup.sh preflight, install.sh stage and default, the .deb's preinst)"
 mkdir -p "$T/dmi" "$T/pci/0000:61:00.0" "$T/pci/0000:00:00.0" "$T/nopci/0000:00:00.0"
@@ -132,6 +132,7 @@ expect_ok "from Armbian's kernel, its own first entry passes" cd_ 6.12.1-current
 expect_fail "from Armbian's kernel, another first entry is refused" "not the running Armbian kernel" cd_ 6.12.9-current-arm64 "$T/armbian.cfg"
 expect_fail "a sky1 first entry is refused" "not an Armbian kernel|still referenced" cd_ 7.3.7-sky1 "$T/sky1first.cfg"
 sed -n '/^disarm() {/,/^}/p' "$I" | grep -A1 'genv unset next_entry' | grep >/dev/null check_disarmed && pass "disarm clears next_entry before the check can stop it" || fail "disarm checks before clearing next_entry"
+sed -n '/^make_default() {/,/^}/p' "$I" | grep >/dev/null 'genv unset sky1_picked sky1_stage' && pass "default clears the test entry's stale sky1_picked/sky1_stage markers" || fail "default leaves the test-entry markers in grubenv"
 echo "-- kernel command line of the entries"
 cl() { PATH=$T/bin:$PATH run "NETCON_CONF=/nonexistent; $1 cmdline $2 1111-root"; }
 for m in "DEFAULT=1:acpi" ":acpi" ":dt"; do
@@ -240,4 +241,112 @@ expect_fail "an entry it did not make that boots /boot/sky1-test stops unstage-t
 [ ! -s "$T/ub/log" ] && [ -e "$T/ub/45" ] && pass "then nothing is removed (another snippet is left alone)" || fail "removed: $(cat "$T/ub/log")"
 printf "menuentry 'Armbian GNU/Linux, with Linux 6.12.1-current-arm64' {\n}\nmenuentry \"hand-made\" {\n linux /boot/sky1-test/vmlinuz\n}\n" > "$T/sky1test.cfg"
 expect_fail "check_disarmed refuses a grub.cfg that still boots /boot/sky1-test" "/boot/sky1-test\\) is still referenced" cd_ 6.12.1-current-arm64 "$T/sky1test.cfg"
+echo "-- stage replaces kernel, initrd, DTB, config and kernel.release together, after the initrd is built"
+BD=$T/bootset; mkdir -p "$BD"
+for f in vmlinuz initrd.img sky1-orangepi-6.dtb config kernel.release; do echo "old $f" > "$BD/$f"; echo "new $f" > "$T/src-$f"; done
+bs() { run "BOOTDIR='$BD'; $1"; }
+expect_fail "a set with the initrd missing is refused" "initrd.img.new missing" \
+  bs "for f in vmlinuz sky1-orangepi-6.dtb config kernel.release; do boot_set_add '$T/src-'\$f \$f; done; boot_set_commit"
+[ "$(cat "$BD"/vmlinuz "$BD"/initrd.img)" = "old vmlinuz
+old initrd.img" ] && ! compgen -G "$BD/*.new" >/dev/null && pass "  the old kernel and initrd stay, no .new file is left" || fail "after a refused set: $(ls "$BD")"
+expect_ok "a whole set is renamed into place" \
+  bs "for f in \$BOOT_SET; do boot_set_add '$T/src-'\$f \$f; done; boot_set_commit"
+[ "$(cat "$BD"/vmlinuz "$BD"/initrd.img "$BD"/kernel.release)" = "new vmlinuz
+new initrd.img
+new kernel.release" ] && ! compgen -G "$BD/*.new" >/dev/null && pass "  every file is the new one" || fail "after the set: $(cat "$BD"/*)"
+ST=$(sed -n '/^stage() {/,/^}/p' "$I")
+mk=$(grep -n 'mkinitramfs -d' <<<"$ST" | cut -d: -f1); cm=$(grep -n '^  boot_set_commit$' <<<"$ST" | cut -d: -f1)
+[ -n "$mk" ] && [ -n "$cm" ] && [ "$mk" -lt "$cm" ] && ! grep -nE '^[^#]*(put .*"\$BOOTDIR/|mv .*"\$BOOTDIR/)' <<<"$ST" \
+  && pass "stage builds the initrd first and changes nothing in \$BOOTDIR before boot_set_commit" || fail "stage order: mkinitramfs line $mk, commit line $cm"
+grep -q '^BOOT_SET="vmlinuz initrd.img \$DTB_NAME config kernel.release"' "$I" && pass "  the set is kernel, initrd, DTB, config and kernel.release" || fail "BOOT_SET"
+
+echo "-- install.sh only takes a tree made for the named track"
+make_repo
+LW=$T/lb; mkdir -p "$LW"; make_tree "$LW" 7; touch "$LW/linux-$(kv_of 7)/arch/arm64/boot/Image"; chmod go-w "$LW/env.sh"   # (umask 002)
+lb() { env SUDO_UID="$(id -u)" WORK="$LW" "$@" bash -c ". '$I'; load_build; echo \"release \$KREL\""; }
+expect_ok "a track 7 tree loads with KERNEL_TRACK=7" lb KERNEL_TRACK=7
+cp -a "$LW" "$T/lb2"; rm "$T/lb2/linux-$(kv_of 7)/.orangepi6-stamp"
+expect_fail "a tree without the stamp is refused" "has no .orangepi6-stamp" env SUDO_UID="$(id -u)" WORK="$T/lb2" KERNEL_TRACK=7 bash -c ". '$I'; load_build"
+LW3=$T/lb3; mkdir -p "$LW3"; make_tree "$LW3" 6.18; mv "$LW3/linux-$(kv_of 6.18)" "$LW3/linux-$(kv_of 7)"
+expect_fail "a 6.18 tree in track 7's place is refused" "was made for track '6.18'" env SUDO_UID="$(id -u)" WORK="$LW3" KERNEL_TRACK=7 bash -c ". '$I'; load_build"
+sed -n '/^load_build() {/,/^}/p' "$I" | grep >/dev/null '\[ "\${SKY1_PKG:-0}" = 1 \] || guard_check_tree "\$SRC" install' \
+  && pass "  (not for a package's tree, which has no stamp)" || fail "load_build guard"
+echo 7 > "$LW/.kernel-track"
+expect_fail "stage with the track only remembered in WORK (sudo dropped it) is refused" "needs the kernel track named" \
+  env -u KERNEL_TRACK WORK="$LW" SKY1_DMI_DIR=/nonexistent bash "$I" stage
+[ "$(sed -n '/^stage() {/,/^}/p' "$I" | sed -n 3p)" = '  [ "${SKY1_PKG:-0}" = 1 ] || guard_track_explicit "install.sh stage"' ] \
+  && pass "  stage checks the track before anything else" || fail "stage track guard"
+
+echo "-- a bad HARDENING writes no entry"
+rm -f "$T/45bad" "$T/44bad"
+expect_fail "write_snippet stops" "HARDENING must be on or speed" runp "NETCON_CONF=/nonexistent; HARDENING=fast; write_snippet '$T/45bad' acpi"
+expect_fail "write_default_snippet stops" "HARDENING must be on or speed" runp "NETCON_CONF=/nonexistent; HARDENING=fast; write_default_snippet '$T/44bad'"
+[ ! -e "$T/45bad" ] && [ ! -e "$T/44bad" ] && pass "  and neither file was written" || fail "an entry was written without the hardening switch"
+grep -qw 'earlycon=pl011,mmio32,0x040d0000' <<<"$(cl "" dt)" && pass "dt entries keep the debug-UART earlycon" || fail "dt earlycon"
+
+echo "-- a failed re-run of default leaves the working snippet"
+md() {  # md <what fails: gen|check> : make_default with everything but the snippet handling stubbed
+  PATH=$T/bin:$PATH run "need_root() { :; }; need_board() { :; }; load_build() { :; }; check_boot_fs() { :; }; verify() { :; }
+    systemctl() { :; }; grep() { case \"\$*\" in *sky1-grubenv*) return 0 ;; *) command grep \"\$@\" ;; esac; }
+    DEFAULT_SNIPPET='$T/44md'; NETCON_CONF=/nonexistent; HARDENING_CONF=/nonexistent
+    gen_cfg() { [ '$1' != gen ] || return 1; sh \"\$DEFAULT_SNIPPET\" > \"\$1\"; }
+    check_default_cfg() { [ '$1' != check ] || die 'rejected'; }
+    put() { echo \"put \$*\"; exit 3; }
+    make_default"
+}
+echo "working snippet" > "$T/44md"; chmod 755 "$T/44md"
+expect_fail "grub-mkconfig fails" "grub-mkconfig failed" md gen
+[ "$(cat "$T/44md")" = "working snippet" ] && [ "$(stat -c %a "$T/44md")" = 755 ] && pass "  the snippet that was there is back" || fail "snippet: $(head -c 80 "$T/44md")"
+expect_fail "the generated grub.cfg is rejected" "rejected" md check
+[ "$(cat "$T/44md")" = "working snippet" ] && pass "  the snippet that was there is back" || fail "snippet: $(head -c 80 "$T/44md")"
+rm -f "$T/44md"
+expect_fail "with no snippet before" "grub-mkconfig failed" md gen
+[ ! -e "$T/44md" ] && pass "  none is left behind" || fail "a new snippet was left"
+
+echo "-- prune keeps a module tree a package owns"
+PM=$T/prune; mkdir -p "$PM/lib/modules/7.3.6-sky1" "$PM/lib/modules/7.3.7-sky1" "$PM/lib/modules/7.3.8-sky1" "$PM/boot" "$T/pbin"
+echo 7.3.8-sky1 > "$PM/boot/kernel.release"
+printf '#!/bin/sh\n[ "$2" = /usr/lib/modules/7.3.7-sky1 ] || { echo "dpkg-query: no path found matching pattern $2" >&2; exit 1; }\necho "orangepi6-kernel-7: $2"\n' > "$T/pbin/dpkg-query"; chmod +x "$T/pbin/dpkg-query"
+expect_ok "prune" env PATH="$T/pbin:$PATH" KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$I'; need_root() { :; }; uname() { echo 7.3.8-sky1; }; MODROOT='$PM'; BOOTDIR='$PM/boot'; prune"
+[ ! -e "$PM/lib/modules/7.3.6-sky1" ] && [ -d "$PM/lib/modules/7.3.7-sky1" ] && [ -d "$PM/lib/modules/7.3.8-sky1" ] \
+  && grep -q 'kept: 7.3.7-sky1 belongs to the package orangepi6-kernel-7' "$T/out" \
+  && pass "  removes an old staged tree, keeps the package's and the running one, and says why" || { fail "prune result: $(ls "$PM/lib/modules")"; sed 's/^/      | /' "$T/out"; }
+
+echo "-- kernel package upgrade: Armbian is the default while the modules are replaced"
+PK=$T/pkg; mkdir -p "$PK/share/scripts" "$PK/boot" "$PK/grub.d" "$PK/state" "$PK/bin"
+# stand-in install.sh: logs what it is asked; fails the command named in STUB_FAIL
+printf '#!/bin/bash\necho "install.sh $* (pkg=$SKY1_PKG track=$KERNEL_TRACK)" >> "%s/log"\n[ "$1" != "${STUB_FAIL:-}" ] || { echo "stub: $1 failed" >&2; exit 1; }\n' "$PK" > "$PK/share/scripts/install.sh"
+printf '#!/bin/sh\nexit 0\n' > "$PK/bin/depmod"; chmod +x "$PK/bin/depmod"
+for s in prerm postinst; do sed 's/@KREL@/7.3.8-sky1/; s/@TRACK@/7/' "$SRC_REPO/packaging/kernel/$s" > "$PK/$s"; done
+mstate() { env PATH="$PK/bin:$PATH" ORANGEPI6_SHARE="$PK/share" ORANGEPI6_BOOT="$PK/boot" ORANGEPI6_GRUBD="$PK/grub.d" ORANGEPI6_STATE="$PK/state" \
+  ORANGEPI6_LIB="$PK/lib" "$@"; }
+pk() { : > "$PK/log"; mstate "${@:2}" bash "$PK/$1" "${PK_ARGS[@]}"; }
+echo 7.3.8-sky1 > "$PK/boot/kernel.release"; : > "$PK/grub.d/44_sky1_default"
+PK_ARGS=(upgrade 7.3.9-2026.12.20-1)
+expect_ok "prerm upgrade of the default kernel" pk prerm
+grep -q '^install.sh undefault' "$PK/log" && [ -f "$PK/state/redefault-after-upgrade" ] && pass "  makes Armbian the default and leaves a note for the new postinst" || fail "prerm upgrade: $(cat "$PK/log")"
+rm -f "$PK/state/redefault-after-upgrade"
+expect_fail "prerm upgrade when the default cannot be handed back" "could not make Armbian the GRUB default for the upgrade" pk prerm STUB_FAIL=undefault
+[ ! -f "$PK/state/redefault-after-upgrade" ] && pass "  stops the upgrade, no note" || fail "note left after a failed undefault"
+PK_ARGS=(failed-upgrade 7.3.8-2026.12.11-1)
+if pk prerm >/dev/null 2>&1; then fail "  the new version's prerm lets it go on"; else pass "  and the new version's prerm (failed-upgrade) keeps it stopped"; fi
+rm -f "$PK/grub.d/44_sky1_default"; PK_ARGS=(upgrade 7.3.9-2026.12.20-1)
+expect_ok "prerm upgrade when Sky1 is not the default" pk prerm
+! grep -q undefault "$PK/log" && [ ! -f "$PK/state/redefault-after-upgrade" ] && pass "  leaves GRUB alone" || fail "prerm upgrade, not default: $(cat "$PK/log")"
+echo 7.3.8-sky1 > "$PK/state/redefault-after-upgrade"; PK_ARGS=(configure 7.3.7-2026.12.04-1)
+expect_ok "postinst after such an upgrade, with SKY1_MAKE_DEFAULT=no" pk postinst SKY1_MAKE_DEFAULT=no
+grep -q '^install.sh stage (pkg=1 track=7)' "$PK/log" && grep -q '^install.sh default (pkg=1 track=7)' "$PK/log" && [ ! -f "$PK/state/redefault-after-upgrade" ] \
+  && pass "  stages the new kernel and makes it the default again (it replaced the default)" || fail "postinst: $(cat "$PK/log")"
+expect_ok "postinst with SKY1_MAKE_DEFAULT=no and no note" pk postinst SKY1_MAKE_DEFAULT=no
+grep -q '^install.sh stage' "$PK/log" && ! grep -q '^install.sh default' "$PK/log" && pass "  leaves the default alone" || fail "postinst no: $(cat "$PK/log")"
+echo 7.3.8-sky1 > "$PK/state/redefault-after-upgrade"
+expect_fail "postinst whose stage fails" "stub: stage failed" pk postinst STUB_FAIL=stage
+! grep -q '^install.sh default' "$PK/log" && [ -f "$PK/state/redefault-after-upgrade" ] && pass "  leaves Armbian the default and keeps the note for the next configure" || fail "postinst after a failed stage: $(cat "$PK/log")"
+PK_ARGS=(abort-upgrade 7.3.9-2026.12.20-1)
+expect_ok "postinst abort-upgrade (the upgrade stopped before the new files)" pk postinst
+grep -q '^install.sh default' "$PK/log" && [ ! -f "$PK/state/redefault-after-upgrade" ] && pass "  makes the old kernel the default again" || fail "abort-upgrade: $(cat "$PK/log")"
+echo 7.3.8-sky1 > "$PK/state/redefault-after-upgrade"; PK_ARGS=(remove)
+expect_ok "prerm remove" pk prerm
+grep -q '^install.sh undefault' "$PK/log" && [ ! -e "$PK/boot/kernel.release" ] && [ ! -f "$PK/state/redefault-after-upgrade" ] \
+  && pass "  hands the default back, empties the boot folder, drops the note" || fail "prerm remove: $(cat "$PK/log")"
 done_testing

@@ -237,8 +237,13 @@ training (see Known issues); on any other board the kernel may not boot.
   headless board you then need the serial console, a monitor and keyboard, or the GRUB menu (pick Armbian) to get
   back in. Test a new kernel once with a way in before relying on it remotely.
 - A kernel or initrd GRUB cannot load at all (file missing or unreadable) also leads to Armbian: the entry checks
-  both, sets `sky1_failed=1` and loads the menu again, whose default is then entry 0. `stage` replaces the kernel,
-  initrd, DTB and `grub.cfg` by rename, so a full disk or a power cut leaves the old file, not a truncated one.
+  both, sets `sky1_failed=1` and loads the menu again, whose default is then entry 0. `stage` builds the new initrd
+  first and then replaces the kernel, initrd, DTB, `.config` and `kernel.release` together, each by rename, so a
+  failed initramfs build or a full disk leaves the old set whole (a failed initramfs build used to leave the new
+  kernel with the old initrd under the default entry), and a power cut leaves old or new files, never truncated
+  ones; `grub.cfg` is replaced by rename too. Run by hand, `stage` needs the track after `sudo`
+  (`sudo KERNEL_TRACK=7 WORK=$HOME/sky1-build scripts/install.sh stage`; sudo drops variables set before it), and
+  every `install.sh` command that reads the build folder only takes a tree made for that track.
 - `/boot` must be on the root filesystem (Armbian's default). With a separate `/boot` partition `stage`, `default`
   and `arm` refuse: the entries load `/boot/sky1/...` from the root filesystem.
 - `sudo scripts/install.sh undefault` makes Armbian the default for good.

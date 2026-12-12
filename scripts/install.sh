@@ -1,7 +1,8 @@
 #!/bin/bash
 # Install the Sky1 test kernel beside Armbian, without touching Armbian's files or GRUB default.
 #
-#   sudo WORK=/home/<user>/sky1-build scripts/install.sh stage      # modules, /boot/sky1/*, boot logger, initramfs; then verify
+#   sudo KERNEL_TRACK=7 WORK=/home/<user>/sky1-build scripts/install.sh stage
+#                                     # modules, /boot/sky1/*, boot logger, initramfs; then verify (or KERNEL_TRACK=6.18)
 #   sudo WORK=...                     scripts/install.sh verify     # re-run every check (no changes)
 #   sudo WORK=...                     scripts/install.sh arm dt     # GRUB entry (device tree, GPU) as LAST entry, arm ONE boot
 #   sudo WORK=...                     scripts/install.sh arm acpi   # same kernel in ACPI mode (diagnostic: kernel/initrd OK?)
@@ -11,13 +12,18 @@
 #
 # A test kernel (SKY1_TEST=1, release <KV>-sky1t, built in its own WORK) goes to /boot/sky1-test instead, so the release
 # kernel in /boot/sky1 stays the default and the way back:
-#   sudo SKY1_TEST=1 WORK=<test build folder> scripts/install.sh stage
+#   sudo SKY1_TEST=1 KERNEL_TRACK=7 WORK=<test build folder> scripts/install.sh stage
 #   sudo SKY1_TEST=1 WORK=<test build folder> SERIAL_CAPTURE=on scripts/install.sh arm acpi
 #   sudo                              scripts/install.sh unstage-test   # remove it again (and its GRUB entry, if any)
 #
 # The .deb kernel packages (scripts/package-deb.sh) ship a copy of this script and run `stage` and `default` from
 # their postinst with SKY1_PKG=1: WORK then points at the package's files, and dpkg has already put the modules in
 # /lib/modules/<release>.
+#
+# stage needs the track named (KERNEL_TRACK=7 or 6.18, after sudo: sudo drops it when it is set before sudo), as every
+# step that installs a kernel does (kernel.conf): the track remembered in $WORK is never used to pick the kernel to
+# install. Every command that reads the build folder (stage, verify, arm, default) only takes a tree this
+# repository's scripts made for that track (scripts/lib-guard.sh).
 #
 # Kernel, initrd and DTB live in /boot/sky1/, so Armbian's 10_linux never generates entries for them.
 # The GRUB snippet is 45_sky1 (after 10_linux), so entry 0, the default, stays Armbian.
@@ -27,6 +33,10 @@ set -euo pipefail
 die()  { echo "FAIL: $*" >&2; exit 1; }
 ok()   { echo "  ok: $*"; }
 need_root() { [ "$(id -u)" -eq 0 ] || die "run with sudo"; }
+# Temporary folders of this run (newtmp), removed however it ends: a verify check that failed half-way used to leave
+# its unpacked initrd in /tmp.
+TMPS=(); trap 'rm -rf "${TMPS[@]}"' EXIT
+newtmp() { NEWTMP=$(mktemp -d); TMPS+=("$NEWTMP"); }   # sets NEWTMP
 # grubenv edits: in place and flushed past the ext4 journal, so GRUB sees them even after a quick reboot
 genv() { bash "$(dirname "${BASH_SOURCE[0]}")/grubenv.sh" "$@" || die "grubenv $1 failed"; }
 # trusted_file <file>: root is about to source it or put it where root and the initramfs read it. It comes from
@@ -64,6 +74,27 @@ put() {
   install -m"$1" "$2" "$3.new" || { rm -f "$3.new"; die "cannot write $3.new (disk full?); $3 left as it was"; }
   if ! sync "$3.new" || ! mv -f "$3.new" "$3"; then rm -f "$3.new"; die "cannot replace $3; it is left as it was"; fi
 }
+# The default entry boots $BOOTDIR/vmlinuz with $BOOTDIR/initrd.img, so stage replaces the boot files as one set:
+# each new file (the initrd included, which mkinitramfs takes a while to build and can fail on) is written and
+# flushed as <name>.new first, and only when all of them are there are they renamed into place, one right after the
+# other. A failure before that leaves the old kernel, initrd, DTB, config and kernel.release whole; a power cut
+# inside the few renames is the only window left. (The kernel used to go in before the initrd was built: a failed
+# mkinitramfs left the new kernel with the old initrd under the "Sky1 (acpi)" default.)
+boot_set_drop() { local f; for f in $BOOT_SET; do rm -f "$BOOTDIR/$f.new"; done; }   # a failed stage's leftovers
+boot_set_add() {  # boot_set_add <source> <name>: <source> as $BOOTDIR/<name>.new, mode 644
+  install -m644 "$1" "$BOOTDIR/$2.new" || { boot_set_drop; die "cannot write $BOOTDIR/$2.new (disk full?); $BOOTDIR left as it was"; }
+}
+boot_set_commit() {  # every <name>.new of the set is there: flush them, then rename them all over the old files
+  local f
+  for f in $BOOT_SET; do
+    [ -s "$BOOTDIR/$f.new" ] || { boot_set_drop; die "$BOOTDIR/$f.new missing or empty; $BOOTDIR left as it was"; }
+  done
+  for f in $BOOT_SET; do sync "$BOOTDIR/$f.new" || { boot_set_drop; die "cannot flush $BOOTDIR/$f.new; $BOOTDIR left as it was"; }; done
+  for f in $BOOT_SET; do
+    mv -f "$BOOTDIR/$f.new" "$BOOTDIR/$f" || die "cannot rename $BOOTDIR/$f.new: $BOOTDIR may now hold files of two kernels.
+       Do not reboot into sky1: run stage again, or make Armbian the default (install.sh undefault)"
+  done
+}
 # GRUB reads ext4 without replaying the journal, so a rename it must see has to be checkpointed (grubenv.sh).
 flush_fs() { SKY1_GRUBENV=$1 SKY1_GRUBENV_QUIET=1 bash "$(dirname "${BASH_SOURCE[0]}")/grubenv.sh" flush; }   # $1 = a file on that filesystem
 # gen_cfg <out>: grub-mkconfig into <out>. Its chatter is hidden, its errors are not.
@@ -89,6 +120,7 @@ REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # shellcheck disable=SC1091
 . "$REPO/scripts/lib-guard.sh"   # board_problem
 DTB_NAME=sky1-orangepi-6.dtb
+BOOT_SET="vmlinuz initrd.img $DTB_NAME config kernel.release"   # replaced together by stage (boot_set_commit)
 # A test kernel (SKY1_TEST=1, release <KV>-sky1t) has its own boot folder, so the release kernel in /boot/sky1 stays
 # the default and the way back from its one-time boot.
 if [ "$SKY1_TEST" = 1 ]; then BOOTDIR=${BOOTDIR:-/boot/sky1-test}; else BOOTDIR=${BOOTDIR:-/boot/sky1}; fi
@@ -105,6 +137,10 @@ HARDENING_CONF=${HARDENING_CONF:-/etc/sky1-hardening.conf}
 load_build() {
   : "${WORK:?set WORK to the build directory}"
   SRC=$WORK/linux-$KV
+  # Only a tree made by this repository's scripts for this track, as setup.sh stage checks it: sudo drops
+  # KERNEL_TRACK, and the track remembered in $WORK could otherwise pick another track's tree. A package's tree has
+  # no stamp; dpkg and package-deb.sh checked it.
+  [ "${SKY1_PKG:-0}" = 1 ] || guard_check_tree "$SRC" install
   [ -f "$SRC/include/config/kernel.release" ] || die "no kernel.release; build not finished"
   KREL=$(cat "$SRC/include/config/kernel.release")
   [ -n "$KREL" ] || die "empty kernel release"
@@ -248,27 +284,27 @@ verify() {
   grep -qx 'usr/lib/sky1/busybox' <<<"$L" || die "initrd lacks the boot logger's busybox (install busybox, rebuild the initrd)"
   grep -qx 'usr/bin/sky1-nvme-retry' <<<"$L" || die "initrd lacks the NVMe probe retry"
   grep -qx 'scripts/local-block/sky1-nvme-retry' <<<"$L" || die "initrd lacks local-block/sky1-nvme-retry"
-  local T; T=$(mktemp -d)
+  local T; newtmp; T=$NEWTMP
   unmkinitramfs "$BOOTDIR/initrd.img" "$T"
   local IR=$T; [ -d "$T/main" ] && IR=$T/main
-  grep -q '^/scripts/init-top/sky1-bootlog ' "$IR/scripts/init-top/ORDER" || { rm -rf "$T"; die "init-top ORDER does not run sky1-bootlog"; }
-  grep -q '^/scripts/init-bottom/sky1-bootlog ' "$IR/scripts/init-bottom/ORDER" || { rm -rf "$T"; die "init-bottom ORDER does not run sky1-bootlog"; }
-  grep -q '^/scripts/local-block/sky1-nvme-retry ' "$IR/scripts/local-block/ORDER" || { rm -rf "$T"; die "local-block ORDER does not run sky1-nvme-retry"; }
-  cmp -s "$IR/etc/sky1-bootlog.conf" "$BOOTLOG_CONF" || { rm -rf "$T"; die "initrd boot-log config differs from $BOOTLOG_CONF"; }
+  grep -q '^/scripts/init-top/sky1-bootlog ' "$IR/scripts/init-top/ORDER" || die "init-top ORDER does not run sky1-bootlog"
+  grep -q '^/scripts/init-bottom/sky1-bootlog ' "$IR/scripts/init-bottom/ORDER" || die "init-bottom ORDER does not run sky1-bootlog"
+  grep -q '^/scripts/local-block/sky1-nvme-retry ' "$IR/scripts/local-block/ORDER" || die "local-block ORDER does not run sky1-nvme-retry"
+  cmp -s "$IR/etc/sky1-bootlog.conf" "$BOOTLOG_CONF" || die "initrd boot-log config differs from $BOOTLOG_CONF"
   # Nothing in the initrd may come from the build tree, and every dynamic program must find
   # all its libraries inside the initrd (checked with the initrd's own loader, chrooted).
-  ! grep -q '^home/' <<<"$L" || { rm -rf "$T"; die "initrd contains files from /home (build env leaked into mkinitramfs)"; }
+  ! grep -q '^home/' <<<"$L" || die "initrd contains files from /home (build env leaked into mkinitramfs)"
   local b missing=""
   for b in usr/sbin/modprobe usr/lib/systemd/systemd-udevd usr/bin/udevadm usr/bin/kmod; do
     [ -e "$IR/$b" ] || continue
     if ! chroot "$IR" /"$b" --version >/dev/null 2>&1; then missing="$missing /$b"; fi
   done
-  [ -z "$missing" ] || { rm -rf "$T"; die "initrd programs cannot run inside the initrd:$missing"; }
+  [ -z "$missing" ] || die "initrd programs cannot run inside the initrd:$missing"
   ok "initrd programs (modprobe, udevd, udevadm) run inside the initrd, nothing from /home"
   # Run the initrd's own logger with the initrd's own tools (its busybox dd etc.) against a scratch
   # disk, so a tool incompatibility shows up here and not as an empty log after a test boot.
   # The scratch disk is a file found through a stand-in for /sys/block, as the real one is at boot.
-  local S SID=5e1f7e575e1f7e575e1f7e575e1f7e57; S=$(mktemp -d)
+  local S SID=5e1f7e575e1f7e575e1f7e575e1f7e57; newtmp; S=$NEWTMP
   mkdir -p "$S/sys/t0" "$S/dev"; echo sky1-selftest > "$S/sys/t0/wwid"
   st_area() {  # $1 = offset, $2 = id in the header: a sparse disk with an area header at $1, and its conf
     rm -f "$S/dev/t0" "$S/stop"; truncate -s $(($1 + 65536)) "$S/dev/t0"
@@ -282,35 +318,34 @@ verify() {
   }
   st_area 8192 "$SID"; st_run sky1-selftest-dmesg dump
   if ! dd if="$S/dev/t0" bs=4096 skip=3 count=3 status=none | tr -d '\000' | grep >/dev/null 'sky1-selftest-dmesg'; then
-    rm -rf "$S" "$T"; die "initrd's boot logger, run with the initrd's own tools, wrote nothing"
+    die "initrd's boot logger, run with the initrd's own tools, wrote nothing"
   fi
-  [ "$(head -c 8192 "$S/dev/t0" | tr -d '\000' | wc -c)" -eq 0 ] || { rm -rf "$S" "$T"; die "initrd's boot logger wrote outside its area"; }
+  [ "$(head -c 8192 "$S/dev/t0" | tr -d '\000' | wc -c)" -eq 0 ] || die "initrd's boot logger wrote outside its area"
   [ "$(dd if="$S/dev/t0" bs=4096 skip=2 count=1 status=none | tr -d '\000')" = "SKY1BOOTLOG-AREA $SID" ] \
-    || { rm -rf "$S" "$T"; die "initrd's boot logger wrote over the area's header"; }
+    || die "initrd's boot logger wrote over the area's header"
   # The header check must hold with the initrd's tools too: another id at that place, and nothing is written.
   st_area 8192 00000000000000000000000000000000; cp "$S/dev/t0" "$S/before"; st_run sky1-selftest-stale dump 2>/dev/null || true
-  cmp -s "$S/dev/t0" "$S/before" || { rm -rf "$S" "$T"; die "initrd's boot logger wrote to a place that is not its area (header check failed)"; }
+  cmp -s "$S/dev/t0" "$S/before" || die "initrd's boot logger wrote to a place that is not its area (header check failed)"
   # The writer must seek: klibc dd reads through the disk up to the area, which stalled boots
   # for minutes with the area ~900 GiB in. Check the choice, then time a write 1 TiB into a sparse file.
   local W; W=$(st_run x writer)
-  case "$W" in "$IR/usr/lib/sky1/busybox dd") ;; *) rm -rf "$S" "$T"; die "initrd's boot logger has no seeking dd (writer: '$W'); install busybox and rebuild the initrd";; esac
+  case "$W" in "$IR/usr/lib/sky1/busybox dd") ;; *) die "initrd's boot logger has no seeking dd (writer: '$W'); install busybox and rebuild the initrd";; esac
   st_area $((1024 * 1024 * 1024 * 1024)) "$SID"
   if ! timeout 20 env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$S/conf" SKY1_TMP="$S/tmp" \
       SKY1_BOOTLOG_STOP="$S/stop" SKY1_SYSBLOCK="$S/sys" SKY1_DEVDIR="$S/dev" SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" \
       SKY1_KMSG=/dev/null SKY1_DMESG="echo sky1-selftest-far" "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" dump \
     || ! tail -c 65536 "$S/dev/t0" | tr -d '\000' | grep >/dev/null 'sky1-selftest-far'; then
-    rm -rf "$S" "$T"; die "initrd's boot logger cannot write 1 TiB into a disk within 20 s (dd does not seek)"
+    die "initrd's boot logger cannot write 1 TiB into a disk within 20 s (dd does not seek)"
   fi
   ok "initrd's boot logger works with the initrd's own seeking dd (self-test, near and 1 TiB in), and only where its header is"
   # And the real thing, read-only: with the conf in the initrd and the initrd's tools, the logger finds the
   # disk by its id and the area's header on it. This is the check every boot makes before it writes.
   env -i PATH="$IR/usr/bin:$IR/usr/sbin:$IR/bin:$IR/sbin" SKY1_BOOTLOG_CONF="$IR/etc/sky1-bootlog.conf" SKY1_BOOTLOG_STOP="$S/stop2" \
     SKY1_BUSYBOX="$IR/usr/lib/sky1/busybox" SKY1_KMSG=/dev/null "$IR/usr/bin/sh" "$IR/usr/bin/sky1-bootlog" check \
-    || { rm -rf "$S" "$T"; die "initrd's boot logger does not find the boot-log area (disk id or header); run stage"; }
-  rm -rf "$S"
+    || die "initrd's boot logger does not find the boot-log area (disk id or header); run stage"
   ok "initrd's boot logger finds the disk by its id and the area's header on it"
-  ( verify_links "$IR" ) || { rm -rf "$T"; die "NIC MAC pin check failed"; }
-  rm -rf "$T"
+  ( verify_links "$IR" ) || die "NIC MAC pin check failed"
+  rm -rf "$S" "$T"   # (the unpacked initrd is large; a failed check leaves it to the EXIT trap)
   ok "initrd has modules for $KREL and the boot logger wired into init-top/init-bottom"
   verify_bootlog
   [ -f /lib/firmware/arm/mali/arch12.8/mali_csffw.bin ] || die "Mali CSF firmware missing"; ok "Mali CSF firmware present"
@@ -333,6 +368,8 @@ copy_modules() {  # $1 = module tree unpacked from a release, $2 = where to inst
 }
 
 stage() {
+  # the kernel to install is never picked by the track remembered in $WORK (kernel.conf); the package names its own
+  [ "${SKY1_PKG:-0}" = 1 ] || guard_track_explicit "install.sh stage"
   need_root; need_board; load_build; check_boot_fs
   echo "== stage $KREL"
   if [ "${SKY1_PKG:-0}" = 1 ]; then
@@ -349,11 +386,9 @@ stage() {
   # Module trees of earlier sky1 releases stay until the new kernel has booted and passed
   # `setup.sh check`, which then runs `install.sh prune`.
   install -d "$BOOTDIR"
-  # each file is replaced by rename (put): the default entry may be booted between any two of these lines
-  put 644 "$SRC/arch/arm64/boot/Image" "$BOOTDIR/vmlinuz"
-  put 644 "$SRC/arch/arm64/boot/dts/cix/$DTB_NAME" "$BOOTDIR/$DTB_NAME"
-  put 644 "$SRC/.config" "$BOOTDIR/config"
-  echo "$KREL" > "$BOOTDIR/kernel.release.new" && mv -f "$BOOTDIR/kernel.release.new" "$BOOTDIR/kernel.release"
+  # the boot files are replaced together, after the initrd is built (boot_set_commit); nothing in $BOOTDIR changes
+  # before that
+  boot_set_drop
   # boot logger: raw log area + private initramfs confdir
   install -d "$(dirname "$BOOTLOG_FILE")"
   "$REPO/scripts/bootlog-area.sh" setup "$BOOTLOG_FILE" "$BOOTLOG_CONF"
@@ -384,11 +419,18 @@ stage() {
   # Clean environment: env.sh exports LD_LIBRARY_PATH=<toolchain>/rtlib, and copy_exec follows
   # it, which put libcrypto.so.3 under /home/.../tc/rtlib in the initrd (modprobe and udevd
   # then fail at boot). mkinitramfs must resolve libraries exactly as the booted system will.
+  echo "  building the initramfs for $KREL (mkinitramfs)"
   env -u LD_LIBRARY_PATH -u CC -u HOSTCC PATH=/usr/sbin:/usr/bin:/sbin:/bin \
     mkinitramfs -d "$CONFDIR" -o "$BOOTDIR/initrd.img.new" "$KREL" 2> >(grep -v 'Kernel configuration /boot/config-' >&2) \
-    || { rm -f "$BOOTDIR/initrd.img.new"; die "mkinitramfs failed; $BOOTDIR/initrd.img left as it was"; }
-  [ -s "$BOOTDIR/initrd.img.new" ] || { rm -f "$BOOTDIR/initrd.img.new"; die "mkinitramfs wrote an empty initrd; $BOOTDIR/initrd.img left as it was"; }
-  sync "$BOOTDIR/initrd.img.new"; mv -f "$BOOTDIR/initrd.img.new" "$BOOTDIR/initrd.img"
+    || { boot_set_drop; die "mkinitramfs failed; $BOOTDIR left as it was (kernel and initrd)"; }
+  [ -s "$BOOTDIR/initrd.img.new" ] || { boot_set_drop; die "mkinitramfs wrote an empty initrd; $BOOTDIR left as it was (kernel and initrd)"; }
+  boot_set_add "$SRC/arch/arm64/boot/Image" vmlinuz
+  boot_set_add "$SRC/arch/arm64/boot/dts/cix/$DTB_NAME" "$DTB_NAME"
+  boot_set_add "$SRC/.config" config
+  echo "$KREL" > "$BOOTDIR/kernel.release.new" || { boot_set_drop; die "cannot write $BOOTDIR/kernel.release.new; $BOOTDIR left as it was"; }
+  boot_set_commit
+  flush_fs "$BOOTDIR/vmlinuz"   # the renames, where GRUB reads them (again at the end, with everything else)
+  ok "$BOOTDIR: kernel, initrd, DTB, config and kernel.release of $KREL replaced together"
   install -m755 "$REPO/scripts/boot-report.sh" /usr/local/sbin/sky1-boot-report
   install -m755 "$REPO/scripts/grubenv.sh" /usr/local/sbin/sky1-grubenv
   install -m644 "$REPO/systemd/sky1-boot-report.service" "$REPO/systemd/sky1-boot-confirm.service" /etc/systemd/system/
@@ -453,7 +495,10 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   # hardening options build in (a kernel without CONFIG_SHUFFLE_PAGE_ALLOCATOR ignores it). speed: the three options
   # that cost speed are switched off at boot, for whoever wants it back: zeroing on allocation, the user-copy checks
   # and shuffling. The rest (slab free-list checks, Yama, no TIOCSTI) cannot be switched off and cost under 1%.
-  local hm; hm=$(hardening_mode) || exit 1   # its message is already out; an entry is never written without it
+  # A bad HARDENING ends only the $(...) that runs cmdline, with its message already out. write_snippet and
+  # write_default_snippet take the command line before they write anything and stop when it fails, and arm and
+  # default check HARDENING before that, so no entry is written without the switch.
+  local hm; hm=$(hardening_mode) || exit 1
   case "$hm" in
     on)    c="$c page_alloc.shuffle=1" ;;
     speed) c="$c init_on_alloc=0 hardened_usercopy=off page_alloc.shuffle=0" ;;
@@ -462,7 +507,7 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
   # by the default entry.
   if [ -n "${EXTRA_CMDLINE:-}" ] && [ "${DEFAULT:-0}" != 1 ]; then c="$c $EXTRA_CMDLINE"; fi
   case "$mode" in
-    dt)   [ -n "$early" ] || c="$c earlycon"; c="$c acpi=off console=ttyAMA2,115200" ;;
+    dt)   c="$c acpi=off console=ttyAMA2,115200" ;;   # (early is never empty here: an earlycon= is always set above)
     acpi) c="$c acpi=force" ;;
     *) die "mode must be dt or acpi" ;;
   esac
@@ -481,7 +526,8 @@ cmdline() {  # $1 = mode (dt|acpi), $2 = root uuid
 DEFAULT_SNIPPET=/etc/grub.d/44_sky1_default
 DEFAULT_ENTRY="Sky1 (acpi)"
 write_default_snippet() {  # $1 = output file
-  local uuid; uuid=$(findmnt -no UUID /); [ -n "$uuid" ] || die "no root UUID"
+  local uuid cl; uuid=$(findmnt -no UUID /); [ -n "$uuid" ] || die "no root UUID"
+  cl=$(DEFAULT=1 SERIAL=0 SCREEN=0 cmdline acpi "$uuid") || exit 1   # (its message is already out)
   # A kernel or initrd GRUB cannot load (missing, unreadable filesystem) is a failed boot too, and one the
   # pending mark alone would never catch: the entry would end without booting and GRUB would wait at its menu
   # for a key, for ever on a headless board. So the entry checks `linux` and `initrd`; if either fails it records
@@ -507,7 +553,7 @@ menuentry "$DEFAULT_ENTRY" {
     save_env sky1_pending
     search --no-floppy --fs-uuid --set=root $uuid
     set sky1_loaded=0
-    if linux $BOOTDIR/vmlinuz $(DEFAULT=1 SERIAL=0 SCREEN=0 cmdline acpi "$uuid"); then
+    if linux $BOOTDIR/vmlinuz $cl; then
       if initrd $BOOTDIR/initrd.img; then set sky1_loaded=1; fi
     fi
     if [ "\${sky1_loaded}" != "1" ]; then
@@ -522,6 +568,10 @@ MENU
 GRUB
   chmod 755 "$1"
 }
+
+# snippet_back <snippet> <copy> <had>: after a failed run, put back the snippet that was there (had=1, copied to <copy>
+# before it was rewritten), or remove the new one (had=0).
+snippet_back() { if [ "$3" = 1 ]; then cp -p "$2" "$1"; else rm -f "$1"; fi; }
 
 check_default_cfg() {  # $1 = grub.cfg
   local cfg=$1 first
@@ -549,14 +599,24 @@ make_default() {
   [ "${SKY1_VERIFIED:-0}" = 1 ] || verify
   systemctl is-enabled -q sky1-boot-confirm.service || die "sky1-boot-confirm.service not enabled (it confirms boots); run stage"
   grep -q 'sky1_pending=0' /usr/local/sbin/sky1-grubenv || die "installed sky1-grubenv cannot confirm boots; run stage"
-  local tmpcfg; tmpcfg=$(mktemp)
+  # A failed run leaves the snippet as it found it: grub.cfg is not replaced then, and a re-run that deleted a working
+  # snippet made the next update-grub (an Armbian kernel update) drop the Sky1 default without a word.
+  local tmpcfg saved had=0; tmpcfg=$(mktemp); newtmp; saved=$NEWTMP/44_sky1_default
+  if [ -f "$DEFAULT_SNIPPET" ]; then cp -p "$DEFAULT_SNIPPET" "$saved"; had=1; fi
   write_default_snippet "$DEFAULT_SNIPPET"
-  gen_cfg "$tmpcfg" || { rm -f "$DEFAULT_SNIPPET" "$tmpcfg"; die "grub-mkconfig failed"; }
-  ( check_default_cfg "$tmpcfg" ) || { rm -f "$DEFAULT_SNIPPET" "$tmpcfg"; die "generated grub.cfg rejected; nothing installed"; }
+  gen_cfg "$tmpcfg" || { snippet_back "$DEFAULT_SNIPPET" "$saved" "$had"; rm -f "$tmpcfg"; die "grub-mkconfig failed; GRUB left as it was"; }
+  ( check_default_cfg "$tmpcfg" ) || { snippet_back "$DEFAULT_SNIPPET" "$saved" "$had"; rm -f "$tmpcfg"; die "generated grub.cfg rejected; nothing installed, GRUB left as it was"; }
   put 644 "$tmpcfg" /boot/grub/grub.cfg; rm -f "$tmpcfg"; flush_fs /boot/grub/grub.cfg
   check_default_cfg /boot/grub/grub.cfg
   genv unset sky1_failed sky1_pending
   ! grub-editenv list | grep >/dev/null -E '^sky1_(failed|pending)=' || die "fallback state not cleared"
+  # the test entry's markers (sky1_picked/sky1_stage) describe the test boot that led here; once that kernel is the
+  # default they are stale, and `bootlog` would show them after every later default boot. Print them, then clear them.
+  local m; m=$(grub-editenv list | grep -E '^sky1_(picked|stage)=' | tr '\n' ' ' || true)
+  if [ -n "$m" ]; then
+    echo "   test-entry markers from the last test boot: $m(cleared)"
+    genv unset sky1_picked sky1_stage
+  fi
   ok "sky1 is the default boot; Armbian takes over automatically if a sky1 boot never comes up"
 }
 
@@ -579,8 +639,9 @@ unmake_default() {
 }
 
 write_snippet() {  # $1 = output file, $2 = mode
-  local uuid entry dtline=""
+  local uuid entry cl dtline=""
   uuid=$(findmnt -no UUID /); [ -n "$uuid" ] || die "no root UUID"
+  cl=$(cmdline "$2" "$uuid") || exit 1   # (its message is already out)
   entry="$ENTRY_PREFIX ($2)"
   # sky1_stage records the last GRUB step reached, so a failure that falls back to Armbian
   # (hidden menu, timeout 0) still says where it failed. "boot_returned" = kernel was started
@@ -597,7 +658,7 @@ menuentry "$entry" {
     save_env sky1_picked sky1_stage
     if search --no-floppy --fs-uuid --set=root $uuid; then set sky1_stage=search_ok; else set sky1_stage=search_failed; fi
     save_env sky1_stage
-    if linux $BOOTDIR/vmlinuz $(cmdline "$2" "$uuid"); then set sky1_stage=linux_ok; else set sky1_stage=linux_failed; fi
+    if linux $BOOTDIR/vmlinuz $cl; then set sky1_stage=linux_ok; else set sky1_stage=linux_failed; fi
     save_env sky1_stage
     if initrd $BOOTDIR/initrd.img; then set sky1_stage=initrd_ok; else set sky1_stage=initrd_failed; fi
     save_env sky1_stage
@@ -703,13 +764,27 @@ unstage_test() {
   ok "test kernel removed (/boot/sky1-test, /lib/modules/*-sky1t); the release kernel in /boot/sky1 is untouched"
 }
 
+# pkg_owner <release>: the package that owns /lib/modules/<release> (dpkg lists a usrmerged package's files under
+# /usr/lib/modules), or nothing
+pkg_owner() {
+  local p o
+  command -v dpkg-query >/dev/null || return 0
+  for p in "/lib/modules/$1" "/usr/lib/modules/$1"; do
+    o=$(dpkg-query -S "$p" 2>/dev/null | head -1) || true
+    [ -z "$o" ] || { echo "${o%%:*}"; return 0; }
+  done
+}
+
 prune() {  # remove module trees of sky1 releases other than the one running now
   need_root
-  local cur old n=0; cur=$(uname -r)
+  local cur old n=0 pkg; cur=$(uname -r)
   case "$cur" in *-sky1) ;; *) die "running $cur: prune only from a sky1 kernel that has passed setup.sh check";; esac
   [ "$(cat "$BOOTDIR/kernel.release" 2>/dev/null)" = "$cur" ] || die "$BOOTDIR holds a different kernel than the running $cur"
   for old in "$MODROOT"/lib/modules/*-sky1 "$MODROOT"/lib/modules/*-sky1+; do
     [ -d "$old" ] && [ "${old##*/}" != "$cur" ] || continue
+    # a kernel package's tree is dpkg's: removing it here would leave the package with files that are gone
+    pkg=$(pkg_owner "${old##*/}")
+    if [ -n "$pkg" ]; then echo "  kept: ${old##*/} belongs to the package $pkg (sudo apt remove $pkg removes it)"; continue; fi
     rm -rf "$old"; ok "removed old modules ${old##*/}"; n=$((n+1))
   done
   [ "$n" -gt 0 ] || ok "no old sky1 modules"
