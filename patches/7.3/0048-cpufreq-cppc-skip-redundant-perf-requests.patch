@@ -8,6 +8,9 @@ now also refreshes the min/max limits. Skip the PCC mailbox write only when
 desired, min and max perf are all unchanged, and force the next write after
 a failure.
 
+Based on an idea from Entrpi's 'cpufreq: cppc: Skip redundant frequency
+updates' in the Sky1 6.18 series.
+
 Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
  drivers/cpufreq/cppc_cpufreq.c | 18 +++++++++++++++++-
