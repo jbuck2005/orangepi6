@@ -3479,6 +3479,16 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   that `verify` still checks the installed initrd, and that `check_initrd` refuses an empty initrd and one without
   the boot logger.
 
+## 2026-12-12: hardware watchdog reset tested
+
+- On release 7.3.8 at 20:00 UTC: with the SBSA watchdog's 10 s timeout, I stopped feeding it and the board reset by
+  itself in about 9 s, then was back on 7.3.8 31 s later. NVMe Unsafe Shutdowns went up by 1, as expected for a
+  reset, with 0 media errors.
+- After the reboot the watchdog's boot status has no reset-cause flag (`WDIOF_CARDRESET` is 0), so Linux cannot tell
+  that the last reset came from the watchdog.
+- USB-C data is not tested and is no longer on the to-do list (I have no USB-C storage device); it is removed from
+  the open items. README "What works" and STATUS updated.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
@@ -3508,7 +3518,6 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (cases A and B on both kernels, D on 6.18.66);
   case C needs a real DP monitor.
-- CIX batch A on the board: USB-C data and a watchdog reset are untested (wait until I'm at the board).
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
   HDMI) on the next board build.
 - NPU: check classification against ImageNet ground truth; more hub models.

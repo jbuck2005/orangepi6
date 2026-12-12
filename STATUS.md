@@ -589,7 +589,11 @@ Details: HISTORY.md (2026-11-28 and 2026-11-29).
 - [x] Display on 6.18.64 (CIX's 26Q2 display update, `post/0045`): HDMI with a 1080p monitor, EDID read, link
       trained, 5 of 5 replugs. DP ports with HPD but no sink on AUX now report disconnected (`post/0046`), so the
       console lands on HDMI.
-- [ ] Batch A on the board: USB-C data and a watchdog reset are untested; they wait until I'm at the board.
+- [x] Watchdog reset (2026-12-12 20:00 UTC, release 7.3.8): the SBSA watchdog (10 s timeout) reset the board by
+      itself about 9 s after I stopped feeding it, and the board was back on 7.3.8 31 s later. NVMe Unsafe Shutdowns
+      went up by 1, as expected for a reset, with 0 media errors. The watchdog does not report the reset as its own
+      after the reboot (`WDIOF_CARDRESET` is 0 in its boot status).
+- [ ] USB-C data: not tested, and no longer on the to-do list (I have no USB-C storage device to test with).
 - [ ] The USB-C DisplayPort output (no monitor with a DP-capable USB-C input yet).
 - [ ] TPM: the firmware has an MSFT0101 device but no TPM2 table (firmware ask). Confirmed in a read-only baseline on
       20261118 (2026-11-29): the ACPI table list has no TPM2, MSFT0101 is present, and no driver binds to it.
