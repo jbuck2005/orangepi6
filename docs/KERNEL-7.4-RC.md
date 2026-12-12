@@ -1,9 +1,9 @@
 # Exploring kernel 7.4-rc (forward port of the kernel 7 series)
 
-Status (2026-12-11): **exploratory; rc6 brought up to main with 7.3's `0150`-`0154` (display after resume) and
-`0160` (RX8900 suspend), applies exactly to Linus Torvalds' tree after rc6, cross build passed (before `0160`),
-board test pending.** My kernel 7 series (`patches/7.3/`, 150 patches on 7.3.8) is forward-ported to mainline
-**v7.4-rc6**, the newest 7.4 release candidate, in `patches/7.4-rc6/` (150 patches). This is not a release track and changes
+Status (2026-12-11): **exploratory; rc6 brought up to main with 7.3's `0150`-`0154` (display after resume),
+`0155`-`0159` (PCIe, display check, audio) and `0160` (RX8900 suspend), applies exactly to v7.4-rc6, board test
+pending.** My kernel 7 series (`patches/7.3/`, 156 patches on 7.3.8) is forward-ported to mainline
+**v7.4-rc6**, the newest 7.4 release candidate, in `patches/7.4-rc6/` (155 patches). This is not a release track and changes
 nothing for the 7 and 6.18 tracks: they keep building 7.3.8 and 6.18.66 exactly as before.
 
 Board results:
@@ -73,6 +73,10 @@ Board results:
 - 2026-12-11: 7.3's `0160` (RX8900: keep the update interrupt off for the whole suspend; completes `0150`) carried
   as rc6 `0156`, the 7.3 file unchanged. The series gives the same `rtc-rx8900.c` on rc6 as on 7.3, and the RTC
   core code it relies on is the same in v7.4-rc6. Board test pending.
+- 2026-12-11: 7.3's `0155`-`0159` (pci-sky1 register addresses not printed, no warning for the AER interrupt
+  replayed at resume, linlon-dp plane check without an unset CRTC, pci-sky1 unset values on error paths, ASoC cix
+  rate with no mclk setting) carried as rc6 `0157`-`0161`, the 7.3 files unchanged; all 155 files apply exactly to
+  v7.4-rc6. Board test pending.
 
 ## Building it
 
@@ -113,6 +117,7 @@ bracketed "Forward-ported to v7.4-rc5" note says what changed where the port dif
 | Added on 7.3 later, carried to rc6 | 3 | `0148`-`0150` (7.3 `0147`-`0149`, PCIe PHY return, quiet CIX logs, RX8900 suspend; `0149` only re-offset) |
 | Added on 7.3 later, carried as-is to rc6 | 5 | `0151`-`0155` (7.3 `0150`-`0154`, display after resume) |
 | Added on 7.3 later, carried as-is to rc6 | 1 | `0156` (7.3 `0160`, RX8900 update interrupt off for the whole suspend) |
+| Added on 7.3 later, carried as-is to rc6 | 5 | `0157`-`0161` (7.3 `0155`-`0159`, PCIe messages and error paths, linlon-dp plane check, ASoC mclk) |
 | Already in mainline 7.4-rc6, dropped | 0 | none |
 
 The table describes the port to rc5. The move to rc6 changed no patch: the same files apply exactly.

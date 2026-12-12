@@ -3197,6 +3197,14 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   (`rtc_timer_do_work()`, `ops_lock`, `irqwork`) are the same in v7.4-rc6. 150 patches. Board test pending, with the
   next rc6 board test.
 
+## 2026-12-11: kernel 7.4-rc6 port: PCIe, display-check and audio fixes carried
+
+- 7.3's `0155`-`0159` (pci-sky1 no longer prints its register addresses, no warning for the AER interrupt replayed
+  at resume, linlon-dp plane check without an unset CRTC, pci-sky1 unset values on three error paths, ASoC cix
+  rejects a rate with no mclk setting) carried as rc6 `0157`-`0161`, the 7.3 files unchanged. On 7.3.8 they passed
+  with `0160`: 200 of 200 deep suspends (2026-12-11).
+- All 155 files apply exactly (`git apply`, no fuzz) to v7.4-rc6. Board test pending, with the next rc6 board test.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
