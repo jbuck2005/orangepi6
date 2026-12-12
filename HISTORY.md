@@ -3403,6 +3403,16 @@ From a read-only review of the repo (2026-12-11).
 - docs/UPSTREAM-CONTRIBUTIONS.md and docs/KERNEL-7.md now say that 7.3 `0048` (CPPC request skipping) is based on
   Entrpi's Sky1 patch "cpufreq: cppc: Skip redundant frequency updates", as its commit message does since PR 245.
 
+## 2026-12-12: five CIX driver fixes posted upstream
+
+- Posted 13:22 UTC as cixtech/cix-linux-main PR 118 (`patches-7.3/4047`-`4051`) and armbian/build PR 11830
+  (`cix-7.3/4041`-`4045`). Each carries 7.3 `0162` (no DP link check with no stream on), `0171` (USB3 PHY reference
+  clock check), `0172` (PDC probe, the corrected form from PR 242), `0174` (Type-C role change clock lookups) and
+  `0159` (unsupported audio sample rate). `0173` (watchdog restart) is not sent: it belongs with Sky1-Linux.
+- Branch `kernel/7.4-rc-explore` refreshed to `c63f20a` (162 patches).
+- docs/UPSTREAM-CONTRIBUTIONS.md updated: both PRs listed, the drafted items removed, the counts and the "not sent"
+  table brought up to date.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
@@ -3417,6 +3427,8 @@ From a read-only review of the repo (2026-12-11).
   PR 11793 (`0160` added to PR 114 as `patches-7.3/4046`); `0160` posted for Armbian as PR 11824 (after PR 11793).
   `0175` (clear only the update flag, board-tested 100 of 100) to be folded into both.
 - linlon-dp plane check (7.3 `0157`): follow Sky1-Linux/linux-sky1 PR 51.
+- CIX driver review fixes (7.3 `0159`, `0162`, `0171`, `0172`, `0174`): follow cixtech/cix-linux-main PR 118 and
+  armbian/build PR 11830. Offer `0173` (watchdog restart) to Sky1-Linux.
 - Firmware ACPI report, including the TPM (an MSFT0101 device but no TPM2 table): follow cixtech/bios#10.
 - 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
