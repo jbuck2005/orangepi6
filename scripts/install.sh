@@ -254,29 +254,12 @@ verify_bootlog() {
   fi
 }
 
-verify() {
-  echo "== verify $KREL"
-  local M=$MODROOT/lib/modules/$KREL
-  [ -d "$M" ] || die "$M missing"; ok "$M exists"
-  for f in modules.dep modules.builtin modules.order; do [ -s "$M/$f" ] || die "$M/$f missing/empty"; done; ok "modules.dep/builtin/order present"
-  local bad; bad=$(find "$M" ! -type l \( ! -uid 0 -o -perm /022 \) -print -quit)
-  [ -z "$bad" ] || die "$bad is not root's or is writable by others: a user could replace a module root loads (run stage)"
-  ok "module tree is root's and only root can write it"
-  modinfo ${MODROOT:+-b "$MODROOT"} -k "$KREL" panthor >/dev/null 2>&1 || die "module panthor not found for $KREL"
-  local vm; vm=$(modinfo ${MODROOT:+-b "$MODROOT"} -k "$KREL" -F vermagic panthor | awk '{print $1}')
-  [ "$vm" = "$KREL" ] || die "panthor vermagic '$vm' != '$KREL'"; ok "panthor module present, vermagic matches"
-  local nic; nic=$(nic_driver "$KREL")
-  for b in nvme ext4 pcie-sky1 phy-cix-pcie ramoops $nic netconsole; do
-    grep -qE "/$b\.ko|/${b//-/_}\.ko" "$M/modules.builtin" || die "$b not built in"
-  done; ok "nvme, ext4, Sky1 PCIe host+PHY, ramoops, $nic, netconsole built in"
-  cmp -s "$BOOTDIR/vmlinuz" "$SRC/arch/arm64/boot/Image" || die "$BOOTDIR/vmlinuz missing or stale"; ok "kernel in $BOOTDIR matches build"
-  cmp -s "$BOOTDIR/$DTB_NAME" "$SRC/arch/arm64/boot/dts/cix/$DTB_NAME" || die "DTB missing or stale"
-  local D; D=$(dtc -q -I dtb -O dts "$BOOTDIR/$DTB_NAME") || die "dtc cannot read DTB"
-  grep -q 'model = "Orange Pi 6";' <<<"$D" || die "DTB model is not Orange Pi 6"
-  for n in 0a070000 0a0d0000; do grep -A40 "pcie@$n {" <<<"$D" | grep -m1 'status =' | grep >/dev/null disabled || die "pcie@$n not disabled in DTB"; done
-  ok "DTB is the non-Plus Orange Pi 6 (unused PCIe ports disabled)"
-  [ -s "$BOOTDIR/initrd.img" ] || die "initrd missing"
-  local L; L=$(lsinitramfs "$BOOTDIR/initrd.img")
+# check_initrd <initrd>: what the initrd for $KREL must hold and do (modules, the boot logger and its config, busybox,
+# the NVMe probe retry, programs that run inside it, the logger's self-test). verify runs it on the installed initrd;
+# stage runs it on initrd.img.new before the boot set is replaced, so a bad initrd never reaches the default entry.
+check_initrd() {
+  [ -s "$1" ] || die "$1 missing or empty"
+  local L; L=$(lsinitramfs "$1")
   grep -q "lib/modules/$KREL/modules.dep" <<<"$L" || die "initrd has no modules for $KREL"
   grep -qx 'usr/bin/sky1-bootlog' <<<"$L" || die "initrd lacks the boot logger"
   grep -qx 'etc/sky1-bootlog.conf' <<<"$L" || die "initrd lacks the boot-log config"
@@ -285,7 +268,7 @@ verify() {
   grep -qx 'usr/bin/sky1-nvme-retry' <<<"$L" || die "initrd lacks the NVMe probe retry"
   grep -qx 'scripts/local-block/sky1-nvme-retry' <<<"$L" || die "initrd lacks local-block/sky1-nvme-retry"
   local T; newtmp; T=$NEWTMP
-  unmkinitramfs "$BOOTDIR/initrd.img" "$T"
+  unmkinitramfs "$1" "$T"
   local IR=$T; [ -d "$T/main" ] && IR=$T/main
   grep -q '^/scripts/init-top/sky1-bootlog ' "$IR/scripts/init-top/ORDER" || die "init-top ORDER does not run sky1-bootlog"
   grep -q '^/scripts/init-bottom/sky1-bootlog ' "$IR/scripts/init-bottom/ORDER" || die "init-bottom ORDER does not run sky1-bootlog"
@@ -347,6 +330,30 @@ verify() {
   ( verify_links "$IR" ) || die "NIC MAC pin check failed"
   rm -rf "$S" "$T"   # (the unpacked initrd is large; a failed check leaves it to the EXIT trap)
   ok "initrd has modules for $KREL and the boot logger wired into init-top/init-bottom"
+}
+
+verify() {
+  echo "== verify $KREL"
+  local M=$MODROOT/lib/modules/$KREL
+  [ -d "$M" ] || die "$M missing"; ok "$M exists"
+  for f in modules.dep modules.builtin modules.order; do [ -s "$M/$f" ] || die "$M/$f missing/empty"; done; ok "modules.dep/builtin/order present"
+  local bad; bad=$(find "$M" ! -type l \( ! -uid 0 -o -perm /022 \) -print -quit)
+  [ -z "$bad" ] || die "$bad is not root's or is writable by others: a user could replace a module root loads (run stage)"
+  ok "module tree is root's and only root can write it"
+  modinfo ${MODROOT:+-b "$MODROOT"} -k "$KREL" panthor >/dev/null 2>&1 || die "module panthor not found for $KREL"
+  local vm; vm=$(modinfo ${MODROOT:+-b "$MODROOT"} -k "$KREL" -F vermagic panthor | awk '{print $1}')
+  [ "$vm" = "$KREL" ] || die "panthor vermagic '$vm' != '$KREL'"; ok "panthor module present, vermagic matches"
+  local nic; nic=$(nic_driver "$KREL")
+  for b in nvme ext4 pcie-sky1 phy-cix-pcie ramoops $nic netconsole; do
+    grep -qE "/$b\.ko|/${b//-/_}\.ko" "$M/modules.builtin" || die "$b not built in"
+  done; ok "nvme, ext4, Sky1 PCIe host+PHY, ramoops, $nic, netconsole built in"
+  cmp -s "$BOOTDIR/vmlinuz" "$SRC/arch/arm64/boot/Image" || die "$BOOTDIR/vmlinuz missing or stale"; ok "kernel in $BOOTDIR matches build"
+  cmp -s "$BOOTDIR/$DTB_NAME" "$SRC/arch/arm64/boot/dts/cix/$DTB_NAME" || die "DTB missing or stale"
+  local D; D=$(dtc -q -I dtb -O dts "$BOOTDIR/$DTB_NAME") || die "dtc cannot read DTB"
+  grep -q 'model = "Orange Pi 6";' <<<"$D" || die "DTB model is not Orange Pi 6"
+  for n in 0a070000 0a0d0000; do grep -A40 "pcie@$n {" <<<"$D" | grep -m1 'status =' | grep >/dev/null disabled || die "pcie@$n not disabled in DTB"; done
+  ok "DTB is the non-Plus Orange Pi 6 (unused PCIe ports disabled)"
+  check_initrd "$BOOTDIR/initrd.img"
   verify_bootlog
   [ -f /lib/firmware/arm/mali/arch12.8/mali_csffw.bin ] || die "Mali CSF firmware missing"; ok "Mali CSF firmware present"
   [ -f /etc/udev/rules.d/60-sky1-npu.rules ] || [ -f /usr/lib/udev/rules.d/60-sky1-npu.rules ] || die "udev rule for /dev/aipu missing (run stage)"
@@ -427,6 +434,13 @@ stage() {
     mkinitramfs -d "$CONFDIR" -o "$BOOTDIR/initrd.img.new" "$KREL" 2> >(grep -v 'Kernel configuration /boot/config-' >&2) \
     || { boot_set_drop; die "mkinitramfs failed; $BOOTDIR left as it was (kernel and initrd)"; }
   [ -s "$BOOTDIR/initrd.img.new" ] || { boot_set_drop; die "mkinitramfs wrote an empty initrd; $BOOTDIR left as it was (kernel and initrd)"; }
+  # The new initrd's checks run now, in a subshell with errexit (die there ends only the subshell), so that a failed
+  # one drops the new set and leaves the old kernel and initrd in place.
+  echo "  checking the new initrd before it replaces the old one"
+  local rc; set +e
+  ( set -e; trap 'rm -rf "${TMPS[@]}"' EXIT; check_initrd "$BOOTDIR/initrd.img.new" ); rc=$?
+  set -e
+  [ "$rc" = 0 ] || { boot_set_drop; die "the new initrd failed its checks (above); $BOOTDIR left as it was (kernel and initrd)"; }
   boot_set_add "$SRC/arch/arm64/boot/Image" vmlinuz
   boot_set_add "$SRC/arch/arm64/boot/dts/cix/$DTB_NAME" "$DTB_NAME"
   boot_set_add "$SRC/.config" config

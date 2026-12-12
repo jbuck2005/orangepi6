@@ -246,6 +246,18 @@ st=$(sed -n '/^stage() {/,/^}/p' "$I")
 krn=$(grep -n 'kernel.release.new"' <<<"$st" | head -1 | cut -d: -f1); mki=$(grep -n 'mkinitramfs -d' <<<"$st" | head -1 | cut -d: -f1)
 [ -n "$krn" ] && [ -n "$mki" ] && [ "$krn" -lt "$mki" ] && pass "stage names the new kernel (kernel.release.new) before it builds the initrd" \
   || fail "kernel.release.new (line ${krn:-none}) is not written before mkinitramfs (line ${mki:-none})"
+echo "-- stage checks the new initrd before it replaces the boot set"
+chk=$(grep -n 'check_initrd "$BOOTDIR/initrd.img.new"' <<<"$st" | head -1 | cut -d: -f1); com=$(grep -n '^  boot_set_commit' <<<"$st" | head -1 | cut -d: -f1)
+[ -n "$chk" ] && [ -n "$com" ] && [ "$chk" -lt "$com" ] && pass "stage runs check_initrd on initrd.img.new before boot_set_commit" \
+  || fail "check_initrd on initrd.img.new (line ${chk:-none}) is not before boot_set_commit (line ${com:-none})"
+grep -A3 'check_initrd "$BOOTDIR/initrd.img.new"' <<<"$st" | grep 'rc" = 0' | grep >/dev/null 'boot_set_drop' \
+  && pass "  a failed check drops the new set" || fail "a failed check of the new initrd does not drop the new set"
+sed -n '/^verify() {/,/^}/p' "$I" | grep >/dev/null 'check_initrd "$BOOTDIR/initrd.img"' && pass "verify still checks the installed initrd" \
+  || fail "verify does not run check_initrd on the installed initrd"
+echo -n > "$T/empty-initrd"; echo x > "$T/nologger-initrd"
+expect_fail "check_initrd refuses an empty initrd" "empty-initrd missing or empty" run "KREL=9.9.9-sky1; check_initrd '$T/empty-initrd'"
+expect_fail "check_initrd refuses an initrd without the boot logger" "initrd lacks the boot logger" \
+  run "KREL=9.9.9-sky1; lsinitramfs() { echo usr/lib/modules/9.9.9-sky1/modules.dep; }; check_initrd '$T/nologger-initrd'"
 echo "-- stage replaces kernel, initrd, DTB, config and kernel.release together, after the initrd is built"
 BD=$T/bootset; mkdir -p "$BD"
 for f in vmlinuz initrd.img sky1-orangepi-6.dtb config kernel.release; do echo "old $f" > "$BD/$f"; echo "new $f" > "$T/src-$f"; done
