@@ -231,6 +231,10 @@
       (no DP link check or retrain between stream off and core off): board test 2026-12-11: GPU clock 72 MHz idle,
       1000 MHz under load (was 900 MHz always), 20 of 20 deep suspends, no DP link error. 6.18 ports in
       `patches/6.18-untested/`.
+- [ ] 7.3 `0175` (RX8900: the suspend clears only the update flag, so an alarm flag set at that moment is kept;
+      found in review of Armbian PR 11824): board test 2026-12-11: 100 of 100 deep
+      suspends, alarm on time before and after. 6.18 port in
+      `patches/6.18-untested/`.
 
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto
