@@ -198,8 +198,8 @@
       level (the serial console flush had held a kworker for 21 s).
 - [x] 7.3 `0149` (PR #199): the rx8900 RTC's 1 Hz update interrupt could abort a suspend (1 in 30 on v2026.12.08); it
       is now turned off before the wake-up is armed. **90 of 90** `rtcwake` deep suspends with no abort on 7.3.8.
-      Posted 2026-12-09 as cixtech/cix-linux-main#114 (open) and armbian/build#11793 (approved by iav and
-      igorpecovnik, ready to merge). Armbian edge build with
+      Posted 2026-12-09 as cixtech/cix-linux-main#114 (open) and armbian/build#11793 (merged 2026-12-12 21:03 UTC
+      by igorpecovnik). Armbian edge build with
       PR 11793 board-tested 2026-12-10: 30 of 30 deep suspends, 0 aborts, NVMe Unsafe Shutdowns flat (633).
 - [x] Boot preflight (PR #197): an empty journal search no longer hides the kernels known to boot.
 - [x] Suspend soak on release 7.3.8 (v2026.12.08), 2026-12-10 11:42 to 17:54 UTC: **200 of 200** `rtcwake` deep
@@ -213,7 +213,7 @@
       the Armbian edge port (`cix-7.3` 4036-4039) passed its board test at 20:09 UTC, judged from the board's
       readings: without it one suspend lost the picture; with it the picture was back about 1 s after waking, 5 of 5
       resumes, no errors. Posted 2026-12-10 about 20:27 UTC as cixtech/cix-linux-main PR 115 (4042-4045) and
-      armbian/build PR 11810 (4036-4039), both open; PR 11810 approved by EvilOlaf on 2026-12-11.
+      armbian/build PR 11810 (4036-4039); PR 11810 merged 2026-12-12 20:51 UTC by igorpecovnik, PR 115 open.
 - [x] Released in v2026.12.11 (7.3.8 with `0147`-`0154`; 6.18.66 unchanged), published 2026-12-11 00:23 UTC,
       marked latest; tag on `8a7f5ce`, SHA256SUMS `37b659a...`, verified with `scripts/verify-release.sh --download`.
       Release board test of 7.3.8 (2026-12-10): checks all good, 10 of 10 deep suspends with the ACPI pads restored and
@@ -541,11 +541,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       (2026-12-10): no "Invalid Phy Config", 6 PCIe links, 2 of 2 deep suspends.
 - [ ] Display after resume (7.3 `0150`-`0153`; `0154` is mine only, since CIX's ACPI pinctrl already re-applies the
       bridge's pad), posted 2026-12-10 about 20:27 UTC: cixtech/cix-linux-main PR 115 (4042-4045) and armbian/build
-      PR 11810 (4036-4039), both open; PR 11810 approved by EvilOlaf on 2026-12-11. The Armbian edge build passed its
+      PR 11810 (4036-4039); PR 11810 merged 2026-12-12 20:51 UTC by igorpecovnik, PR 115 open. The Armbian edge build passed its
       board test first (5 of 5 resumes).
 - [ ] RX8900 suspend-abort fix (7.3 `0149`: turn the 1 Hz update interrupt off before arming the wake-up), posted
-      2026-12-09: cixtech/cix-linux-main#114 (open) and armbian/build#11793 (approved by iav and igorpecovnik, ready
-      to merge). Board-tested on an Armbian edge
+      2026-12-09: cixtech/cix-linux-main#114 (open) and armbian/build#11793 (merged 2026-12-12 21:03 UTC by
+      igorpecovnik). Board-tested on an Armbian edge
       build (2026-12-10): 30 of 30 deep suspends, 0 aborts, NVMe Unsafe Shutdowns flat. Follow-up 7.3 `0160`
       (keep the update interrupt off for the whole suspend) added to cixtech/cix-linux-main PR 114 as
       `patches-7.3/4046` on 2026-12-11; the Armbian copy is armbian/build PR 11824 (edge board test 150 of 150).

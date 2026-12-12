@@ -9,8 +9,8 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 
 | | |
 |---|---|
-| **Armbian** | **13 PRs merged**, **28 patch files** I wrote shipping in `armbian/build` (17 in `cix-7.3` edge, 11 in `cix-6.18` current), plus 1 vendor fix I brought over |
-| Armbian, in review | 6 PRs open (14 more patch files: 12 for edge, 2 for current) |
+| **Armbian** | **16 PRs merged**, **38 patch files** I wrote shipping in `armbian/build` (27 in `cix-7.3` edge, 11 in `cix-6.18` current), plus 1 vendor fix I brought over |
+| Armbian, in review | 3 PRs open (PR 11824, PR 11836 and PR 11837) |
 | **CIX** (`cixtech/cix-linux-main`) | **10 PRs open** (19 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
 | CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
 | Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
@@ -19,7 +19,7 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 
 ## 1. Armbian (armbian/build)
 
-### Merged (13 PRs)
+### Merged (16 PRs)
 
 | Merged | PR | What it fixes | My patch files |
 |---|---|---|---|
@@ -36,15 +36,15 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | Dec 8 | [11775](https://github.com/armbian/build/pull/11775) | Watchdog fired at once after resume (firmware wipes its setting over sleep), making the next shutdown unsafe for the NVMe | cix-7.3/4033, cix-6.18/2015 |
 | Dec 8 | [11776](https://github.com/armbian/build/pull/11776) | USB took about 25 s to come back after resume | cix-7.3/4032 |
 | Dec 10 | [11791](https://github.com/armbian/build/pull/11791) | PCIe PHY returned an unset value for a lane split with no sequence | cix-7.3/4034 |
+| Dec 12 | [11830](https://github.com/armbian/build/pull/11830) | Five small CIX driver fixes: the DP link check with no stream on (0162), the USB3 PHY reference clock check (0171), the PDC probe calling init code (0172, corrected), the Type-C role change clock lookups (0174) and an unsupported audio sample rate (0159) | cix-7.3/4041-4045 |
+| Dec 12 | [11810](https://github.com/armbian/build/pull/11810) | Screen stayed dark after deep suspend (HDMI lost hot-plug detect) | cix-7.3/4036-4039 |
+| Dec 12 | [11793](https://github.com/armbian/build/pull/11793) | Deep suspend aborted by the RX8900 RTC's 1 Hz update interrupt | cix-7.3/4035 |
 
 ### Open, in review
 
 | PR | What it fixes | Status |
 |---|---|---|
-| [11793](https://github.com/armbian/build/pull/11793) | Deep suspend aborted by the RTC's 1 Hz update interrupt (cix-7.3/4035) | **Approved** by iav and igorpecovnik, ready to merge; 30/30 clean on Armbian edge |
-| [11810](https://github.com/armbian/build/pull/11810) | Screen stays dark after deep suspend (cix-7.3/4036-4039) | **Approved** by EvilOlaf, ready to merge |
-| [11824](https://github.com/armbian/build/pull/11824) | Keeps that RTC interrupt off for the whole suspend (cix-7.3/4040), plus the review follow-up (0175: clear only the update flag, pushed Dec 12) | Open, needs 11793 first; 150/150 clean on Armbian edge |
-| [11830](https://github.com/armbian/build/pull/11830) | Five small CIX driver fixes (cix-7.3/4041-4045): the DP link check with no stream on (0162), the USB3 PHY reference clock check (0171), the PDC probe calling init code (0172, corrected), the Type-C role change clock lookups (0174) and an unsupported audio sample rate (0159) | Open, posted Dec 12 |
+| [11824](https://github.com/armbian/build/pull/11824) | Keeps the RTC update interrupt off for the whole suspend (cix-7.3/4040), plus the review follow-up (0175: clear only the update flag, pushed Dec 12) | Open (PR 11793, which it builds on, merged Dec 12); 150/150 clean on Armbian edge |
 | [11836](https://github.com/armbian/build/pull/11836) | Unset values on three `pci-sky1` error paths (0158, cix-7.3/4046) | Open, posted Dec 12 |
 | [11837](https://github.com/armbian/build/pull/11837) | The RX8900 RTC suspend fix on the current 6.18 kernel (cix-6.18/2016, 2017) | Open, posted Dec 12 |
 

@@ -3509,6 +3509,15 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   `537b6b82`) and armbian/build PR 11824 (head `23e7b622`). docs/UPSTREAM-CONTRIBUTIONS.md lists it on both rows and
   drops its "also in flight" line; STATUS and the open items updated.
 
+## 2026-12-12: three Armbian PRs merged
+
+- igorpecovnik merged armbian/build PR 11830 at 20:48 UTC (the five small CIX driver fixes, `cix-7.3` 4041-4045 =
+  7.3 `0162`, `0171`, `0172`, `0174`, `0159`), PR 11810 at 20:51 UTC (display after resume, 4036-4039) and PR 11793
+  at 21:03 UTC (RX8900 suspend abort, 4035).
+- docs/UPSTREAM-CONTRIBUTIONS.md: the three moved to "Merged" (16 PRs, 38 patch files: 27 edge, 11 current); 3
+  Armbian PRs left in review. STATUS and the open items updated; the CIX copies (PR 114, PR 115, PR 118) are still
+  open.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
@@ -3516,15 +3525,15 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
 - PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 (the Armbian PR 11791 is merged).
-- Display after resume (7.3 `0150`-`0154`, board-tested 2026-12-10, picture confirmed by eye): follow cixtech/cix-linux-main PR 115 and armbian/build PR 11810 (they carry `0150`-`0153`;
+- Display after resume (7.3 `0150`-`0154`, board-tested 2026-12-10, picture confirmed by eye): follow cixtech/cix-linux-main PR 115 (armbian/build PR 11810 merged 2026-12-12; they carry `0150`-`0153`;
   CIX's and Armbian's ACPI pinctrl already re-applies the bridge's pad, so `0154` is mine only); drop `0154` once CIX's full ACPI pinctrl
   support is ported.
-- RX8900 suspend-abort fix (7.3 `0149`, completed by `0160`): follow cixtech/cix-linux-main PR 114 and armbian/build
-  PR 11793 (`0160` added to PR 114 as `patches-7.3/4046`); `0160` posted for Armbian as PR 11824 (after PR 11793).
+- RX8900 suspend-abort fix (7.3 `0149`, completed by `0160`): follow cixtech/cix-linux-main PR 114 (armbian/build
+  PR 11793 merged 2026-12-12; `0160` added to PR 114 as `patches-7.3/4046`); `0160` posted for Armbian as PR 11824.
   `0175` (clear only the update flag, board-tested 100 of 100) pushed to both PRs on 2026-12-12.
 - linlon-dp plane check (7.3 `0157`): follow Sky1-Linux/linux-sky1 PR 51.
-- CIX driver review fixes (7.3 `0159`, `0162`, `0171`, `0172`, `0174`): follow cixtech/cix-linux-main PR 118 and
-  armbian/build PR 11830.
+- CIX driver review fixes (7.3 `0159`, `0162`, `0171`, `0172`, `0174`): follow cixtech/cix-linux-main PR 118
+  (armbian/build PR 11830 merged 2026-12-12).
 - Posted 2026-12-12: follow Sky1-Linux/linux-sky1 PR 47 (v3, `0156`) and PRs 52-56 (`0161`, `0162`, `0155`, `0158`,
   `0173`), cixtech/cix-linux-main PR 119 (`0158`), armbian/build PR 11836 (`0158`) and PR 11837 (RX8900 on current).
 - Firmware ACPI report, including the TPM (an MSFT0101 device but no TPM2 table): follow cixtech/bios#10.
