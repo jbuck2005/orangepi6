@@ -85,4 +85,30 @@ expect_ok "a finished download" gf
 [ "$(ls -A "$T/dl")" = x.tar.xz ] && pass "  is renamed to its final name" || fail "after success: $(ls -A "$T/dl")"
 grep -q 'guard_fetch .*linux-\$KSRC.tar.xz' "$F" && ! grep -q 'curl -fsSLO' "$F" && pass "02-fetch-patch.sh downloads through guard_fetch" || fail "direct curl -O left"
 grep -q 'delete it to download it afresh' "$F" && pass "a bad signature says that deleting the tarball forces a fresh download" || fail "no hint on a bad signature"
+echo "-- a linux-sky1 clone made for an earlier SKY1_COMMIT is fetched"
+make_repo
+O=$T/sky1-origin; mkdir -p "$O"; git -C "$O" init -q; echo one > "$O/f"; git -C "$O" add -A; git -C "$O" -c user.name=t -c user.email=t@t commit -qm one
+FW=$T/fw; mkdir -p "$FW"; git clone -q "$O" "$FW/linux-sky1"
+echo two > "$O/f"; git -C "$O" -c user.name=t -c user.email=t@t commit -qam two; new=$(git -C "$O" rev-parse HEAD)
+sed -i "s/^SKY1_COMMIT=.*/SKY1_COMMIT=$new/" "$R/kernel.conf"; commit_repo "newer linux-sky1"
+! git -C "$FW/linux-sky1" cat-file -e "$new^{commit}" 2>/dev/null && pass "  (the clone does not have the new commit)" || fail "test setup: the clone has $new"
+# the script stops at the kernel.org download (curl stub fails); by then linux-sky1 is checked out
+expect_fail "02-fetch-patch.sh with the old clone" "download failed" env PATH="$T/cbin:$PATH" CURL_RC=22 KERNEL_TRACK=7 WORK="$FW" bash "$R/scripts/02-fetch-patch.sh"
+grep -q 'is not in .*linux-sky1 yet; fetching' "$T/out" && [ "$(git -C "$FW/linux-sky1" rev-parse HEAD)" = "$new" ] \
+  && pass "  fetches, then checks out the new commit" || { fail "clone not updated"; sed 's/^/      | /' "$T/out"; }
+expect_fail "  run again: no fetch when the commit is there" "download failed" env PATH="$T/cbin:$PATH" CURL_RC=22 KERNEL_TRACK=7 WORK="$FW" bash "$R/scripts/02-fetch-patch.sh"
+! grep -q 'fetching' "$T/out" && pass "  (nothing fetched)" || fail "fetched although the commit was there"
+sed -i "s/^SKY1_COMMIT=.*/SKY1_COMMIT=$(printf '%040d' 7)/" "$R/kernel.conf"; commit_repo "unknown commit"
+expect_fail "a commit the remote does not have either stops" "has no commit 0000000000000000000000000000000000000007" env PATH="$T/cbin:$PATH" KERNEL_TRACK=7 WORK="$FW" bash "$R/scripts/02-fetch-patch.sh"
+
+echo "-- a refreshed 6.18 patch must replace an upstream patch"
+RP=$T/rp; mkdir -p "$RP/patches/6.18.66" "$T/rs/patches" "$T/rk"
+mkp() { printf -- 'diff --git a/%s.c b/%s.c\nnew file mode 100644\n--- /dev/null\n+++ b/%s.c\n@@ -0,0 +1 @@\n+int %s;\n' "$2" "$2" "$2" "$2" > "$1"; }
+mkp "$T/rs/patches/0001-up.patch" up; mkp "$RP/patches/6.18.66/0001-up.patch" upfixed
+ap() { rm -rf "$T/rk"; mkdir -p "$T/rk"; ( cd "$T/rk" && REPO=$RP KERNEL_TRACK=6.18 WORK=/nonexistent bash -c ". '$SRC_REPO/kernel.conf'; . '$SRC_REPO/scripts/lib-patch.sh'; apply_sky1_patches '$T/rs' '$T/rk.log'" ); }
+expect_ok "a refreshed patch with an upstream name is applied in its place" ap
+[ -f "$T/rk/upfixed.c" ] && [ ! -f "$T/rk/up.c" ] && pass "  (the refreshed one, not upstream's)" || fail "refreshed patch not used: $(ls "$T/rk")"
+mkp "$RP/patches/6.18.66/0002-renamed-upstream.patch" lost
+expect_fail "a refreshed patch whose name upstream no longer has stops the build" "0002-renamed-upstream.patch matches no patch" ap
+[ -z "$(ls -A "$T/rk")" ] && pass "  before any patch is applied" || fail "applied: $(ls "$T/rk")"
 done_testing

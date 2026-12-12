@@ -11,6 +11,14 @@ echo "== kernel track $KERNEL_TRACK: Linux $KV into $WORK/linux-$KV"
 cd "$WORK"
 [[ "$SKY1_COMMIT" =~ ^[0-9a-f]{40}$ ]] || guard_die "kernel.conf: SKY1_COMMIT must be a full 40-hex commit, not '$SKY1_COMMIT'"
 [ -d linux-sky1 ] || git clone https://github.com/Sky1-Linux/linux-sky1.git
+# A clone made for an earlier SKY1_COMMIT lacks a newer one ("reference is not a tree"): fetch only then.
+if ! git -C linux-sky1 cat-file -e "$SKY1_COMMIT^{commit}" 2>/dev/null; then
+  echo "== linux-sky1: ${SKY1_COMMIT:0:12} is not in $WORK/linux-sky1 yet; fetching"
+  git -C linux-sky1 fetch origin || guard_die "cannot fetch $WORK/linux-sky1 (network?)"
+  git -C linux-sky1 cat-file -e "$SKY1_COMMIT^{commit}" 2>/dev/null \
+    || git -C linux-sky1 fetch origin "$SKY1_COMMIT" \
+    || guard_die "linux-sky1 has no commit $SKY1_COMMIT (kernel.conf SKY1_COMMIT), not even after a fetch"
+fi
 git -C linux-sky1 checkout -q "$SKY1_COMMIT"
 # a checkout with local edits would carry them into the patch series
 [ -z "$(git -C linux-sky1 status --porcelain)" ] || guard_die "$WORK/linux-sky1 has local changes (git -C $WORK/linux-sky1 status)"

@@ -105,5 +105,6 @@ scripts/package-deb.sh kernel <tree> <tag>               # from a tree laid out 
 scripts/package-deb.sh npu <tag>                         # builds libaipudrv and npu-run; on the board (arm64)
 ```
 
-`from-release` and `kernel` only repack files, so they run on any Linux machine with `dpkg-deb`; the result is
+`from-release` downloads from this repo's GitHub release for the tag; `RELEASE_URL=<folder>` takes the files from
+another place (a mirror), as `setup.sh --prebuilt` does. `from-release` and `kernel` only repack files, so they run on any Linux machine with `dpkg-deb`; the result is
 always an arm64 package. Output goes to `$WORK/release` unless an output directory is given.

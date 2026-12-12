@@ -30,6 +30,7 @@ echo "-- disk and network"
 [ "$(lib 0 min_free_gb)" = 20 ] && pass "source build needs 20 GB" || fail "source disk need is $(lib 0 min_free_gb)"
 [ "$(lib 1 net_check_url)" = https://github.com ] && pass "--prebuilt checks github.com" || fail "--prebuilt checks $(lib 1 net_check_url)"
 [ "$(lib 0 net_check_url)" = https://cdn.kernel.org ] && pass "source build checks cdn.kernel.org" || fail "source checks $(lib 0 net_check_url)"
+grep -q 'df --output=avail -BG "$WORK"' "$S" && ! grep -q 'df .*"$HOME"' "$S" && pass "preflight checks free space where the kernel goes (\$WORK)" || fail "free space checked in \$HOME"
 grep -q 'curl -fsI "$url"' "$S" && ! grep -q 'curl -fsI https://cdn.kernel.org' "$S" \
   && pass "preflight uses the checked host" || fail "preflight still checks a fixed host"
 

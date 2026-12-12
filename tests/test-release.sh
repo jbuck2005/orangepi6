@@ -165,6 +165,21 @@ expect_fail "preinst: another machine is refused" "not a CIX Sky1 board" pre SKY
 expect_fail "preinst: a CIX board without RTL8125 (the Plus) is refused" "non-Plus" pre SKY1_DMI_DIR="$T/dmi" SKY1_PCI_DIR="$T/nopci"
 expect_ok "preinst: SKY1_FORCE=1 overrides" pre SKY1_FORCE=1 SKY1_DMI_DIR="$T/pc" SKY1_PCI_DIR="$T/nopci"
 
+# the shipped source must be the built one in every file the patches touch (not only a fixed handful)
+grep -q 'the source matches the built tree in the 2 files the patches touch' <(env KERNEL_TRACK=6.18 WORK="$W6" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG" 2>&1) \
+  && pass "package-release compares the files the series touches (6.18: the linux-sky1 series and the post patches)" || fail "no comparison of the series' files"
+f7=$W7/linux-$(kv_of 7)/seven.c; cp -p "$f7" "$T/seven.c"; echo "int changed;" >> "$f7"
+expect_fail "package-release: a patched file changed in the built tree after the build" "source differs from the built tree: seven.c" \
+  env KERNEL_TRACK=7 WORK="$W7" NPU_DEB=0 bash "$R/scripts/package-release.sh" "$TAG"
+cp -p "$T/seven.c" "$f7"
+# package-deb's template fill: a value with & in it (bash 5.2 patsub_replacement) stays as it is
+# shellcheck disable=SC2034  # KREL is read by fill
+( eval "$(sed -n '/^fill() {/p' "$R/scripts/package-deb.sh")"; printf 'x=@KREL@\n' > "$T/fill.in"; KREL='a&b'; fill "$T/fill.in" "$T/fill.out" )
+[ "$(cat "$T/fill.out")" = 'x=a&b' ] && pass "package-deb fill keeps an & in a value" || fail "fill: $(cat "$T/fill.out")"
+mkdir -p "$T/ubin"; printf '#!/bin/bash\nfor a; do case "$a" in http*) echo "curl $a" >&2 ;; esac; done\nexit 22\n' > "$T/ubin/curl"; chmod +x "$T/ubin/curl"
+expect_fail "package-deb from-release downloads from RELEASE_URL" "curl https://mirror.example.invalid/rel/SHA256SUMS" \
+  env PATH="$T/ubin:$PATH" RELEASE_URL=https://mirror.example.invalid/rel KERNEL_TRACK=7 bash "$R/scripts/package-deb.sh" from-release "$TAG" "$T/debout"
+
 # package-release refusals on a real stub tree
 expect_fail "package-release: tree from another commit" "was made from commit" \
   bash -c "echo '# doc' >> '$R/README.md' && git -C '$R' -c user.name=t -c user.email=t@t commit -qam doc && KERNEL_TRACK=7 WORK='$W7' NPU_DEB=0 bash '$R/scripts/package-release.sh' $TAG"

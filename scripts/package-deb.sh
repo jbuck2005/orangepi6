@@ -16,7 +16,8 @@
 #                                                         tarball (Image, DTB, .config, kernel.release, BUILDINFO,
 #                                                         modinst/); package-release.sh makes one from a build
 #   scripts/package-deb.sh from-release <tag> [outdir]    the same, from a published release tarball (downloaded and
-#                                                         checked against SHA256SUMS); KERNEL_TRACK picks the track
+#                                                         checked against SHA256SUMS); KERNEL_TRACK picks the track,
+#                                                         RELEASE_URL another download folder for the tag
 #   scripts/package-deb.sh npu <tag> [outdir]             builds libaipudrv (scripts/npu-umd.sh) and npu-run; arm64 only
 # outdir defaults to $WORK/release.
 set -euo pipefail
@@ -37,7 +38,8 @@ check_tag() { [[ "$1" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] || die "r
 # BOARD_CHECK is the board check of scripts/lib-guard.sh, for the preinst (it runs before the package is unpacked)
 BOARD_CHECK=$(sed -n '/^# >>> board-check$/,/^# <<< board-check$/p' "$REPO/scripts/lib-guard.sh")
 grep -q '^board_problem() {' <<<"$BOARD_CHECK" || die "scripts/lib-guard.sh: board check block not found"
-fill() { local s; s=$(cat "$1"); for v in KREL KV TRACK UMD_COMMIT BOARD_CHECK; do s=${s//@$v@/${!v:-}}; done; printf '%s\n' "$s" > "$2"; }
+# Both sides are quoted: under bash 5.2's patsub_replacement an unquoted replacement turns each & into the matched text.
+fill() { local s; s=$(cat "$1"); for v in KREL KV TRACK UMD_COMMIT BOARD_CHECK; do s=${s//"@$v@"/"${!v:-}"}; done; printf '%s\n' "$s" > "$2"; }
 
 build_deb() {  # $1 = root, $2 = outdir; DEBIAN/control must exist
   local root=$1 out=$2 name ver
@@ -141,7 +143,8 @@ from_release() {  # $1 = tag, $2 = outdir
   # the track picks which kernel is downloaded, so it must be named (no default)
   [ -n "${KERNEL_TRACK:-}" ] || die "from-release needs the track: KERNEL_TRACK=7 or KERNEL_TRACK=6.18"
   KV=$(WORK=/nonexistent bash -c ". '$REPO/kernel.conf'; echo \$KV")
-  local name="sky1-kernel-$KV-sky1-$TAG-arm64.tar.xz" url=https://github.com/jbuck2005/orangepi6/releases/download/$TAG
+  # RELEASE_URL: another place to download the release from (a mirror), as for setup.sh --prebuilt
+  local name="sky1-kernel-$KV-sky1-$TAG-arm64.tar.xz" url=${RELEASE_URL:-https://github.com/jbuck2005/orangepi6/releases/download/$TAG}
   newtmp; local d=$NEWTMP
   curl -fsSL --retry 4 -o "$d/SHA256SUMS" "$url/SHA256SUMS" || die "cannot download $url/SHA256SUMS"
   curl -fsSL --retry 4 -o "$d/$name" "$url/$name" || die "cannot download $name"

@@ -3247,6 +3247,35 @@ Header and mode changes only: the code of every changed patch is the same, byte 
   from other inputs: `setup.sh` remakes the source and rebuilds it (the kernel is the same). Released assets are not
   affected.
 
+## 2026-12-12: build scripts check more of what they were told
+
+From a read-only review of the repo (2026-12-11).
+
+- `02-fetch-patch.sh`: a `linux-sky1` clone made for an earlier `SKY1_COMMIT` was never fetched, so a bump of
+  `SKY1_COMMIT` failed with "reference is not a tree". It now fetches when the commit is missing (and once more by
+  the commit itself), and stops with a clear message if the remote does not have it either.
+- `package-release.sh`: the shipped source was compared with the built tree in three files, though the comment
+  said every patched C file. It now compares every file the patch series touches (taken from the patch files of the
+  track: `diff --git` lines, and `---`/`+++` lines of the plain diffs), plus the DTS, its Makefile and `.config`.
+- `lib-patch.sh` (6.18 track): a refreshed patch in `patches/6.18.66/` whose name no longer matches an upstream
+  patch was skipped without a word, so the build went on without it. The build now stops before any patch is
+  applied and names the file; the count of refreshed patches used is checked too. All seven match at the pinned
+  `SKY1_COMMIT` today.
+- `lib-guard.sh`: `NIC_DRIVER` is part of the tree's input hash (only when it is not the default r8169, so existing
+  stamps stay valid), so an r8125 tree is never taken for an r8169 one; `stamp_set` writes beside the stamp, not in
+  `/tmp` (the stamp came out 0600 and moved across filesystems).
+- `setup.sh` preflight checks free space in `$WORK`, where the kernel is built or unpacked, not in `$HOME`.
+- `package-deb.sh`: the template fill quotes both sides of the replacement (an `&` in a value turned into the
+  matched text under bash 5.2's `patsub_replacement`; no value has one today), and `from-release` takes
+  `RELEASE_URL` like `setup.sh --prebuilt`.
+- `02-fetch-patch.sh` and `lib-patch.sh` are kernel inputs (`guard_input_files`), so a tree made before this commit
+  is made again by `setup.sh source` (and a release build needs a fresh source and build anyway).
+- Tests: `test-source-pin.sh` (an old clone is fetched; a refreshed patch without an upstream name stops the
+  build), `test-release.sh` (a changed patched file in the built tree stops `package-release.sh`; `fill` with `&`;
+  `RELEASE_URL`), `test-stamp.sh` (`NIC_DRIVER`, stamp mode), `test-setup.sh` (free space in `$WORK`).
+- Docs: docs/nic-r8125-vs-r8169.md (keep `NIC_DRIVER=r8125` set for the build), docs/packages.md (`RELEASE_URL`).
+- Checks: `tests/run.sh` and shellcheck pass. The release path itself runs at the next release build on my board.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
