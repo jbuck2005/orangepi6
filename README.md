@@ -349,6 +349,11 @@ pre-flight checks, per-run records and status reports.
 - Ruled out: the CIX/Canonical vendor kernel and closed Mali stack, NCZ-OS, and the original Orange Pi vendor image
   (it didn't boot on this board). See [HISTORY.md](HISTORY.md).
 
+## Security
+A coordinated disclosure of security problems in CIX vendor kernel code is in progress, and CVE IDs are likely.
+See [SECURITY.md](SECURITY.md) for what that means for this repo, and for how to report a security problem
+privately.
+
 ## History
 [HISTORY.md](HISTORY.md) records every patch, change, release and finding to date, in order. It is updated with every
 change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
