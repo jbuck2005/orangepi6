@@ -3156,6 +3156,13 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
 - Armbian: the `0160` follow-up (`cix-7.3/4040`) passed an Armbian edge build on my board (150 of 150 `rtcwake`
   deep suspends, no aborts) and is posted as armbian/build PR 11824, to merge after PR 11793.
 
+## 2026-12-11: SECURITY.md and a coordinated disclosure notice
+
+- I reported security problems in CIX vendor kernel code this repo carries privately to CIX, and CVE IDs have
+  been requested; the fixes stay out of this repo until the window ends (mid-January 2027) or CIX ships its own.
+  The new `SECURITY.md` says so, without details, and says how to report a security problem privately; README
+  links it.
+
 ## 2026-12-12: README says how this project is built
 
 - New README section "How this project is built", right after the introduction: I build this project with heavy use
@@ -3168,6 +3175,8 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
 
 ## Open items
 
+- Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
+  the window ends (mid-January 2027, or earlier if CIX ships fixes), then replace the notice with the advisory.
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
 - PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 (the Armbian PR 11791 is merged).
