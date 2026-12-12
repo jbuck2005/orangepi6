@@ -46,6 +46,7 @@ grep -q 'set fallback=0' "$T/default.cfg" && pass "GRUB's own fallback is entry 
 # fail as the test says, save_env and configfile record what they were given.
 grub_run() {  # $1 = fail: "" | linux | initrd; env: sky1_pending sky1_failed boot_once at the start; prints the trace
   sed -e 's/^menuentry "\(.*\)" {$/entry() {/' "$T/default.cfg" > "$T/default.sh"
+  # shellcheck disable=SC2218  # this is bash's own set (the stand-in for GRUB's is defined on the next line, for the fragment)
   ( FAIL=$1; set +u   # GRUB reads unset variables as empty
     set() { [ $# -eq 0 ] || eval "${1%%=*}=\${1#*=}"; }
     save_env() { local v; for v in "$@"; do builtin echo "saved $v=${!v}"; done; }
