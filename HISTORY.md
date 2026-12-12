@@ -3215,6 +3215,13 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - All 157 files apply exactly (`git apply`, no fuzz) to v7.4-rc6. Board test pending, after the 7.3.8 board test of
   `0161` and `0162`.
 
+## 2026-12-11: kernel 7.4-rc6 port: four small CIX driver fixes carried
+
+- 7.3's `0171`-`0174` (CIX USB3 PHY checks the ref clock lookup instead of the APB clock twice, Sky1 PDC irqchip
+  doesn't call init code from probe, Sky1 watchdog restart tests the enable bit correctly, cdnsp-sky1 doesn't look
+  its clocks up again on every role change) carried as rc6 `0164`-`0167`, the 7.3 files unchanged.
+- All 161 files apply exactly (`git apply`, no fuzz) to v7.4-rc6. Board test pending, with the next rc6 board test.
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
