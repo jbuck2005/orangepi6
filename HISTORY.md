@@ -3392,6 +3392,12 @@ From a read-only review of the repo (2026-12-11).
   (PR 243) and the repo review fixes (PRs 235-240), and spans 2026-12-11 to 2026-12-12.
 - The `0172` entry names its 7.4-rc6 copy only as that, so it isn't taken for a 7.3 patch number.
 
+## 2026-12-12: 0048 credits the idea it came from
+
+- 7.3 `0048` (skip repeated CPPC requests) is my own code, but the idea is Entrpi's Sky1 6.18 patch "cpufreq: cppc:
+  Skip redundant frequency updates". I compared the two: `0048` also checks min and max perf and clears the stored
+  level after a failed write, and copies no line. Its message now names Entrpi. The kernel code is unchanged.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
