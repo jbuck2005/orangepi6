@@ -3161,6 +3161,11 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
 - New README section "How this project is built", right after the introduction: I build this project with heavy use
   of an AI assistant, I direct and verify the work on my own board, and every commit is mine to answer for.
 
+## 2026-12-12: README build section made exact
+
+- "How this project is built" now says every kernel 7 patch is tested on my board and the 6.18 ports are marked
+  untested (they are compile-checked only), instead of "every patch is tested".
+
 ## Open items
 
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
