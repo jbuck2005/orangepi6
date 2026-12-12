@@ -1,5 +1,8 @@
 # Status
 
+## Security
+- See [SECURITY.md](SECURITY.md).
+
 ## Kernel 6.18 track frozen (2026-12-07)
 - [x] My decision: no more updates to the 6.18 track. Releases keep 6.18.66 as it is; new kernel fixes go to
       kernel 7 only. Armbian is expected to drop 6.18 at year end.
@@ -18,7 +21,7 @@
 - [ ] Device-tree boot (`arm dt`): not needed for the GPU after all, since the Sky1 patches power the GPU in ACPI mode
 - [x] sky1 is the default boot (`install.sh default`), with automatic fallback to Armbian
 
-## Kernel 6.18.64 LTS (branch lts-6.18)
+## Kernel 6.18.64 LTS (on main since PR #1)
 - [x] The Sky1-Linux 6.18.14 patches rebased onto 6.18.64 with a 3-way merge. 134 of 139 apply unchanged; 5 are
       refreshed in `patches/6.18.66/` (conflicts in alc269 audio, macb ACPI ID includes and arm_scmi ACPI resolved by
       hand; 0011 irqchip/iommu and 0118 smmu-v3 merged without conflicts). Patching is strict: no fuzz.
@@ -206,7 +209,7 @@
       so the monitor stayed dark after the resume. Fixed on main by 7.3 `0150`-`0154` (PR 212; `0154` restores the
       pinctrl hogs and the PS185 bridge pad at resume). Board-passed 2026-12-10 by HPD and stream readings: 8 of 8
       resumes with HPD back at +1 s and the link trained and stream on by +3 s. Confirmed by eye at 19:46 UTC: the
-      monitor shows the text console after the resumes on the test kernel. Not yet in a release. Upstream:
+      monitor shows the text console after the resumes on the test kernel. Released in v2026.12.11 (below). Upstream:
       the Armbian edge port (`cix-7.3` 4036-4039) passed its board test at 20:09 UTC, judged from the board's
       readings: without it one suspend lost the picture; with it the picture was back about 1 s after waking, 5 of 5
       resumes, no errors. Posted 2026-12-10 about 20:27 UTC as cixtech/cix-linux-main PR 115 (4042-4045) and
@@ -227,14 +230,17 @@
       cixtech/cix-linux-main PR 114 as `patches-7.3/4046`; `0157` posted as Sky1-Linux/linux-sky1 PR 51
       (`patches-next` 0047); `0160` for Armbian posted as armbian/build PR 11824
       (Armbian edge board test: 150 of 150 deep suspends clean).
-- [ ] 7.3 `0161` (GPU devfreq reports the OPP in use under SCMI perf, not the 900 MHz core clock rate) and `0162`
-      (no DP link check or retrain between stream off and core off): board test 2026-12-11: GPU clock 72 MHz idle,
-      1000 MHz under load (was 900 MHz always), 20 of 20 deep suspends, no DP link error. 6.18 ports in
-      `patches/6.18-untested/`.
-- [ ] 7.3 `0175` (RX8900: the suspend clears only the update flag, so an alarm flag set at that moment is kept;
-      found in review of Armbian PR 11824): board test 2026-12-11: 100 of 100 deep
-      suspends, alarm on time before and after. 6.18 port in
-      `patches/6.18-untested/`.
+- [x] 7.3 `0161` (GPU devfreq reports the OPP in use under SCMI perf, not the 900 MHz core clock rate) and `0162`
+      (no DP link check or retrain between stream off and core off), merged (PR 225): board test 2026-12-11: GPU
+      clock 72 MHz idle, 1000 MHz under load (was 900 MHz always), 20 of 20 deep suspends, no DP link error. 6.18
+      ports in `patches/6.18-untested/`. Not yet in a release.
+- [x] 7.3 `0171`-`0174` from a review of the other CIX drivers (USB3 PHY ref clock check, PDC probe calling init
+      code, watchdog restart enable-bit test, Type-C role change clock lookups), merged (PR 224): clang W=1 with no
+      new warnings; board test 2026-12-11: 10 of 10 deep suspends, USB and HDMI the same as at boot after each. 6.18
+      ports in `patches/6.18-untested/`. Not yet in a release.
+- [x] 7.3 `0175` (RX8900: the suspend clears only the update flag, so an alarm flag set at that moment is kept;
+      found in review of Armbian PR 11824), merged (PR 234): board test 2026-12-11: 100 of 100 deep suspends, alarm
+      on time before and after. 6.18 port in `patches/6.18-untested/`. Not yet in a release.
 
 ## Install path for a first-time user (2026-12-02, on main)
 - [x] INSTALL rewritten as a newcomer walkthrough (PR #132): `setup.sh --prebuilt` first, two ways to get Armbian onto
@@ -411,7 +417,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       firmware, without the VR retry string; `bench/FIRMWARE-20261118-DIFF.md`.) `bench/SPI-FLASH-RECOVERY.md` stays
       as reference only.
 
-## Upstream submissions (state on 2026-12-10)
+## Upstream submissions (state on 2026-12-11)
 - [x] armbian/build#11597 (merged 2026-12-05 18:33 UTC by igorpecovnik): "cix-p1: bring CIX 6.18 fixes to current, fix DP detect with no sink"; the 21
       CIX patches this repo carries on 6.18.64, plus the DisplayPort no-sink fix, for Armbian's 6.18 `current`.
       Its review found bugs in the CIX rx8900 RTC, cpuinfo model-name and DP-HDMI bridge code that my copies share;

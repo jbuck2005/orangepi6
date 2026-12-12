@@ -1,11 +1,17 @@
-# Kernel 7 track (7.3.5)
+# Kernel 7 track (7.3.8)
 
-The `KERNEL_TRACK=7` track builds the Orange Pi 6 (non-Plus) kernel from **kernel.org 7.3.5 stable** instead of
+The `KERNEL_TRACK=7` track builds the Orange Pi 6 (non-Plus) kernel from **kernel.org 7.3.8 stable** instead of
 6.18 LTS. It is the default track since v2026.11.24. Sky1-Linux/linux-sky1 has no 7.x patch set (its newest tracks are 6.18.14 LTS, 6.19.4,
 and an rc/next set based on early 7.0 development), so this repo carries its own forward port in
 `patches/7.3/`.
 
-Status (2026-11-24): **the default track**, released as **v2026.11.24** after a proving run on the release build
+Status (2026-12-12): **the default track**, on 7.3.8 since v2026.12.08; the latest release is **v2026.12.11** (150
+patches), and main carries 163. The 6.18 track is frozen at 6.18.66 since 2026-12-07. Releases, bumps and board
+results since 7.3.5 are in [HISTORY.md](../HISTORY.md) and [STATUS.md](../STATUS.md); the 7.3.5 notes below are
+kept as history. The bump to 7.3.7 refreshed `0018`, changed `0047` and added `0106` (HISTORY, 2026-12-01); the
+bump to 7.3.8 applied every patch with no change (HISTORY, 2026-12-07).
+
+History (7.3.5, 2026-11-24): **the default track**, released as **v2026.11.24** after a proving run on the release build
 (10/10 warm reboots, 3/3 cold boots, 8 h of full builds and `stress-ng --verify` with 16/16 stress rounds and 15/16
 builds). 6.18.64 LTS stays available with `KERNEL_TRACK=6.18`. It was merged into `main` on 2026-11-22 as an
 optional track (pre-release v2026.11.22). The 7.3.5 build at `0abe703` (55 patches) boots in ACPI mode, passes
@@ -18,8 +24,8 @@ Display: the CIX display drivers (linlon-dp DPU, trilin DP, eDP panel) build on 
 to the new DRM private-object (`atomic_create_state`) and panel allocation (`devm_drm_panel_alloc`) APIs, and
 `kernel.conf` turns them on for this track (`KCONFIG_EXTRA`). They probe with the same DRM devices as 6.18. With
 CIX's 26Q2 display update (`0092`) and the no-sink DP fix (`0093`), HDMI works with a monitor on 7.3.5 (2026-11-29):
-the console comes up on HDMI from boot, DP-1 with no sink reports disconnected, 0 link-training failures, no oops. Panthor does not depend on them. `scripts/setup.sh --prebuilt` installs the
-v2026.11.29 release kernel, which has them; v2026.11.25 and earlier have `DRM_CIX` off.
+the console comes up on HDMI from boot, DP-1 with no sink reports disconnected, 0 link-training failures, no oops. Panthor does not depend on them. Every release
+since v2026.11.29 has them; v2026.11.25 and earlier have `DRM_CIX` off.
 
 ## How the port was made
 
@@ -46,13 +52,13 @@ Both tracks use the same scripts. `kernel.conf` sets these per track (`KERNEL_TR
 
 | Setting | 6.18 | 7 |
 |---|---|---|
-| `KV` | 6.18.64 | 7.3.5 |
+| `KV` | 6.18.66 (frozen) | 7.3.8 |
 | `SKY1_PATCHES` | `patches` (applied) | `patches-next` (what the port came from) |
 | `LOCAL_PATCHES` | unset | `patches/7.3` (applied instead of Sky1's) |
 | `SKY1_CONFIG` | `config.sky1` | `config.sky1-next` |
 | `ALLOW_FUZZ` | 0 (1 only for experiments) | 0 |
 | `KCONFIG_EXTRA` | unset | `--enable DRM_CIX --enable DRM_CIX_EDP_PANEL --module DRM_LINLONDP --enable DRM_TRILIN_DP_CIX` |
-| `RELEASE_TAG_DEFAULT` (for `--prebuilt`) | v2026.11.19.1 | v2026.11.22 |
+| `RELEASE_TAG_DEFAULT` (for `--prebuilt`) | v2026.12.11 | v2026.12.11 |
 
 The kernel.org URL takes its `v6.x`/`v7.x` directory from `KV`. To rebuild the port after a new
 7.3.y, re-run the cherry-picks on the new tag and regenerate `patches/7.3/`.

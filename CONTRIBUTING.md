@@ -9,8 +9,8 @@ commit or pull request as the change itself:
 - a release: tag, kernel, the commit it is built from, and when it was published
 - a finding from testing (a cause found, a test passed or failed, a dead end): what was seen and what it means
 
-Add entries in date order under the right kernel line (6.18 LTS on `main`, or the experimental kernel 7 branch),
-and update the "Open items" list when something is fixed or found.
+Add entries in date order (both kernel tracks are on `main`: kernel 7, the default, and 6.18, frozen at 6.18.66),
+and update the "Open items" list when something is done or found.
 
 ## Board tests
 Every test on the board follows [bench/TEST-PROCESS.md](bench/TEST-PROCESS.md): boot-persistent loggers,

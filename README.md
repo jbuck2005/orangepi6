@@ -360,7 +360,8 @@ pre-flight checks, per-run records and status reports.
   (it didn't boot on this board). See [HISTORY.md](HISTORY.md).
 
 ## Security
-A coordinated disclosure of security problems in CIX vendor kernel code is in progress, and CVE IDs are likely.
+A coordinated disclosure of security problems in CIX vendor kernel code is in progress, and CVE IDs have been
+requested.
 See [SECURITY.md](SECURITY.md) for what that means for this repo, and for how to report a security problem
 privately.
 
@@ -386,7 +387,7 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `scripts/package-deb.sh`, `packaging/` | the .deb packages: kernel per track and the NPU library ([docs/packages.md](docs/packages.md)) |
 | `kernel.conf` | the two kernel tracks (`KERNEL_TRACK=7`, the default, or `6.18`): version and patch set used by every script |
 | `patches/6.18.66/` | rebased Sky1 patches; `post/` holds my fixes (syscore API, r8125 netpoll, AER storm, NPU driver 6.2.0) |
-| `patches/7.3/` | kernel 7 track: the Sky1 patches forward-ported to 7.3.8, plus my fixes (`0044`-`0054`) and backports (`0055` onward) |
+| `patches/7.3/` | kernel 7 track: the Sky1 patches forward-ported to 7.3.8 (`0001`-`0043`); my fixes (`0044`-`0054`, and `0091` onward except `0142`); Chen Yu's scheduler fix from tip (`0055`); CIX's patches from cixtech/cix-linux-main, with my ports and a few fixes of mine among them (`0056`-`0090`, `0142`) |
 | `docs/` | kernel 7 notes and board results (`KERNEL-7.md`), the CPU scheduling fix, r8125 vs r8169, the NPU (`npu.md`), my fixes sent upstream and their status (`UPSTREAM-CONTRIBUTIONS.md`) |
 | `initramfs/`, `scripts/bootlog-area.sh` | early-boot logger: writes the kernel log to a raw disk area before root is mounted; the area has a header with a random id that is checked before every write, and the disk is found by its WWID, not its kernel name |
 | `dts/sky1-orangepi-6.dts` | non-Plus device tree (for the optional DT/`acpi=off` route) |
