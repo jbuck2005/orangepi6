@@ -324,7 +324,7 @@ index 934148548..80aaa2ff8 100644
  	DP_DEBUG("mode count = %d bpc=%d\n", ret, info->bpc);
  	return ret;
 diff --git a/drivers/misc/armchina-npu/include/armchina_aipu.h b/drivers/misc/armchina-npu/include/armchina_aipu.h
-index 4c456bee2..852dc9cc2 100755
+index 4c456bee2..852dc9cc2 100644
 --- a/drivers/misc/armchina-npu/include/armchina_aipu.h
 +++ b/drivers/misc/armchina-npu/include/armchina_aipu.h
 @@ -24,7 +24,7 @@

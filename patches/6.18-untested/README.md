@@ -18,6 +18,10 @@ patch -p1 < ~/orangepi6/patches/6.18-untested/watchdog-sbsa-restore-the-offset-a
 
 A kernel built that way is your own: the repo's build guards, checks and releases know nothing about these patches.
 
+To apply more than one, go down the table below in order, not in the order of a shell glob: `*.patch` puts the
+`0160` port (`rtc-rx8900-keep-...`) before the `0149` port (`rtc-rx8900-turn-...`) it is built on. The `0160` port
+does not apply without the `0149` port: `patch -p1` applies 6 of its 8 hunks and leaves `rtc-rx8900.c` half-patched.
+
 ## Fixes that would apply to 6.18
 
 | Patch | Kernel 7 patch | What it fixes |
@@ -44,3 +48,10 @@ A kernel built that way is your own: the repo's build guards, checks and release
 | `watchdog-sky1-fix-the-enable-bit-test-in-restart` | 7.3 `0173` | Operator precedence in the Sky1 watchdog restart (no CIXH1005 on the Orange Pi 6) |
 | `usb-cdnsp-sky1-don-t-look-the-clocks-up-again-...` | 7.3 `0174` | Every Type-C role change added four clock lookups that were never released |
 | (no patch) | upstream | The 6.18.67 stable release and later ones: the repo stays at 6.18.66 |
+
+## Kernel 7 fixes not ported, on purpose
+
+| Kernel 7 patch | Why not |
+|---|---|
+| 7.3 `0148` | It only changes log levels: chatty CIX driver messages go from info to debug, and the mailbox base is printed with `%p` instead of `%px` |
+| 7.3 `0157` | The NULL pointer in the linlon-dp plane check came with the Sky1-Linux kernel 7 forward port (7.3 `0012`); the 6.18 series uses CIX's own form of that check and is not affected |

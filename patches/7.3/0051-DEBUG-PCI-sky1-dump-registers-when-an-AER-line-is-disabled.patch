@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: orangepi6 kernel-7 port
-Subject: [PATCH] DEBUG PCI sky1 dump registers when an AER line is disabled
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] DEBUG: PCI: sky1: dump registers when an AER line is disabled
 
 0049's latched-local-error theory did not hold: the storm came back on
 aer_nf with no local error latched. When 0045 gives up on a line, dump
@@ -8,6 +8,8 @@ once everything that could hold it asserted: the AER and PCIe capability
 registers of the root port, root control/status, the local error status
 and mask registers, the debug status register, the RCSU app status words,
 and the IRQ trigger type. Drop once the source is found.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
  drivers/pci/controller/cadence/pci-sky1.c | 45 +++++++++++++++++++++++++++++++
  1 file changed, 45 insertions(+)
