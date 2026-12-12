@@ -2770,6 +2770,11 @@ track stays at 6.18.66, since it is frozen (entry above).
   Buck sent v2 of 1/2 at 13:50 UTC (https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com);
   it has Cristian Marussi's Reviewed-by and waits for Sudeep Holla. 2/2 (hwmon), applied 2026-12-08 and reviewed
   by Cristian Marussi on 2026-12-09, stays queued in hwmon but has no effect until 1/2 lands.
+- Before sending, v2 of 1/2 passed a board test of the exact code (branch `test/scmi-sensors-v2`, 7.3.8 test
+  kernel with 7.3 `0047` swapped for v2 1/2 plus 2/2, 7:31 AM Ottawa): "Sensor Version 1.0", no "Error enabling
+  sensor", all 20 scmi inputs and 13 thermal zones kept, readings the same as the release kernel, no WARN or Oops.
+  v1 had been prepared the same way on branch `test/scmi-sensors-mainline` (2026-12-08). Both test branches are
+  deleted; the patches are on lore.
 - STATUS and the open item updated. The watchdog fix (applied by Guenter Roeck) and the scheduler fix (tip
   `sched/urgent`) are unchanged.
 
