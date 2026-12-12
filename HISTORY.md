@@ -3190,6 +3190,11 @@ From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps 
 - `SECURITY.md` no longer gives an end date: the fixes stay private until CIX ships its own or the coordinated
   disclosure window ends. The open item says the same.
 
+## 2026-12-12: Armbian RX8900 PR approved
+
+- armbian/build PR 11793 (the RX8900 suspend-abort patch, 7.3 `0149`) was approved by iav and igorpecovnik and is
+  ready to merge. Its follow-up (7.3 `0160`) is armbian/build PR 11824, to merge after it. STATUS updated.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
