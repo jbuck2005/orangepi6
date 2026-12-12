@@ -3413,6 +3413,40 @@ From a read-only review of the repo (2026-12-11).
 - docs/UPSTREAM-CONTRIBUTIONS.md updated: both PRs listed, the drafted items removed, the counts and the "not sent"
   table brought up to date.
 
+## 2026-12-12: teardown and resume fixes in the CIX drivers (7.3 `0176`-`0180`)
+
+Left over from the 2026-12-11 review of the other CIX drivers; each one checked again on the 7.3.8 release source with
+`0155`-`0175` on top:
+
+- `0176` (cdnsp-plat, USB controller CIXH2031): under ACPI the controller now waits (`-EPROBE_DEFER`) for its
+  CIXH2030 wrapper and for its USB3 PHY provider to be bound. Before, it copied platform data the wrapper had not
+  written yet and silently ran without the USB3 PHY. My board's DSDT links each controller to its wrapper and the
+  wrapper waits for the PHY, so this is latent here. A failed USB3 lookup also undoes the USB2 `phy_init()` now.
+- `0177` (DSP remoteproc): `remove()` disabled runtime PM before `rproc_del()`, so with the DSP running its runtime
+  suspend never ran. The mailbox channels stayed bound to a client that `rproc_free()` then freed, and the clocks
+  stayed on. Runtime PM is now disabled after `rproc_del()`. The DSP is off unless started by hand.
+- `0178` (HDA): after a probe that fails once `azx_init_chip()` has run, runtime suspend gated the clocks with the
+  chip still started, and unbind or `rmmod` then stopped it with its clocks gated. Runtime suspend now also stops
+  the chip when `chip_init` is set.
+- `0179` (PWM, CIXH2011): resume now programs the cached state of a requested PWM back. Nothing restored the
+  registers, and the PWM core skips a request equal to its cached state. sysfs and consumers that switch the PWM off
+  for suspend were not affected; on my board the only consumer is the firmware's pwm-backlight node, which does,
+  so this is latent here. The block does lose its registers: on release 7.3.8 with the PWM off, TCTL read 0x3
+  before a deep suspend and 0x0 after it.
+- `0180` (linlon-dp display controller): under ACPI the pipeline pixel clock came from `devm_clk_get()` and was
+  also put by hand in `linlondp_pipeline_destroy()`, so any teardown of the display controller put it twice and
+  oopsed in `__clk_put()`. My board hit it on 2026-12-12 when a test step unbound the firmware's backlight device,
+  which took the eDP panel, a DP component and then the display controller down through device links. The ACPI
+  clock now comes from `clk_get()`, as the DT one does from `of_clk_get_by_name()`.
+- Checks: each patch applies exactly; clang `LLVM=1 W=1` on the five objects, no new warnings.
+- Board test 2026-12-12: I built release 7.3.8 with `0176`-`0180` added and ran it on my Orange Pi 6. All 10 USB
+  controllers bound with nothing deferred and the same 15 USB devices as on release; the backlight PWM came back
+  on (TCTL 0x24003) after a deep suspend; HDA playback worked before and after the suspends; 10 of 10 `rtcwake`
+  deep suspends with USB, network and HDMI as at boot; no warning or oops; then the board went back to the release
+  kernel. Not exercised on the board: `0176`'s defer path (needs firmware without the device link), `0177` (no
+  DSP firmware installed), `0178`'s failed-probe path, `0179`'s own path (no consumer here holds the PWM on across
+  suspend) and the `0180` teardown on the fixed kernel.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
