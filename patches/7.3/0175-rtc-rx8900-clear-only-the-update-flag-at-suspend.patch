@@ -19,7 +19,7 @@ Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
  1 file changed, 6 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/rtc/rtc-rx8900.c b/drivers/rtc/rtc-rx8900.c
-index 509dc6de2..6ccb05ae0 100755
+index 509dc6de2..6ccb05ae0 100644
 --- a/drivers/rtc/rtc-rx8900.c
 +++ b/drivers/rtc/rtc-rx8900.c
 @@ -1031,11 +1031,15 @@ static int __rx8900_suspend(struct device *dev)
