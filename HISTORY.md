@@ -3534,6 +3534,13 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 - The same change is prepared for armbian/build PR 11824 (`cix-7.3/4047`), PR 11837 (`cix-6.18/2018`) and
   cixtech/cix-linux-main PR 114 (`patches-7.3/4053`); not pushed yet.
 
+## 2026-12-13: contributions page brought up to date
+
+- docs/UPSTREAM-CONTRIBUTIONS.md: 7.3 `0181` (RX8900 suspend with the wake alarm already due) added to "not sent
+  upstream" (its copies for CIX PR 114 and Armbian PR 11824 and PR 11837 are prepared but not pushed); the count of
+  my 7.3 patches brought to 96 and of 6.18-untested ports to 22; the Armbian "in review" headline gives its patch
+  files again (4: `cix-7.3` 4040 and 4046, `cix-6.18` 2016 and 2017).
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
