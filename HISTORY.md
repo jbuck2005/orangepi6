@@ -3548,6 +3548,14 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 - docs/UPSTREAM-CONTRIBUTIONS.md: `0181` moved from "not sent upstream" to those three rows; Armbian in review now
   6 patch files (3 edge, 3 current), CIX 20 patch files. STATUS gets a `0181` line; open items updated.
 
+## 2026-12-13: last three Armbian PRs merged
+
+- About 12:00 UTC, armbian/build merged PR 11824 (RX8900 on 7.3: `0160`, `0175`, `0181` as `cix-7.3` 4040 and 4047),
+  PR 11837 (the RX8900 fixes on 6.18 current, `cix-6.18` 2016-2018) and PR 11836 (`0158`, `pci-sky1` error paths, edge
+  4046). No Armbian PR of mine is open now.
+- docs/UPSTREAM-CONTRIBUTIONS.md: the three moved to "Merged" (19 PRs, 44 patch files: 30 edge, 14 current), "in
+  review" now none. STATUS and the open items updated; the CIX copies (PR 114, PR 119) are still open.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
@@ -3559,14 +3567,13 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   CIX's and Armbian's ACPI pinctrl already re-applies the bridge's pad, so `0154` is mine only); drop `0154` once CIX's full ACPI pinctrl
   support is ported.
 - RX8900 suspend-abort fix (7.3 `0149`, completed by `0160`): follow cixtech/cix-linux-main PR 114 (armbian/build
-  PR 11793 merged 2026-12-12; `0160` added to PR 114 as `patches-7.3/4046`); `0160` posted for Armbian as PR 11824.
-  `0175` (clear only the update flag, board-tested 100 of 100) pushed to both PRs on 2026-12-12; `0181` (wake alarm
-  already due) pushed on 2026-12-13 to both and to armbian/build PR 11837.
+  PR 11793 merged 2026-12-12; `0160` added to PR 114 as `patches-7.3/4046`, with `0175` and `0181`). In Armbian,
+  `0160`, `0175` and `0181` merged 2026-12-13 (PR 11824 on edge, PR 11837 on current).
 - linlon-dp plane check (7.3 `0157`): follow Sky1-Linux/linux-sky1 PR 51.
 - CIX driver review fixes (7.3 `0159`, `0162`, `0171`, `0172`, `0174`): follow cixtech/cix-linux-main PR 118
   (armbian/build PR 11830 merged 2026-12-12).
 - Posted 2026-12-12: follow Sky1-Linux/linux-sky1 PR 47 (v3, `0156`) and PRs 52-56 (`0161`, `0162`, `0155`, `0158`,
-  `0173`), cixtech/cix-linux-main PR 119 (`0158`), armbian/build PR 11836 (`0158`) and PR 11837 (RX8900 on current).
+  `0173`) and cixtech/cix-linux-main PR 119 (`0158`; the Armbian copy, PR 11836, merged 2026-12-13).
 - Firmware ACPI report, including the TPM (an MSFT0101 device but no TPM2 table): follow cixtech/bios#10.
 - 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
