@@ -10,12 +10,12 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | | |
 |---|---|
 | **Armbian** | **16 PRs merged**, **38 patch files** I wrote shipping in `armbian/build` (27 in `cix-7.3` edge, 11 in `cix-6.18` current), plus 1 vendor fix I brought over |
-| Armbian, in review | 3 PRs open (PR 11824, PR 11836 and PR 11837) |
+| Armbian, in review | 3 PRs open (4 more patch files: 2 for edge, 2 for current) |
 | **CIX** (`cixtech/cix-linux-main`) | **10 PRs open** (19 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
 | CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
 | Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
 | Sky1-Linux | 9 PRs + 1 issue open |
-| This repo | **95 kernel patches I wrote** on Linux 7.3.8 ([patches/7.3](../patches/7.3)), 21 ports in [patches/6.18-untested](../patches/6.18-untested), 13 [releases](https://github.com/jbuck2005/orangepi6/releases) |
+| This repo | **96 kernel patches I wrote** on Linux 7.3.8 ([patches/7.3](../patches/7.3)), 22 ports in [patches/6.18-untested](../patches/6.18-untested), 13 [releases](https://github.com/jbuck2005/orangepi6/releases) |
 
 ## 1. Armbian (armbian/build)
 
@@ -124,7 +124,7 @@ it another way, or it only matters to my build).
 | USB | 0061, 0063, 0176 | Controller roles at probe, resume locking, waiting for the wrapper and USB3 PHY under ACPI |
 | Display / audio | 0096, 0105, 0125-0130, 0133, 0154, 0178, 0180 | Cold-plug, hotplug and HDMI audio fixes, pad restore at resume, HDA clocks after a failed probe, display controller teardown |
 | Power / thermal / clocks | 0048, 0122, 0131, 0132, 0135, 0179 | CPPC request skipping (`0048`, based on Entrpi's Sky1 patch), thermal binding, backlight, clocks under ACPI, PWM state at resume |
-| Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0177 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, DSP teardown |
+| Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0177, 0181 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, DSP teardown, RX8900 suspend with the wake alarm already due (copies for CIX PR 114 and Armbian PR 11824 and PR 11837 prepared, not pushed yet) |
 | NPU | 0046, 0056, 0134 | NPU driver update to CIX 6.2.0, IRQ flags, device limited to the render group |
 
 The [HISTORY.md](../HISTORY.md) open items say which upstream item each repo patch is waiting on.
