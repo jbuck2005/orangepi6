@@ -10,8 +10,8 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | | |
 |---|---|
 | **Armbian** | **16 PRs merged**, **38 patch files** I wrote shipping in `armbian/build` (27 in `cix-7.3` edge, 11 in `cix-6.18` current), plus 1 vendor fix I brought over |
-| Armbian, in review | 3 PRs open (4 more patch files: 2 for edge, 2 for current) |
-| **CIX** (`cixtech/cix-linux-main`) | **10 PRs open** (19 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
+| Armbian, in review | 3 PRs open (6 more patch files: 3 for edge, 3 for current) |
+| **CIX** (`cixtech/cix-linux-main`) | **10 PRs open** (20 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
 | CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
 | Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
 | Sky1-Linux | 9 PRs + 1 issue open |
@@ -44,9 +44,9 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 
 | PR | What it fixes | Status |
 |---|---|---|
-| [11824](https://github.com/armbian/build/pull/11824) | Keeps the RTC update interrupt off for the whole suspend (cix-7.3/4040), plus the review follow-up (0175: clear only the update flag, pushed Dec 12) | Open (PR 11793, which it builds on, merged Dec 12); 150/150 clean on Armbian edge |
+| [11824](https://github.com/armbian/build/pull/11824) | Keeps the RTC update interrupt off for the whole suspend (cix-7.3/4040), plus the review follow-up (0175: clear only the update flag, pushed Dec 12) and 0181 (suspend with the wake alarm already due, cix-7.3/4047, pushed Dec 13) | Open (PR 11793, which it builds on, merged Dec 12); 150/150 clean on Armbian edge |
 | [11836](https://github.com/armbian/build/pull/11836) | Unset values on three `pci-sky1` error paths (0158, cix-7.3/4046) | Open, posted Dec 12 |
-| [11837](https://github.com/armbian/build/pull/11837) | The RX8900 RTC suspend fix on the current 6.18 kernel (cix-6.18/2016, 2017) | Open, posted Dec 12 |
+| [11837](https://github.com/armbian/build/pull/11837) | The RX8900 RTC suspend fix on the current 6.18 kernel (cix-6.18/2016, 2017), plus 0181 (suspend with the wake alarm already due, cix-6.18/2018, pushed Dec 13) | Open, posted Dec 12 |
 
 ## 2. CIX (cixtech/cix-linux-main)
 
@@ -60,7 +60,7 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | [107](https://github.com/cixtech/cix-linux-main/pull/107) | PCIe probe ignored a failed probe-thread start |
 | [109](https://github.com/cixtech/cix-linux-main/pull/109) | Reboot panic with a USB stick plugged in (7.3 and 6.18) |
 | [112](https://github.com/cixtech/cix-linux-main/pull/112) | PCIe PHY lane split returned an unset value |
-| [114](https://github.com/cixtech/cix-linux-main/pull/114) | RTC interrupt aborting deep suspend, plus follow-up 4046 (200/200 clean) and the review follow-up (0175: clear only the update flag, pushed Dec 12) |
+| [114](https://github.com/cixtech/cix-linux-main/pull/114) | RTC interrupt aborting deep suspend, plus follow-up 4046 (200/200 clean) and the review follow-ups 0175 (clear only the update flag, pushed Dec 12) and 0181 (suspend with the wake alarm already due, 4053, pushed Dec 13) |
 | [115](https://github.com/cixtech/cix-linux-main/pull/115) | Screen dark after deep suspend (4042-4045) |
 | [118](https://github.com/cixtech/cix-linux-main/pull/118) | Five small CIX driver fixes (4047-4051): the DP link check with no stream on (0162), the USB3 PHY reference clock check (0171), the PDC probe calling init code (0172, corrected), the Type-C role change clock lookups (0174) and an unsupported audio sample rate (0159) |
 | [119](https://github.com/cixtech/cix-linux-main/pull/119) | Unset values on three `pci-sky1` error paths (0158, as 4052) |
@@ -124,7 +124,7 @@ it another way, or it only matters to my build).
 | USB | 0061, 0063, 0176 | Controller roles at probe, resume locking, waiting for the wrapper and USB3 PHY under ACPI |
 | Display / audio | 0096, 0105, 0125-0130, 0133, 0154, 0178, 0180 | Cold-plug, hotplug and HDMI audio fixes, pad restore at resume, HDA clocks after a failed probe, display controller teardown |
 | Power / thermal / clocks | 0048, 0122, 0131, 0132, 0135, 0179 | CPPC request skipping (`0048`, based on Entrpi's Sky1 patch), thermal binding, backlight, clocks under ACPI, PWM state at resume |
-| Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0177, 0181 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, DSP teardown, RX8900 suspend with the wake alarm already due (copies for CIX PR 114 and Armbian PR 11824 and PR 11837 prepared, not pushed yet) |
+| Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0177 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, DSP teardown |
 | NPU | 0046, 0056, 0134 | NPU driver update to CIX 6.2.0, IRQ flags, device limited to the render group |
 
 The [HISTORY.md](../HISTORY.md) open items say which upstream item each repo patch is waiting on.
