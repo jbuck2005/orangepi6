@@ -3518,6 +3518,22 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   Armbian PRs left in review. STATUS and the open items updated; the CIX copies (PR 114, PR 115, PR 118) are still
   open.
 
+## 2026-12-12: RX8900 suspend with the wake alarm already due (7.3 `0181`)
+
+- From CodeRabbit's review of armbian/build PR 11837: the RTC core expires an alarm with seconds only on the 1 Hz
+  update tick after it is due, and the suspend turns that interrupt off and clears a latched update flag. An alarm
+  that came due just before the suspend could lose its tick; the suspend then saw the time past the alarm, armed no
+  wake-up, and the board slept through the wake time.
+- 7.3 `0181`: after the interrupt thread, the work and the RTC core's irqwork are flushed, the suspend checks whether
+  the alarm timer is still pending and already due. If it is, it hands the alarm to the RTC core and fails the
+  suspend with -EBUSY. A failed turn-off of the update interrupt now fails the suspend too, instead of being dropped.
+  6.18 port in `patches/6.18-untested/` (apply after the `0175` port).
+- Board test 2026-12-12 on my Orange Pi 6 with 7.3.8: a 30 s `rtcwake` soak passed 15 of 15 (slept and woke on the
+  alarm, no errors). In 8 timing tests with the alarm about to come due, the existing wake check fired first every
+  time, so the new due-alarm branch was not reached. The error return is checked by review and a W=1 build only.
+- The same change is prepared for armbian/build PR 11824 (`cix-7.3/4047`), PR 11837 (`cix-6.18/2018`) and
+  cixtech/cix-linux-main PR 114 (`patches-7.3/4053`); not pushed yet.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
