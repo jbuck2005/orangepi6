@@ -3541,6 +3541,13 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   my 7.3 patches brought to 96 and of 6.18-untested ports to 22; the Armbian "in review" headline gives its patch
   files again (4: `cix-7.3` 4040 and 4046, `cix-6.18` 2016 and 2017).
 
+## 2026-12-13: RX8900 due-alarm fix pushed upstream
+
+- 7.3 `0181` pushed about 01:34 UTC to armbian/build PR 11824 (`cix-7.3/4047`), armbian/build PR 11837
+  (`cix-6.18/2018`) and cixtech/cix-linux-main PR 114 (`patches-7.3/4053`), with a reply on each.
+- docs/UPSTREAM-CONTRIBUTIONS.md: `0181` moved from "not sent upstream" to those three rows; Armbian in review now
+  6 patch files (3 edge, 3 current), CIX 20 patch files. STATUS gets a `0181` line; open items updated.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
@@ -3553,7 +3560,8 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   support is ported.
 - RX8900 suspend-abort fix (7.3 `0149`, completed by `0160`): follow cixtech/cix-linux-main PR 114 (armbian/build
   PR 11793 merged 2026-12-12; `0160` added to PR 114 as `patches-7.3/4046`); `0160` posted for Armbian as PR 11824.
-  `0175` (clear only the update flag, board-tested 100 of 100) pushed to both PRs on 2026-12-12.
+  `0175` (clear only the update flag, board-tested 100 of 100) pushed to both PRs on 2026-12-12; `0181` (wake alarm
+  already due) pushed on 2026-12-13 to both and to armbian/build PR 11837.
 - linlon-dp plane check (7.3 `0157`): follow Sky1-Linux/linux-sky1 PR 51.
 - CIX driver review fixes (7.3 `0159`, `0162`, `0171`, `0172`, `0174`): follow cixtech/cix-linux-main PR 118
   (armbian/build PR 11830 merged 2026-12-12).
