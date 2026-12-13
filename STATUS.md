@@ -247,7 +247,7 @@
       -EBUSY instead of sleeping through it; found in review of Armbian PR 11837), merged (PR 256): board test
       2026-12-12: 15 of 15 `rtcwake` suspends; the due-alarm branch itself was not reached in 8 timing tests. 6.18 port
       in `patches/6.18-untested/`. Not yet in a release. Pushed on 2026-12-13 to armbian/build PR 11824 (4047) and
-      PR 11837 (2018) and cixtech/cix-linux-main PR 114 (4053).
+      PR 11837 (2018) and cixtech/cix-linux-main PR 114 (4053); both Armbian PRs merged 2026-12-13 about 12:00 UTC.
 - [x] 7.3 `0176`-`0180` (USB controller waits for its wrapper and PHY under ACPI, DSP remoteproc remove order, HDA
       stop after a failed probe, PWM state restored at resume, display pixel clock put twice at teardown): clang W=1
       with no new warnings; board test 2026-12-12: USB, PWM, HDA as expected, 10 of 10 deep suspends. Not yet in a
@@ -553,12 +553,13 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       igorpecovnik). Board-tested on an Armbian edge
       build (2026-12-10): 30 of 30 deep suspends, 0 aborts, NVMe Unsafe Shutdowns flat. Follow-up 7.3 `0160`
       (keep the update interrupt off for the whole suspend) added to cixtech/cix-linux-main PR 114 as
-      `patches-7.3/4046` on 2026-12-11; the Armbian copy is armbian/build PR 11824 (edge board test 150 of 150).
+      `patches-7.3/4046` on 2026-12-11; the Armbian copy is armbian/build PR 11824 (edge board test 150 of 150), merged
+      2026-12-13 with `0175` and `0181`; the 6.18 copy, armbian/build PR 11837, merged the same day.
 - [ ] linlon-dp plane check NULL pointer (7.3 `0157`), posted 2026-12-11 as Sky1-Linux/linux-sky1 PR 51
       (`patches-next` 0047), where the code came from. CIX's own driver is not affected.
 - [ ] Posted 2026-12-12 about 20:46 UTC: Sky1-Linux/linux-sky1 PR 52 (`0161`), PR 53 (`0162`), PR 54 (`0155`), PR 55
       (`0158`) and PR 56 (`0173`) as Sky1 LTS patch files 0155-0159, and PR 47 updated to v3 (adds `0156`); cixtech/cix-linux-main PR 119 (`0158` as
-      4052); armbian/build PR 11836 (`0158` as edge 4046) and PR 11837 (the RX8900 fix on `cix-6.18` current, 2016 and 2017).
+      4052); armbian/build PR 11836 (`0158` as edge 4046) and PR 11837 (the RX8900 fix on `cix-6.18` current, 2016 and 2017), both merged 2026-12-13.
 - [ ] cixtech/cix-linux-main#110 (issue, 2026-12-07): every CodeRabbit finding on CIX-owned patches from
       armbian/build#11597 and #11761 in one list (41 items), plus the 4 fixes Armbian made to CIX code. Follow-up
       comment: a `config_node` bug in CIX's pinctrl patch 00485 (does not affect the Orange Pi 6).
