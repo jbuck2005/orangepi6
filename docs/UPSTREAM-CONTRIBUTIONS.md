@@ -55,7 +55,7 @@ None (the last three merged on Dec 13).
 |---|---|
 | [103](https://github.com/cixtech/cix-linux-main/pull/103) | PCIe AER interrupt storms (v2 from review) |
 | [105](https://github.com/cixtech/cix-linux-main/pull/105) | Wake-up scan cut short on big.LITTLE (7.2+ scheduler regression) |
-| [106](https://github.com/cixtech/cix-linux-main/pull/106) | Firmware's NVMe reset with no shutdown (v2) |
+| [106](https://github.com/cixtech/cix-linux-main/pull/106) | Firmware's NVMe reset with no shutdown (v2). CIX said on Dec 14 it will not merge it as is and wants a more generic approach; I replied offering to help with a fix on the firmware side |
 | [107](https://github.com/cixtech/cix-linux-main/pull/107) | PCIe probe ignored a failed probe-thread start |
 | [109](https://github.com/cixtech/cix-linux-main/pull/109) | Reboot panic with a USB stick plugged in (7.3 and 6.18) |
 | [112](https://github.com/cixtech/cix-linux-main/pull/112) | PCIe PHY lane split returned an unset value |
@@ -75,7 +75,9 @@ missing). The fix stays in my kernel as 0106.
   regulator, USB, RTC, DMA, panthor, ACPI thermal, cpuinfo) from the Armbian sync.
 - [111](https://github.com/cixtech/cix-linux-main/issues/111): asked CIX to fold in five of my fixes already merged in
   Armbian (HDA DMA pool, GPU coherency, AER storms, NVMe hand-off, USB reboot panic). Jianfeng Liu replied Dec 9 that
-  he will look into them.
+  he will look into them, and on Dec 14 that he plans to merge the GPU coherency and USB reboot panic fixes. He asked
+  for retests of the HDA pool and AER items on the open firmware; my board's SPI flash is soldered, so I can't run
+  other firmware, and I replied offering to help with firmware-side fixes instead.
 
 ### CIX firmware (cixtech/bios)
 
