@@ -77,7 +77,9 @@ missing). The fix stays in my kernel as 0106.
   Armbian (HDA DMA pool, GPU coherency, AER storms, NVMe hand-off, USB reboot panic). Jianfeng Liu replied Dec 9 that
   he will look into them, and on Dec 14 that he plans to merge the GPU coherency and USB reboot panic fixes. He asked
   for retests of the HDA pool and AER items on the open firmware; my board's SPI flash is soldered, so I can't run
-  other firmware, and I replied offering to help with firmware-side fixes instead.
+  other firmware. I replied offering to help fix these in the official firmware (for example, reporting the HDA
+  RSVL ranges as reserved in the UEFI memory map) and a kernel patch that uses RSVL only when the firmware really
+  reserves it.
 
 ### CIX firmware (cixtech/bios)
 

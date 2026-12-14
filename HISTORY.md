@@ -3561,7 +3561,8 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 - About 10:35 UTC, on cixtech/cix-linux-main issue 111, Jianfeng Liu (amazingfate) said he plans to merge the GPU
   DMA-coherency fix and the USB reboot-panic fix. He asked for retests of the HDA DMA pool and AER storm items on
   CIX's open firmware. I can't run other firmware (the board's SPI flash is soldered), so I declined and replied
-  offering to help with firmware-side fixes instead.
+  offering to help fix these in the official firmware instead (for example, reporting the HDA RSVL ranges as
+  reserved in the UEFI memory map), and a kernel patch that uses RSVL only when the firmware really reserves it.
 - cixtech/cix-linux-main PR 106 (the NVMe hand-off) will not merge as it is: CIX wants a more generic approach. I
   replied there offering a firmware-side fix.
 - docs/UPSTREAM-CONTRIBUTIONS.md and STATUS updated; open items note both.
