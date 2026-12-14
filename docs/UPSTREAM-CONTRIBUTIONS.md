@@ -79,7 +79,9 @@ missing). The fix stays in my kernel as 0106.
   for retests of the HDA pool and AER items on the open firmware; my board's SPI flash is soldered, so I can't run
   other firmware. I replied offering to help fix these in the official firmware (for example, reporting the HDA
   RSVL ranges as reserved in the UEFI memory map) and a kernel patch that uses RSVL only when the firmware really
-  reserves it.
+  reserves it. My follow-up the same day gave my device-tree boot result and noted that the MS-R1 firmware source
+  has the same RSVL HDA range and does not reserve it in the UEFI memory map either. CIX has no spare Orion O6 to
+  lend but offered an O6 firmware dump, which I asked for.
 
 ### CIX firmware (cixtech/bios)
 
