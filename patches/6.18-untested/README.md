@@ -48,6 +48,8 @@ does not apply without the `0149` port: `patch -p1` applies 6 of its 8 hunks and
 | `irqchip-sky1-pdc-don-t-call-init-code-from-probe` | 7.3 `0172` | The PDC interrupt controller's probe called `__init` code (a late probe or rebind jumps into freed memory) |
 | `watchdog-sky1-fix-the-enable-bit-test-in-restart` | 7.3 `0173` | Operator precedence in the Sky1 watchdog restart (no CIXH1005 on the Orange Pi 6) |
 | `usb-cdnsp-sky1-don-t-look-the-clocks-up-again-...` | 7.3 `0174` | Every Type-C role change added four clock lookups that were never released |
+| `gpio-cadence-restore-irqsave-locking-for-the-generic-chip-lock` | 7.3 `0182` | Backport of mainline `e78236a3cada`: the GPIO driver took its chip lock with interrupts on in request and free, while the heartbeat LED takes it from a timer; lockdep reports an inconsistent lock state and turns itself off |
+| `drm-cix-linlon-dp-resume-the-DPU-before-the-fence-signalling-section` | 7.3 `0184` | The display commit resumed the DPU inside its fence signalling section, where the ACPI power resource mutex makes a lock cycle with memory reclaim; lockdep reported it at the first modeset and turned itself off |
 | (no patch) | upstream | The 6.18.67 stable release and later ones: the repo stays at 6.18.66 |
 
 ## Kernel 7 fixes not ported, on purpose

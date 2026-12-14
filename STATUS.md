@@ -254,6 +254,12 @@
       stop after a failed probe, PWM state restored at resume, display pixel clock put twice at teardown): clang W=1
       with no new warnings; board test 2026-12-12: USB, PWM, HDA as expected, 10 of 10 deep suspends. Not yet in a
       release.
+- [x] 7.3 `0182` (backport of mainline `e78236a3cada`: the Cadence GPIO driver takes its chip lock irqsave, so
+      lockdep no longer reports an inconsistent lock state at boot and turns itself off): board test 2026-12-14,
+      the report at 11.4 s without it, 3 of 3 clean boots with it. 7.3 `0184` (display: the DPU is runtime-resumed
+      before the commit's fence signalling section, so lockdep no longer reports a lock cycle at the first modeset):
+      board test 2026-12-14, lockdep still on after 120 s and after a deep suspend, console on the display. clang
+      W=1 with no new warnings. 6.18 ports in `patches/6.18-untested/`. Not yet in a release.
 - [x] `install.sh` (PR 243): the kernel, initrd, DTB and `.config` are staged together, so a failed step leaves the
       old set whole; a package upgrade makes Armbian the default until the new kernel is staged; an unnamed track is
       refused; `default` clears the stale test-entry marker. Board-tested. Not yet in a release.
