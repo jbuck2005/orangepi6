@@ -3556,6 +3556,16 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 - docs/UPSTREAM-CONTRIBUTIONS.md: the three moved to "Merged" (19 PRs, 44 patch files: 30 edge, 14 current), "in
   review" now none. STATUS and the open items updated; the CIX copies (PR 114, PR 119) are still open.
 
+## 2026-12-14: CIX replies on the fold-in request and the NVMe hand-off
+
+- About 10:35 UTC, on cixtech/cix-linux-main issue 111, Jianfeng Liu (amazingfate) said he plans to merge the GPU
+  DMA-coherency fix and the USB reboot-panic fix. He asked for retests of the HDA DMA pool and AER storm items on
+  CIX's open firmware. I can't run other firmware (the board's SPI flash is soldered), so I declined and replied
+  offering to help with firmware-side fixes instead.
+- cixtech/cix-linux-main PR 106 (the NVMe hand-off) will not merge as it is: CIX wants a more generic approach. I
+  replied there offering a firmware-side fix.
+- docs/UPSTREAM-CONTRIBUTIONS.md and STATUS updated; open items note both.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
@@ -3608,14 +3618,16 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 - Review fixes of 2026-12-02 (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`) and the HDA pool fix (7.3 `0107`, 6.18
   `post/0060`): passed the board test for v2026.12.02; suspend/resume passed on 2026-12-06; HDMI audio heard on the
   monitor on 2026-12-09; still untested: DP cold plug and unplug with a real monitor and a dock (hands-on).
-- NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
+- NVMe upstream: follow cixtech/cix-linux-main#106 (CIX wants a more generic approach, 2026-12-14), armbian/build#11628
+  and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
 - Mainline: SCMI sensors series: v2 of 1/2 waits for Sudeep Holla (SCMI firmware tree), 2/2 is queued in hwmon; drop
   7.3 `0047` once both are in a 7.3.y or 7.4 release.
 - Mainline: the `sbsa_gwdt` WOR-on-resume patch is applied in the watchdog tree; drop 7.3 `0143` once it is in a
   7.3.y or 7.4 release.
-- CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
+- CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes; GPU coherency and USB reboot panic planned
+  for merge, HDA pool and AER asked for open-firmware retests).
 - Kernel 7.4: move the exploratory track to each new rc; on the `v7.4` tag move release track 7 to `KV=7.4.0`
   (Linus Torvalds' tarball) after a board test; the first build checks that tarball's signature for real.
 - Kernel hardening (docs/HARDENING.md, released in v2026.12.07): `HARDENING=speed` itself (all three switches off)
