@@ -488,7 +488,8 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
 - [ ] NVMe warm-reboot fix (shut the firmware's NVMe down at the ACPI scan, then quiesce), posted 2026-12-01:
       armbian/build#11628 approved by igorpecovnik and merged into Armbian main the same day;
       cixtech/cix-linux-main#106 and Sky1-Linux/linux-sky1#49 open, both at v2 since 2026-12-02. CIX (2026-12-14):
-      PR 106 will not merge as is, CIX wants a more generic approach; I replied offering a firmware-side fix.
+      PR 106 will not merge as is, CIX wants a more generic approach; I replied proposing to keep the firmware's
+      live link in the kernel, with a firmware-side fix as the second option.
       armbian/build#11652 (merged 2026-12-03 04:45 UTC, approved by igorpecovnik, merged by EvilOlaf): updates the
       `cix-7.3` (edge) copies of 4016 (AER) and 4022 (NVMe) to v2, so Armbian edge now carries both v2 fixes.
 - [x] armbian/build#11673 (merged 2026-12-04 11:11 UTC by igorpecovnik): Armbian GPU coherency fix (`cix-p1`

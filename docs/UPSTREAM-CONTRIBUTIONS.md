@@ -55,7 +55,7 @@ None (the last three merged on Dec 13).
 |---|---|
 | [103](https://github.com/cixtech/cix-linux-main/pull/103) | PCIe AER interrupt storms (v2 from review) |
 | [105](https://github.com/cixtech/cix-linux-main/pull/105) | Wake-up scan cut short on big.LITTLE (7.2+ scheduler regression) |
-| [106](https://github.com/cixtech/cix-linux-main/pull/106) | Firmware's NVMe reset with no shutdown (v2). CIX said on Dec 14 it will not merge it as is and wants a more generic approach; I replied offering to help with a fix on the firmware side |
+| [106](https://github.com/cixtech/cix-linux-main/pull/106) | Firmware's NVMe reset with no shutdown (v2). CIX said on Dec 14 it will not merge it as is and wants a more generic approach; I replied proposing to keep the firmware's live link in the kernel, with a firmware-side fix as the second option |
 | [107](https://github.com/cixtech/cix-linux-main/pull/107) | PCIe probe ignored a failed probe-thread start |
 | [109](https://github.com/cixtech/cix-linux-main/pull/109) | Reboot panic with a USB stick plugged in (7.3 and 6.18) |
 | [112](https://github.com/cixtech/cix-linux-main/pull/112) | PCIe PHY lane split returned an unset value |
