@@ -3612,6 +3612,12 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 - 6.18 ports of both in `patches/6.18-untested/` (the `0184` port uses 6.18's `struct drm_atomic_state`;
   compile-checked only).
 
+## 2026-12-14: contributions page after the lockdep fixes
+
+- docs/UPSTREAM-CONTRIBUTIONS.md: 7.3 `0184` (display lock order) added to "not sent upstream"; my 7.3 patch count
+  brought to 97 and the 6.18-untested ports to 24. `0182` is a backport of a mainline fix by Hiroki Nakajima, so it
+  is not counted as mine.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
