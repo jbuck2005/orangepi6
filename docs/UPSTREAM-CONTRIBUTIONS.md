@@ -80,8 +80,7 @@ missing). The fix stays in my kernel as 0106.
   other firmware. I replied offering to help fix these in the official firmware (for example, reporting the HDA
   RSVL ranges as reserved in the UEFI memory map) and a kernel patch that uses RSVL only when the firmware really
   reserves it. My follow-up the same day gave my device-tree boot result and noted that the MS-R1 firmware source
-  has the same RSVL HDA range and does not reserve it in the UEFI memory map either. CIX has no spare Orion O6 to
-  lend but offered an O6 firmware dump, which I asked for.
+  has the same RSVL HDA range and does not reserve it in the UEFI memory map either.
 
 ### CIX firmware (cixtech/bios)
 
