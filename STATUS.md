@@ -18,7 +18,9 @@
 - [x] Test boot (ACPI mode, `install.sh arm acpi`): panthor probes, `/dev/dri/renderD128` exists, NVMe and NICs come up
 - [x] Results (`scripts/gpu-test.sh`): Vulkan via panvk (Mesa 26.0.8, Ubuntu) on Mali-G720 MC10; GLES 3.1 via Panfrost;
       `glmark2-es2-drm --off-screen` 1591; `vkmark --winsys headless` 3460 (llvmpipe on Armbian: 741)
-- [ ] Device-tree boot (`arm dt`): not needed for the GPU after all, since the Sky1 patches power the GPU in ACPI mode
+- [ ] Device-tree boot (`arm dt`): not needed for the GPU after all, since the Sky1 patches power the GPU in ACPI mode.
+      Tried 2026-12-14 on release 7.3.8 with the standard (non-Plus) DTB and `acpi=off`: login and NVMe worked, but
+      the wired link never came up and the onboard HDA controller (analog ALC269VC codec) found no codecs ("reserved memory beyond DMA range"). Not usable yet.
 - [x] sky1 is the default boot (`install.sh default`), with automatic fallback to Armbian
 
 ## Kernel 6.18.64 LTS (on main since PR #1)
@@ -569,7 +571,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       next refresh: the HDA DMA pool, GPU coherency, the AER storm guard (#103), the NVMe shutdown (#106) and the USB
       reboot panic (#109). 2026-12-14: Jianfeng Liu plans to merge the GPU coherency and USB reboot panic fixes and
       asked for open-firmware retests of the HDA pool and AER items, which I can't do (soldered SPI flash); I replied
-      offering firmware-side fixes.
+      offering firmware-side fixes. Follow-up the same day: my device-tree boot result, and that the MS-R1 firmware
+      source has the same RSVL HDA range and does not reserve it in the UEFI memory map either. CIX has no spare
+      Orion O6 to lend but offered an O6 firmware dump, which I asked for.
 - [ ] Probe-thread error fix (the Sky1 PCIe probe returned 0 when its kthread failed), posted 2026-12-02, both open:
       cixtech/cix-linux-main#107 (`4023` in patches-6.18, -7.0 and -7.3) and Sky1-Linux/linux-sky1#50 (`0142` and
       `0046`, linking #107).
