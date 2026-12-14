@@ -3585,8 +3585,7 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   yet; README and STATUS say so.
 - About 12:14 UTC I posted a follow-up on cixtech/cix-linux-main issue 111 with that result. It notes that the MS-R1
   firmware source has the same RSVL HDA range and also does not reserve it in the UEFI memory map.
-- CIX has no spare Orion O6 to lend, but offered an O6 firmware dump; I asked for it. docs/UPSTREAM-CONTRIBUTIONS.md
-  and the open items updated.
+- docs/UPSTREAM-CONTRIBUTIONS.md and the open items updated.
 
 ## Open items
 
@@ -3648,7 +3647,7 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   7.3 `0047` once both are in a 7.3.y or 7.4 release.
 - Mainline: the `sbsa_gwdt` WOR-on-resume patch is applied in the watchdog tree; drop 7.3 `0143` once it is in a
   7.3.y or 7.4 release.
-- CIX refresh: follow cixtech/cix-linux-main issue 111 (O6 firmware dump requested; 5 Armbian-merged fixes; GPU coherency and USB reboot panic planned
+- CIX refresh: follow cixtech/cix-linux-main issue 111 (5 Armbian-merged fixes; GPU coherency and USB reboot panic planned
   for merge, HDA pool and AER asked for open-firmware retests).
 - Kernel 7.4: move the exploratory track to each new rc; on the `v7.4` tag move release track 7 to `KV=7.4.0`
   (Linus Torvalds' tarball) after a board test; the first build checks that tarball's signature for real.

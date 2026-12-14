@@ -572,8 +572,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       reboot panic (#109). 2026-12-14: Jianfeng Liu plans to merge the GPU coherency and USB reboot panic fixes and
       asked for open-firmware retests of the HDA pool and AER items, which I can't do (soldered SPI flash); I replied
       offering firmware-side fixes. Follow-up the same day: my device-tree boot result, and that the MS-R1 firmware
-      source has the same RSVL HDA range and does not reserve it in the UEFI memory map either. CIX has no spare
-      Orion O6 to lend but offered an O6 firmware dump, which I asked for.
+      source has the same RSVL HDA range and does not reserve it in the UEFI memory map either.
 - [ ] Probe-thread error fix (the Sky1 PCIe probe returned 0 when its kthread failed), posted 2026-12-02, both open:
       cixtech/cix-linux-main#107 (`4023` in patches-6.18, -7.0 and -7.3) and Sky1-Linux/linux-sky1#50 (`0142` and
       `0046`, linking #107).
