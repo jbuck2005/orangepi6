@@ -3587,6 +3587,31 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   firmware source has the same RSVL HDA range and also does not reserve it in the UEFI memory map.
 - docs/UPSTREAM-CONTRIBUTIONS.md and the open items updated.
 
+## 2026-12-14: Cadence GPIO lock state and display lock order under lockdep (7.3 `0182`, `0184`)
+
+- 7.3 `0182`: backport of mainline commit `e78236a3cada` ("gpio: cadence: Restore irqsave locking for the generic
+  chip lock", in 7.4-rc, marked for stable). 7.3.8 takes the GPIO chip lock without disabling interrupts in
+  `cdns_gpio_request()` and `cdns_gpio_free()`, while the heartbeat LED sets its GPIO from a timer with the same
+  lock taken irqsave. With `CONFIG_PROVE_LOCKING`, lockdep reports an inconsistent lock state at boot and turns
+  itself off for the rest of the boot. The original author and commit are kept; only the context differs (the Sky1
+  GPIO patch `0018`). Drop it once track 7 is based on a 7.3.y release that has the fix.
+- 7.3 `0184`: `linlondp_kms_commit_tail()` runs the commit as a dma-fence signalling section, and the CRTC enable
+  inside it runtime-resumes the DPU, which under ACPI takes the power resource mutex; that mutex already depends on
+  memory reclaim, which may wait for fences. Lockdep reported the cycle at the first modeset, when fbcon takes the
+  console over, and turned itself off. The commit tail now takes a runtime PM reference on the DPU of each CRTC it
+  turns on before the signalling section and drops it after; the enable path's own reference then only counts. The
+  first enable after the firmware's display may reset the display IP, which must come before the resume, so that
+  take-over moved to a helper the commit tail calls first (the enable path still calls it; it does nothing once
+  done).
+- Checks: both apply exactly on the 7.3.8 series; clang 18 W=1 arm64 with UBSAN_BOUNDS and PROVE_LOCKING gave no new
+  warnings on 7.3.8 and 6.18.66. Board test 2026-12-14, built and run on my board with PROVE_LOCKING: without
+  `0182`, lockdep reports the inconsistent lock state at 11.4 s (the heartbeat LED's `gpio_mmio_set_set()` against
+  `cdns_gpio_request()` from `gpio_led_probe()`); with it, 3 of 3 boots had no report. `0184` (with the NPU and codec modules left out of that boot): lockdep still on (`debug_locks` 1) after
+  120 s and after a 30 s `rtcwake` deep suspend, no lockdep, UBSAN or WARNING lines, and fbcon on the display at the
+  first modeset.
+- 6.18 ports of both in `patches/6.18-untested/` (the `0184` port uses 6.18's `struct drm_atomic_state`;
+  compile-checked only).
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
