@@ -3558,14 +3558,24 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 
 ## 2026-12-14: CIX replies on the fold-in request and the NVMe hand-off
 
-- About 10:35 UTC, on cixtech/cix-linux-main issue 111, Jianfeng Liu (amazingfate) said he plans to merge the GPU
+- On cixtech/cix-linux-main issue 111, Jianfeng Liu (amazingfate) said he plans to merge the GPU
   DMA-coherency fix and the USB reboot-panic fix. He asked for retests of the HDA DMA pool and AER storm items on
-  CIX's open firmware. I can't run other firmware (the board's SPI flash is soldered), so I declined and replied
-  offering to help fix these in the official firmware instead (for example, reporting the HDA RSVL ranges as
+  CIX's open firmware. I can't run other firmware (the board's SPI flash is soldered), so I declined and replied at
+  about 10:35 UTC, offering to help fix these in the official firmware instead (for example, reporting the HDA RSVL ranges as
   reserved in the UEFI memory map), and a kernel patch that uses RSVL only when the firmware really reserves it.
-- cixtech/cix-linux-main PR 106 (the NVMe hand-off) will not merge as it is: CIX wants a more generic approach. I
-  replied there offering a firmware-side fix.
+  Separately, at 10:23 UTC, shvetsnikita (a community user, not CIX) commented in support of kernel-side workarounds
+  for the vendor firmware.
+- cixtech/cix-linux-main PR 106 (the NVMe hand-off): Jianfeng Liu commented at 08:55 UTC that it will not merge as it
+  is and CIX wants a more generic approach. My reply (about 10:35 UTC) mainly proposes keeping the firmware's live
+  NVMe link in the kernel; a fix on the firmware side is the second option.
 - docs/UPSTREAM-CONTRIBUTIONS.md and STATUS updated; open items note both.
+
+## 2026-12-14: CIX reply times and the PR 106 reply corrected
+
+- The entry above had the CIX comment times and my PR 106 reply wrong: CIX's comment on PR 106 was at 08:55 UTC, and
+  10:35 UTC is when I replied; the 10:23 UTC comment on issue 111 was shvetsnikita's (a community user), now noted. My PR 106 reply mainly proposes keeping the
+  firmware's live link in the kernel, with a firmware-side fix as the second option. Entry, STATUS and
+  docs/UPSTREAM-CONTRIBUTIONS.md corrected.
 
 ## Open items
 
