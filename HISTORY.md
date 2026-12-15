@@ -3641,6 +3641,25 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   matching hwmon part of 7.3 `0047` can be dropped at the next kernel bump. The firmware half (1/2 v2) still waits
   for Sudeep Holla. docs/UPSTREAM-CONTRIBUTIONS.md, STATUS and the open items updated.
 
+## 2026-12-15: upstream ledger and drop check
+
+- New docs/UPSTREAM-LEDGER.md: every kernel patch I carry (7.3, the 7.4-rc7 counterparts, the 6.18 build and the
+  6.18-untested ports) with its origin (mine, Sky1-Linux, CIX, mainline), where I sent it, its upstream state and
+  the condition for dropping it, plus a watch list of the fixes on their way upstream and the Armbian and CIX copies
+  to retire when they land.
+- New scripts/upstream-check.py (test: tests/test-upstream-check.sh): applies a track's patches in build order to a
+  clean checkout of a new kernel tag and marks each one APPLIES, UPSTREAM (reverse-applies), UPSTREAM? (the added
+  code is already there with other comments or context), PARTIAL or CONFLICT; `--queue` flags subjects found in the
+  stable queue or on lore. It proposes drops; each drop still needs a board pass. Its help text names no patch folder, so the
+  untested-patches check (no script names the 6.18 port folder) still passes.
+- First runs: v7.3.9, all 171 7.3 patches still apply, none upstream. v6.18.68, all 222 patches of the 6.18 build
+  and the 24 untested ports still apply, none upstream. v7.4-rc7: finds the drops the rc7 move made by hand
+  (`0143`, `0055`, `0182`'s context in `0018`), the `btrtl.c` hunk of `0018`, and `0130`'s ELD parse already in
+  7.4.
+- Stable queue on 2026-12-15: Chen Yu's SIS_UTIL fix (7.3 `0055`) is in `queue-7.3` (AUTOSEL), so `0055` goes at
+  the first 7.3.y that has it (expected 7.3.10) after a board pass; the hwmon SCMI fix (2/2) is also queued for 7.3.
+  Not queued: SCMI 1/2, `sbsa_gwdt`, `gpio-cadence` irqsave. Nothing new in `queue-6.18` for my patches.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
@@ -3685,8 +3704,8 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
 - Drop 0055 (Chen Yu's SIS_UTIL fix, in tip `sched/urgent` as `c8d7d8951baa`) only once a stable kernel that
-  contains it is out and track 7 is built on it; switch Armbian `cix-7.3` and cixtech/cix-linux-main#105 from the
-  4017 stop-gap to it.
+  contains it is out and track 7 is built on it (queued for 7.3-stable on 2026-12-15, expected in 7.3.10; drop it
+  there after a board pass); switch Armbian `cix-7.3` and cixtech/cix-linux-main#105 from the 4017 stop-gap to it.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
   cuts from the off state.
 - NVMe: the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`) stay until the
@@ -3706,6 +3725,9 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   7.3.y or 7.4 release.
 - CIX refresh: follow cixtech/cix-linux-main issue 111 (5 Armbian-merged fixes; GPU coherency and USB reboot panic planned
   for merge, HDA pool and AER asked for open-firmware retests).
+- Upstream ledger: run scripts/upstream-check.py at each 7.3.y, 6.18.y and mainline release, with the stable
+  queue's series files as `--queue`, and update docs/UPSTREAM-LEDGER.md. Candidate to drop now after one bench run:
+  7.3 `0054` (no effect since `0055`).
 - Kernel 7.4: move the exploratory track to each new rc; on the `v7.4` tag move release track 7 to `KV=7.4.0`
   (Linus Torvalds' tarball) after a board test; the first build checks that tarball's signature for real.
 - Kernel hardening (docs/HARDENING.md, released in v2026.12.07): `HARDENING=speed` itself (all three switches off)
