@@ -431,3 +431,5 @@ the `netconsole=` option does nothing on these kernels, because it starts before
 With the Sky1 patches, the GPU is powered through SCMI in ACPI mode, so the `acpi=off` + device-tree route
 documented for the Plus isn't needed. It's still available as a one-time test boot:
 `sudo SERIAL_CAPTURE=on KERNEL_TRACK=7 WORK=$HOME/sky1-build scripts/install.sh arm dt` (`KERNEL_TRACK=6.18` on the 6.18 track).
+It is not usable yet: on release 7.3.8 (tested 2026-12-14) the board logs in and finds the NVMe, but the wired network
+never comes up and the onboard HDA audio (the analog ALC269VC codec) finds no codecs.

@@ -3572,6 +3572,68 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   drift, and `scan`, the final per-case verdict from the serial capture.
 - `tests/test-kcheck.sh`: 48 checks on a stand-in system, including the two misses above.
 
+## 2026-12-14: CIX replies on the fold-in request and the NVMe hand-off
+
+- On cixtech/cix-linux-main issue 111, Jianfeng Liu (amazingfate) said he plans to merge the GPU
+  DMA-coherency fix and the USB reboot-panic fix. He asked for retests of the HDA DMA pool and AER storm items on
+  CIX's open firmware. I can't run other firmware (the board's SPI flash is soldered), so I declined and replied at
+  about 10:35 UTC, offering to help fix these in the official firmware instead (for example, reporting the HDA RSVL ranges as
+  reserved in the UEFI memory map), and a kernel patch that uses RSVL only when the firmware really reserves it.
+  Separately, at 10:23 UTC, shvetsnikita (a community user, not CIX) commented in support of kernel-side workarounds
+  for the vendor firmware.
+- cixtech/cix-linux-main PR 106 (the NVMe hand-off): Jianfeng Liu commented at 08:55 UTC that it will not merge as it
+  is and CIX wants a more generic approach. My reply (about 10:35 UTC) mainly proposes keeping the firmware's live
+  NVMe link in the kernel; a fix on the firmware side is the second option.
+- docs/UPSTREAM-CONTRIBUTIONS.md and STATUS updated; open items note both.
+
+## 2026-12-14: CIX reply times and the PR 106 reply corrected
+
+- The entry above had the CIX comment times and my PR 106 reply wrong: CIX's comment on PR 106 was at 08:55 UTC, and
+  10:35 UTC is when I replied; the 10:23 UTC comment on issue 111 was shvetsnikita's (a community user), now noted. My PR 106 reply mainly proposes keeping the
+  firmware's live link in the kernel, with a firmware-side fix as the second option. Entry, STATUS and
+  docs/UPSTREAM-CONTRIBUTIONS.md corrected.
+
+## 2026-12-14: device-tree boot tried, follow-up on issue 111
+
+- Device-tree boot of release 7.3.8 with the standard (non-Plus) DTB and `acpi=off`: login and NVMe worked, but the
+  wired link never came up and the onboard HDA controller (analog ALC269VC codec) found no codecs ("reserved memory
+  beyond DMA range"). The DT route is not usable
+  yet; README and STATUS say so.
+- About 12:14 UTC I posted a follow-up on cixtech/cix-linux-main issue 111 with that result. It notes that the MS-R1
+  firmware source has the same RSVL HDA range and also does not reserve it in the UEFI memory map.
+- docs/UPSTREAM-CONTRIBUTIONS.md and the open items updated.
+
+## 2026-12-14: Cadence GPIO lock state and display lock order under lockdep (7.3 `0182`, `0184`)
+
+- 7.3 `0182`: backport of mainline commit `e78236a3cada` ("gpio: cadence: Restore irqsave locking for the generic
+  chip lock", in 7.4-rc, marked for stable). 7.3.8 takes the GPIO chip lock without disabling interrupts in
+  `cdns_gpio_request()` and `cdns_gpio_free()`, while the heartbeat LED sets its GPIO from a timer with the same
+  lock taken irqsave. With `CONFIG_PROVE_LOCKING`, lockdep reports an inconsistent lock state at boot and turns
+  itself off for the rest of the boot. The original author and commit are kept; only the context differs (the Sky1
+  GPIO patch `0018`). Drop it once track 7 is based on a 7.3.y release that has the fix.
+- 7.3 `0184`: `linlondp_kms_commit_tail()` runs the commit as a dma-fence signalling section, and the CRTC enable
+  inside it runtime-resumes the DPU, which under ACPI takes the power resource mutex; that mutex already depends on
+  memory reclaim, which may wait for fences. Lockdep reported the cycle at the first modeset, when fbcon takes the
+  console over, and turned itself off. The commit tail now takes a runtime PM reference on the DPU of each CRTC it
+  turns on before the signalling section and drops it after; the enable path's own reference then only counts. The
+  first enable after the firmware's display may reset the display IP, which must come before the resume, so that
+  take-over moved to a helper the commit tail calls first (the enable path still calls it; it does nothing once
+  done).
+- Checks: both apply exactly on the 7.3.8 series; clang 18 W=1 arm64 with UBSAN_BOUNDS and PROVE_LOCKING gave no new
+  warnings on 7.3.8 and 6.18.66. Board test 2026-12-14, built and run on my board with PROVE_LOCKING: without
+  `0182`, lockdep reports the inconsistent lock state at 11.4 s (the heartbeat LED's `gpio_mmio_set_set()` against
+  `cdns_gpio_request()` from `gpio_led_probe()`); with it, 3 of 3 boots had no report. `0184` (with the NPU and codec modules left out of that boot): lockdep still on (`debug_locks` 1) after
+  120 s and after a 30 s `rtcwake` deep suspend, no lockdep, UBSAN or WARNING lines, and fbcon on the display at the
+  first modeset.
+- 6.18 ports of both in `patches/6.18-untested/` (the `0184` port uses 6.18's `struct drm_atomic_state`;
+  compile-checked only).
+
+## 2026-12-14: contributions page after the lockdep fixes
+
+- docs/UPSTREAM-CONTRIBUTIONS.md: 7.3 `0184` (display lock order) added to "not sent upstream"; my 7.3 patch count
+  brought to 97 and the 6.18-untested ports to 24. `0182` is a backport of a mainline fix by Hiroki Nakajima, so it
+  is not counted as mine.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
@@ -3626,14 +3688,16 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 - Review fixes of 2026-12-02 (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`) and the HDA pool fix (7.3 `0107`, 6.18
   `post/0060`): passed the board test for v2026.12.02; suspend/resume passed on 2026-12-06; HDMI audio heard on the
   monitor on 2026-12-09; still untested: DP cold plug and unplug with a real monitor and a dock (hands-on).
-- NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
+- NVMe upstream: follow cixtech/cix-linux-main#106 (CIX wants a more generic approach, 2026-12-14), armbian/build#11628
+  and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
 - Mainline: SCMI sensors series: v2 of 1/2 waits for Sudeep Holla (SCMI firmware tree), 2/2 is queued in hwmon; drop
   7.3 `0047` once both are in a 7.3.y or 7.4 release.
 - Mainline: the `sbsa_gwdt` WOR-on-resume patch is applied in the watchdog tree; drop 7.3 `0143` once it is in a
   7.3.y or 7.4 release.
-- CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
+- CIX refresh: follow cixtech/cix-linux-main issue 111 (5 Armbian-merged fixes; GPU coherency and USB reboot panic planned
+  for merge, HDA pool and AER asked for open-firmware retests).
 - Kernel 7.4: move the exploratory track to each new rc; on the `v7.4` tag move release track 7 to `KV=7.4.0`
   (Linus Torvalds' tarball) after a board test; the first build checks that tarball's signature for real.
 - Kernel hardening (docs/HARDENING.md, released in v2026.12.07): `HARDENING=speed` itself (all three switches off)

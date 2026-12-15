@@ -18,7 +18,9 @@
 - [x] Test boot (ACPI mode, `install.sh arm acpi`): panthor probes, `/dev/dri/renderD128` exists, NVMe and NICs come up
 - [x] Results (`scripts/gpu-test.sh`): Vulkan via panvk (Mesa 26.0.8, Ubuntu) on Mali-G720 MC10; GLES 3.1 via Panfrost;
       `glmark2-es2-drm --off-screen` 1591; `vkmark --winsys headless` 3460 (llvmpipe on Armbian: 741)
-- [ ] Device-tree boot (`arm dt`): not needed for the GPU after all, since the Sky1 patches power the GPU in ACPI mode
+- [ ] Device-tree boot (`arm dt`): not needed for the GPU after all, since the Sky1 patches power the GPU in ACPI mode.
+      Tried 2026-12-14 on release 7.3.8 with the standard (non-Plus) DTB and `acpi=off`: login and NVMe worked, but
+      the wired link never came up and the onboard HDA controller (analog ALC269VC codec) found no codecs ("reserved memory beyond DMA range"). Not usable yet.
 - [x] sky1 is the default boot (`install.sh default`), with automatic fallback to Armbian
 
 ## Kernel 6.18.64 LTS (on main since PR #1)
@@ -252,6 +254,12 @@
       stop after a failed probe, PWM state restored at resume, display pixel clock put twice at teardown): clang W=1
       with no new warnings; board test 2026-12-12: USB, PWM, HDA as expected, 10 of 10 deep suspends. Not yet in a
       release.
+- [x] 7.3 `0182` (backport of mainline `e78236a3cada`: the Cadence GPIO driver takes its chip lock irqsave, so
+      lockdep no longer reports an inconsistent lock state at boot and turns itself off): board test 2026-12-14,
+      the report at 11.4 s without it, 3 of 3 clean boots with it. 7.3 `0184` (display: the DPU is runtime-resumed
+      before the commit's fence signalling section, so lockdep no longer reports a lock cycle at the first modeset):
+      board test 2026-12-14, lockdep still on after 120 s and after a deep suspend, console on the display. clang
+      W=1 with no new warnings. 6.18 ports in `patches/6.18-untested/`. Not yet in a release.
 - [x] `install.sh` (PR 243): the kernel, initrd, DTB and `.config` are staged together, so a failed step leaves the
       old set whole; a package upgrade makes Armbian the default until the new kernel is staged; an unnamed track is
       refused; `default` clears the stale test-entry marker. Board-tested. Not yet in a release.
@@ -487,7 +495,9 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       #104 (7.3.6 fixed-regulator fix): closed.
 - [ ] NVMe warm-reboot fix (shut the firmware's NVMe down at the ACPI scan, then quiesce), posted 2026-12-01:
       armbian/build#11628 approved by igorpecovnik and merged into Armbian main the same day;
-      cixtech/cix-linux-main#106 and Sky1-Linux/linux-sky1#49 open, both at v2 since 2026-12-02.
+      cixtech/cix-linux-main#106 and Sky1-Linux/linux-sky1#49 open, both at v2 since 2026-12-02. CIX (2026-12-14):
+      PR 106 will not merge as is, CIX wants a more generic approach; I replied proposing to keep the firmware's
+      live link in the kernel, with a firmware-side fix as the second option.
       armbian/build#11652 (merged 2026-12-03 04:45 UTC, approved by igorpecovnik, merged by EvilOlaf): updates the
       `cix-7.3` (edge) copies of 4016 (AER) and 4022 (NVMe) to v2, so Armbian edge now carries both v2 fixes.
 - [x] armbian/build#11673 (merged 2026-12-04 11:11 UTC by igorpecovnik): Armbian GPU coherency fix (`cix-p1`
@@ -565,7 +575,10 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       comment: a `config_node` bug in CIX's pinctrl patch 00485 (does not affect the Orange Pi 6).
 - [ ] cixtech/cix-linux-main#111 (issue, 2026-12-08): asks CIX to fold 5 fixes already merged in Armbian into its
       next refresh: the HDA DMA pool, GPU coherency, the AER storm guard (#103), the NVMe shutdown (#106) and the USB
-      reboot panic (#109).
+      reboot panic (#109). 2026-12-14: Jianfeng Liu plans to merge the GPU coherency and USB reboot panic fixes and
+      asked for open-firmware retests of the HDA pool and AER items, which I can't do (soldered SPI flash); I replied
+      offering firmware-side fixes. Follow-up the same day: my device-tree boot result, and that the MS-R1 firmware
+      source has the same RSVL HDA range and does not reserve it in the UEFI memory map either.
 - [ ] Probe-thread error fix (the Sky1 PCIe probe returned 0 when its kthread failed), posted 2026-12-02, both open:
       cixtech/cix-linux-main#107 (`4023` in patches-6.18, -7.0 and -7.3) and Sky1-Linux/linux-sky1#50 (`0142` and
       `0046`, linking #107).
