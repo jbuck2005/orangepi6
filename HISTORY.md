@@ -3814,6 +3814,14 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   files these changes touch. Board test
   pending.
 
+## 2026-12-15: kernel 7.4-rc7 carries the RX8900 alarm-minute fix
+
+- 7.3 `0186` (RX8900: the 1 Hz update interrupt is on only in the alarm minute, not for the whole wait for an alarm)
+  carried as rc7 `0176`, the 7.3 file unchanged. The rc7 RX8900 driver is the same file as on 7.3 after `0181`
+  (rc7 `0174`), so it applies the same way. All 168 files apply exactly to v7.4-rc7; clang `W=1` arm64 shows no
+  warnings for `rtc-rx8900.o`. Board test on rc7 pending; 7.3.8 passed (10 interrupts during a 330 s alarm wait,
+  about 660 before; 40 of 40 deep suspends).
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when

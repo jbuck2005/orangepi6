@@ -3,7 +3,7 @@
 Status (2026-12-15): **exploratory; moved to v7.4-rc7 and brought up to main with 7.3's `0176`-`0181` (CIX
 driver teardown and resume, RX8900 wake alarm already due) and `0184` (display lock order); applies exactly to
 v7.4-rc7, board test pending.** My kernel 7 series (`patches/7.3/`, 7.3.8) is forward-ported to mainline **v7.4-rc7**, the newest 7.4
-release candidate, in `patches/7.4-rc7/` (167 patches). This is not a release track and changes
+release candidate, in `patches/7.4-rc7/` (168 patches). This is not a release track and changes
 nothing for the 7 and 6.18 tracks: they keep building 7.3.8 and 6.18.66 exactly as before.
 
 Board results:
@@ -98,6 +98,8 @@ Board results:
   - 7.3's `0176`-`0181` and `0184` carried as rc7 `0169`-`0175`, the 7.3 files unchanged. 7.3 `0182` is in rc7;
     7.3 `0183` (codec flexible arrays) is not on main yet and is not carried.
   - All 167 files apply exactly (`git apply`, no fuzz) to v7.4-rc7. Board test pending.
+- 2026-12-15: 7.3's `0186` (RX8900: the update interrupt only in the alarm minute) carried as rc7 `0176`, the 7.3
+  file unchanged; all 168 files apply exactly to v7.4-rc7. Board test pending (7.3.8 passed).
 
 ## Building it
 
@@ -143,6 +145,7 @@ bracketed "Forward-ported to v7.4-rc5" note says what changed where the port dif
 | Added on 7.3 later, carried as-is to rc6 | 4 | `0164`-`0167` (7.3 `0171`-`0174`, USB3 PHY clock, PDC probe, watchdog restart, cdnsp clocks) |
 | Added on 7.3 later, carried as-is to rc6 | 1 | `0168` (7.3 `0175`, RX8900 clears only the update flag at suspend) |
 | Added on 7.3 later, carried as-is to rc7 | 7 | `0169`-`0175` (7.3 `0176`-`0181` and `0184`, CIX driver teardown and resume, RX8900 wake alarm, display lock order) |
+| Added on 7.3 later, carried as-is to rc7 | 1 | `0176` (7.3 `0186`, RX8900 update interrupt only in the alarm minute) |
 | Already in mainline 7.4-rc7, dropped | 2 | `0055` (SIS_UTIL), `0144` (`sbsa_gwdt` WOR on resume) |
 | Refreshed for rc7 | 2 | `0018` (one context line, `gpio-cadence` irqsave), `0047` (on top of the mainline hwmon change) |
 
