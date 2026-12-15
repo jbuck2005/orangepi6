@@ -11,7 +11,7 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 |---|---|
 | **Armbian** | **19 PRs merged**, **44 patch files** I wrote shipping in `armbian/build` (30 in `cix-7.3` edge, 14 in `cix-6.18` current), plus 1 vendor fix I brought over |
 | Armbian, in review | none open |
-| **CIX** (`cixtech/cix-linux-main`) | **10 PRs open** (20 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
+| **CIX** (`cixtech/cix-linux-main`) | **10 PRs open** (21 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
 | CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
 | Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon; the hwmon one queued for 7.3-stable), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
 | Sky1-Linux | 9 PRs + 1 issue open |
@@ -59,7 +59,7 @@ None (the last three merged on Dec 13).
 | [107](https://github.com/cixtech/cix-linux-main/pull/107) | PCIe probe ignored a failed probe-thread start |
 | [109](https://github.com/cixtech/cix-linux-main/pull/109) | Reboot panic with a USB stick plugged in (7.3 and 6.18) |
 | [112](https://github.com/cixtech/cix-linux-main/pull/112) | PCIe PHY lane split returned an unset value |
-| [114](https://github.com/cixtech/cix-linux-main/pull/114) | RTC interrupt aborting deep suspend, plus follow-up 4046 (200/200 clean) and the review follow-ups 0175 (clear only the update flag, pushed Dec 12) and 0181 (suspend with the wake alarm already due, 4053, pushed Dec 13) |
+| [114](https://github.com/cixtech/cix-linux-main/pull/114) | RTC interrupt aborting deep suspend, plus follow-up 4046 (200/200 clean) and the review follow-ups 0175 (clear only the update flag, pushed Dec 12) and 0181 (suspend with the wake alarm already due, 4053, pushed Dec 13); plus 0186 (update interrupt only in the alarm minute, 4059, added Dec 15) |
 | [115](https://github.com/cixtech/cix-linux-main/pull/115) | Screen dark after deep suspend (4042-4045) |
 | [118](https://github.com/cixtech/cix-linux-main/pull/118) | Five small CIX driver fixes (4047-4051): the DP link check with no stream on (0162), the USB3 PHY reference clock check (0171), the PDC probe calling init code (0172, corrected), the Type-C role change clock lookups (0174) and an unsupported audio sample rate (0159) |
 | [119](https://github.com/cixtech/cix-linux-main/pull/119) | Unset values on three `pci-sky1` error paths (0158, as 4052) |
@@ -128,7 +128,7 @@ it another way, or it only matters to my build).
 | USB | 0061, 0063, 0176 | Controller roles at probe, resume locking, waiting for the wrapper and USB3 PHY under ACPI |
 | Display / audio | 0096, 0105, 0125-0130, 0133, 0154, 0178, 0180, 0184 | Cold-plug, hotplug and HDMI audio fixes, pad restore at resume, HDA clocks after a failed probe, display controller teardown, display lock order under lockdep |
 | Power / thermal / clocks | 0048, 0122, 0131, 0132, 0135, 0179 | CPPC request skipping (`0048`, based on Entrpi's Sky1 patch), thermal binding, backlight, clocks under ACPI, PWM state at resume |
-| Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0177, 0186 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, DSP teardown, RX8900 update interrupt only in the alarm minute |
+| Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0177 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, DSP teardown |
 | NPU | 0046, 0056, 0134 | NPU driver update to CIX 6.2.0, IRQ flags, device limited to the render group |
 
 The [HISTORY.md](../HISTORY.md) open items say which upstream item each repo patch is waiting on, and

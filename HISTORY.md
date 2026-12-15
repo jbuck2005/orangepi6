@@ -3685,6 +3685,13 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   its row, since it is on main (PR 268). docs/UPSTREAM-CONTRIBUTIONS.md: `0186` added to "not sent upstream"; my
   7.3 patch count brought to 98 and the 6.18-untested ports to 25.
 
+## 2026-12-15: 0186 sent to CIX
+
+- 7.3 `0186` (RX8900 update interrupt only in the alarm minute) was added to cixtech/cix-linux-main PR 114 as
+  `patches-7.3/4059` on 2026-12-15, with a comment and the PR description updated; the Armbian copy is drafted, not
+  posted. docs/UPSTREAM-LEDGER.md and docs/UPSTREAM-CONTRIBUTIONS.md now list it as sent (CIX 21 patch files) and
+  no longer under "not sent upstream".
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
