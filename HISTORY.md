@@ -3618,6 +3618,25 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   brought to 97 and the 6.18-untested ports to 24. `0182` is a backport of a mainline fix by Hiroki Nakajima, so it
   is not counted as mine.
 
+## 2026-12-15: RX8900 update interrupt only in the alarm minute (7.3 `0186`)
+
+- The RX8900 alarm registers hold minute, hour and day, so the chip's alarm fires when the alarm minute starts,
+  and the RTC core expires the timer only once it reads a time at or after the alarm second. CIX's driver turns the
+  1 Hz update interrupt on with every alarm so the core looks each second, and leaves it on for the whole wait. The
+  2026-12-11 bug hunt measured about 2 RTC interrupts a second while an alarm was pending; each tick also ends in
+  the core writing the same alarm back over I2C.
+- 7.3 `0186`: the update interrupt is turned on only once the alarm minute has started (2 s margin). Before that,
+  the alarm interrupt alone wakes the core at the start of the minute, the core sets the same alarm again, and the
+  driver turns the ticks on for the seconds left. An alarm on a whole minute needs no ticks. If the time can't be
+  read, the ticks stay on as before. Users of the update timer (`RTC_UIE_ON`) and the suspend path (`0149`, `0160`,
+  `0181`) are unchanged.
+- Checks: applies exactly on the 7.3.8 series (after `0181`); clang W=1 arm64 with no warnings for
+  `rtc-rx8900.o`; checkpatch clean. Board test 2026-12-15, built and run on my board (7.3.8 + `0186` on main
+  `d16e2ab`): with a wake alarm 330 s ahead the RTC took 10 interrupts (about 660 before) and the alarm fired on
+  time; a whole-minute alarm fired 0 s late after 2 interrupts; the `hwclock` update tick still works; 40 of 40
+  `rtcwake` deep suspends slept and woke on the alarm with no failures or resume errors.
+- 6.18 port in `patches/6.18-untested/` (compile-checked only).
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
