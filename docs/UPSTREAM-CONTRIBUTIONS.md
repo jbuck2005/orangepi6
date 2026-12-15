@@ -13,7 +13,7 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | Armbian, in review | none open |
 | **CIX** (`cixtech/cix-linux-main`) | **10 PRs open** (20 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
 | CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
-| Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
+| Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon; the hwmon one queued for 7.3-stable), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
 | Sky1-Linux | 9 PRs + 1 issue open |
 | This repo | **97 kernel patches I wrote** on Linux 7.3.8 ([patches/7.3](../patches/7.3)), 24 ports in [patches/6.18-untested](../patches/6.18-untested), 13 [releases](https://github.com/jbuck2005/orangepi6/releases) |
 
@@ -94,7 +94,7 @@ missing). The fix stays in my kernel as 0106.
 - **Applied:** `watchdog: sbsa_gwdt`: restore the watchdog offset on resume (Guenter Roeck, watchdog-next, Dec 8).
   [lore](https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com)
 - **Applied:** `hwmon: scmi`: keep sensors when the firmware has no SENSOR_CONFIG_SET (patch 2/2, Guenter Roeck,
-  hwmon, Dec 8). Patch 1/2 v2 has Cristian Marussi's Reviewed-by and waits for Sudeep Holla.
+  hwmon, Dec 8), and queued for 7.3-stable on Dec 15. Patch 1/2 v2 has Cristian Marussi's Reviewed-by and waits for Sudeep Holla.
   [lore](https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com)
 - **Credited:** I reported the SIS_UTIL wake-up scan regression on big.LITTLE; Chen Yu's fix (tip sched/urgent
   c8d7d8951baa) carries my Reported-by, and I sent a Tested-by on Usama Arif's follow-up RFC (Dec 10).

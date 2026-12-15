@@ -3634,6 +3634,13 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   brought to 97 and the 6.18-untested ports to 24. `0182` is a backport of a mainline fix by Hiroki Nakajima, so it
   is not counted as mine.
 
+## 2026-12-15: SCMI hwmon fix queued for 7.3-stable
+
+- About 13:31 UTC, the hwmon half of my SCMI sensors fix ("hwmon: (scmi) Keep sensors the platform cannot
+  configure", patch 2/2) was added to the 7.3-stable queue (`queue-7.3`). Once a 7.3.y release carries it, the
+  matching hwmon part of 7.3 `0047` can be dropped at the next kernel bump. The firmware half (1/2 v2) still waits
+  for Sudeep Holla. docs/UPSTREAM-CONTRIBUTIONS.md, STATUS and the open items updated.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
@@ -3692,8 +3699,9 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
-- Mainline: SCMI sensors series: v2 of 1/2 waits for Sudeep Holla (SCMI firmware tree), 2/2 is queued in hwmon; drop
-  7.3 `0047` once both are in a 7.3.y or 7.4 release.
+- Mainline: SCMI sensors series: v2 of 1/2 waits for Sudeep Holla (SCMI firmware tree), 2/2 is queued in hwmon and in
+  7.3-stable; once a 7.3.y release carries 2/2, drop the matching hwmon part of 7.3 `0047` at the next bump; drop
+  the rest once 1/2 is in a release.
 - Mainline: the `sbsa_gwdt` WOR-on-resume patch is applied in the watchdog tree; drop 7.3 `0143` once it is in a
   7.3.y or 7.4 release.
 - CIX refresh: follow cixtech/cix-linux-main issue 111 (5 Armbian-merged fixes; GPU coherency and USB reboot panic planned
