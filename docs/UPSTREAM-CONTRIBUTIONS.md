@@ -131,4 +131,5 @@ it another way, or it only matters to my build).
 | Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0177 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, DSP teardown |
 | NPU | 0046, 0056, 0134 | NPU driver update to CIX 6.2.0, IRQ flags, device limited to the render group |
 
-The [HISTORY.md](../HISTORY.md) open items say which upstream item each repo patch is waiting on.
+The [HISTORY.md](../HISTORY.md) open items say which upstream item each repo patch is waiting on, and
+[UPSTREAM-LEDGER.md](UPSTREAM-LEDGER.md) gives every carried patch its upstream state and drop condition.
