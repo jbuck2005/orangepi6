@@ -33,6 +33,8 @@ the file was closed. The ASID slots do not overlap, so take the ASID from
 the PA when the one given does not hold it.
 
 The KMD_VERSION reported to user space is 6.2.0. No firmware is needed.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
  drivers/misc/armchina-npu/Kconfig             |    6 +-
  drivers/misc/armchina-npu/Makefile            |    2 +-
@@ -78,11 +80,11 @@ The KMD_VERSION reported to user space is 6.2.0. No firmware is needed.
  drivers/misc/armchina-npu/zhouyi/zhouyi.c     |    6 +-
  drivers/misc/armchina-npu/zhouyi/zhouyi.h     |   12 +-
  43 files changed, 5332 insertions(+), 1152 deletions(-)
- delete mode 100755 drivers/misc/armchina-npu/zhouyi/v3_1.c
- delete mode 100755 drivers/misc/armchina-npu/zhouyi/v3_1_priv.c
- create mode 100755 drivers/misc/armchina-npu/zhouyi/v3_2.c
+ delete mode 100644 drivers/misc/armchina-npu/zhouyi/v3_1.c
+ delete mode 100644 drivers/misc/armchina-npu/zhouyi/v3_1_priv.c
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/v3_2.c
  rename drivers/misc/armchina-npu/zhouyi/{v3_1.h => v3_2.h} (56%)
- create mode 100755 drivers/misc/armchina-npu/zhouyi/v3_2_priv.c
+ create mode 100644 drivers/misc/armchina-npu/zhouyi/v3_2_priv.c
 
 diff --git a/drivers/misc/armchina-npu/Kconfig b/drivers/misc/armchina-npu/Kconfig
 index 6433b2826..e39337167 100644
@@ -104,7 +106,7 @@ index 6433b2826..e39337167 100644
  	  For other architecture versions, say N.
  
 diff --git a/drivers/misc/armchina-npu/Makefile b/drivers/misc/armchina-npu/Makefile
-index f276bed41..f818b5717 100755
+index f276bed41..f818b5717 100644
 --- a/drivers/misc/armchina-npu/Makefile
 +++ b/drivers/misc/armchina-npu/Makefile
 @@ -3,7 +3,7 @@
@@ -324,7 +326,7 @@ index bc1ce2ff5..54c8efb07 100644
 -MODULE_LICENSE("GPL");
 -MODULE_DESCRIPTION("ArmChina Zhouyi NPU accelerator driver");
 diff --git a/drivers/misc/armchina-npu/aipu_common.c b/drivers/misc/armchina-npu/aipu_common.c
-index 2bb8c6cd6..575f88dc1 100755
+index 2bb8c6cd6..575f88dc1 100644
 --- a/drivers/misc/armchina-npu/aipu_common.c
 +++ b/drivers/misc/armchina-npu/aipu_common.c
 @@ -1,5 +1,5 @@
@@ -335,7 +337,7 @@ index 2bb8c6cd6..575f88dc1 100755
  #include <linux/slab.h>
  #include <linux/string.h>
 diff --git a/drivers/misc/armchina-npu/aipu_common.h b/drivers/misc/armchina-npu/aipu_common.h
-index 423fd95df..fd1e44b3f 100755
+index 423fd95df..fd1e44b3f 100644
 --- a/drivers/misc/armchina-npu/aipu_common.h
 +++ b/drivers/misc/armchina-npu/aipu_common.h
 @@ -1,5 +1,5 @@
@@ -346,7 +348,7 @@ index 423fd95df..fd1e44b3f 100755
  #ifndef __AIPU_COMMON_H__
  #define __AIPU_COMMON_H__
 diff --git a/drivers/misc/armchina-npu/aipu_dma_buf.c b/drivers/misc/armchina-npu/aipu_dma_buf.c
-index c7cae6938..72f4f4e46 100755
+index c7cae6938..72f4f4e46 100644
 --- a/drivers/misc/armchina-npu/aipu_dma_buf.c
 +++ b/drivers/misc/armchina-npu/aipu_dma_buf.c
 @@ -1,5 +1,5 @@
@@ -741,7 +743,7 @@ index c7cae6938..72f4f4e46 100755
 +#endif
 +#endif
 diff --git a/drivers/misc/armchina-npu/aipu_dma_buf.h b/drivers/misc/armchina-npu/aipu_dma_buf.h
-index cbc81bb7b..95a77ca81 100755
+index cbc81bb7b..95a77ca81 100644
 --- a/drivers/misc/armchina-npu/aipu_dma_buf.h
 +++ b/drivers/misc/armchina-npu/aipu_dma_buf.h
 @@ -1,5 +1,5 @@
@@ -795,7 +797,7 @@ index cbc81bb7b..95a77ca81 100755
  
  #endif /* __AIPU_DMA_BUF_H__ */
 diff --git a/drivers/misc/armchina-npu/aipu_io.c b/drivers/misc/armchina-npu/aipu_io.c
-index 89fe2f52a..c09f55ba7 100755
+index 89fe2f52a..c09f55ba7 100644
 --- a/drivers/misc/armchina-npu/aipu_io.c
 +++ b/drivers/misc/armchina-npu/aipu_io.c
 @@ -1,5 +1,5 @@
@@ -806,7 +808,7 @@ index 89fe2f52a..c09f55ba7 100755
  #include <linux/ioport.h>
  #include "aipu_io.h"
 diff --git a/drivers/misc/armchina-npu/aipu_io.h b/drivers/misc/armchina-npu/aipu_io.h
-index a9995e1cf..e911c863c 100755
+index a9995e1cf..e911c863c 100644
 --- a/drivers/misc/armchina-npu/aipu_io.h
 +++ b/drivers/misc/armchina-npu/aipu_io.h
 @@ -1,5 +1,5 @@
@@ -817,7 +819,7 @@ index a9995e1cf..e911c863c 100755
  #ifndef __AIPU_IO_H__
  #define __AIPU_IO_H__
 diff --git a/drivers/misc/armchina-npu/aipu_irq.c b/drivers/misc/armchina-npu/aipu_irq.c
-index 9a9a614b3..bda311ad9 100755
+index 9a9a614b3..bda311ad9 100644
 --- a/drivers/misc/armchina-npu/aipu_irq.c
 +++ b/drivers/misc/armchina-npu/aipu_irq.c
 @@ -1,9 +1,10 @@
@@ -853,7 +855,7 @@ index 9a9a614b3..bda311ad9 100755
  	if (ret) {
  		dev_err(dev, "request_irq failed: irqnum %u, ret %d", irqnum, ret);
 diff --git a/drivers/misc/armchina-npu/aipu_irq.h b/drivers/misc/armchina-npu/aipu_irq.h
-index a9b99b72b..dd1448ebf 100755
+index a9b99b72b..dd1448ebf 100644
 --- a/drivers/misc/armchina-npu/aipu_irq.h
 +++ b/drivers/misc/armchina-npu/aipu_irq.h
 @@ -1,5 +1,5 @@
@@ -872,7 +874,7 @@ index a9b99b72b..dd1448ebf 100755
  
  /**
 diff --git a/drivers/misc/armchina-npu/aipu_job_manager.c b/drivers/misc/armchina-npu/aipu_job_manager.c
-index da4622ccf..000da78ed 100755
+index da4622ccf..000da78ed 100644
 --- a/drivers/misc/armchina-npu/aipu_job_manager.c
 +++ b/drivers/misc/armchina-npu/aipu_job_manager.c
 @@ -1,5 +1,5 @@
@@ -1660,7 +1662,7 @@ index da4622ccf..000da78ed 100755
  
  	return 0;
 diff --git a/drivers/misc/armchina-npu/aipu_job_manager.h b/drivers/misc/armchina-npu/aipu_job_manager.h
-index b3d45af1e..4b36c50f6 100755
+index b3d45af1e..4b36c50f6 100644
 --- a/drivers/misc/armchina-npu/aipu_job_manager.h
 +++ b/drivers/misc/armchina-npu/aipu_job_manager.h
 @@ -1,5 +1,5 @@
@@ -1714,7 +1716,7 @@ index b3d45af1e..4b36c50f6 100755
 +				  u64 *job_id);
  #endif /* __AIPU_JOB_MANAGER_H__ */
 diff --git a/drivers/misc/armchina-npu/aipu_mm.c b/drivers/misc/armchina-npu/aipu_mm.c
-index 03d34a500..4a33a401a 100755
+index 03d34a500..4a33a401a 100644
 --- a/drivers/misc/armchina-npu/aipu_mm.c
 +++ b/drivers/misc/armchina-npu/aipu_mm.c
 @@ -1,5 +1,5 @@
@@ -5412,7 +5414,7 @@ index 03d34a500..4a33a401a 100755
 +	dev_dbg(mm->dev, "V3: freed %d buffers for filp\n", count);
 +}
 diff --git a/drivers/misc/armchina-npu/aipu_mm.h b/drivers/misc/armchina-npu/aipu_mm.h
-index 597659efb..19c1b7323 100755
+index 597659efb..19c1b7323 100644
 --- a/drivers/misc/armchina-npu/aipu_mm.h
 +++ b/drivers/misc/armchina-npu/aipu_mm.h
 @@ -1,5 +1,5 @@
@@ -5637,7 +5639,7 @@ index 597659efb..19c1b7323 100755
 +int aipu_bind_dma_iova_phy(struct aipu_memory_manager *mm, struct aipu_bind_buf_desc *desc, struct file *filp);
  #endif /* __AIPU_MM_H__ */
 diff --git a/drivers/misc/armchina-npu/aipu_partition.h b/drivers/misc/armchina-npu/aipu_partition.h
-index 95b91c132..8fb9a145b 100755
+index 95b91c132..8fb9a145b 100644
 --- a/drivers/misc/armchina-npu/aipu_partition.h
 +++ b/drivers/misc/armchina-npu/aipu_partition.h
 @@ -1,5 +1,5 @@
@@ -5668,7 +5670,7 @@ index 95b91c132..8fb9a145b 100755
  
  /**
 diff --git a/drivers/misc/armchina-npu/aipu_priv.c b/drivers/misc/armchina-npu/aipu_priv.c
-index 7b26b7109..1f29f7087 100755
+index 7b26b7109..1f29f7087 100644
 --- a/drivers/misc/armchina-npu/aipu_priv.c
 +++ b/drivers/misc/armchina-npu/aipu_priv.c
 @@ -1,5 +1,5 @@
@@ -5711,7 +5713,7 @@ index 7b26b7109..1f29f7087 100755
  	}
  #endif
 diff --git a/drivers/misc/armchina-npu/aipu_priv.h b/drivers/misc/armchina-npu/aipu_priv.h
-index ee06bcab4..23dda65f4 100755
+index ee06bcab4..23dda65f4 100644
 --- a/drivers/misc/armchina-npu/aipu_priv.h
 +++ b/drivers/misc/armchina-npu/aipu_priv.h
 @@ -1,5 +1,5 @@
@@ -5738,7 +5740,7 @@ index ee06bcab4..23dda65f4 100755
  
  int init_aipu_priv(struct aipu_priv *aipu, struct platform_device *p_dev,
 diff --git a/drivers/misc/armchina-npu/aipu_tcb.c b/drivers/misc/armchina-npu/aipu_tcb.c
-index 631be1dc5..35024cdd6 100755
+index 631be1dc5..35024cdd6 100644
 --- a/drivers/misc/armchina-npu/aipu_tcb.c
 +++ b/drivers/misc/armchina-npu/aipu_tcb.c
 @@ -1,5 +1,5 @@
@@ -5758,7 +5760,7 @@ index 631be1dc5..35024cdd6 100755
  		if (tcb == tail_tcb)
  			break;
 diff --git a/drivers/misc/armchina-npu/aipu_tcb.h b/drivers/misc/armchina-npu/aipu_tcb.h
-index 9adc1a9ce..086813d4b 100755
+index 9adc1a9ce..086813d4b 100644
 --- a/drivers/misc/armchina-npu/aipu_tcb.h
 +++ b/drivers/misc/armchina-npu/aipu_tcb.h
 @@ -1,5 +1,5 @@
@@ -5849,7 +5851,7 @@ index 9adc1a9ce..086813d4b 100755
 -
  #endif /* __AIPU_TCB_H__ */
 diff --git a/drivers/misc/armchina-npu/config.h b/drivers/misc/armchina-npu/config.h
-index 01aad7340..89136e97d 100755
+index 01aad7340..89136e97d 100644
 --- a/drivers/misc/armchina-npu/config.h
 +++ b/drivers/misc/armchina-npu/config.h
 @@ -1,5 +1,5 @@
@@ -5867,7 +5869,7 @@ index 01aad7340..89136e97d 100755
  
  #endif /* __CONFIG_H__ */
 diff --git a/drivers/misc/armchina-npu/default/default.c b/drivers/misc/armchina-npu/default/default.c
-index a39f0c972..88b983b47 100755
+index a39f0c972..88b983b47 100644
 --- a/drivers/misc/armchina-npu/default/default.c
 +++ b/drivers/misc/armchina-npu/default/default.c
 @@ -1,5 +1,5 @@
@@ -5897,7 +5899,7 @@ index a39f0c972..88b983b47 100755
  	{
  		.compatible = "armchina,zhouyi",
 diff --git a/drivers/misc/armchina-npu/include/armchina_aipu.h b/drivers/misc/armchina-npu/include/armchina_aipu.h
-index 852dc9cc2..c14b81d09 100755
+index 852dc9cc2..c14b81d09 100644
 --- a/drivers/misc/armchina-npu/include/armchina_aipu.h
 +++ b/drivers/misc/armchina-npu/include/armchina_aipu.h
 @@ -1,5 +1,5 @@
@@ -6274,7 +6276,7 @@ index 852dc9cc2..c14b81d09 100755
   * @Description
   *
 diff --git a/drivers/misc/armchina-npu/include/armchina_aipu_soc.h b/drivers/misc/armchina-npu/include/armchina_aipu_soc.h
-index c235f4071..dfdb78b84 100755
+index c235f4071..dfdb78b84 100644
 --- a/drivers/misc/armchina-npu/include/armchina_aipu_soc.h
 +++ b/drivers/misc/armchina-npu/include/armchina_aipu_soc.h
 @@ -1,5 +1,5 @@
@@ -6318,7 +6320,7 @@ index c60b5b906..c321b8958 100644
  	struct device_link *opp_dl;
  	struct devfreq_dev_profile devfreq_profile;
 diff --git a/drivers/misc/armchina-npu/r329/r329.c b/drivers/misc/armchina-npu/r329/r329.c
-index c21fe74c5..65b5afdca 100755
+index c21fe74c5..65b5afdca 100644
 --- a/drivers/misc/armchina-npu/r329/r329.c
 +++ b/drivers/misc/armchina-npu/r329/r329.c
 @@ -1,5 +1,5 @@
@@ -6775,7 +6777,7 @@ index 782cecb51..cf4877d93 100644
  #endif /* CONFIG_PM */
  
 diff --git a/drivers/misc/armchina-npu/zhouyi/Makefile b/drivers/misc/armchina-npu/zhouyi/Makefile
-index 59ce04746..fd21682e4 100755
+index 59ce04746..fd21682e4 100644
 --- a/drivers/misc/armchina-npu/zhouyi/Makefile
 +++ b/drivers/misc/armchina-npu/zhouyi/Makefile
 @@ -1,12 +1,12 @@
@@ -6797,7 +6799,7 @@ index 59ce04746..fd21682e4 100755
 \ No newline at end of file
 +armchina_npu-$(CONFIG_ARMCHINA_NPU_ARCH_V3_2) += $(ZHOUYI_V3_2_FILES)
 diff --git a/drivers/misc/armchina-npu/zhouyi/v1.c b/drivers/misc/armchina-npu/zhouyi/v1.c
-index 92bbc630e..8b752418a 100755
+index 92bbc630e..8b752418a 100644
 --- a/drivers/misc/armchina-npu/zhouyi/v1.c
 +++ b/drivers/misc/armchina-npu/zhouyi/v1.c
 @@ -1,5 +1,5 @@
@@ -6808,7 +6810,7 @@ index 92bbc630e..8b752418a 100755
  #include <linux/irqreturn.h>
  #include <linux/bitops.h>
 diff --git a/drivers/misc/armchina-npu/zhouyi/v1.h b/drivers/misc/armchina-npu/zhouyi/v1.h
-index ca85aac46..24dedfb76 100755
+index ca85aac46..24dedfb76 100644
 --- a/drivers/misc/armchina-npu/zhouyi/v1.h
 +++ b/drivers/misc/armchina-npu/zhouyi/v1.h
 @@ -1,5 +1,5 @@
@@ -6819,7 +6821,7 @@ index ca85aac46..24dedfb76 100755
  #ifndef __V1_H__
  #define __V1_H__
 diff --git a/drivers/misc/armchina-npu/zhouyi/v1v2_priv.c b/drivers/misc/armchina-npu/zhouyi/v1v2_priv.c
-index 54ff8d79b..31287212f 100755
+index 54ff8d79b..31287212f 100644
 --- a/drivers/misc/armchina-npu/zhouyi/v1v2_priv.c
 +++ b/drivers/misc/armchina-npu/zhouyi/v1v2_priv.c
 @@ -1,5 +1,5 @@
@@ -6838,7 +6840,7 @@ index 54ff8d79b..31287212f 100755
  
  struct aipu_priv_operations *get_v1v2_priv_ops(void)
 diff --git a/drivers/misc/armchina-npu/zhouyi/v2.c b/drivers/misc/armchina-npu/zhouyi/v2.c
-index 25eb6d876..e24351528 100755
+index 25eb6d876..e24351528 100644
 --- a/drivers/misc/armchina-npu/zhouyi/v2.c
 +++ b/drivers/misc/armchina-npu/zhouyi/v2.c
 @@ -1,5 +1,5 @@
@@ -6849,7 +6851,7 @@ index 25eb6d876..e24351528 100755
  #include <linux/irqreturn.h>
  #include <linux/bitops.h>
 diff --git a/drivers/misc/armchina-npu/zhouyi/v2.h b/drivers/misc/armchina-npu/zhouyi/v2.h
-index 17e3e4133..7ba50a0d5 100755
+index 17e3e4133..7ba50a0d5 100644
 --- a/drivers/misc/armchina-npu/zhouyi/v2.h
 +++ b/drivers/misc/armchina-npu/zhouyi/v2.h
 @@ -1,5 +1,5 @@
@@ -6860,7 +6862,7 @@ index 17e3e4133..7ba50a0d5 100755
  #ifndef __V2_H__
  #define __V2_H__
 diff --git a/drivers/misc/armchina-npu/zhouyi/v3.c b/drivers/misc/armchina-npu/zhouyi/v3.c
-index eec6aa05a..8ea019027 100755
+index eec6aa05a..8ea019027 100644
 --- a/drivers/misc/armchina-npu/zhouyi/v3.c
 +++ b/drivers/misc/armchina-npu/zhouyi/v3.c
 @@ -1,5 +1,5 @@
@@ -6871,7 +6873,7 @@ index eec6aa05a..8ea019027 100755
  #include <linux/irqreturn.h>
  #include <linux/bitops.h>
 diff --git a/drivers/misc/armchina-npu/zhouyi/v3.h b/drivers/misc/armchina-npu/zhouyi/v3.h
-index 2202a1ff3..c36d7e78a 100755
+index 2202a1ff3..c36d7e78a 100644
 --- a/drivers/misc/armchina-npu/zhouyi/v3.h
 +++ b/drivers/misc/armchina-npu/zhouyi/v3.h
 @@ -1,5 +1,5 @@
@@ -6892,7 +6894,7 @@ index 2202a1ff3..c36d7e78a 100755
  
  #define ZHOUYI_V3_MAX_REG_OFFSET                    0x322C
 diff --git a/drivers/misc/armchina-npu/zhouyi/v3_1.c b/drivers/misc/armchina-npu/zhouyi/v3_1.c
-deleted file mode 100755
+deleted file mode 100644
 index ff7fd5ec7..000000000
 --- a/drivers/misc/armchina-npu/zhouyi/v3_1.c
 +++ /dev/null
@@ -7272,7 +7274,7 @@ index ff7fd5ec7..000000000
 -	return &zhouyi_v3_1_ops;
 -}
 diff --git a/drivers/misc/armchina-npu/zhouyi/v3_1_priv.c b/drivers/misc/armchina-npu/zhouyi/v3_1_priv.c
-deleted file mode 100755
+deleted file mode 100644
 index eab534a87..000000000
 --- a/drivers/misc/armchina-npu/zhouyi/v3_1_priv.c
 +++ /dev/null
@@ -7437,7 +7439,7 @@ index eab534a87..000000000
 -	return &v3_1_priv_ops;
 -}
 diff --git a/drivers/misc/armchina-npu/zhouyi/v3_2.c b/drivers/misc/armchina-npu/zhouyi/v3_2.c
-new file mode 100755
+new file mode 100644
 index 000000000..c2b95142e
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/v3_2.c
@@ -7837,7 +7839,7 @@ diff --git a/drivers/misc/armchina-npu/zhouyi/v3_1.h b/drivers/misc/armchina-npu
 similarity index 56%
 rename from drivers/misc/armchina-npu/zhouyi/v3_1.h
 rename to drivers/misc/armchina-npu/zhouyi/v3_2.h
-index 128a6ab63..1950e7f73 100755
+index 128a6ab63..1950e7f73 100644
 --- a/drivers/misc/armchina-npu/zhouyi/v3_1.h
 +++ b/drivers/misc/armchina-npu/zhouyi/v3_2.h
 @@ -1,8 +1,8 @@
@@ -8239,7 +8241,7 @@ index 128a6ab63..1950e7f73 100755
 -#endif /* __V3_1_H__ */
 +#endif /* __V3_2_H__ */
 diff --git a/drivers/misc/armchina-npu/zhouyi/v3_2_priv.c b/drivers/misc/armchina-npu/zhouyi/v3_2_priv.c
-new file mode 100755
+new file mode 100644
 index 000000000..0aa4a053e
 --- /dev/null
 +++ b/drivers/misc/armchina-npu/zhouyi/v3_2_priv.c
@@ -8588,7 +8590,7 @@ index 5d1e20079..557fbb005 100644
  
  struct aipu_priv_operations *get_v3_priv_ops(void)
 diff --git a/drivers/misc/armchina-npu/zhouyi/zhouyi.c b/drivers/misc/armchina-npu/zhouyi/zhouyi.c
-index 95cf92edd..6cf17ccf3 100755
+index 95cf92edd..6cf17ccf3 100644
 --- a/drivers/misc/armchina-npu/zhouyi/zhouyi.c
 +++ b/drivers/misc/armchina-npu/zhouyi/zhouyi.c
 @@ -1,5 +1,5 @@
@@ -8610,7 +8612,7 @@ index 95cf92edd..6cf17ccf3 100755
  
  	return 0;
 diff --git a/drivers/misc/armchina-npu/zhouyi/zhouyi.h b/drivers/misc/armchina-npu/zhouyi/zhouyi.h
-index 83ac0102f..e8cac9bcc 100755
+index 83ac0102f..e8cac9bcc 100644
 --- a/drivers/misc/armchina-npu/zhouyi/zhouyi.h
 +++ b/drivers/misc/armchina-npu/zhouyi/zhouyi.h
 @@ -1,5 +1,5 @@

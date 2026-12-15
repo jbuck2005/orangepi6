@@ -64,7 +64,7 @@ index f3464a63c..af334b56f 100644
  	dev_dbg(dev, "probe enter\n");
  #if !IS_ENABLED(CONFIG_DRM_CIX_COMPONENT_BIND_BYPASSED)
 diff --git a/drivers/misc/armchina-npu/aipu_mm.c b/drivers/misc/armchina-npu/aipu_mm.c
-index acd18f1e6..03d34a500 100755
+index acd18f1e6..03d34a500 100644
 --- a/drivers/misc/armchina-npu/aipu_mm.c
 +++ b/drivers/misc/armchina-npu/aipu_mm.c
 @@ -266,7 +266,7 @@ int aipu_mm_hold_tcb_buf_alloc(struct aipu_memory_manager *mm, struct aipu_job *

@@ -28,7 +28,7 @@ Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
  1 file changed, 24 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/rtc/rtc-rx8900.c b/drivers/rtc/rtc-rx8900.c
-index 6b88c8fbb..e93ae68ca 100755
+index 6b88c8fbb..e93ae68ca 100644
 --- a/drivers/rtc/rtc-rx8900.c
 +++ b/drivers/rtc/rtc-rx8900.c
 @@ -273,7 +273,12 @@ static void rx8900_work(struct work_struct *work)

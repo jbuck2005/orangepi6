@@ -1,7 +1,7 @@
 From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 Subject: [PATCH] drm: linlondp: merge updates from 26q2
 
-7.3 port of 6.18.64 post/0045-drm-linlondp-merge-updates-from-26q2.patch:
+7.3 port of 6.18 post/0045-drm-linlondp-merge-updates-from-26q2.patch:
 CIX's 26Q2 linlon-dp/trilin-dptx update (linlon display cluster bring-up
 with one DRM device over several DPUs, cluster PM for modeset
 suspend/resume and STR EDID fingerprint fast resume, pre-blank state

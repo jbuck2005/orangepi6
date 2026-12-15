@@ -78,4 +78,14 @@ is_done_stage && fail "a new Image still counts as staged" || pass "a new Image 
 W=$T/switch; mkdir -p "$W"; make_tree "$W" 6.18; echo 7 > "$W/.kernel-track"
 expect_fail "stage of 6.18 over an installed 7 needs FORCE=1" "switching to 6.18 needs FORCE=1" \
   env KERNEL_TRACK=6.18 WORK="$W" bash -c "uname() { echo other; }; export -f uname; bash '$R/scripts/setup.sh' stage"
+# an r8125 build (NIC_DRIVER=r8125) is a different kernel: its tree is not taken for an r8169 one, and back
+W=$T/nic; mkdir -p "$W"; make_tree "$W" 7
+nic() { NIC_DRIVER=$1 check 7 "$W" built; }
+expect_fail "7: an r8169 tree is stale for NIC_DRIVER=r8125" "other kernel inputs" nic r8125
+expect_ok "7: and current again for the default r8169" nic r8169
+# a stamp completed by 03-build.sh keeps the tree's file mode and is made in the tree, not in /tmp
+( umask 022; W=$T/mode; mkdir -p "$W"; make_tree "$W" 7 )
+[ "$(stat -c %a "$T/mode/linux-$(kv_of 7)/.orangepi6-stamp")" = 644 ] && pass "the stamp is 644 after guard_record_build (was 600 from mktemp)" \
+  || fail "stamp mode $(stat -c %a "$T/mode/linux-$(kv_of 7)/.orangepi6-stamp")"
+! grep -q 'mktemp' <(sed -n '/^stamp_set() {/,/^}/p' "$R/scripts/lib-guard.sh") && pass "  stamp_set writes beside the stamp" || fail "stamp_set uses mktemp"
 done_testing

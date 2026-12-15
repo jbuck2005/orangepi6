@@ -9,7 +9,7 @@
 #   track    KERNEL_TRACK the tree was made for (7 or 6.18)
 #   kv       kernel.org version (kernel.conf KV for that track)
 #   commit   full commit of this repository at source time; dirty = yes when the work tree had changes
-#   inputs   hash of every repository file that goes into the kernel for this track (guard_inputs_hash)
+#   inputs   hash of every repository file and setting that goes into the kernel for this track (guard_inputs_hash)
 #   sky1     full commit of the linux-sky1 checkout
 #   image_sha256, config_sha256   after a build: the Image and .config it produced
 #   tag      prebuilt only: the release tag it came from
@@ -81,6 +81,8 @@ guard_inputs_hash() {
     [ "${LOCALVER:--sky1}" = -sky1 ] || printf 'localversion=%s\n' "$LOCALVER"
     # a baseline build without the hardening options (KERNEL_HARDENING=0) is a different kernel (only added then)
     [ "${KERNEL_HARDENING:-1}" = 1 ] || printf 'hardening=%s\n' "$KERNEL_HARDENING"
+    # so is one with Realtek's r8125 NIC driver instead of r8169 (02-fetch-patch.sh; only added then)
+    [ "${NIC_DRIVER:-r8169}" = r8169 ] || printf 'nic=%s\n' "$NIC_DRIVER"
   ) | sha256sum | cut -c1-16
 }
 guard_repo_commit() { git -C "${REPO:?}" rev-parse HEAD 2>/dev/null || echo unknown; }
@@ -94,9 +96,10 @@ stamp_get() {  # $1 = stamp file, $2 = key; prints the value (empty if missing)
   sed -n "s/^$2=//p" "$1" | tail -1
 }
 stamp_set() {  # $1 = stamp file, $2 = key, $3 = value; replaces the key
-  local t; t=$(mktemp)
+  # the new stamp is made beside the old one (same filesystem, same mode as the rest of the tree), then renamed
+  local t=$1.new
   { [ -f "$1" ] && grep -v "^$2=" "$1"; printf '%s=%s\n' "$2" "$3"; } > "$t" || true
-  mv "$t" "$1"
+  mv -f "$t" "$1"
 }
 
 # 02-fetch-patch.sh, inside the configured tree: record what it was made from.

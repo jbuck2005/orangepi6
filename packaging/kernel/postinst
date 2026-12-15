@@ -6,7 +6,11 @@
 set -e
 KREL=@KREL@
 TRACK=@TRACK@
-run() { SKY1_PKG=1 WORK=/usr/lib/orangepi6/$KREL KERNEL_TRACK=$TRACK bash /usr/share/orangepi6/scripts/install.sh "$@"; }
+SHARE=${ORANGEPI6_SHARE:-/usr/share/orangepi6}; BOOT=${ORANGEPI6_BOOT:-/boot/sky1}   # test hooks
+STATE=${ORANGEPI6_STATE:-/var/lib/sky1}; LIB=${ORANGEPI6_LIB:-/usr/lib/orangepi6}    # test hooks
+# written by the prerm of the version this one upgrades, when it made Armbian the default for the upgrade
+REDEFAULT=$STATE/redefault-after-upgrade
+run() { SKY1_PKG=1 WORK=$LIB/$KREL KERNEL_TRACK=$TRACK bash "$SHARE/scripts/install.sh" "$@"; }
 case "$1" in
   configure)
     depmod "$KREL"
@@ -16,8 +20,11 @@ case "$1" in
     # `sudo orangepi6-install default`).
     # shellcheck disable=SC1091
     [ -f /etc/default/orangepi6-kernel ] && . /etc/default/orangepi6-kernel
-    if [ "${SKY1_MAKE_DEFAULT:-yes}" = yes ]; then
+    if [ "${SKY1_MAKE_DEFAULT:-yes}" = yes ] || [ -f "$REDEFAULT" ]; then
+      # an upgrade: the kernel it replaced was the default, so this one takes its place (also with SKY1_MAKE_DEFAULT=no)
+      [ "${SKY1_MAKE_DEFAULT:-yes}" = yes ] || echo "orangepi6-kernel: the kernel this upgrade replaced was the GRUB default; $KREL takes its place"
       SKY1_VERIFIED=1 run default   # stage has just run every verify check
+      rm -f "$REDEFAULT"
     else
       echo "orangepi6-kernel: SKY1_MAKE_DEFAULT=no, GRUB default left unchanged"
       echo "  one test boot: sudo SERIAL_CAPTURE=on orangepi6-install arm acpi    make it the default: sudo orangepi6-install default"
@@ -28,5 +35,12 @@ case "$1" in
     fi
     echo "orangepi6-kernel: $KREL installed. Reboot, then run: orangepi6-check"
     ;;
+  abort-upgrade)
+    # The upgrade stopped after this version's prerm made Armbian the default for it, before the new files came:
+    # this kernel is still in place with its modules, so it is the default again.
+    if [ -f "$REDEFAULT" ] && [ "$(cat "$BOOT/kernel.release" 2>/dev/null)" = "$KREL" ]; then
+      if run default; then rm -f "$REDEFAULT"
+      else echo "orangepi6-kernel: $KREL is still installed, but Armbian stays the GRUB default: sudo orangepi6-install default" >&2; fi
+    fi ;;
 esac
 exit 0

@@ -2,7 +2,15 @@
 
 An open, low-effort Linux install for the **Orange Pi 6** (standard, non-Plus: 90x90 mm board, CIX P1 / CD8180,
 Mali-G720, Zhouyi X2 NPU, 2x RTL8125), on stock Armbian with a mainline-based kernel and open GPU and NPU drivers.
-One script takes a fresh Armbian install to a working GPU, NPU and network in about 15 minutes of hands-on time.
+One script takes a fresh Armbian install to a working GPU, NPU and network in a few minutes of hands-on time.
+
+## How this project is built
+
+I built this project with heavy use of an AI assistant, and I want to be upfront about that rather than hide it.
+
+The AI helps me draft patches, review code, hunt bugs, write documentation, and keep a lot of parallel work organized. What it does not do is decide. I orchestrate the whole effort: I direct the work, review every change against how the hardware actually behaves, catch and correct the mistakes it makes, and reject the fixes that look plausible but are wrong. Every kernel 7 patch is tested on my own Orange Pi 6; the 6.18 ports are marked untested. Nothing lands until I've verified it. Every commit is authored, signed, and pushed under my name, and I'm accountable for all of it.
+
+I treat the AI as a fast, tireless pair of hands, not an authority. The engineering judgment, the hardware verification, the security and disclosure decisions, and the final call on what ships are mine. If you find a problem in this repo, it's mine to answer for.
 
 ## What works
 | | State | How |
@@ -12,6 +20,7 @@ One script takes a fresh Armbian install to a working GPU, NPU and network in ab
 | NPU (Zhouyi X2, 3 cores) | working, open | CIX's 6.2.0 driver + Arm China's `libaipudrv` 4.1.0, installed with `setup.sh npu` |
 | USB | working | both kernels since v2026.11.29 (the v2026.11.25 7.3.5 kernel had no USB) |
 | Display output (HDMI) | working | since v2026.11.29; CIX display drivers; tested with a 1080p monitor on HDMI on 6.18.64 (5 of 5 replugs) and on 7.3.5 (patches `0091`-`0093`). The USB-C DP output is untested |
+| Hardware watchdog | working | SBSA watchdog, 10 s timeout: tested on 7.3.8 (2026-12-12), it reset the board about 9 s after it stopped being fed. After the reset it does not report itself as the cause (`WDIOF_CARDRESET` 0) |
 | HDMI audio | working | tested on 7.3.7 (2026-12-09): both channels play on the connected HDMI output (ALSA `hw:1,3`); the monitor drops the first second or so of each new stream while it switches audio mode, which is normal |
 
 - **Base OS:** stock Armbian generic **UEFI arm64** image (Ubuntu 26.04 "resolute" userspace) on an NVMe SSD.
@@ -50,7 +59,7 @@ The full guide, with every firmware step, is [INSTALL.md](INSTALL.md). In short:
 3. **Run the setup script** from Armbian, as your normal user:
    ```bash
    sudo apt-get update && sudo apt-get install -y git
-   git clone https://github.com/jbuck2005/orangepi6 && cd orangepi6
+   git clone https://github.com/jbuck2005/orangepi6 ~/orangepi6 && cd ~/orangepi6
    scripts/setup.sh --prebuilt     # or scripts/setup.sh to build from source (20-60 min on the board)
    sudo reboot
    cd ~/orangepi6 && uname -r      # 7.3.8-sky1
@@ -58,7 +67,8 @@ The full guide, with every firmware step, is [INSTALL.md](INSTALL.md). In short:
    scripts/setup.sh npu            # optional: NPU library and npu-run (built on the board)
    ```
 
-Hands-on time is about 15 minutes. `--prebuilt` downloads the release kernel and checks it against the release's
+Hands-on time is about half an hour for the firmware and Armbian (steps 1 and 2), then a few minutes for the setup
+script ([INSTALL.md](INSTALL.md)). `--prebuilt` downloads the release kernel and checks it against the release's
 `SHA256SUMS`; the source path fetches kernel.org 7.3.8, checks its signature against the key fingerprint pinned in `kernel.conf`, patches it strictly (no fuzz) and
 builds it on the board. Either way the kernel goes into `/boot/sky1/` and every step is verified (`install.sh verify`).
 
@@ -215,6 +225,10 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
 Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](docs/npu.md) and [STATUS.md](STATUS.md).
 
 ## Known issues
+- **A deep suspend can be cut short by the RTC (v2026.12.11 and older; fixed on main, not yet released):** rare.
+  It happened once in 10 `rtcwake` suspends on a test kernel with the same RTC fix (`0149`), which had also passed 90
+  of 90; the release's own test was 10 of 10. The log says "rtc-rx8900 ... detected rtc wakeup event". Nothing is
+  lost; suspend again. 7.3 `0160` closes the gap (200 of 200 suspends on my board).
 - **HDMI could stay dark after a deep suspend (v2026.12.08 and older; fixed in v2026.12.11 on 7.3.8):** HDMI lost
   hot-plug detect at the first resume (7.3 `0150`-`0154`). 6.18.66 is frozen and does not get the fix (untested ports
   are in [patches/6.18-untested/](patches/6.18-untested/)); on 6.18.66, use the console over serial or SSH after a
@@ -307,7 +321,8 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 The **2x2 "DEBUG" header** just below the left network jack is UART2: 3.3 V, **115200 8N1**. The row nearest the
 jack is RX (left) and TX (right); the far row is GND. Cross TX/RX to a 3.3 V USB-serial adapter and leave its VCC
 unconnected. The firmware, GRUB and the sky1 kernel all log there. The firmware has no SPCR table, so serial test
-boots (`SERIAL=1 scripts/install.sh arm acpi`) use `earlycon=pl011,mmio32,0x040d0000`.
+boots (`sudo SERIAL=1 SERIAL_CAPTURE=on KERNEL_TRACK=7 WORK=$HOME/sky1-build scripts/install.sh arm acpi`) use
+`earlycon=pl011,mmio32,0x040d0000`.
 `bench/serial-log.ps1` is a timestamping logger for Windows. Every board test follows
 [bench/TEST-PROCESS.md](bench/TEST-PROCESS.md): boot-persistent loggers, temperatures on the serial console,
 pre-flight checks, per-run records and status reports.
@@ -345,6 +360,12 @@ pre-flight checks, per-run records and status reports.
 - Ruled out: the CIX/Canonical vendor kernel and closed Mali stack, NCZ-OS, and the original Orange Pi vendor image
   (it didn't boot on this board). See [HISTORY.md](HISTORY.md).
 
+## Security
+A coordinated disclosure of security problems in CIX vendor kernel code is in progress, and CVE IDs have been
+requested.
+See [SECURITY.md](SECURITY.md) for what that means for this repo, and for how to report a security problem
+privately.
+
 ## History
 [HISTORY.md](HISTORY.md) records every patch, change, release and finding to date, in order. It is updated with every
 change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
@@ -367,8 +388,8 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `scripts/package-deb.sh`, `packaging/` | the .deb packages: kernel per track and the NPU library ([docs/packages.md](docs/packages.md)) |
 | `kernel.conf` | the two kernel tracks (`KERNEL_TRACK=7`, the default, or `6.18`): version and patch set used by every script |
 | `patches/6.18.66/` | rebased Sky1 patches; `post/` holds my fixes (syscore API, r8125 netpoll, AER storm, NPU driver 6.2.0) |
-| `patches/7.3/` | kernel 7 track: the Sky1 patches forward-ported to 7.3.8, plus my fixes (`0044`-`0054`) and backports (`0055` onward) |
-| `docs/` | kernel 7 notes and board results (`KERNEL-7.md`), the CPU scheduling fix, r8125 vs r8169, the NPU (`npu.md`) |
+| `patches/7.3/` | kernel 7 track: the Sky1 patches forward-ported to 7.3.8 (`0001`-`0043`); my fixes (`0044`-`0054`, and `0091` onward except `0142`); Chen Yu's scheduler fix from tip (`0055`); CIX's patches from cixtech/cix-linux-main, with my ports and a few fixes of mine among them (`0056`-`0090`, `0142`) |
+| `docs/` | kernel 7 notes and board results (`KERNEL-7.md`), the CPU scheduling fix, r8125 vs r8169, the NPU (`npu.md`), my fixes sent upstream and their status (`UPSTREAM-CONTRIBUTIONS.md`) |
 | `initramfs/`, `scripts/bootlog-area.sh` | early-boot logger: writes the kernel log to a raw disk area before root is mounted; the area has a header with a random id that is checked before every write, and the disk is found by its WWID, not its kernel name |
 | `dts/sky1-orangepi-6.dts` | non-Plus device tree (for the optional DT/`acpi=off` route) |
 | `bench/` | test process ([TEST-PROCESS.md](bench/TEST-PROCESS.md)), boot-persistent loggers (sensors every 10 s, kernel log, 1 s clocks and limiter flags), pre-flight and status tools, benchmark and memory-soak suite, crash reproducer, Windows UART logger and log puller, A/B report |
@@ -380,9 +401,9 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 GRUB marks every sky1 boot as pending, and `sky1-boot-confirm.service` clears the mark once userspace is up (written
 in place and flushed past the ext4 journal, so a reboot right after boot keeps it). If the
 mark is still set at the next boot (a hang, panic or power loss), GRUB boots **Armbian** instead and keeps it as the
-default until you run `scripts/install.sh default` again. `scripts/install.sh undefault` makes Armbian the default
-for good. GRUB changes are generated into a temp file and checked (`grub-script-check`, Armbian is still entry 0)
-before they're installed, and `grub.cfg`, the kernel, the initrd and the DTB are replaced by rename, never written in
+default until you run `sudo WORK=$HOME/sky1-build scripts/install.sh default` again.
+`sudo scripts/install.sh undefault` makes Armbian the default for good. GRUB changes are generated into a temp file
+and checked (`grub-script-check`, Armbian is still entry 0) before they're installed, and `grub.cfg`, the kernel, the initrd and the DTB are replaced by rename, never written in
 place. If GRUB cannot load the sky1 kernel or initrd at all, the entry itself marks the boot failed and returns to the
 menu, which then boots Armbian.
 
@@ -407,4 +428,7 @@ the `netconsole=` option does nothing on these kernels, because it starts before
 
 ## Device-tree route
 With the Sky1 patches, the GPU is powered through SCMI in ACPI mode, so the `acpi=off` + device-tree route
-documented for the Plus isn't needed. It's still available as a one-time test boot: `install.sh arm dt`.
+documented for the Plus isn't needed. It's still available as a one-time test boot:
+`sudo SERIAL_CAPTURE=on KERNEL_TRACK=7 WORK=$HOME/sky1-build scripts/install.sh arm dt` (`KERNEL_TRACK=6.18` on the 6.18 track).
+It is not usable yet: on release 7.3.8 (tested 2026-12-14) the board logs in and finds the NVMe, but the wired network
+never comes up and the onboard HDA audio (the analog ALC269VC codec) finds no codecs.

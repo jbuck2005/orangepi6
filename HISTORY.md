@@ -600,7 +600,7 @@ Change:
   package (with the warning), stages 7.3.5 and makes it the default; installing the 6.18 package switches back the
   same way. Armbian stayed entry 0 throughout, `/lib/modules` ends with only Armbian's and 6.18.64-sky1, `dpkg --audit`
   is clean, and after a warm reboot `orangepi6-check` passes. dpkg runs the installed package's own prerm, so the
-  board's first (same-version) package had to be reinstalled first. Versioning (James): every package version ends in the
+  board's first (same-version) package had to be reinstalled first. Versioning (my decision): every package version ends in the
   release tag plus a Debian revision, `6.18.64-2026.11.22.1-1`; a rebuild of the same tag with changed packaging takes
   `DEB_REVISION=2`, 3, ... and upgrades over the earlier build.
 - Retest with the revision: over the first test package, `apt install` of the `-1` 6.18 and NPU packages upgrades
@@ -962,7 +962,7 @@ not compared):
 
 ## 2026-11-29: the rest of CIX's fixes (both tracks)
 
-James asked for every remaining CIX patch, since the board may not always run headless. New 7.3 `0070`-`0090` and
+I wanted every remaining CIX patch carried, since the board may not always run headless. New 7.3 `0070`-`0090` and
 6.18.64 `post/0023`-`0044`, all from cixtech/cix-linux-main `3d5f823`. Each patch names its CIX source, and hand
 ports say what changed.
 - Suspend/resume: SMMU suspend/resume and IRQ re-arm on resume (0037, 0070), PWM, DMA-350 (DP audio after resume),
@@ -1014,7 +1014,7 @@ ports say what changed.
 
 ## 2026-11-29: CIX's display update ported to the 6.18 track
 
-James wants display covered too, so CIX's two remaining display patches were checked against Sky1's display stack.
+I want display covered too, so CIX's two remaining display patches were checked against Sky1's display stack.
 - 00101 + 1007 (CIX's 26Q2 linlon-dp/trilin-dptx update, about 30 vendor fixes): ported by hand as 6.18.64
   `post/0045`. 164 of 193 hunks applied exactly or were already there; the other 29 were rewritten against Sky1's code. The port keeps
   Sky1's own choices: no render node on the DPU, fbdev always on, the DP-to-HDMI bridge power GPIO across
@@ -1331,7 +1331,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 ## 2026-11-29: STATUS: review fixes from armbian/build #11597
 
 - STATUS's upstream section notes the PR #78 review fixes (on main, build-tested, not yet board-tested) and that the
-  Armbian push waits on James; open item added for their boot test.
+  Armbian push waits on me; open item added for their boot test.
 
 ## 2026-11-29: NVMe fix v2 finding; SPI flash recovery note
 
@@ -1502,7 +1502,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 ## 2026-11-30: upstream SIS_UTIL fix
 
 - Chen Yu's final scheduler fix for the SIS_UTIL regression (small LLCs scanned as if they had 32 CPUs; Fixes
-  61ea17a63719) carries James's Reported-by and Tested-by and reviews from Vincent Guittot and Christian Loehle,
+  61ea17a63719) carries my Reported-by and Tested-by and reviews from Vincent Guittot and Christian Loehle,
   and fixes the regression on the Orange Pi 6 and Radxa O6. It replaces my stop-gap on the 7.3 track (below); 6.18
   doesn't need it. STATUS updated.
 
@@ -1616,7 +1616,7 @@ patches, applied after the CIX ones so those stay identical to cixtech/cix-linux
 - He also found the limiter appears disabled in Radxa 1.3.3 (PMCF at 0x404000, layout shifted about 0x24; the slot
   matching my enable mask is `ff ff ff ff`). His objection to the VR retry is withdrawn, so both the VR retry and the
   limiter remain candidate fixes in 20261118; the A-B-A run on 20261019 is the next test (needs a 1.8 V programmer).
-- James replied on cixtech/bios#7 (https://github.com/cixtech/bios/issues/7#issuecomment-7309734333): agreed it is a
+- I replied on cixtech/bios#7 (https://github.com/cixtech/bios/issues/7#issuecomment-7309734333): agreed it is a
   different fault; the A-B-A run on 20261019 waits for a 1.8 V programmer.
 - `bench/FIRMWARE-20261118-DIFF.md`, `bench/CRASH-ANALYSIS.md` and STATUS corrected.
 
@@ -1828,7 +1828,7 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 
 ## 2026-12-02: NPU access stays limited to the render group (decision and documentation)
 
-- Decision (James, 2026-12-02): keep `/dev/aipu` at `root:render 0660` (udev rule `60-sky1-npu.rules`, from the
+- Decision (mine, 2026-12-02): keep `/dev/aipu` at `root:render 0660` (udev rule `60-sky1-npu.rules`, from the
   audit work) rather than reopening it to every account. Reason: the NPU driver's ioctls are not memory-safe, so with
   the old `0666` node any local account could crash or compromise the kernel through it.
 - `docs/npu.md` now explains why, what it means (only `render` members and root can use the NPU) and the possible
@@ -1889,7 +1889,7 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
   a programmer clip does not fit its leads and desoldering it is not an option, so a bad flash could not be
   recovered. Which 20261118 change fixes the full-load crash (VR retry or limiter) is left to CIX on cixtech/bios#7.
 - Hands-on board tests (suspend/resume, a real DP monitor or dock, HDMI audio, USB-C data, a watchdog reset) wait
-  until James is at the board.
+  until I'm at the board.
 - STATUS, the open items, README's roadmap line and the firmware docs updated to match.
 
 ## 2026-12-02: v2 of the NVMe and AER fixes upstream
@@ -1917,7 +1917,7 @@ v6.18.66 trees and the touched directories compile with no new warnings. **None 
 
 - armbian/build#11652 opened: it updates the `cix-7.3` (edge) copies of 4016 (AER storm guard) and 4022 (NVMe
   hand-off) to v2.
-- Decisions (James): signed release checksums are a later objective; the CIX thermal patches and the built-in
+- Decisions (mine): signed release checksums are a later objective; the CIX thermal patches and the built-in
   display support on 7.3 stay; a low-risk kernel hardening subset is approved for both tracks once a benchmark shows
   its cost; `grub2/update_nvram=false` plus `efi=noruntime` on Armbian's own boot entries is approved and being
   applied on the board.
@@ -2232,7 +2232,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   `bench/harden-ab.sh` (on that branch). Result: 3.5% slower overall (geometric mean), over the 3% limit. TCP sockets
   over loopback were 7% slower and the NPU 18% slower (its baseline runs were noisy, so that number is soft). Most
   other tests were 0-5% slower.
-- Plan (James): record the cost, then a few more short runs to see how much of it is run-to-run variability. The
+- Plan (mine): record the cost, then a few more short runs to see how much of it is run-to-run variability. The
   6.18 results are still to come. Nothing is merged. STATUS has a new "Kernel hardening cost" section.
 
 ## 2026-12-03: armbian/build#11672 and #11673 approved
@@ -2586,7 +2586,7 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
   running; `start` also restores the offset. Before, resume only re-enabled it and trusted WOR. Builds clean (clang,
   W=1) on both release source trees. The 6.18 track is frozen as of 2026-12-07, so its copy of the fix is kept
   outside the build in `patches/6.18-untested/` (compile-checked, never applied by the build). Details in docs/nvme-warm-reboot.md.
-- Board test (2026-12-07, Ottawa time): on the release 7.3.7 kernel one suspend and a reboot reproduced it (Unsafe
+- Board test (2026-12-07): on the release 7.3.7 kernel one suspend and a reboot reproduced it (Unsafe
   Shutdowns 621 after the resume, 622 after the reboot; the serial log resets 0.1 s into the shutdown with no NVMe
   "shutdown complete"). The 7.3.7 test kernel with `0143` passed: after every resume it logged "resume: firmware left
   WCS 0x0 WOR 0x0 (Linux left 0x0, 0x12a05f200), restoring", so the firmware zeroes the offset over sleep (with WOR 0,
@@ -2597,9 +2597,9 @@ to a running kernel with the v2026.12.02 release (`setup.sh --prebuilt`). Doc ch
 
 ## 2026-12-07: 6.18 track frozen at 6.18.66
 
-- James froze the 6.18 track: no further updates, releases keep 6.18.66, and new kernel fixes go to kernel 7 only.
+- I froze the 6.18 track: no further updates, releases keep 6.18.66, and new kernel fixes go to kernel 7 only.
   Armbian is expected to drop its 6.18 kernel at the end of the year.
-- New `patches/6.18-untested/` (James: offer untested ports): 6.18.66 ports of kernel 7 fixes made after the freeze,
+- New `patches/6.18-untested/` (my decision: offer untested ports): 6.18.66 ports of kernel 7 fixes made after the freeze,
   compile-checked only, not board-tested, use at your own risk. No script applies it; `tests/test-untested-patches.sh`
   checks that. First patch: the watchdog resume fix (7.3 `0143`); its README also lists the 6.18.67 stable bump as
   not carried. README and STATUS link the folder.
@@ -2801,7 +2801,7 @@ track stays at 6.18.66, since it is frozen (entry above).
 - The patch is based on mainline 7.4-rc6, checkpatch-clean and builds with `W=1` on arm64 with clang and gcc.
 - Branch `test/sbsa-gwdt-mainline-resume` swaps 7.3 `0143` for the mainline form, so the board can test the exact code
   before it is sent.
-- Board test PASSED (7.3.8 test kernel, 10:04-10:32 AM Ottawa): three cycles of two `rtcwake` deep suspends and a warm
+- Board test PASSED (7.3.8 test kernel, 10:04-10:32 AM local time): three cycles of two `rtcwake` deep suspends and a warm
   reboot, plus a control reboot. Every reboot completed its shutdown ("nvme0: shutdown complete in 41-52 ms",
   "Restarting system"); Unsafe Shutdowns stayed at 632; no WARN or Oops. The mainline form can replace `0143`.
 - Left alone on purpose: `patches/6.18-untested/` keeps the larger form (6.18 is frozen, and that form is what
@@ -2810,13 +2810,13 @@ track stays at 6.18.66, since it is frozen (entry above).
 
 ## 2026-12-08: `sbsa_gwdt` resume fix sent to mainline Linux
 
-- James Buck sent the watchdog resume fix (the mainline form of 7.3 `0143`: write WOR again at resume) at 17:59 UTC
+- I sent the watchdog resume fix (the mainline form of 7.3 `0143`: write WOR again at resume) at 17:59 UTC
   to Wim Van Sebroeck and Guenter Roeck, with linux-watchdog and stable on Cc:
   https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com. STATUS upstream list updated.
 
 ## 2026-12-08: SCMI sensors series sent to mainline Linux
 
-- James Buck sent the SCMI sensors series (2 patches and a cover letter, `Fixes: 72804d1631b3`, Cc stable) at
+- I sent the SCMI sensors series (2 patches and a cover letter, `Fixes: 72804d1631b3`, Cc stable) at
   20:23 UTC: https://lore.kernel.org/r/20261208-scmi-cfg-v1-0-05705bc92b5b@gmail.com. It is the upstream form of
   my 7.3 `0047` (the Sky1 firmware rejects the sensor-config call, and the driver then drops every sensor and its
   thermal zone). STATUS upstream list updated.
@@ -2828,7 +2828,7 @@ track stays at 6.18.66, since it is frozen (entry above).
 - Guenter Roeck applied the `sbsa_gwdt` WOR-on-resume patch (21:31 UTC) and both patches of the SCMI sensors series
   (1/2 `firmware: arm_scmi` at 21:34, 2/2 hwmon at 21:35 UTC, per patchwork). He dropped 1/2 the next day (below).
 - Chen Yu's "sched/fair: Expand SIS_UTIL scan depth for small LLC system" (the fix for my 2026-11-24 regression
-  report, with James Buck's Reported-by and Tested-by) is in tip `sched/urgent` as `c8d7d8951baa` since 2026-12-07;
+  report, with my Reported-by and Tested-by) is in tip `sched/urgent` as `c8d7d8951baa` since 2026-12-07;
   not yet in Linus's tree. 7.3 `0055` is the same patch.
 - STATUS and the open items updated.
 
@@ -2853,10 +2853,15 @@ track stays at 6.18.66, since it is frozen (entry above).
 
 ## 2026-12-09: SCMI sensors patch 1/2 dropped from hwmon; v2 sent to the SCMI tree
 
-- Guenter Roeck dropped patch 1/2 (`firmware: arm_scmi`) at 14:58 UTC: it belongs in the SCMI firmware tree. James
-  Buck sent v2 of 1/2 at 13:50 UTC (https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com);
+- Guenter Roeck dropped patch 1/2 (`firmware: arm_scmi`) at 14:58 UTC: it belongs in the SCMI firmware tree. I sent
+  v2 of 1/2 at 13:50 UTC (https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com);
   it has Cristian Marussi's Reviewed-by and waits for Sudeep Holla. 2/2 (hwmon), applied 2026-12-08 and reviewed
   by Cristian Marussi on 2026-12-09, stays queued in hwmon but has no effect until 1/2 lands.
+- Before sending, v2 of 1/2 passed a board test of the exact code (branch `test/scmi-sensors-v2`, 7.3.8 test
+  kernel with 7.3 `0047` swapped for v2 1/2 plus 2/2, 7:31 AM local time): "Sensor Version 1.0", no "Error enabling
+  sensor", all 20 scmi inputs and 13 thermal zones kept, readings the same as the release kernel, no WARN or Oops.
+  v1 had been prepared the same way on branch `test/scmi-sensors-mainline` (2026-12-08). Both test branches are
+  deleted; the patches are on lore.
 - STATUS and the open item updated. The watchdog fix (applied by Guenter Roeck) and the scheduler fix (tip
   `sched/urgent`) are unchanged.
 
@@ -3139,7 +3144,7 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - 6.18.66 is carried, not board-tested for this release: the same kernel as v2026.12.08, rebuilt for the tag. Its
   package got a first boot, 2 deep suspends and 2 warm reboots before the test was stopped on purpose; as known, the
   reboot after a resume added 1 unsafe shutdown (633 to 634) and HDMI hot-plug detect read 0 after each resume.
-- Published 2026-12-11 00:23 UTC (2026-12-10 7:23 PM Ottawa); `scripts/verify-release.sh --download v2026.12.11` VERIFIED. `kernel.conf` makes it the
+- Published 2026-12-11 00:23 UTC; `scripts/verify-release.sh --download v2026.12.11` VERIFIED. `kernel.conf` makes it the
   `--prebuilt` default for both tracks; README, INSTALL, STATUS, docs/packages.md and docs/npu.md updated.
 
 ## 2026-12-08: kernel 7.4-rc6 port rebased on main; mainline form of the watchdog fix
@@ -3235,16 +3240,583 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   carried fixes touch build with clang `LLVM=1 W=1` (Sky1 next config + the track's KCONFIG_EXTRA, RX8900 on):
   no warning in `rtc-rx8900.c`, nothing new elsewhere. Board test pending, with the next rc6 board test.
 
+## 2026-12-11: six fixes from a log and clang review of v2026.12.11 (7.3 `0155`-`0160`)
+
+- Read the logs of the v2026.12.11 release test and built the CIX driver folders of the 7.3.8 release source with
+  clang (`LLVM=1 W=1`) and the release `.config`. My kernel sets `CONFIG_INIT_STACK_ALL_ZERO`, which hides unset
+  values at run time, so the build warnings found three of these.
+- `0155`: `pci-sky1` printed the kernel addresses of its mapped registers with `%px` at info level (9 lines a boot,
+  readable by any user while `dmesg_restrict` is 0). They are now debug lines that print the resource, not the
+  address.
+- `0156`: every resume logged 3 "spurious AER irq (aer_nf)" warnings (release 7.3.8, v2026.12.11). The IRQ core replays
+  the edge latched while device interrupts were off, and the AER status is clear by then. The first such interrupt
+  per line within 1 s of resume is now a debug line; a later one still warns.
+- `0157`: the linlon-dp plane check called `drm_dbg_atomic(kcrtc->base.dev, ...)` before `kcrtc` was set, when a
+  DRM master put a plane on a disabled CRTC. With `CONFIG_DRM_USE_DYNAMIC_DEBUG` off the argument is evaluated, so
+  this is a NULL pointer oops. It came with the Sky1-Linux forward port (my `0012`); CIX's own driver uses
+  `DRM_DEBUG_ATOMIC` and is not affected. Not on 6.18 (that series uses the CIX form).
+- `0158`: `pci-sky1` used unset values on three error paths: the bridge init return when the firmware gives no
+  bus range, the PHY status read for an unknown register, and the debugfs link speed name.
+- `0159`: the CIX ASoC card left the MCLK divider unset for a sample rate it has no setting for; it now refuses that
+  rate.
+- `0160`: one of 10 suspends in the board test of `0155`-`0159` was cut short by "rtc-rx8900 ... detected rtc wakeup
+  event", the case `0149` was meant to stop. Most likely (from the code; the log can't show it), the RTC core's
+  alarm work called the driver's set_alarm during suspend, and that turned the 1 Hz update interrupt back on after
+  `0149` had turned it off. `0149` alone had passed 90 of 90, so it is rare. The driver now keeps it off from
+  suspend to resume, clears a latched update flag, and waits for its interrupt and work to finish before the wake-up
+  is armed.
+- 6.18 ports of `0155`, `0156`, `0158`, `0159` and `0160` are in `patches/6.18-untested/` (compile-checked only; the
+  `0160` port applies after the `0149` port there).
+- Board test of `0155`-`0159` (2026-12-11, 12:16-12:34 UTC, test kernel on 7.3.8): no `vaddr` lines, no spurious AER
+  lines, HDMI back after 9 of 9 completed suspends, NVMe Unsafe Shutdowns flat at 634, USB, Ethernet, PCIe, GPU and
+  NPU as before; 1 of 10 suspends cut short by the RTC (this led to `0160`).
+- Board soak of `0155`-`0160` (2026-12-11, 13:40-17:18 UTC, main `295b36e` plus `0155`-`0160` on 7.3.8): **200 of
+  200** `rtcwake` deep suspends (`suspend_stats`: 200 successes, 0 failures), no "detected rtc wakeup event", no
+  spurious AER lines, HDMI good at all 20 checks, NVMe Unsafe Shutdowns flat at 634, and an RTC alarm set after the
+  soak fired on time.
+- Seen in the soak, not explained yet: the rx8900 interrupt ran at about 2 per second while an alarm was pending,
+  and 3 of about 35 journaled resumes logged a DP link-status "clock_recovery_ok[NO]" line (HDMI came back each time).
+- Not changed: the GPU devfreq warning "Couldn't update frequency transition information" once a boot. Under SCMI
+  performance control the GPU clock reads 900 MHz, which is not one of its OPPs (72 to 1000 MHz).
+
+## 2026-12-11: Armbian display PR approved; 7.4-rc6 port passed with the display fixes
+
+- armbian/build PR 11810 (the display-after-resume fix, `cix-7.3` 4036-4039) was approved by EvilOlaf.
+  cixtech/cix-linux-main PR 115 is still open.
+- Branch `kernel/7.4-rc-explore`: `1ad3e6b` (7.4-rc6 with 7.3 `0150`-`0154` carried as `0151`-`0155`) passed its
+  board test, 3 of 3 `rtcwake` deep suspends with HDMI back after each. The branch is now at `27cbb06`, which also
+  carries 7.3 `0160` as rc6 `0156`.
+
+## 2026-12-11: RX8900 follow-up and linlon-dp check posted upstream
+
+- 7.3 `0160` (RX8900: keep the update interrupt off for the whole suspend) added to cixtech/cix-linux-main PR 114 as
+  `patches-7.3/4046`. The Armbian copy for PR 11793 waits for its edge board test.
+- 7.3 `0157` (linlon-dp plane check NULL pointer) posted as Sky1-Linux/linux-sky1 PR 51 (`patches-next` 0047).
+- Branch `kernel/7.4-rc-explore` is at `ea2d916` (one docs commit after `27cbb06`).
+- STATUS (post-release item and upstream list) and the open items updated.
+
+## 2026-12-11: four small fixes from a review of the other CIX drivers (7.3 `0171`-`0174`)
+
+From a clang `LLVM=1 W=1` build and a read of the CIX drivers my earlier sweeps did not cover:
+
+- `0171`: the USB3 PHY probe tested the apb clock twice instead of the ref clock, so a failed ref clock lookup
+  went on to `phy_init()` with an error pointer.
+- `0172`: the PDC interrupt controller's probe called `__init` code (a late probe or a sysfs rebind jumps into
+  freed memory); bind attributes are now suppressed, and the ioremap check and error path are corrected.
+- `0173`: operator precedence in the Sky1 watchdog restart (`!wcs_val & ENABLE`); no CIXH1005 on this board, latent.
+- `0174`: every Type-C role change looked the four USB controller clocks up again with `devm_clk_get()` and never
+  released them.
+- 6.18 ports in `patches/6.18-untested/` (compile-checked only).
+- Checks: clang W=1 on 7.3.8 and 6.18.66, no new warnings. Board test 2026-12-11: I booted a 7.3.8 test kernel
+  carrying these four on my Orange Pi 6; 10 of 10 `rtcwake` deep suspends, USB and HDMI the same as at boot after
+  each, and the board went back to the release kernel.
+
+## 2026-12-11: GPU frequency reporting and a DP teardown race (7.3 `0161`, `0162`)
+
+- Three leads left over from the v2026.12.11 review, worked from the code and the saved logs while the board ran a
+  soak, then board-tested.
+- `0161`: under SCMI perf (the GPU's DVFS on Sky1) panthor reported the core clock rate as the GPU frequency: 900
+  MHz at all times, not one of the six OPPs (72-1000 MHz). After each devfreq monitor resume this logged
+  "Couldn't update frequency transition information" (once a boot on 7.3.x) and lost the time in state; the
+  `simple_ondemand` governor scaled from 900 MHz instead of the OPP in use, so it went to 1000 MHz at 40-45% busy;
+  `cur_freq` and the fdinfo `drm-curfreq` (gpu_top) showed 900 MHz. It now reports the OPP last set, and a skipped
+  set reports the OPP still in use. Platforms without SCMI perf are unchanged.
+- `0162`: "clock_recovery_ok[NO], chanel_eq_ok[NO]" in 3 of the 35 deep suspends the 0160 soak log covers (and at
+  one reboot) comes from the suspend side, not the resume: the HPD IRQ work checked (and retrained) the DP link
+  between stream off and core off, after the bridge saw the video stop. The check is now skipped while no stream
+  is on; the next enable trains the link anyway. HDMI came back after every resume before and after.
+- RX8900 interrupt at about 2 a second while an alarm is pending (0160 soak): no patch. The CIX driver turns the 1
+  Hz update interrupt on with every armed alarm, because the chip's alarm only has minute resolution, and the RTC
+  core then re-arms the alarm on each tick. The second interrupt each second is most likely the level-low line
+  still asserted when the work re-enables the IRQ, so the work finds nothing to do. It costs a few I2C transfers a
+  second while awake with an alarm pending, and `0149`/`0160` keep it off during a suspend.
+- 6.18.66 ports in `patches/6.18-untested/` (compile-checked only): the governor part of `0161` (6.18 has no
+  `get_cur_freq()`, so no warning there) and `0162` unchanged.
+- Checks: both patches apply on the v2026.12.11 7.3.8 source and build with clang `LLVM=1 W=1` and the release
+  `.config` with no new warning; same for the 6.18.66 ports.
+- Board test 2026-12-11: I booted a 7.3.8 test kernel with both on my Orange Pi 6. The GPU clock now reads 72 MHz
+  idle and 1000 MHz under load (release: 900 MHz at all times); glmark2 4312 against 4333 on release. 20 of 20
+  `rtcwake` deep suspends worked, 2 of them with the GPU busy, and the DP link error did not appear once. The
+  board went back to the release kernel.
+- Armbian: the `0160` follow-up (`cix-7.3/4040`) passed an Armbian edge build on my board (150 of 150 `rtcwake`
+  deep suspends, no aborts) and is posted as armbian/build PR 11824, to merge after PR 11793.
+
+## 2026-12-11: SECURITY.md and a coordinated disclosure notice
+
+- I reported security problems in CIX vendor kernel code this repo carries privately to CIX, and CVE IDs have
+  been requested; the fixes stay out of this repo until the window ends (mid-January 2027) or CIX ships its own.
+  The new `SECURITY.md` says so, without details, and says how to report a security problem privately; README
+  links it.
+
+## 2026-12-12: README says how this project is built
+
+- New README section "How this project is built", right after the introduction: I build this project with heavy use
+  of an AI assistant, I direct and verify the work on my own board, and every commit is mine to answer for.
+
+## 2026-12-12: README build section made exact
+
+- "How this project is built" now says every kernel 7 patch is tested on my board and the 6.18 ports are marked
+  untested (they are compile-checked only), instead of "every patch is tested".
+
+## 2026-12-12: a tally of my fixes sent upstream
+
+- [docs/UPSTREAM-CONTRIBUTIONS.md](docs/UPSTREAM-CONTRIBUTIONS.md) lists every fix I wrote that went to Armbian, CIX,
+  mainline Linux and Sky1-Linux, with a link and a status for each: 13 Armbian PRs merged (28 of my patch files ship
+  in `armbian/build`), 3 Armbian PRs open, 8 CIX PRs and 3 issues open, 2 patches applied in mainline, 4 Sky1-Linux
+  PRs open. It also lists my repo patches that are not sent upstream (yet).
+
+## 2026-12-12: no end date in the disclosure notice
+
+- `SECURITY.md` no longer gives an end date: the fixes stay private until CIX ships its own or the coordinated
+  disclosure window ends. The open item says the same.
+
+## 2026-12-12: Armbian RX8900 PR approved
+
+- armbian/build PR 11793 (the RX8900 suspend-abort patch, 7.3 `0149`) was approved by iav and igorpecovnik and is
+  ready to merge. Its follow-up (7.3 `0160`) is armbian/build PR 11824, to merge after it. STATUS updated.
+
+## 2026-12-11: RX8900: clear only the update flag at suspend (7.3 `0175`)
+
+- Review of the Armbian copy of `0160` (PR 11824, by CodeRabbit): when the suspend drops a latched update flag, it
+  read the flag register and wrote it back without UF. The flags are cleared by writing 0 and kept by writing 1, so
+  an alarm flag set in the few microseconds between the read and the write was cleared too, and that alarm lost.
+  `0175` writes 1 to every bit but UF. The same change goes into the `4046` (CIX PR 114) and `4040` (Armbian PR
+  11824) files.
+- Also checked: an alarm that fired before the suspend started is handled as a normal alarm and the suspend goes on
+  (with no wake-up timer, since the alarm time has passed). That is how the driver behaved before `0149` and `0160`
+  too; `0160` only makes sure such an alarm is delivered before the device is marked suspended. No change.
+- 6.18 port in `patches/6.18-untested/` (after the `0160` port). Checks: clang `LLVM=1 W=1` on 7.3.8 and 6.18.66, no
+  warnings.
+- Board test 2026-12-11: I built release 7.3.8 with `0175` added and ran it on my Orange Pi 6: 100 of 100
+  `rtcwake` deep suspends, none aborted; an RTC alarm fired on time before and after; HDMI connected at all 10
+  checks, no kernel warnings, NVMe unsafe-shutdown count unchanged. The board went back to the release kernel.
+
+## 2026-12-12: patch headers: authorship, sign-offs, diff headers and file modes
+
+Header and mode changes only: the code of every changed patch is the same, byte for byte.
+
+- 7.3 `0044`-`0054` were exported with `From: orangepi6 kernel-7 port`, no address and no `Signed-off-by`, which
+  `git am` refuses. They are my own fixes from the first kernel 7 boots (see 2026-11-19 and 2026-11-21; `0048`
+  restores the effect of a Sky1 LTS patch with my own code, and its message says so), so they now carry my name,
+  address and sign-off, and the subsystem prefixes are back in the subjects (`PCI: sky1:` instead of `PCI sky1`).
+- My sign-off added where it was missing: 7.3 `0056`, `0058`, `0135`; 6.18 `post/0001`-`0004`, `post/0012`,
+  `post/0085`. CIX's RX8900 driver (7.3 `0059`, 6.18 `post/0014`) keeps Jianfeng Liu as its author and gets my
+  sign-off as the one who refreshed it, as the other CIX patches here already have. The Sky1-Linux exports (7.3
+  `0001`-`0043`, the refreshed 6.18 patches) are left as they are.
+- The plain diffs got `diff --git` headers: 7.3 `0058`, `0103`, `0104`; 6.18 `post/0001`, `0002`, `0056`, `0057`.
+- The NPU driver (7.3 `0016`) and the RX8900 driver (7.3 `0059`, 6.18 `post/0014`) created their sources as
+  executable (100755). They are 100644 now, and so is the mode in every later patch on those files (7.3 `0036`,
+  `0043`, `0046`, `0056`, `0094`, `0123`, `0134`, `0148`, `0149`, `0160`; 6.18 `post/0047`, `post/0075` and the two
+  RX8900 ports in `patches/6.18-untested/`): `git apply` keeps a file's mode but warns when a patch's `index` line
+  names another one. On 6.18 the NPU driver comes from the Sky1 series as 100755, so `post/0012` and
+  `post/0084` keep that; the 7.3 VPU, r8125 and display sources from the Sky1 export (`0012`, `0013`, `0015`) are
+  also still 100755.
+- Stale references in patch messages: 7.3 `0104` and 6.18 `post/0057` named "6.18.64 post/0055", and 7.3 `0092`
+  "6.18.64 post/0045" (now "6.18"); "folded into 0052" in 7.3 `0087` and 6.18 `post/0041` means CIX's 0052 (here 7.3
+  `0083`, 6.18 `post/0038`); "folded into 0025" in 7.3 `0062` means CIX's 0025 (here `0063`).
+- 7.3 has no `0145` or `0146`: no patch on main has had those numbers since the v2026.12.08 release (`0147`, PR 198,
+  came right after `0144`), so nothing is missing there.
+- `patches/6.18-untested/README.md`: apply the ports in table order, since a shell glob puts the `0160` port before the
+  `0149` port it needs; and 7.3 `0148` (log levels only) and `0157` (a bug the 6.18 series doesn't have) are not
+  ported, on purpose.
+- Checked without a kernel tree: every hunk is unchanged; old and new forms of each changed patch apply to the same
+  result on a preimage made from its own context lines; and the whole 7.3 series, and 6.18 `post/` plus the two
+  RX8900 ports, applied in order to the files they create, give the same contents, with 100644 now for the NPU and
+  RX8900 sources and no mode warnings from `git apply`.
+- Every patch file goes into the build guard's inputs hash, so a tree made before this change is reported as made
+  from other inputs: `setup.sh` remakes the source and rebuilds it (the kernel is the same). Released assets are not
+  affected.
+
+## 2026-12-12: build scripts check more of what they were told
+
+From a read-only review of the repo (2026-12-11).
+
+- `02-fetch-patch.sh`: a `linux-sky1` clone made for an earlier `SKY1_COMMIT` was never fetched, so a bump of
+  `SKY1_COMMIT` failed with "reference is not a tree". It now fetches when the commit is missing (and once more by
+  the commit itself), and stops with a clear message if the remote does not have it either.
+- `package-release.sh`: the shipped source was compared with the built tree in three files, though the comment
+  said every patched C file. It now compares every file the patch series touches (taken from the patch files of the
+  track: `diff --git` lines, and `---`/`+++` lines of the plain diffs), plus the DTS, its Makefile and `.config`.
+- `lib-patch.sh` (6.18 track): a refreshed patch in `patches/6.18.66/` whose name no longer matches an upstream
+  patch was skipped without a word, so the build went on without it. The build now stops before any patch is
+  applied and names the file; the count of refreshed patches used is checked too. All seven match at the pinned
+  `SKY1_COMMIT` today.
+- `lib-guard.sh`: `NIC_DRIVER` is part of the tree's input hash (only when it is not the default r8169, so existing
+  stamps stay valid), so an r8125 tree is never taken for an r8169 one; `stamp_set` writes beside the stamp, not in
+  `/tmp` (the stamp came out 0600 and moved across filesystems).
+- `setup.sh` preflight checks free space in `$WORK`, where the kernel is built or unpacked, not in `$HOME`.
+- `package-deb.sh`: the template fill quotes both sides of the replacement (an `&` in a value turned into the
+  matched text under bash 5.2's `patsub_replacement`; no value has one today), and `from-release` takes
+  `RELEASE_URL` like `setup.sh --prebuilt`.
+- `02-fetch-patch.sh` and `lib-patch.sh` are kernel inputs (`guard_input_files`), so a tree made before this commit
+  is made again by `setup.sh source` (and a release build needs a fresh source and build anyway).
+- Tests: `test-source-pin.sh` (an old clone is fetched; a refreshed patch without an upstream name stops the
+  build), `test-release.sh` (a changed patched file in the built tree stops `package-release.sh`; `fill` with `&`;
+  `RELEASE_URL`), `test-stamp.sh` (`NIC_DRIVER`, stamp mode), `test-setup.sh` (free space in `$WORK`).
+- Docs: docs/nic-r8125-vs-r8169.md (keep `NIC_DRIVER=r8125` set for the build), docs/packages.md (`RELEASE_URL`).
+- Checks: `tests/run.sh` and shellcheck pass. The release path itself runs at the next release build on my board.
+
+## 2026-12-12: CI checks the package scripts, the board tools and the workflows
+
+From a read-only review of the repo (2026-12-11).
+
+- shellcheck in CI now covers the kernel package's `preinst`, `postinst`, `prerm` and `postrm` and the NPU package's
+  `postinst` (dpkg runs them as root), and `tools/net-resume-watch.sh` and `tools/netconsole-selftest.sh`. The two
+  warnings that came up (`IFACE= LOG=` style empty assignments in `net-resume-watch.sh`) are fixed.
+- A new CI job runs actionlint (release v1.7.7, built from source with Go) on the workflows; both pass today.
+- `tests/test-install.sh`: a newer shellcheck (0.11) reads the bash builtin `set` called just before the test
+  defines its GRUB stand-in `set()` as a call to a function defined later (SC2218); a comment marks it as meant.
+- New `tests/test-npu.sh`: `npu-umd.sh` pins libaipudrv to a full commit and checks it, `package-deb.sh` takes that
+  commit for the package's copyright file, and the NPU package's postinst only prints hints and changes no group.
+- Checks: `tests/run.sh`, the CI shellcheck lines and actionlint pass here (shellcheck 0.11.0).
+
+## 2026-12-12: install commands in the docs run as written
+
+- `install.sh` needs `WORK` for `stage`, `verify`, `arm` and `default`, and `sudo` drops variables set before it,
+  so the variables now go after `sudo` in every command that lacked them: `arm` in README, INSTALL,
+  docs/BOOT-PREFLIGHT.md and docs/KERNEL-7.md (with `SERIAL_CAPTURE=on`, which `arm` needs, and the track named),
+  `default` in README, INSTALL and docs/HARDENING.md, and `stage` in INSTALL. `undefault` and `bootlog` got their
+  `sudo`.
+- The clone in the README quick start and INSTALL goes to `~/orangepi6`, which the step after the reboot changes to.
+- README gave 15 minutes of hands-on time, INSTALL half an hour: README now says half an hour for the firmware and
+  Armbian, then a few minutes for the setup script, as INSTALL does.
+
+## 2026-12-12: STATUS and HISTORY in the first person
+
+- STATUS and HISTORY named me in the third person in places (decisions, patches sent upstream, tests that wait
+  for me at the board). They now say "my decision", "I sent" and "until I'm at the board", as the rest of the docs
+  do. Names in upstream patches and other people's names are unchanged.
+- A city named next to a few times (STATUS, HISTORY, docs/nvme-warm-reboot.md) is gone: UTC times stay as they were,
+  and the two morning times say "local time".
+
+## 2026-12-12: stale pages brought up to 7.3.8
+
+- docs/KERNEL-7.md: titled 7.3.8, with a current status line (7.3.8 since v2026.12.08, latest release v2026.12.11,
+  6.18 frozen at 6.18.66) and the settings table at 6.18.66 / 7.3.8 and v2026.12.11; the 7.3.5 notes are marked as
+  history.
+- CONTRIBUTING.md: both kernel tracks are on `main` (it still named 6.18 on `main` and an experimental kernel 7
+  branch). docs/nic-r8125-vs-r8169.md: kernel 7 uses `r8169` too. docs/kernel7-cpu-scheduling.md: Chen Yu's fix is
+  in tip `sched/urgent` as `c8d7d8951baa`, and the track is on `main`.
+- STATUS: `0161`/`0162` checked off (merged in PR 225, board-tested 2026-12-11), `0171`-`0174` added (PR 224), the
+  display-after-resume fix marked released, the upstream section dated 2026-12-11, the 6.18.64 heading no longer
+  names a deleted branch, and a Security line that points to SECURITY.md.
+- README: the `patches/7.3/` row says which patches are mine, which is Chen Yu's and which are CIX's; the Security
+  section says CVE IDs have been requested, as SECURITY.md does.
+- Open items: the dropped firmware A-B-A item is gone, the two cixtech/bios#10 items are one, and the hardening item
+  keeps only what is still open.
+
+## 2026-12-12: 0175 file mode
+
+- 7.3 `0175` said the RX8900 source is 100755; since the patch header clean-up every patch on that file says
+  100644, so `git apply` gave a mode warning. Only the `index` line changes.
+
+## 2026-12-12: 7.3 `0172` read freed memory on its new error path
+
+- The repo review found that `0172` (merged on main, not in any release) freed `cd` and then returned
+  `PTR_ERR(cd->pdc_base)` when the PDC register mapping fails. It now takes the error code before the free.
+  Only that error path changes; the 6.18 port in `patches/6.18-untested/` gets the same change.
+- The 7.4-rc6 copy of `0172` (not yet on `kernel/7.4-rc-explore`) gets the same change before it lands.
+- Checks: both files apply to the hunks' own context with `git apply --check`.
+- Board test 2026-12-11: I built release 7.3.8 with the corrected `0172` and ran it on my Orange Pi 6: no section
+  mismatch in the build, no PDC errors at boot, no `bind`/`unbind` files for the driver, 10 of 10 `rtcwake` deep
+  suspends with no kernel warnings, and the board went back to the release kernel. The changed line runs only when
+  the register mapping fails, which it does not on this board, so that path is checked by reading the code.
+
+## 2026-12-12: install: the kernel and initrd are staged together
+
+From a read-only review of the repo (2026-12-11).
+
+- `install.sh stage` built the initrd after it had already renamed the new kernel, DTB and `.config` into
+  `/boot/sky1`: a failed `mkinitramfs` (or a failed boot-logger or NIC step before it) left the new kernel with the
+  old initrd under the live "Sky1 (acpi)" default. Now everything the initrd needs is set up first, the initrd is
+  built as `initrd.img.new`, and the kernel, initrd, DTB, `.config` and `kernel.release` are written and flushed as
+  `.new` files and renamed into place one right after the other. Any failure before the renames leaves the old set
+  whole; a power cut inside the renames is the only window left.
+- Kernel package upgrades: dpkg replaced the modules (and dropped the old release's tree when the release changed)
+  before the new postinst staged the new kernel, so a postinst that failed left the default booting the old kernel
+  without modules, and that boot was still confirmed. The prerm now makes Armbian the default for the upgrade (the
+  upgrade stops if it cannot) and leaves a note in `/var/lib/sky1`; the new postinst makes the new kernel the default
+  again once it is staged, also with `SKY1_MAKE_DEFAULT=no` when the replaced kernel was the default, and an aborted
+  upgrade gives the default back to the old kernel. It takes effect from the upgrade after the first package with it
+  (dpkg runs the old version's prerm).
+- `install.sh` checked neither the track nor the tree: sudo drops `KERNEL_TRACK`, so `install.sh stage` took the
+  track remembered in `$WORK`, against `kernel.conf`. `stage` now needs the track named (as `setup.sh` passes it),
+  and `stage`, `verify`, `arm` and `default` only take a tree stamped for that track (`guard_check_tree ... install`,
+  as `setup.sh stage` already did). `arm`, `default` and `verify` still accept the remembered track: they only compare
+  `/boot/sky1` with the tree and change no kernel, so a wrong track fails their checks.
+- Smaller `install.sh` fixes: a bad `HARDENING` stopped only the `$(...)` that built the command line, so the GRUB
+  entry could be written without it (arm and default caught it earlier; now the snippet writers stop too, and the
+  comment says what really happens); a dead `earlycon` branch for dt entries removed; `verify`'s temporary folders
+  (the unpacked initrd) are removed on every failure; a failed re-run of `default` no longer deletes the working
+  `44_sky1_default` snippet (the next `update-grub` would have dropped the Sky1 default); `prune` keeps a module tree
+  that a kernel package owns and says so.
+- Tests: `tests/test-install.sh` covers the boot set (a set with the initrd missing changes nothing), the stage
+  order, the track and tree checks, the snippet writers with a bad `HARDENING`, the snippet kept on a failed
+  `default`, `prune` with a package-owned tree, and the prerm/postinst upgrade, abort and remove paths on stubs (new
+  test hooks `ORANGEPI6_SHARE`, `ORANGEPI6_BOOT`, `ORANGEPI6_GRUBD`, `ORANGEPI6_STATE`, `ORANGEPI6_LIB`).
+- Docs: INSTALL.md (the boot set, the track after sudo), docs/packages.md (upgrades), `install.sh`'s usage lines.
+- `default` now also clears the test entry's `sky1_picked`/`sky1_stage` markers (it prints them first): they
+  describe the test boot that led to it, and `install.sh bootlog` kept showing "Sky1 test (acpi)" after every later
+  default boot.
+- Checks: `tests/run.sh` and shellcheck pass.
+- Board test 2026-12-11: on my Orange Pi 6, a `stage` with the new `install.sh` replaced the boot set in one step (no
+  `.new` files left), `stage` without a named track was refused, an armed one-shot boot of the staged kernel came up,
+  `default` made it the default again, and the release kernel came back byte for byte the same. The test suites
+  passed on the board, apart from two `test-setup.sh` free-space checks that fail only because the board's `/tmp` is
+  an 8 GB tmpfs. Not tried on the board: the upgrade from one kernel package to the next (covered by the stub tests).
+  The marker clearing in `default` came after this run.
+
+## 2026-12-12: STATUS brought up to the merges since v2026.12.11
+
+- STATUS "Fixes after v2026.12.11" now also lists the `0172` correction (PR 242), the `install.sh` staging change
+  (PR 243) and the repo review fixes (PRs 235-240), and spans 2026-12-11 to 2026-12-12.
+- The `0172` entry names its 7.4-rc6 copy only as that, so it isn't taken for a 7.3 patch number.
+
+## 2026-12-12: 0048 credits the idea it came from
+
+- 7.3 `0048` (skip repeated CPPC requests) is my own code, but the idea is Entrpi's Sky1 6.18 patch "cpufreq: cppc:
+  Skip redundant frequency updates". I compared the two: `0048` also checks min and max perf and clears the stored
+  level after a failed write, and copies no line. Its message now names Entrpi. The kernel code is unchanged.
+
+## 2026-12-12: docs credit Entrpi for 0048 too
+
+- docs/UPSTREAM-CONTRIBUTIONS.md and docs/KERNEL-7.md now say that 7.3 `0048` (CPPC request skipping) is based on
+  Entrpi's Sky1 patch "cpufreq: cppc: Skip redundant frequency updates", as its commit message does since PR 245.
+
+## 2026-12-12: five CIX driver fixes posted upstream
+
+- Posted 13:22 UTC as cixtech/cix-linux-main PR 118 (`patches-7.3/4047`-`4051`) and armbian/build PR 11830
+  (`cix-7.3/4041`-`4045`). Each carries 7.3 `0162` (no DP link check with no stream on), `0171` (USB3 PHY reference
+  clock check), `0172` (PDC probe, the corrected form from PR 242), `0174` (Type-C role change clock lookups) and
+  `0159` (unsupported audio sample rate). `0173` (watchdog restart) is not sent: it belongs with Sky1-Linux.
+- Branch `kernel/7.4-rc-explore` refreshed to `c63f20a` (162 patches).
+- docs/UPSTREAM-CONTRIBUTIONS.md updated: both PRs listed, the drafted items removed, the counts and the "not sent"
+  table brought up to date.
+
+## 2026-12-12: teardown and resume fixes in the CIX drivers (7.3 `0176`-`0180`)
+
+Left over from the 2026-12-11 review of the other CIX drivers; each one checked again on the 7.3.8 release source with
+`0155`-`0175` on top:
+
+- `0176` (cdnsp-plat, USB controller CIXH2031): under ACPI the controller now waits (`-EPROBE_DEFER`) for its
+  CIXH2030 wrapper and for its USB3 PHY provider to be bound. Before, it copied platform data the wrapper had not
+  written yet and silently ran without the USB3 PHY. My board's DSDT links each controller to its wrapper and the
+  wrapper waits for the PHY, so this is latent here. A failed USB3 lookup also undoes the USB2 `phy_init()` now.
+- `0177` (DSP remoteproc): `remove()` disabled runtime PM before `rproc_del()`, so with the DSP running its runtime
+  suspend never ran. The mailbox channels stayed bound to a client that `rproc_free()` then freed, and the clocks
+  stayed on. Runtime PM is now disabled after `rproc_del()`. The DSP is off unless started by hand.
+- `0178` (HDA): after a probe that fails once `azx_init_chip()` has run, runtime suspend gated the clocks with the
+  chip still started, and unbind or `rmmod` then stopped it with its clocks gated. Runtime suspend now also stops
+  the chip when `chip_init` is set.
+- `0179` (PWM, CIXH2011): resume now programs the cached state of a requested PWM back. Nothing restored the
+  registers, and the PWM core skips a request equal to its cached state. sysfs and consumers that switch the PWM off
+  for suspend were not affected; on my board the only consumer is the firmware's pwm-backlight node, which does,
+  so this is latent here. The block does lose its registers: on release 7.3.8 with the PWM off, TCTL read 0x3
+  before a deep suspend and 0x0 after it.
+- `0180` (linlon-dp display controller): under ACPI the pipeline pixel clock came from `devm_clk_get()` and was
+  also put by hand in `linlondp_pipeline_destroy()`, so any teardown of the display controller put it twice and
+  oopsed in `__clk_put()`. My board hit it on 2026-12-12 when a test step unbound the firmware's backlight device,
+  which took the eDP panel, a DP component and then the display controller down through device links. The ACPI
+  clock now comes from `clk_get()`, as the DT one does from `of_clk_get_by_name()`.
+- Checks: each patch applies exactly; clang `LLVM=1 W=1` on the five objects, no new warnings.
+- Board test 2026-12-12: I built release 7.3.8 with `0176`-`0180` added and ran it on my Orange Pi 6. All 10 USB
+  controllers bound with nothing deferred and the same 15 USB devices as on release; the backlight PWM came back
+  on (TCTL 0x24003) after a deep suspend; HDA playback worked before and after the suspends; 10 of 10 `rtcwake`
+  deep suspends with USB, network and HDMI as at boot; no warning or oops; then the board went back to the release
+  kernel. Not exercised on the board: `0176`'s defer path (needs firmware without the device link), `0177` (no
+  DSP firmware installed), `0178`'s failed-probe path, `0179`'s own path (no consumer here holds the PWM on across
+  suspend) and the `0180` teardown on the fixed kernel.
+- docs/UPSTREAM-CONTRIBUTIONS.md: `0176`-`0180` added to "not sent" and the count of my 7.3 patches brought to 95.
+
+## 2026-12-12: stage builds the initrd with the boot logger again
+
+- Found on the board: on main, `install.sh stage` stopped with "initrd lacks the boot logger" when it staged a kernel
+  whose release differs from the one in `/boot/sky1` (or `/boot/sky1-test`). The release-tag `install.sh` staged the
+  same kernel fine.
+- Cause: since PR 243, stage writes `kernel.release` with the rest of the boot set, after `mkinitramfs`. The
+  initramfs hook (`initramfs/hook-sky1-bootlog`) adds the boot logger, its config, its busybox and the NVMe probe retry
+  only for the kernel that `kernel.release` names, so at build time it still saw the old release and added nothing.
+  The check in `verify` caught it, but only after the new set had been renamed into place.
+- Fix: stage writes `kernel.release.new` before it builds the initrd (it is still renamed with the rest of the set,
+  and dropped on a failure), and the hook also accepts the release in `kernel.release.new`. Armbian's own initrd
+  builds still get nothing from it.
+- Not a docs gap: stage installs the logger, its config and the hook itself; an existing user needs no extra step.
+- Tests: `tests/test-bootlog.sh` runs the hook (a copy with a stand-in `copy_exec`) for the release kernel, a foreign
+  kernel, a kernel being staged and a test kernel being staged (the old hook fails two of the four);
+  `tests/test-install.sh` checks that stage writes `kernel.release.new` before `mkinitramfs`.
+
+## 2026-12-12: stage checks the new initrd before it replaces the old one
+
+- Follow-up to the entry above: the refused stage on the board left `/boot/sky1` as it was, but only because the
+  check in `verify` died; it ran on `initrd.img` after the new set had been renamed into place, so a bad initrd could
+  still have reached the default entry.
+- `install.sh`: the initrd checks from `verify` (modules for the kernel, the boot logger, its config and busybox, the
+  NVMe probe retry, the init-top/init-bottom wiring, the logger's self-test) are now one function, `check_initrd`.
+  stage runs it on `initrd.img.new` after `mkinitramfs` and before `boot_set_commit`; a failed check drops the new set
+  and leaves the old kernel and initrd in place. `verify` still runs it on the installed initrd, so a stage now
+  checks the initrd twice (one more unpack, a few seconds).
+- Tests: `tests/test-install.sh` checks that stage runs the check before the commit and drops the set on a failure,
+  that `verify` still checks the installed initrd, and that `check_initrd` refuses an empty initrd and one without
+  the boot logger.
+
+## 2026-12-12: hardware watchdog reset tested
+
+- On release 7.3.8 at 20:00 UTC: with the SBSA watchdog's 10 s timeout, I stopped feeding it and the board reset by
+  itself in about 9 s, then was back on 7.3.8 31 s later. NVMe Unsafe Shutdowns went up by 1, as expected for a
+  reset, with 0 media errors.
+- After the reboot the watchdog's boot status has no reset-cause flag (`WDIOF_CARDRESET` is 0), so Linux cannot tell
+  that the last reset came from the watchdog.
+- USB-C data is not tested and is no longer on the to-do list (I have no USB-C storage device); it is removed from
+  the open items. README "What works" and STATUS updated.
+
+## 2026-12-12: more fixes posted to Sky1-Linux, CIX and Armbian
+
+- Posted about 20:46 UTC:
+  - Sky1-Linux/linux-sky1 PR 52 (`0161`, GPU devfreq reports the OPP in use), PR 53 (`0162`, no DP link check with no
+    stream on), PR 54 (`0155`, no kernel addresses in the `pci-sky1` log), PR 55 (`0158`, no unset values on
+    `pci-sky1` error paths) and PR 56 (`0173`, watchdog restart enable-bit test); PR 47 updated to v3 with `0156` (no
+    spurious AER warnings at resume). PRs 52-56 use Sky1 LTS patch files 0155-0159.
+  - cixtech/cix-linux-main PR 119: `0158` as 4052.
+  - armbian/build PR 11836 (`0158` as edge 4046) and PR 11837 (the RX8900 suspend fix on `cix-6.18` current, as
+    2016 and 2017).
+- docs/UPSTREAM-CONTRIBUTIONS.md: the new PRs listed, the counts updated, and `0155`, `0156`, `0158`, `0161` and
+  `0173` taken off the "not sent" list (now "not sent upstream", since some went only to Sky1-Linux). STATUS and the
+  open items updated.
+
+## 2026-12-12: RX8900 review follow-up pushed upstream
+
+- 7.3 `0175` (the suspend clears only the RTC update flag) was pushed to cixtech/cix-linux-main PR 114 (head
+  `537b6b82`) and armbian/build PR 11824 (head `23e7b622`). docs/UPSTREAM-CONTRIBUTIONS.md lists it on both rows and
+  drops its "also in flight" line; STATUS and the open items updated.
+
+## 2026-12-12: three Armbian PRs merged
+
+- igorpecovnik merged armbian/build PR 11830 at 20:48 UTC (the five small CIX driver fixes, `cix-7.3` 4041-4045 =
+  7.3 `0162`, `0171`, `0172`, `0174`, `0159`), PR 11810 at 20:51 UTC (display after resume, 4036-4039) and PR 11793
+  at 21:03 UTC (RX8900 suspend abort, 4035).
+- docs/UPSTREAM-CONTRIBUTIONS.md: the three moved to "Merged" (16 PRs, 38 patch files: 27 edge, 11 current); 3
+  Armbian PRs left in review. STATUS and the open items updated; the CIX copies (PR 114, PR 115, PR 118) are still
+  open.
+
+## 2026-12-12: RX8900 suspend with the wake alarm already due (7.3 `0181`)
+
+- From CodeRabbit's review of armbian/build PR 11837: the RTC core expires an alarm with seconds only on the 1 Hz
+  update tick after it is due, and the suspend turns that interrupt off and clears a latched update flag. An alarm
+  that came due just before the suspend could lose its tick; the suspend then saw the time past the alarm, armed no
+  wake-up, and the board slept through the wake time.
+- 7.3 `0181`: after the interrupt thread, the work and the RTC core's irqwork are flushed, the suspend checks whether
+  the alarm timer is still pending and already due. If it is, it hands the alarm to the RTC core and fails the
+  suspend with -EBUSY. A failed turn-off of the update interrupt now fails the suspend too, instead of being dropped.
+  6.18 port in `patches/6.18-untested/` (apply after the `0175` port).
+- Board test 2026-12-12 on my Orange Pi 6 with 7.3.8: a 30 s `rtcwake` soak passed 15 of 15 (slept and woke on the
+  alarm, no errors). In 8 timing tests with the alarm about to come due, the existing wake check fired first every
+  time, so the new due-alarm branch was not reached. The error return is checked by review and a W=1 build only.
+- The same change is prepared for armbian/build PR 11824 (`cix-7.3/4047`), PR 11837 (`cix-6.18/2018`) and
+  cixtech/cix-linux-main PR 114 (`patches-7.3/4053`); not pushed yet.
+
+## 2026-12-13: contributions page brought up to date
+
+- docs/UPSTREAM-CONTRIBUTIONS.md: 7.3 `0181` (RX8900 suspend with the wake alarm already due) added to "not sent
+  upstream" (its copies for CIX PR 114 and Armbian PR 11824 and PR 11837 are prepared but not pushed); the count of
+  my 7.3 patches brought to 96 and of 6.18-untested ports to 22; the Armbian "in review" headline gives its patch
+  files again (4: `cix-7.3` 4040 and 4046, `cix-6.18` 2016 and 2017).
+
+## 2026-12-13: RX8900 due-alarm fix pushed upstream
+
+- 7.3 `0181` pushed about 01:34 UTC to armbian/build PR 11824 (`cix-7.3/4047`), armbian/build PR 11837
+  (`cix-6.18/2018`) and cixtech/cix-linux-main PR 114 (`patches-7.3/4053`), with a reply on each.
+- docs/UPSTREAM-CONTRIBUTIONS.md: `0181` moved from "not sent upstream" to those three rows; Armbian in review now
+  6 patch files (3 edge, 3 current), CIX 20 patch files. STATUS gets a `0181` line; open items updated.
+
+## 2026-12-13: last three Armbian PRs merged
+
+- About 12:00 UTC, armbian/build merged PR 11824 (RX8900 on 7.3: `0160`, `0175`, `0181` as `cix-7.3` 4040 and 4047),
+  PR 11837 (the RX8900 fixes on 6.18 current, `cix-6.18` 2016-2018) and PR 11836 (`0158`, `pci-sky1` error paths, edge
+  4046). No Armbian PR of mine is open now.
+- docs/UPSTREAM-CONTRIBUTIONS.md: the three moved to "Merged" (19 PRs, 44 patch files: 30 edge, 14 current), "in
+  review" now none. STATUS and the open items updated; the CIX copies (PR 114, PR 119) are still open.
+
+## 2026-12-14: CIX replies on the fold-in request and the NVMe hand-off
+
+- On cixtech/cix-linux-main issue 111, Jianfeng Liu (amazingfate) said he plans to merge the GPU
+  DMA-coherency fix and the USB reboot-panic fix. He asked for retests of the HDA DMA pool and AER storm items on
+  CIX's open firmware. I can't run other firmware (the board's SPI flash is soldered), so I declined and replied at
+  about 10:35 UTC, offering to help fix these in the official firmware instead (for example, reporting the HDA RSVL ranges as
+  reserved in the UEFI memory map), and a kernel patch that uses RSVL only when the firmware really reserves it.
+  Separately, at 10:23 UTC, shvetsnikita (a community user, not CIX) commented in support of kernel-side workarounds
+  for the vendor firmware.
+- cixtech/cix-linux-main PR 106 (the NVMe hand-off): Jianfeng Liu commented at 08:55 UTC that it will not merge as it
+  is and CIX wants a more generic approach. My reply (about 10:35 UTC) mainly proposes keeping the firmware's live
+  NVMe link in the kernel; a fix on the firmware side is the second option.
+- docs/UPSTREAM-CONTRIBUTIONS.md and STATUS updated; open items note both.
+
+## 2026-12-14: CIX reply times and the PR 106 reply corrected
+
+- The entry above had the CIX comment times and my PR 106 reply wrong: CIX's comment on PR 106 was at 08:55 UTC, and
+  10:35 UTC is when I replied; the 10:23 UTC comment on issue 111 was shvetsnikita's (a community user), now noted. My PR 106 reply mainly proposes keeping the
+  firmware's live link in the kernel, with a firmware-side fix as the second option. Entry, STATUS and
+  docs/UPSTREAM-CONTRIBUTIONS.md corrected.
+
+## 2026-12-14: device-tree boot tried, follow-up on issue 111
+
+- Device-tree boot of release 7.3.8 with the standard (non-Plus) DTB and `acpi=off`: login and NVMe worked, but the
+  wired link never came up and the onboard HDA controller (analog ALC269VC codec) found no codecs ("reserved memory
+  beyond DMA range"). The DT route is not usable
+  yet; README and STATUS say so.
+- About 12:14 UTC I posted a follow-up on cixtech/cix-linux-main issue 111 with that result. It notes that the MS-R1
+  firmware source has the same RSVL HDA range and also does not reserve it in the UEFI memory map.
+- docs/UPSTREAM-CONTRIBUTIONS.md and the open items updated.
+
+## 2026-12-14: Cadence GPIO lock state and display lock order under lockdep (7.3 `0182`, `0184`)
+
+- 7.3 `0182`: backport of mainline commit `e78236a3cada` ("gpio: cadence: Restore irqsave locking for the generic
+  chip lock", in 7.4-rc, marked for stable). 7.3.8 takes the GPIO chip lock without disabling interrupts in
+  `cdns_gpio_request()` and `cdns_gpio_free()`, while the heartbeat LED sets its GPIO from a timer with the same
+  lock taken irqsave. With `CONFIG_PROVE_LOCKING`, lockdep reports an inconsistent lock state at boot and turns
+  itself off for the rest of the boot. The original author and commit are kept; only the context differs (the Sky1
+  GPIO patch `0018`). Drop it once track 7 is based on a 7.3.y release that has the fix.
+- 7.3 `0184`: `linlondp_kms_commit_tail()` runs the commit as a dma-fence signalling section, and the CRTC enable
+  inside it runtime-resumes the DPU, which under ACPI takes the power resource mutex; that mutex already depends on
+  memory reclaim, which may wait for fences. Lockdep reported the cycle at the first modeset, when fbcon takes the
+  console over, and turned itself off. The commit tail now takes a runtime PM reference on the DPU of each CRTC it
+  turns on before the signalling section and drops it after; the enable path's own reference then only counts. The
+  first enable after the firmware's display may reset the display IP, which must come before the resume, so that
+  take-over moved to a helper the commit tail calls first (the enable path still calls it; it does nothing once
+  done).
+- Checks: both apply exactly on the 7.3.8 series; clang 18 W=1 arm64 with UBSAN_BOUNDS and PROVE_LOCKING gave no new
+  warnings on 7.3.8 and 6.18.66. Board test 2026-12-14, built and run on my board with PROVE_LOCKING: without
+  `0182`, lockdep reports the inconsistent lock state at 11.4 s (the heartbeat LED's `gpio_mmio_set_set()` against
+  `cdns_gpio_request()` from `gpio_led_probe()`); with it, 3 of 3 boots had no report. `0184` (with the NPU and codec modules left out of that boot): lockdep still on (`debug_locks` 1) after
+  120 s and after a 30 s `rtcwake` deep suspend, no lockdep, UBSAN or WARNING lines, and fbcon on the display at the
+  first modeset.
+- 6.18 ports of both in `patches/6.18-untested/` (the `0184` port uses 6.18's `struct drm_atomic_state`;
+  compile-checked only).
+
+## 2026-12-14: contributions page after the lockdep fixes
+
+- docs/UPSTREAM-CONTRIBUTIONS.md: 7.3 `0184` (display lock order) added to "not sent upstream"; my 7.3 patch count
+  brought to 97 and the 6.18-untested ports to 24. `0182` is a backport of a mainline fix by Hiroki Nakajima, so it
+  is not counted as mine.
+
 ## Open items
 
+- Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
+  CIX ships its fixes or the coordinated disclosure window ends, then replace the notice with the advisory.
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
   first) and list it in that folder's README.
 - PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 (the Armbian PR 11791 is merged).
-- Display after resume (7.3 `0150`-`0154`, board-tested 2026-12-10, picture confirmed by eye): follow cixtech/cix-linux-main PR 115 and armbian/build PR 11810 (they carry `0150`-`0153`;
+- Display after resume (7.3 `0150`-`0154`, board-tested 2026-12-10, picture confirmed by eye): follow cixtech/cix-linux-main PR 115 (armbian/build PR 11810 merged 2026-12-12; they carry `0150`-`0153`;
   CIX's and Armbian's ACPI pinctrl already re-applies the bridge's pad, so `0154` is mine only); drop `0154` once CIX's full ACPI pinctrl
   support is ported.
-- RX8900 suspend-abort fix (7.3 `0149`): follow cixtech/cix-linux-main#114 and armbian/build#11793.
-- Firmware ACPI report: follow cixtech/bios#10.
+- RX8900 suspend-abort fix (7.3 `0149`, completed by `0160`): follow cixtech/cix-linux-main PR 114 (armbian/build
+  PR 11793 merged 2026-12-12; `0160` added to PR 114 as `patches-7.3/4046`, with `0175` and `0181`). In Armbian,
+  `0160`, `0175` and `0181` merged 2026-12-13 (PR 11824 on edge, PR 11837 on current).
+- linlon-dp plane check (7.3 `0157`): follow Sky1-Linux/linux-sky1 PR 51.
+- CIX driver review fixes (7.3 `0159`, `0162`, `0171`, `0172`, `0174`): follow cixtech/cix-linux-main PR 118
+  (armbian/build PR 11830 merged 2026-12-12).
+- Posted 2026-12-12: follow Sky1-Linux/linux-sky1 PR 47 (v3, `0156`) and PRs 52-56 (`0161`, `0162`, `0155`, `0158`,
+  `0173`) and cixtech/cix-linux-main PR 119 (`0158`; the Armbian copy, PR 11836, merged 2026-12-13).
+- Firmware ACPI report, including the TPM (an MSFT0101 device but no TPM2 table): follow cixtech/bios#10.
 - 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
@@ -3257,7 +3829,6 @@ and no build tools; the Mali firmware package is named; the firmware date is che
 - Display: the board's USB-C DisplayPort output is untested (the test monitor's USB-C port is power-only).
 - Quiet no-sink DP errors (7.3 `0105`, 6.18 `post/0058`): passed on the board (cases A and B on both kernels, D on 6.18.66);
   case C needs a real DP monitor.
-- CIX batch A on the board: USB-C data and a watchdog reset are untested (wait until James is at the board).
 - Review fixes from armbian/build #11597 (PR #78, both tracks): boot test (RTC time, `/proc/cpuinfo` model name,
   HDMI) on the next board build.
 - NPU: check classification against ImageNet ground truth; more hub models.
@@ -3273,27 +3844,26 @@ and no build tools; the Mali firmware package is named; the firmware date is che
   4017 stop-gap to it.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
   cuts from the off state.
-- Firmware 20261118: 28 of 28 uncapped reproducer runs clean on both kernels (2026-11-29); README/INSTALL now
-  recommend it. (The A-B-A swap is dropped, 2026-12-02.)
-- TPM: the firmware has an MSFT0101 device but no TPM2 table; reported in cixtech/bios#10.
 - NVMe: the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`) stay until the
   fixes are fully in mainline Linux (decision 2026-12-02); then drop them or switch to the upstream form. The hang itself is
   fixed by PR #71, released in v2026.12.01.
 - Review fixes of 2026-12-02 (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`) and the HDA pool fix (7.3 `0107`, 6.18
   `post/0060`): passed the board test for v2026.12.02; suspend/resume passed on 2026-12-06; HDMI audio heard on the
   monitor on 2026-12-09; still untested: DP cold plug and unplug with a real monitor and a dock (hands-on).
-- NVMe upstream: follow cixtech/cix-linux-main#106, armbian/build#11628 and Sky1-Linux/linux-sky1#49.
+- NVMe upstream: follow cixtech/cix-linux-main#106 (CIX wants a more generic approach, 2026-12-14), armbian/build#11628
+  and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
 - Mainline: SCMI sensors series: v2 of 1/2 waits for Sudeep Holla (SCMI firmware tree), 2/2 is queued in hwmon; drop
   7.3 `0047` once both are in a 7.3.y or 7.4 release.
 - Mainline: the `sbsa_gwdt` WOR-on-resume patch is applied in the watchdog tree; drop 7.3 `0143` once it is in a
   7.3.y or 7.4 release.
-- CIX refresh: follow cixtech/cix-linux-main#111 (5 Armbian-merged fixes).
+- CIX refresh: follow cixtech/cix-linux-main issue 111 (5 Armbian-merged fixes; GPU coherency and USB reboot panic planned
+  for merge, HDA pool and AER asked for open-firmware retests).
 - Kernel 7.4: move the exploratory track to each new rc; on the `v7.4` tag move release track 7 to `KV=7.4.0`
   (Linus Torvalds' tarball) after a board test; the first build checks that tarball's signature for real.
-- Kernel hardening (docs/HARDENING.md): measured and accepted on both tracks (2026-12-03: kernel 7 +2.8%, 6.18
-  +2.5%); released in v2026.12.07. `HARDENING=speed` itself (all three switches off) is not measured.
+- Kernel hardening (docs/HARDENING.md, released in v2026.12.07): `HARDENING=speed` itself (all three switches off)
+  is not measured.
 - Kernel 7.4-rc6 port (branch `kernel/7.4-rc-explore`): no open board test. The SCMI perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
 - USB: a hub needed enumeration retries on 6.18.66 and 7.4-rc5 (2026-12-04); see whether it repeats and on which
   port.

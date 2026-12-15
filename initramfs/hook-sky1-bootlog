@@ -10,9 +10,11 @@ case "$1" in prereqs) prereqs; exit 0 ;; esac
 . /usr/share/initramfs-tools/hook-functions
 R=${SKY1_ROOT:-}
 # Only for a kernel staged by install.sh: the release kernel in /boot/sky1, or a test kernel (SKY1_TEST=1,
-# <KV>-sky1t) in /boot/sky1-test.
+# <KV>-sky1t) in /boot/sky1-test. install.sh stage writes kernel.release.new before it builds the initrd and renames
+# it with the rest of the boot set afterwards, so the kernel being staged is named in the .new file.
 ours=0
-for kr in "$R/boot/sky1/kernel.release" "$R/boot/sky1-test/kernel.release"; do
+for kr in "$R/boot/sky1/kernel.release" "$R/boot/sky1/kernel.release.new" \
+          "$R/boot/sky1-test/kernel.release" "$R/boot/sky1-test/kernel.release.new"; do
   # shellcheck disable=SC2154  # $version and $DESTDIR are set by mkinitramfs
   [ -f "$kr" ] && [ "$version" = "$(cat "$kr")" ] && ours=1
 done

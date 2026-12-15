@@ -225,7 +225,7 @@ Fix:
   left if that differs (`sbsa-gwdt ...: resume: firmware left WCS ... WOR ...`), disables the watchdog, writes the
   offset back, and re-enables it only if it was running. `start` also puts the offset back if something changed it.
   Builds clean (clang, W=1) on both release source trees.
-- Board test (2026-12-07, Ottawa time): on the release 7.3.7 kernel one suspend and a reboot reproduced it (Unsafe
+- Board test (2026-12-07): on the release 7.3.7 kernel one suspend and a reboot reproduced it (Unsafe
   Shutdowns 621 after the resume, 622 after the reboot; the serial log resets 0.1 s into the shutdown with no NVMe
   "shutdown complete"). The 7.3.7 test kernel with `0143` passed: after every resume it logged "resume: firmware left
   WCS 0x0 WOR 0x0 (Linux left 0x0, 0x12a05f200), restoring", so the firmware zeroes the offset over sleep (with WOR 0,

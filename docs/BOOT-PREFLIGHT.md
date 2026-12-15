@@ -11,7 +11,7 @@ the firmware (2026-12-01). A person would remember these most of the time; a scr
 | Before every kernel build | `scripts/03-build.sh` runs `scripts/preflight-build.sh` itself | nothing is built |
 | Before a kernel change is pushed | `scripts/preflight-build.sh --both-tracks` | fix it first |
 | While configuring a tree | `scripts/02-fetch-patch.sh` checks the config rules below | the tree is not stamped as ready |
-| Arming a one-time test boot | `sudo SERIAL_CAPTURE=on scripts/install.sh arm acpi` runs `scripts/preflight-boot.sh` on the armed entry (`SERIAL_CAPTURE` goes after `sudo`, which drops variables set before it; arm stops before changing anything without it) | it is disarmed again |
+| Arming a one-time test boot | `sudo SERIAL_CAPTURE=on KERNEL_TRACK=7 WORK=$HOME/sky1-build scripts/install.sh arm acpi` runs `scripts/preflight-boot.sh` on the armed entry (the variables go after `sudo`, which drops variables set before it; arm stops before changing anything without it) | it is disarmed again |
 | Before every reboot into a new or test kernel | `sudo SERIAL_CAPTURE=on scripts/preflight-boot.sh --reboot` | no reboot |
 | Checking an entry before arming it (a hand-made one too) | `sudo SERIAL_CAPTURE=on scripts/preflight-boot.sh --entry '<title>'` | fix the entry |
 

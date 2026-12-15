@@ -33,6 +33,8 @@ the file was closed. The ASID slots do not overlap, so take the ASID from
 the PA when the one given does not hold it.
 
 The KMD_VERSION reported to user space is 6.2.0. No firmware is needed.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
  drivers/misc/armchina-npu/Kconfig             |    6 +-
  drivers/misc/armchina-npu/Makefile            |    2 +-

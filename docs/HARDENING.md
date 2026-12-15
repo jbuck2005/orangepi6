@@ -40,8 +40,8 @@ installer write the GRUB entries again:
 
 ```
 echo HARDENING=speed | sudo tee /etc/sky1-hardening.conf
-sudo orangepi6-install default            # kernel from the .deb package
-sudo scripts/install.sh default           # or: kernel built from this repository
+sudo orangepi6-install default                           # kernel from the .deb package
+sudo WORK=$HOME/sky1-build scripts/install.sh default    # or: kernel built from this repository
 ```
 
 `HARDENING=speed` boots with `init_on_alloc=0 hardened_usercopy=off page_alloc.shuffle=0`: no zeroing on

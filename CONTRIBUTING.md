@@ -9,8 +9,8 @@ commit or pull request as the change itself:
 - a release: tag, kernel, the commit it is built from, and when it was published
 - a finding from testing (a cause found, a test passed or failed, a dead end): what was seen and what it means
 
-Add entries in date order under the right kernel line (6.18 LTS on `main`, or the experimental kernel 7 branch),
-and update the "Open items" list when something is fixed or found.
+Add entries in date order (both kernel tracks are on `main`: kernel 7, the default, and 6.18, frozen at 6.18.66),
+and update the "Open items" list when something is done or found.
 
 ## Board tests
 Every test on the board follows [bench/TEST-PROCESS.md](bench/TEST-PROCESS.md): boot-persistent loggers,
@@ -24,7 +24,7 @@ itself, and `sudo SERIAL_CAPTURE=on scripts/preflight-boot.sh --reboot` replaces
 kernel. Post its verdict line with the boot. A new kind of mistake gets a rule there and a test.
 
 ## Build scripts
-Changes to `kernel.conf`, `scripts/` or `packaging/` need a passing CI run (shellcheck and `tests/run.sh`, see
+Changes to `kernel.conf`, `scripts/` or `packaging/` need a passing CI run (shellcheck, actionlint and `tests/run.sh`, see
 `.github/workflows/ci.yml`); run `tests/run.sh` locally first. A new way for a build to go wrong gets a guard in
 `scripts/lib-guard.sh` that fails hard, and a test. Releases follow [docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md).
 

@@ -49,7 +49,7 @@ index 8183ebce5..4d6c9af5c 100644
  		 priv->base,
  		 priv->irq,
 diff --git a/drivers/misc/armchina-npu/zhouyi/v3.c b/drivers/misc/armchina-npu/zhouyi/v3.c
-index 8ea019027..c4eaeefbf 100755
+index 8ea019027..c4eaeefbf 100644
 --- a/drivers/misc/armchina-npu/zhouyi/v3.c
 +++ b/drivers/misc/armchina-npu/zhouyi/v3.c
 @@ -35,7 +35,7 @@ static void zhouyi_v3_enable_core_cnt(struct aipu_partition *partition, u32 clus
@@ -62,7 +62,7 @@ index 8ea019027..c4eaeefbf 100755
  }
  
 diff --git a/drivers/misc/armchina-npu/zhouyi/v3_2.c b/drivers/misc/armchina-npu/zhouyi/v3_2.c
-index c2b95142e..86516e647 100755
+index c2b95142e..86516e647 100644
 --- a/drivers/misc/armchina-npu/zhouyi/v3_2.c
 +++ b/drivers/misc/armchina-npu/zhouyi/v3_2.c
 @@ -24,7 +24,7 @@ static void zhouyi_v3_2_enable_core_cnt(struct aipu_partition *cluster,

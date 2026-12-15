@@ -80,7 +80,7 @@ RUNTIME_PKGS="curl ca-certificates xz-utils zstd cpio kmod busybox file initramf
 BUILD_PKGS="build-essential flex bison bc libssl-dev libelf-dev patch git gnupg dosfstools"
 NPU_PKGS="build-essential git"
 apt_packages() { if [ "$PREBUILT" = 1 ]; then echo $RUNTIME_PKGS; else echo $RUNTIME_PKGS $BUILD_PKGS; fi; }
-# GB free in $HOME that a run needs: a source tree and build take about 20 GB, a release kernel well under 1 GB.
+# GB free in $WORK (where the tree is built or unpacked) that a run needs: a source tree and build take about 20 GB, a release kernel well under 1 GB.
 min_free_gb() { if [ "$PREBUILT" = 1 ]; then echo 3; else echo 20; fi; }
 # The host a run downloads from: GitHub Releases for --prebuilt, kernel.org for a source build.
 net_check_url() { if [ "$PREBUILT" = 1 ]; then echo https://github.com; else echo https://cdn.kernel.org; fi; }
@@ -123,9 +123,9 @@ preflight() {
   grep -q '^ID=ubuntu' /etc/os-release && grep -q 'VERSION_ID="26' /etc/os-release || warn "tested on Ubuntu 26.04 userspace only"
 
   local free need url
-  free=$(df --output=avail -BG "$HOME" | tail -1 | tr -dc 0-9); need=$(min_free_gb)
-  [ "$free" -ge "$need" ] || die "need about $need GB free in $HOME (have ${free} GB)"
-  ok "${free} GB free (need $need)"
+  free=$(df --output=avail -BG "$WORK" | tail -1 | tr -dc 0-9); need=$(min_free_gb)
+  [ "$free" -ge "$need" ] || die "need about $need GB free in $WORK (have ${free} GB)"
+  ok "${free} GB free in $WORK (need $need)"
   url=$(net_check_url)
   curl -fsI "$url" >/dev/null || die "no internet access (${url#https://})"
   ok "internet (${url#https://})"

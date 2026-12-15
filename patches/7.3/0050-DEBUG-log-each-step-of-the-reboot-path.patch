@@ -1,12 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: orangepi6 kernel-7 port
-Subject: [PATCH] DEBUG log each step of the reboot path
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] DEBUG: log each step of the reboot path
 
 Debug aid for the 7.3.5 warm-reboot hang: log before EFI ResetSystem,
 if it returns, before the restart handlers, and in the PSCI system reset
 handler. Together with initcall_debug (one line per device shutdown and
 syscore callback) this shows where the reboot stops. Drop once the hang
 is fixed.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
  arch/arm64/kernel/process.c  | 6 +++++-
  drivers/firmware/psci/psci.c | 2 ++

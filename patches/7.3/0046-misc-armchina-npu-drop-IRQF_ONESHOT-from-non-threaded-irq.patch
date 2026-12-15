@@ -1,16 +1,18 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: orangepi6 kernel-7 port
-Subject: [PATCH] misc armchina npu drop IRQF_ONESHOT from non threaded irq
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] misc: armchina-npu: drop IRQF_ONESHOT from non-threaded irq
 
 The NPU requests a plain hard IRQ (its bottom half is a workqueue) with
 IRQF_ONESHOT set. 7.x warns once in __setup_irq() about ONESHOT without a
 thread handler. Drop the flag; behaviour is unchanged.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
  drivers/misc/armchina-npu/aipu_irq.c | 8 ++++----
  1 file changed, 4 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/misc/armchina-npu/aipu_irq.c b/drivers/misc/armchina-npu/aipu_irq.c
-index a4bad6e2f..9a9a614b3 100755
+index a4bad6e2f..9a9a614b3 100644
 --- a/drivers/misc/armchina-npu/aipu_irq.c
 +++ b/drivers/misc/armchina-npu/aipu_irq.c
 @@ -63,12 +63,12 @@ struct aipu_irq_object *aipu_create_irq_object(struct device *dev, u32 irqnum, v

@@ -6,7 +6,9 @@ void *data argument and drivers register a struct syscore with
 register_syscore(). Convert the two Sky1 users the same way the Sky1-Linux
 6.19 track (patches-latest/) does.
 
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
 ---
+diff --git a/drivers/irqchip/irq-sky1-pdc.c b/drivers/irqchip/irq-sky1-pdc.c
 --- a/drivers/irqchip/irq-sky1-pdc.c
 +++ b/drivers/irqchip/irq-sky1-pdc.c
 @@ -19,21 +19,24 @@
@@ -56,6 +58,7 @@ register_syscore(). Convert the two Sky1 users the same way the Sky1-Linux
  
  	return 0;
  }
+diff --git a/drivers/pci/controller/cadence/pci-sky1.c b/drivers/pci/controller/cadence/pci-sky1.c
 --- a/drivers/pci/controller/cadence/pci-sky1.c
 +++ b/drivers/pci/controller/cadence/pci-sky1.c
 @@ -2387,7 +2387,7 @@
