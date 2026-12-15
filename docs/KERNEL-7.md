@@ -20,7 +20,7 @@ of the track passed a 1 h load test at 6000 MT/s and a warm reboot test. Open: t
 the AER fix `0053` has not yet been seen on a boot that would have stormed. The board results below are in date order.
 (History: on 2026-11-19 the track was compile-checked only, with a cross-build on Ubuntu 24.04, aarch64 gcc 13.3.)
 
-Next mainline: an exploratory forward port of this series to 7.4-rc6 (`KERNEL_TRACK=7.4rc`; rc5 booted on the
+Next mainline: an exploratory forward port of this series to 7.4-rc7 (`KERNEL_TRACK=7.4rc`; rc5 booted on the
 board, not released) is described in [KERNEL-7.4-RC.md](KERNEL-7.4-RC.md).
 
 Display: the CIX display drivers (linlon-dp DPU, trilin DP, eDP panel) build on 7.3.5 with `0091`, which moves them

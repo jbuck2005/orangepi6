@@ -13,6 +13,9 @@ and kernel DMA coherent helper.
  to v7.3.5: kept the new SMMU option bit 6 next to Sky1's bit 5; spi-cadence keeps pm_ptr(); watchdog Kconfig context.]
 
 [Forward-ported to v7.4-rc5: dma350: patch side + upstream vchan_chan_name() for the IRQ name; smmu-v3: 7.4 took option bit 5 for OVR_INSTCFG_DATA, moved CIX PCIE_ATS_OVERRIDE to bit 7 and merged it into the new STE INSTCFG field layout.]
+
+[v7.4-rc7: gpio-cadence irq_set_type context now takes gpio_generic_lock_irqsave (mainline
+ e78236a3cada, 7.3 0182); the Sky1 changes are unchanged and keep that lock.]
 ---
  drivers/acpi/property.c                     |   16 +
  drivers/clocksource/Kconfig                 |    9 +
@@ -1995,7 +1998,7 @@ index 6baa5d6cd..534f9af5e 100644
 -	int ret = 0;
 +	u32 int_value, int_type, int_any_edge;
  
- 	guard(gpio_generic_lock)(&cgpio->gen_gc);
+ 	guard(gpio_generic_lock_irqsave)(&cgpio->gen_gc);
  
  	int_value = ioread32(cgpio->regs + CDNS_GPIO_IRQ_VALUE) & ~mask;
  	int_type = ioread32(cgpio->regs + CDNS_GPIO_IRQ_TYPE) & ~mask;
