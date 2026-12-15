@@ -260,6 +260,10 @@
       before the commit's fence signalling section, so lockdep no longer reports a lock cycle at the first modeset):
       board test 2026-12-14, lockdep still on after 120 s and after a deep suspend, console on the display. clang
       W=1 with no new warnings. 6.18 ports in `patches/6.18-untested/`. Not yet in a release.
+- [x] 7.3 `0186` (RX8900 RTC: the 1 Hz update interrupt is on only in the alarm minute, not for the whole wait for
+      an alarm, so a pending wake alarm no longer costs about 2 interrupts and an I2C alarm rewrite a second): clang
+      W=1 clean; board test 2026-12-15: 10 interrupts during a 330 s alarm wait (about 660 before), alarms on
+      time, `hwclock` tick OK, 40 of 40 deep suspends. 6.18 port in `patches/6.18-untested/`. Not yet in a release.
 - [x] `install.sh` (PR 243): the kernel, initrd, DTB and `.config` are staged together, so a failed step leaves the
       old set whole; a package upgrade makes Armbian the default until the new kernel is staged; an unnamed track is
       refused; `default` clears the stale test-entry marker. Board-tested. Not yet in a release.
