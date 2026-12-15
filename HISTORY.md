@@ -3679,6 +3679,12 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   the first 7.3.y that has it (expected 7.3.10) after a board pass; the hwmon SCMI fix (2/2) is also queued for 7.3.
   Not queued: SCMI 1/2, `sbsa_gwdt`, `gpio-cadence` irqsave. Nothing new in `queue-6.18` for my patches.
 
+## 2026-12-15: 0186 in the ledger and the contributions page
+
+- docs/UPSTREAM-LEDGER.md: 7.3 `0186` (RX8900 update interrupt only in the alarm minute, 7.4-rc7 `0176`) now has
+  its row, since it is on main (PR 268). docs/UPSTREAM-CONTRIBUTIONS.md: `0186` added to "not sent upstream"; my
+  7.3 patch count brought to 98 and the 6.18-untested ports to 25.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
