@@ -3798,6 +3798,22 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   brought to 97 and the 6.18-untested ports to 24. `0182` is a backport of a mainline fix by Hiroki Nakajima, so it
   is not counted as mine.
 
+## 2026-12-15: kernel 7.4 port moved to rc7; CIX driver and lock-order fixes carried
+
+- Branch `kernel/7.4-rc-explore`: main (d16e2ab) merged in, not rebased; only HISTORY.md conflicted. The track moves
+  from v7.4-rc6 to v7.4-rc7 (`KV=7.4.0-rc7`, `KERNEL_RC_TAG=v7.4-rc7`, `patches/7.4-rc7/`).
+- rc7 has three fixes I carried. `0144` (`sbsa_gwdt` WOR on resume, my mainline patch) and `0055` (Chen Yu's
+  SIS_UTIL scan depth) are dropped. Hiroki Nakajima's `gpio-cadence` irqsave fix (7.3 `0182`) changes one context
+  line of `0018`'s Sky1 GPIO hunk; only that line changed.
+- `0047` refreshed: rc7 has the hwmon half of my SCMI sensors series (keep a sensor on `-EOPNOTSUPP`), not the
+  firmware half, and the Sky1 firmware answers `-ENOENT`, so `0047` still keeps the sensor on any error.
+- 7.3's `0176`-`0181` (CIX driver teardown and resume, RX8900 wake alarm already due) and `0184` (display lock order
+  under lockdep) carried as rc7 `0169`-`0175`, the 7.3 files unchanged. 7.3 `0183` is not on main and not carried.
+- All 167 files apply exactly (`git apply`, no fuzz) to v7.4-rc7; a full arm64 cross build
+  (Image, all 1576 modules, the non-Plus DTB) with the hardening passes, and clang `W=1` shows nothing new in the
+  files these changes touch. Board test
+  pending.
+
 ## Open items
 
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
@@ -3817,7 +3833,7 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 - Posted 2026-12-12: follow Sky1-Linux/linux-sky1 PR 47 (v3, `0156`) and PRs 52-56 (`0161`, `0162`, `0155`, `0158`,
   `0173`) and cixtech/cix-linux-main PR 119 (`0158`; the Armbian copy, PR 11836, merged 2026-12-13).
 - Firmware ACPI report, including the TPM (an MSFT0101 device but no TPM2 table): follow cixtech/bios#10.
-- 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
+- 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms; check again on rc7) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
@@ -3864,6 +3880,6 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   (Linus Torvalds' tarball) after a board test; the first build checks that tarball's signature for real.
 - Kernel hardening (docs/HARDENING.md, released in v2026.12.07): `HARDENING=speed` itself (all three switches off)
   is not measured.
-- Kernel 7.4-rc6 port (branch `kernel/7.4-rc-explore`): no open board test. The SCMI perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
+- Kernel 7.4-rc7 port (branch `kernel/7.4-rc-explore`): board test of the rc7 move pending. The SCMI perf fix in `0006` is posted as cixtech/cix-linux-main#108 (follow it); Sky1-Linux still a candidate.
 - USB: a hub needed enumeration retries on 6.18.66 and 7.4-rc5 (2026-12-04); see whether it repeats and on which
   port.

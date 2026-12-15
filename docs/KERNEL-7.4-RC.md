@@ -1,10 +1,9 @@
 # Exploring kernel 7.4-rc (forward port of the kernel 7 series)
 
-Status (2026-12-12): **exploratory; rc6 brought up to main with 7.3's `0150`-`0154` (display after resume),
-`0155`-`0159` (PCIe, display check, audio), `0160` (RX8900 suspend), `0161`-`0162` (GPU frequency, DP teardown),
-`0171`-`0174` (small CIX driver fixes) and `0175` (RX8900 flag write), applies exactly to v7.4-rc6, board test
-pending.** My kernel 7 series (`patches/7.3/`, 7.3.8) is forward-ported to mainline **v7.4-rc6**, the newest 7.4
-release candidate, in `patches/7.4-rc6/` (162 patches). This is not a release track and changes
+Status (2026-12-15): **exploratory; moved to v7.4-rc7 and brought up to main with 7.3's `0176`-`0181` (CIX
+driver teardown and resume, RX8900 wake alarm already due) and `0184` (display lock order); applies exactly to
+v7.4-rc7, board test pending.** My kernel 7 series (`patches/7.3/`, 7.3.8) is forward-ported to mainline **v7.4-rc7**, the newest 7.4
+release candidate, in `patches/7.4-rc7/` (167 patches). This is not a release track and changes
 nothing for the 7 and 6.18 tracks: they keep building 7.3.8 and 6.18.66 exactly as before.
 
 Board results:
@@ -87,6 +86,18 @@ Board results:
 - 2026-12-12: 7.3's `0175` (RX8900: clear only the update flag at suspend) carried as rc6 `0168`, the 7.3 file
   unchanged, and the 7.3 patch header fixes (authorship, sign-offs, diff headers, file modes) applied to the rc6
   copies; all 162 files apply exactly to v7.4-rc6. Board test pending.
+- 2026-12-15: moved from v7.4-rc6 to **v7.4-rc7** and main (d16e2ab) merged in. rc7 brings three of the fixes I
+  carried, so two files are dropped and one is refreshed:
+  - `0144` (`sbsa_gwdt`: restore WOR on resume) is in rc7 as I sent it; dropped.
+  - `0055` (Chen Yu's SIS_UTIL scan depth) is in rc7; dropped. 7.3 keeps it until a 7.3.y has it.
+  - `0018`: rc7 has Hiroki Nakajima's `gpio-cadence` irqsave fix (7.3 `0182`), which changes one context line of
+    the Sky1 GPIO hunk; only that context line changed, the Sky1 code is the same.
+  - `0047`: rc7 has the hwmon half of my SCMI sensors series (a sensor is kept when SENSOR_CONFIG_SET answers
+    `-EOPNOTSUPP`). The firmware half is not in rc7, and the Sky1 firmware answers `-ENOENT`, so `0047` now keeps
+    the sensor on any error on top of the mainline change, as before.
+  - 7.3's `0176`-`0181` and `0184` carried as rc7 `0169`-`0175`, the 7.3 files unchanged. 7.3 `0182` is in rc7;
+    7.3 `0183` (codec flexible arrays) is not on main yet and is not carried.
+  - All 167 files apply exactly (`git apply`, no fuzz) to v7.4-rc7. Board test pending.
 
 ## Building it
 
@@ -95,15 +106,15 @@ KERNEL_TRACK=7.4rc scripts/setup.sh source
 KERNEL_TRACK=7.4rc scripts/setup.sh build
 ```
 
-`KERNEL_TRACK=7.4rc` (`kernel.conf`) is like the 7 track with `KV=7.4.0-rc6` (what `make kernelversion` reports for
-v7.4-rc6) and `LOCAL_PATCHES=patches/7.4-rc6`. It is not in `KERNEL_TRACKS`, so release builds and checks never see
+`KERNEL_TRACK=7.4rc` (`kernel.conf`) is like the 7 track with `KV=7.4.0-rc7` (what `make kernelversion` reports for
+v7.4-rc7) and `LOCAL_PATCHES=patches/7.4-rc7`. It is not in `KERNEL_TRACKS`, so release builds and checks never see
 it, and it has no prebuilt kernel.
 
 Release candidates are not published as signed tarballs on cdn.kernel.org. For a track that sets `KERNEL_RC_TAG`,
 `02-fetch-patch.sh` takes the source from Linus Torvalds' git tree (git.kernel.org) at that tag instead, and accepts
 it only when the tag has a valid signature by exactly his key (`KERNEL_RC_SIGNING_KEY`, checked with the same
 `guard_check_sig` as the tarball signature). The tree is exported from a shallow bare clone kept in `$WORK`, so it
-has no `.git` and the kernel release stays `7.4.0-rc6-sky1`. The release tracks keep the tarball path unchanged.
+has no `.git` and the kernel release stays `7.4.0-rc7-sky1`. The release tracks keep the tarball path unchanged.
 
 The first boot of this kernel must be a one-shot GRUB entry with the serial console on, as for any new build. It
 must never become the default entry.
@@ -131,9 +142,12 @@ bracketed "Forward-ported to v7.4-rc5" note says what changed where the port dif
 | Added on 7.3 later, carried as-is to rc6 | 2 | `0162`-`0163` (7.3 `0161`-`0162`, GPU frequency under SCMI perf, DP teardown) |
 | Added on 7.3 later, carried as-is to rc6 | 4 | `0164`-`0167` (7.3 `0171`-`0174`, USB3 PHY clock, PDC probe, watchdog restart, cdnsp clocks) |
 | Added on 7.3 later, carried as-is to rc6 | 1 | `0168` (7.3 `0175`, RX8900 clears only the update flag at suspend) |
-| Already in mainline 7.4-rc6, dropped | 0 | none |
+| Added on 7.3 later, carried as-is to rc7 | 7 | `0169`-`0175` (7.3 `0176`-`0181` and `0184`, CIX driver teardown and resume, RX8900 wake alarm, display lock order) |
+| Already in mainline 7.4-rc7, dropped | 2 | `0055` (SIS_UTIL), `0144` (`sbsa_gwdt` WOR on resume) |
+| Refreshed for rc7 | 2 | `0018` (one context line, `gpio-cadence` irqsave), `0047` (on top of the mainline hwmon change) |
 
-The table describes the port to rc5. The move to rc6 changed no patch: the same files apply exactly.
+The table describes the port to rc5. The move to rc6 changed no patch: the same files apply exactly. The move to rc7
+dropped and refreshed the files listed above.
 
 `0001` (the Sky1 device trees) applies cleanly on 7.4-rc5. The conflict reported for Sky1-Linux's own `patches-next`
 0001 on 7.4-rc5 does not hit this series, whose `0001` was already rebased to 7.3.
@@ -199,7 +213,7 @@ that matters for this board compared with 7.3.7: what disappears are internal sy
 
 ## Next rc or final 7.4
 
-To move to a newer rc: apply `patches/7.4-rc6` with `git apply` to the new tag first; if every file applies exactly
+To move to a newer rc: apply `patches/7.4-rc7` with `git apply` to the new tag first; if every file applies exactly
 (as rc5 to rc6 did), rename the folder and move `KV`/`KERNEL_RC_TAG`. Otherwise commit the series on its parent tag, cherry-pick onto the new tag, and export
-again; or, for 7.4 final, start from `patches/7.4-rc6` the same way. The patches I carry from upstream discussions
-(`0055` SIS_UTIL, the AER and NVMe fixes) should be checked against each new rc for an upstream form.
+again; or, for 7.4 final, start from `patches/7.4-rc7` the same way. The patches I carry from upstream discussions
+(the AER and NVMe fixes, the rest of the SCMI sensors series) should be checked against each new rc for an upstream form.
