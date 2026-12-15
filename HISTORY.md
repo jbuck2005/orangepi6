@@ -3692,6 +3692,33 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   posted. docs/UPSTREAM-LEDGER.md and docs/UPSTREAM-CONTRIBUTIONS.md now list it as sent (CIX 21 patch files) and
   no longer under "not sent upstream".
 
+## 2026-12-15: kernel 7 bumped to 7.3.9
+
+Linux 7.3.9 came out on 2026-12-14. I moved kernel 7 to it for the next release, which also ships every fix on main
+since v2026.12.11 (7.3 `0155`-`0162`, `0171`-`0182`, `0184`). The 6.18 track stays at 6.18.66 (frozen).
+
+- 7.3.9: all 171 patches in `patches/7.3` apply exactly with `git apply`, with no change to any patch and no fuzz.
+- What 7.3.9 changes in files my patches also touch, checked by hand: `sbsa_gwdt` now reads the version and sets the
+  MediaTek WS0 workaround after the interrupt fallback in probe (the workaround is MediaTek-only; my WOR-on-resume fix
+  `0143` is not in 7.3.9 and stays); `panthor` sync-signal cleanup with no syncobj and the huge-page IOVA check for
+  imported BOs; `nvme-pci` rings the doorbell for a batch that ends on a not-ready command; `mm/migrate.c` now
+  allocates the destination folios before locking a batch (`0025`'s Mali movable-ops hooks are in other functions
+  and are unchanged); Realtek HDA quirks. Elsewhere of note for this board: `r8169` clears RxOverflow before
+  unmasking interrupts, PCI caches the bridge's firmware secondary bus number, and ACPI `_UID` string matching ignores
+  a leading root-scope prefix (the debug UART name is checked on the board).
+- Not in 7.3.9, so they stay: Chen Yu's SIS_UTIL fix (`0055`), the Cadence GPIO irqsave fix (`0182`, mainline
+  `e78236a3cada`), the `sbsa_gwdt` WOR fix (`0143`) and the SCMI sensor fix (`0047`).
+- Cloud cross-build (arm64, clang 18, the v2026.12.11 release config through `olddefconfig`, compile check only): the
+  Image, all 1562 modules and the non-Plus DTB build with no errors. The only warnings in files my patches touch are
+  the known ones in the CIX vendor display and VPU code and the Sky1 PCIe debugfs code; none is in a file 7.3.9
+  changed. The only config differences from the release config come from the compiler (clang instead of gcc); 7.3.9
+  adds or drops no kernel option. `CONFIG_EXTRA_FIRMWARE` was emptied for this build only, since the two firmware
+  files it names exist only on the board.
+- Board build and test still to come: native build on the board with `preflight-build.sh`, then the release board
+  test for the next release.
+- Merge this only together with the release that ships 7.3.9: `setup.sh --prebuilt` looks for a tarball named
+  after `KV`, and v2026.12.11 has 7.3.8.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
