@@ -43,6 +43,7 @@ Kernel lines:
 | Firmware 20261118 passes the full-load reproducer (28 of 28, both kernels); now the recommended firmware | [2026-11-29](#2026-11-29-docs-firmware-20261118-recommended-fixes-on-main-listed) |
 | A "kernel 7" release build silently built 6.18; builds now need the track named and assets are verified | [2026-11-29](#2026-11-29-build-guardrails-a-wrong-track-wrong-version-or-wrong-commit-kernel-cant-be-built-or-published) |
 | A failed test boot (no `clk_ignore_unused`) leads to a checklist script before every build and boot | [2026-12-03](#2026-12-03-a-checklist-before-every-kernel-build-and-boot-preflight-bootsh-preflight-buildsh) |
+| Missed kernel reports (wrapped log, uncounted categories) lead to a result checker with serial first and a self-test | [2026-12-13](#2026-12-13-test-result-checks-that-cannot-miss-a-report-scriptskcheckpy) |
 
 ---
 
@@ -3556,6 +3557,21 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 - docs/UPSTREAM-CONTRIBUTIONS.md: the three moved to "Merged" (19 PRs, 44 patch files: 30 edge, 14 current), "in
   review" now none. STATUS and the open items updated; the CIX copies (PR 114, PR 119) are still open.
 
+## 2026-12-13: test result checks that cannot miss a report (`scripts/kcheck.py`)
+
+- Two board results were wrong because of the check, not the kernel: a KASAN report was only in the serial capture
+  (the kernel log had wrapped, and KASAN without multi-shot prints one report a boot), and about a hundred `Bad page
+  state` reports were not counted because the check looked only for KASAN and Oops. A firmware file from an earlier
+  run also stayed installed unnoticed.
+- New `scripts/kcheck.py` (docs/TEST-RESULT-CHECK.md): per-boot preconditions (`boot-check`: serial console, console
+  log level 5 or more so warnings reach serial, 16 MB log buffer, `kasan_multi_shot`, `panic_on_warn` policy, no
+  report or taint yet, detectors armed), a per-boot self-test (synthetic line per report category, real `lkdtm`
+  WARNING and KASAN reports when available), case markers in the kernel log, a board-side check from `/dev/kmsg`
+  with sequence-number wrap detection plus taint and warn/oops/hung-task counters, the dirty-boot rule, identity per
+  case (build ID, module srcversions, firmware and module tree stamps, hashed firmware files) with a refusal on any
+  drift, and `scan`, the final per-case verdict from the serial capture.
+- `tests/test-kcheck.sh`: 48 checks on a stand-in system, including the two misses above.
+
 ## 2026-12-14: CIX replies on the fold-in request and the NVMe hand-off
 
 - On cixtech/cix-linux-main issue 111, Jianfeng Liu (amazingfate) said he plans to merge the GPU
@@ -3620,6 +3636,8 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 
 ## Open items
 
+- Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
+  kernel), then every board result goes through `kcheck.py scan`.
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
   CIX ships its fixes or the coordinated disclosure window ends, then replace the notice with the advisory.
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it

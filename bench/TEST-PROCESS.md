@@ -22,6 +22,9 @@ temperatures), and status updates that drifted. None of those can happen if the 
 7. **Status at most 15 minutes apart** while a test runs, in the template below, plus at once on a failure,
    a crash, a logger problem, or when an operator is needed.
 8. **Every run gets a record**: pass, fail or panic, its failure signature, and its peak CPU and SSD temperatures.
+9. **Kernel bug reports are judged by `scripts/kcheck.py`, never by a `dmesg | grep`.** Each case runs between
+   kcheck markers on a boot whose `boot-check` and `selftest` passed, and its result is the `kcheck.py scan` verdict
+   of the serial capture ([docs/TEST-RESULT-CHECK.md](../docs/TEST-RESULT-CHECK.md)).
 
 ## One-time setup
 
