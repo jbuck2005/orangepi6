@@ -253,7 +253,7 @@ counterpart. "carried downstream" means a copy is merged in Armbian or open at C
 | 0181 | 0174 | untested | rtc: rx8900: abort the suspend when the wake alarm is already due | mine | [Armbian 11824](https://github.com/armbian/build/pull/11824) (edge 4047), [Armbian 11837](https://github.com/armbian/build/pull/11837) (6.18 2018), merged; CIX 114 (4053) | carried downstream | Goes with 0149 |
 | 0182 | - | untested | gpio: cadence: Restore irqsave locking for the generic chip lock | mainline (Hiroki Nakajima) | n/a (backport) | mainline e78236a3cada, Cc: stable; in v7.4-rc7 (rc7 refreshed 0018 around it). Not in 7.3.9 | 7.3: drop at the first 7.3.y with it (watch queue-7.3), lockdep boot check. 6.18 port: only needed if 6.18.y has 76045e90400b |
 | 0184 | 0175 | untested | drm/cix: linlon-dp: resume the DPU before the fence signalling section | mine | Armbian/CIX copies drafted (files only) | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0186 | 0176 | untested | rtc: rx8900: turn the update interrupt on only in the alarm minute | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0186 | 0176 | untested | rtc: rx8900: turn the update interrupt on only in the alarm minute | mine | CIX 114 (4059, added Dec 15); Armbian copy drafted (files only) | carried downstream | Goes with 0149 |
 
 Numbers missing from the 7.3 column are not on main.
 
