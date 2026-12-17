@@ -43,6 +43,7 @@ Kernel lines:
 | Firmware 20261118 passes the full-load reproducer (28 of 28, both kernels); now the recommended firmware | [2026-11-29](#2026-11-29-docs-firmware-20261118-recommended-fixes-on-main-listed) |
 | A "kernel 7" release build silently built 6.18; builds now need the track named and assets are verified | [2026-11-29](#2026-11-29-build-guardrails-a-wrong-track-wrong-version-or-wrong-commit-kernel-cant-be-built-or-published) |
 | A failed test boot (no `clk_ignore_unused`) leads to a checklist script before every build and boot | [2026-12-03](#2026-12-03-a-checklist-before-every-kernel-build-and-boot-preflight-bootsh-preflight-buildsh) |
+| Missed kernel reports (wrapped log, uncounted categories) lead to a result checker with serial first and a self-test | [2026-12-13](#2026-12-13-test-result-checks-that-cannot-miss-a-report-scriptskcheckpy) |
 
 ---
 
@@ -3736,6 +3737,21 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 - docs/UPSTREAM-CONTRIBUTIONS.md: the three moved to "Merged" (19 PRs, 44 patch files: 30 edge, 14 current), "in
   review" now none. STATUS and the open items updated; the CIX copies (PR 114, PR 119) are still open.
 
+## 2026-12-13: test result checks that cannot miss a report (`scripts/kcheck.py`)
+
+- Two board results were wrong because of the check, not the kernel: a KASAN report was only in the serial capture
+  (the kernel log had wrapped, and KASAN without multi-shot prints one report a boot), and about a hundred `Bad page
+  state` reports were not counted because the check looked only for KASAN and Oops. A firmware file from an earlier
+  run also stayed installed unnoticed.
+- New `scripts/kcheck.py` (docs/TEST-RESULT-CHECK.md): per-boot preconditions (`boot-check`: serial console, console
+  log level 5 or more so warnings reach serial, 16 MB log buffer, `kasan_multi_shot`, `panic_on_warn` policy, no
+  report or taint yet, detectors armed), a per-boot self-test (synthetic line per report category, real `lkdtm`
+  WARNING and KASAN reports when available), case markers in the kernel log, a board-side check from `/dev/kmsg`
+  with sequence-number wrap detection plus taint and warn/oops/hung-task counters, the dirty-boot rule, identity per
+  case (build ID, module srcversions, firmware and module tree stamps, hashed firmware files) with a refusal on any
+  drift, and `scan`, the final per-case verdict from the serial capture.
+- `tests/test-kcheck.sh`: 48 checks on a stand-in system, including the two misses above.
+
 ## 2026-12-14: CIX replies on the fold-in request and the NVMe hand-off
 
 - On cixtech/cix-linux-main issue 111, Jianfeng Liu (amazingfate) said he plans to merge the GPU
@@ -3798,6 +3814,64 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   brought to 97 and the 6.18-untested ports to 24. `0182` is a backport of a mainline fix by Hiroki Nakajima, so it
   is not counted as mine.
 
+## 2026-12-15: RX8900 update interrupt only in the alarm minute (7.3 `0186`)
+
+- The RX8900 alarm registers hold minute, hour and day, so the chip's alarm fires when the alarm minute starts,
+  and the RTC core expires the timer only once it reads a time at or after the alarm second. CIX's driver turns the
+  1 Hz update interrupt on with every alarm so the core looks each second, and leaves it on for the whole wait. The
+  2026-12-11 bug hunt measured about 2 RTC interrupts a second while an alarm was pending; each tick also ends in
+  the core writing the same alarm back over I2C.
+- 7.3 `0186`: the update interrupt is turned on only once the alarm minute has started (2 s margin). Before that,
+  the alarm interrupt alone wakes the core at the start of the minute, the core sets the same alarm again, and the
+  driver turns the ticks on for the seconds left. An alarm on a whole minute needs no ticks. If the time can't be
+  read, the ticks stay on as before. Users of the update timer (`RTC_UIE_ON`) and the suspend path (`0149`, `0160`,
+  `0181`) are unchanged.
+- Checks: applies exactly on the 7.3.8 series (after `0181`); clang W=1 arm64 with no warnings for
+  `rtc-rx8900.o`; checkpatch clean. Board test 2026-12-15, built and run on my board (7.3.8 + `0186` on main
+  `d16e2ab`): with a wake alarm 330 s ahead the RTC took 10 interrupts (about 660 before) and the alarm fired on
+  time; a whole-minute alarm fired 0 s late after 2 interrupts; the `hwclock` update tick still works; 40 of 40
+  `rtcwake` deep suspends slept and woke on the alarm with no failures or resume errors.
+- 6.18 port in `patches/6.18-untested/` (compile-checked only).
+
+## 2026-12-15: SCMI hwmon fix queued for 7.3-stable
+
+- About 13:31 UTC, the hwmon half of my SCMI sensors fix ("hwmon: (scmi) Keep sensors the platform cannot
+  configure", patch 2/2) was added to the 7.3-stable queue (`queue-7.3`). Once a 7.3.y release carries it, the
+  matching hwmon part of 7.3 `0047` can be dropped at the next kernel bump. The firmware half (1/2 v2) still waits
+  for Sudeep Holla. docs/UPSTREAM-CONTRIBUTIONS.md, STATUS and the open items updated.
+
+## 2026-12-15: upstream ledger and drop check
+
+- New docs/UPSTREAM-LEDGER.md: every kernel patch I carry (7.3, the 7.4-rc7 counterparts, the 6.18 build and the
+  6.18-untested ports) with its origin (mine, Sky1-Linux, CIX, mainline), where I sent it, its upstream state and
+  the condition for dropping it, plus a watch list of the fixes on their way upstream and the Armbian and CIX copies
+  to retire when they land.
+- New scripts/upstream-check.py (test: tests/test-upstream-check.sh): applies a track's patches in build order to a
+  clean checkout of a new kernel tag and marks each one APPLIES, UPSTREAM (reverse-applies), UPSTREAM? (the added
+  code is already there with other comments or context), PARTIAL or CONFLICT; `--queue` flags subjects found in the
+  stable queue or on lore. It proposes drops; each drop still needs a board pass. Its help text names no patch folder, so the
+  untested-patches check (no script names the 6.18 port folder) still passes.
+- First runs: v7.3.9, all 171 7.3 patches still apply, none upstream. v6.18.68, all 222 patches of the 6.18 build
+  and the 24 untested ports still apply, none upstream. v7.4-rc7: finds the drops the rc7 move made by hand
+  (`0143`, `0055`, `0182`'s context in `0018`), the `btrtl.c` hunk of `0018`, and `0130`'s ELD parse already in
+  7.4.
+- Stable queue on 2026-12-15: Chen Yu's SIS_UTIL fix (7.3 `0055`) is in `queue-7.3` (AUTOSEL), so `0055` goes at
+  the first 7.3.y that has it (expected 7.3.10) after a board pass; the hwmon SCMI fix (2/2) is also queued for 7.3.
+  Not queued: SCMI 1/2, `sbsa_gwdt`, `gpio-cadence` irqsave. Nothing new in `queue-6.18` for my patches.
+
+## 2026-12-15: 0186 in the ledger and the contributions page
+
+- docs/UPSTREAM-LEDGER.md: 7.3 `0186` (RX8900 update interrupt only in the alarm minute, 7.4-rc7 `0176`) now has
+  its row, since it is on main (PR 268). docs/UPSTREAM-CONTRIBUTIONS.md: `0186` added to "not sent upstream"; my
+  7.3 patch count brought to 98 and the 6.18-untested ports to 25.
+
+## 2026-12-15: 0186 sent to CIX
+
+- 7.3 `0186` (RX8900 update interrupt only in the alarm minute) was added to cixtech/cix-linux-main PR 114 as
+  `patches-7.3/4059` on 2026-12-15, with a comment and the PR description updated; the Armbian copy is drafted, not
+  posted. docs/UPSTREAM-LEDGER.md and docs/UPSTREAM-CONTRIBUTIONS.md now list it as sent (CIX 21 patch files) and
+  no longer under "not sent upstream".
+
 ## 2026-12-15: kernel 7.4 port moved to rc7; CIX driver and lock-order fixes carried
 
 - Branch `kernel/7.4-rc-explore`: main (d16e2ab) merged in, not rebased; only HISTORY.md conflicted. The track moves
@@ -3824,6 +3898,8 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 
 ## Open items
 
+- Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
+  kernel), then every board result goes through `kcheck.py scan`.
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
   CIX ships its fixes or the coordinated disclosure window ends, then replace the notice with the advisory.
 - 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
@@ -3864,8 +3940,8 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
 - Drop 0055 (Chen Yu's SIS_UTIL fix, in tip `sched/urgent` as `c8d7d8951baa`) only once a stable kernel that
-  contains it is out and track 7 is built on it; switch Armbian `cix-7.3` and cixtech/cix-linux-main#105 from the
-  4017 stop-gap to it.
+  contains it is out and track 7 is built on it (queued for 7.3-stable on 2026-12-15, expected in 7.3.10; drop it
+  there after a board pass); switch Armbian `cix-7.3` and cixtech/cix-linux-main#105 from the 4017 stop-gap to it.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
   cuts from the off state.
 - NVMe: the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`) stay until the
@@ -3878,12 +3954,16 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
-- Mainline: SCMI sensors series: v2 of 1/2 waits for Sudeep Holla (SCMI firmware tree), 2/2 is queued in hwmon; drop
-  7.3 `0047` once both are in a 7.3.y or 7.4 release.
+- Mainline: SCMI sensors series: v2 of 1/2 waits for Sudeep Holla (SCMI firmware tree), 2/2 is queued in hwmon and in
+  7.3-stable; once a 7.3.y release carries 2/2, drop the matching hwmon part of 7.3 `0047` at the next bump; drop
+  the rest once 1/2 is in a release.
 - Mainline: the `sbsa_gwdt` WOR-on-resume patch is applied in the watchdog tree; drop 7.3 `0143` once it is in a
   7.3.y or 7.4 release.
 - CIX refresh: follow cixtech/cix-linux-main issue 111 (5 Armbian-merged fixes; GPU coherency and USB reboot panic planned
   for merge, HDA pool and AER asked for open-firmware retests).
+- Upstream ledger: run scripts/upstream-check.py at each 7.3.y, 6.18.y and mainline release, with the stable
+  queue's series files as `--queue`, and update docs/UPSTREAM-LEDGER.md. Candidate to drop now after one bench run:
+  7.3 `0054` (no effect since `0055`).
 - Kernel 7.4: move the exploratory track to each new rc; on the `v7.4` tag move release track 7 to `KV=7.4.0`
   (Linus Torvalds' tarball) after a board test; the first build checks that tarball's signature for real.
 - Kernel hardening (docs/HARDENING.md, released in v2026.12.07): `HARDENING=speed` itself (all three switches off)

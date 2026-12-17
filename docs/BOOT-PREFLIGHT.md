@@ -19,6 +19,9 @@ Each check prints one line the moment it is done, numbered, `PASS`, `FAIL`, `WAR
 `== boot PREFLIGHT PASS` or `FAIL (n failed)`. A `WARN` never stops anything; read it anyway. There is no switch to
 skip a check: fix the cause, or state the fact the script can't see (`SERIAL_CAPTURE`, `NETCONSOLE`).
 
+After a test boot is up, the test cases themselves go through `scripts/kcheck.py` (`boot-check`, `selftest`, then
+each case between markers): [TEST-RESULT-CHECK.md](TEST-RESULT-CHECK.md).
+
 When a board session posts that a boot is ready, it posts the verdict line with it. The boot check also writes its
 report to `/var/log/sky1-preflight/boot-<time>.txt` (root and adm only: it holds the root UUID) and one verdict line to
 the kernel log, so it reaches the serial capture and netconsole.

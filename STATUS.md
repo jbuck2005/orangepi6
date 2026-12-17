@@ -260,6 +260,10 @@
       before the commit's fence signalling section, so lockdep no longer reports a lock cycle at the first modeset):
       board test 2026-12-14, lockdep still on after 120 s and after a deep suspend, console on the display. clang
       W=1 with no new warnings. 6.18 ports in `patches/6.18-untested/`. Not yet in a release.
+- [x] 7.3 `0186` (RX8900 RTC: the 1 Hz update interrupt is on only in the alarm minute, not for the whole wait for
+      an alarm, so a pending wake alarm no longer costs about 2 interrupts and an I2C alarm rewrite a second): clang
+      W=1 clean; board test 2026-12-15: 10 interrupts during a 330 s alarm wait (about 660 before), alarms on
+      time, `hwclock` tick OK, 40 of 40 deep suspends. 6.18 port in `patches/6.18-untested/`. Not yet in a release.
 - [x] `install.sh` (PR 243): the kernel, initrd, DTB and `.config` are staged together, so a failed step leaves the
       old set whole; a package upgrade makes Armbian the default until the new kernel is staged; an unnamed track is
       refused; `default` clears the stale test-entry marker. Board-tested. Not yet in a release.
@@ -525,7 +529,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       SCMI firmware tree); v2 of 1/2 (https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com)
       has Cristian Marussi's Reviewed-by and waits for Sudeep Holla. 2/2 (hwmon) was applied by Guenter Roeck on
       2026-12-08 (Cristian Marussi's Reviewed-by on 2026-12-09) and is still queued in hwmon, but has no effect until
-      1/2 lands.
+      1/2 lands. 2026-12-15: 2/2 was added to the 7.3-stable queue (`queue-7.3`).
 - [ ] Mainline Linux: the `sbsa_gwdt` resume fix (write WOR again at resume; my 7.3 `0143`), sent by me on
       2026-12-08 to the watchdog maintainers (Wim Van Sebroeck, Guenter Roeck), linux-watchdog and stable:
       https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com. Applied by Guenter Roeck on
@@ -541,7 +545,7 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       tree. 6.18
       doesn't need it (no SIS_UTIL limit in `select_idle_capacity()` there). Armbian `cix-7.3` and
       cixtech/cix-linux-main#105 still carry the stop-gap (4017). `0055` stays until a stable kernel that contains
-      the fix is out and track 7 is built on it.
+      the fix is out and track 7 is built on it; queued for 7.3-stable on 2026-12-15 (AUTOSEL), expected in 7.3.10.
 - [x] LKML: Usama Arif's RFC "sched/fair: Use the idle hint to bypass SIS_UTIL on !SMT asym systems", tested on the
       board on 7.3.8 (2026-12-10, A/B over about 7.7 h): no regression and no gain (build sets -0.2%, within noise;
       llama-bench within ±1%), no stability issues. Tested-by sent to LKML on 2026-12-10. Details:

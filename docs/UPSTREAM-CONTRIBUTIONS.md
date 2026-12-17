@@ -11,11 +11,11 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 |---|---|
 | **Armbian** | **19 PRs merged**, **44 patch files** I wrote shipping in `armbian/build` (30 in `cix-7.3` edge, 14 in `cix-6.18` current), plus 1 vendor fix I brought over |
 | Armbian, in review | none open |
-| **CIX** (`cixtech/cix-linux-main`) | **10 PRs open** (20 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
+| **CIX** (`cixtech/cix-linux-main`) | **10 PRs open** (21 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
 | CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
-| Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
+| Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon; the hwmon one queued for 7.3-stable), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
 | Sky1-Linux | 9 PRs + 1 issue open |
-| This repo | **97 kernel patches I wrote** on Linux 7.3.8 ([patches/7.3](../patches/7.3)), 24 ports in [patches/6.18-untested](../patches/6.18-untested), 13 [releases](https://github.com/jbuck2005/orangepi6/releases) |
+| This repo | **98 kernel patches I wrote** on Linux 7.3.8 ([patches/7.3](../patches/7.3)), 25 ports in [patches/6.18-untested](../patches/6.18-untested), 13 [releases](https://github.com/jbuck2005/orangepi6/releases) |
 
 ## 1. Armbian (armbian/build)
 
@@ -59,7 +59,7 @@ None (the last three merged on Dec 13).
 | [107](https://github.com/cixtech/cix-linux-main/pull/107) | PCIe probe ignored a failed probe-thread start |
 | [109](https://github.com/cixtech/cix-linux-main/pull/109) | Reboot panic with a USB stick plugged in (7.3 and 6.18) |
 | [112](https://github.com/cixtech/cix-linux-main/pull/112) | PCIe PHY lane split returned an unset value |
-| [114](https://github.com/cixtech/cix-linux-main/pull/114) | RTC interrupt aborting deep suspend, plus follow-up 4046 (200/200 clean) and the review follow-ups 0175 (clear only the update flag, pushed Dec 12) and 0181 (suspend with the wake alarm already due, 4053, pushed Dec 13) |
+| [114](https://github.com/cixtech/cix-linux-main/pull/114) | RTC interrupt aborting deep suspend, plus follow-up 4046 (200/200 clean) and the review follow-ups 0175 (clear only the update flag, pushed Dec 12) and 0181 (suspend with the wake alarm already due, 4053, pushed Dec 13); plus 0186 (update interrupt only in the alarm minute, 4059, added Dec 15) |
 | [115](https://github.com/cixtech/cix-linux-main/pull/115) | Screen dark after deep suspend (4042-4045) |
 | [118](https://github.com/cixtech/cix-linux-main/pull/118) | Five small CIX driver fixes (4047-4051): the DP link check with no stream on (0162), the USB3 PHY reference clock check (0171), the PDC probe calling init code (0172, corrected), the Type-C role change clock lookups (0174) and an unsupported audio sample rate (0159) |
 | [119](https://github.com/cixtech/cix-linux-main/pull/119) | Unset values on three `pci-sky1` error paths (0158, as 4052) |
@@ -94,7 +94,7 @@ missing). The fix stays in my kernel as 0106.
 - **Applied:** `watchdog: sbsa_gwdt`: restore the watchdog offset on resume (Guenter Roeck, watchdog-next, Dec 8).
   [lore](https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com)
 - **Applied:** `hwmon: scmi`: keep sensors when the firmware has no SENSOR_CONFIG_SET (patch 2/2, Guenter Roeck,
-  hwmon, Dec 8). Patch 1/2 v2 has Cristian Marussi's Reviewed-by and waits for Sudeep Holla.
+  hwmon, Dec 8), and queued for 7.3-stable on Dec 15. Patch 1/2 v2 has Cristian Marussi's Reviewed-by and waits for Sudeep Holla.
   [lore](https://lore.kernel.org/r/20261209-scmi-cfg-v2-v2-1-f753098854c3@gmail.com)
 - **Credited:** I reported the SIS_UTIL wake-up scan regression on big.LITTLE; Chen Yu's fix (tip sched/urgent
   c8d7d8951baa) carries my Reported-by, and I sent a Tested-by on Usama Arif's follow-up RFC (Dec 10).
@@ -131,4 +131,5 @@ it another way, or it only matters to my build).
 | Platform | 0058, 0060, 0120, 0121, 0123, 0124, 0148, 0177 | r8125 polling, I2C ACPI devices, rpmsg, kexec signature default, RTC IRQ handling, GPU resume, quieter logs, DSP teardown |
 | NPU | 0046, 0056, 0134 | NPU driver update to CIX 6.2.0, IRQ flags, device limited to the render group |
 
-The [HISTORY.md](../HISTORY.md) open items say which upstream item each repo patch is waiting on.
+The [HISTORY.md](../HISTORY.md) open items say which upstream item each repo patch is waiting on, and
+[UPSTREAM-LEDGER.md](UPSTREAM-LEDGER.md) gives every carried patch its upstream state and drop condition.
