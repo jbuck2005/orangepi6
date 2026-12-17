@@ -3896,6 +3896,16 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   warnings for `rtc-rx8900.o`. Board test on rc7 pending; 7.3.8 passed (10 interrupts during a 330 s alarm wait,
   about 660 before; 40 of 40 deep suspends).
 
+## 2026-12-17: kernel 7.4-rc7 port brought up to main; checked against the tree after rc7
+
+- Branch `kernel/7.4-rc-explore`: main (79c2387: the result checker, the upstream ledger, 7.3 `0186`) merged in, not
+  rebased; only HISTORY.md conflicted. The branch already carried `0186` as rc7 `0176`, byte for byte, so no patch
+  changed.
+- v7.4-rc7 is still the newest tag. `scripts/upstream-check.py --track 7.4rc` against v7.4-rc7 and against Linus
+  Torvalds' tree after rc7 (`db76e4b`, 2026-12-16): all 168 files apply exactly and none is upstream yet. A full
+  arm64 cross build of the series on `db76e4b` (Image, all 1576 modules, the non-Plus DTB, the hardening) passes.
+  Board test of rc7 pending.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug

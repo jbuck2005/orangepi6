@@ -1,8 +1,8 @@
 # Exploring kernel 7.4-rc (forward port of the kernel 7 series)
 
-Status (2026-12-15): **exploratory; moved to v7.4-rc7 and brought up to main with 7.3's `0176`-`0181` (CIX
-driver teardown and resume, RX8900 wake alarm already due) and `0184` (display lock order); applies exactly to
-v7.4-rc7, board test pending.** My kernel 7 series (`patches/7.3/`, 7.3.8) is forward-ported to mainline **v7.4-rc7**, the newest 7.4
+Status (2026-12-17): **exploratory; on v7.4-rc7 and up to main (7.3 `0186` carried as `0176`); all 168 files
+apply exactly to v7.4-rc7 and to Linus Torvalds' tree after rc7 (`db76e4b`, 2026-12-16), and none of them is in
+either tree yet; board test pending.** My kernel 7 series (`patches/7.3/`, 7.3.8) is forward-ported to mainline **v7.4-rc7**, the newest 7.4
 release candidate, in `patches/7.4-rc7/` (168 patches). This is not a release track and changes
 nothing for the 7 and 6.18 tracks: they keep building 7.3.8 and 6.18.66 exactly as before.
 
@@ -100,6 +100,11 @@ Board results:
   - All 167 files apply exactly (`git apply`, no fuzz) to v7.4-rc7. Board test pending.
 - 2026-12-15: 7.3's `0186` (RX8900: the update interrupt only in the alarm minute) carried as rc7 `0176`, the 7.3
   file unchanged; all 168 files apply exactly to v7.4-rc7. Board test pending (7.3.8 passed).
+- 2026-12-17: main (79c2387) merged in; it adds no patch the branch lacks. `scripts/upstream-check.py --track 7.4rc`
+  against v7.4-rc7 and against Linus Torvalds' tree after rc7 (`db76e4b`, 2026-12-16): all 168 files still apply
+  and none is upstream yet (the firmware half of my SCMI sensors series is still not in, so `0047` stays). A full
+  arm64 cross build of that tree with the series (Image, all 1576 modules, the non-Plus DTB, the hardening) passes;
+  clang `W=1` shows no warning in the files the newest patches touch.
 
 ## Building it
 
