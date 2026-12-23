@@ -47,4 +47,26 @@ case "$(v 0004)" in PARTIAL*) pass "half upstream";; *) fail "0004: $(v 0004)";;
 grep -q "Drop candidates" "$T/r.md" && pass "summary written" || fail "no summary"
 [ -z "$(git -C "$K" status --porcelain)" ] && pass "tree left clean" || fail "tree changed"
 [ "$(git -C "$K" worktree list | wc -l)" = 1 ] && pass "worktree removed" || fail "worktree left behind"
+
+# A later fix to an earlier patch's hunk (as 6.18 post/0073 fixes a Sky1 Kconfig hunk): when the earlier patch is
+# skipped, the fix reverse-applies on the bare tree. It must carry "after-skip", not pass as a plain drop.
+printf 'A line one\nB line two\nC line three\n' > "$K/drivers/k.c"; g add drivers/k.c && g commit -qm k
+printf 'From: Someone <s@example.org>\nSubject: [PATCH] k: add foo\n\n---\ndiff --git a/drivers/k.c b/drivers/k.c\n--- a/drivers/k.c\n+++ b/drivers/k.c\n@@ -1,3 +1,4 @@\n A line one\n+FOO line added\n B line two\n-gone upstream\n+C line three\n' > "$P/0006.patch"
+printf 'From: Someone <s@example.org>\nSubject: [PATCH] k: drop foo again\n\n---\ndiff --git a/drivers/k.c b/drivers/k.c\n--- a/drivers/k.c\n+++ b/drivers/k.c\n@@ -1,3 +1,2 @@\n A line one\n-FOO line added\n B line two\n' > "$P/0007.patch"
+expect_ok "runs with a fix to a skipped patch" python3 -I "$U" --tree "$K" --out "$T/r2" "$P"
+v2() { awk -F'\t' -v p="$1" '$1 ~ p {print $2 "|" $3}' "$T/r2.tsv"; }
+[ "$(v2 0006)" = "CONFLICT|" ] && pass "the earlier patch is skipped" || fail "0006: $(v2 0006)"
+case "$(v2 0007)" in *after-skip*) pass "the fix to it is marked after-skip";; *) fail "0007: $(v2 0007)";; esac
+rm -f "$P/0006.patch" "$P/0007.patch"
+
+# --track 6.18 with a relative --sky1 path: the patches are applied inside a temporary worktree, so a relative
+# path must be made absolute first (it used to make every Sky1 patch look like a CONFLICT).
+S1=$T/sky1/patches; mkdir -p "$S1"
+sed -i 's/compute_gamma_value_safely()/compute_gamma_value_safely() + 2/' "$K/drivers/c.c"
+{ printf 'From: Someone <s@example.org>\nSubject: [PATCH] toy: sky1 patch\n\n---\n'; g diff -- drivers/c.c; } > "$S1/0001-toy-sky1-patch-still-needed.patch"
+g checkout -q -- drivers/c.c
+expect_ok "runs --track 6.18 with relative paths" bash -c "cd '$T' && python3 -I '$U' --tree linux --track 6.18 --sky1 sky1 --out r3"
+[ "$(awk -F'\t' '$1 ~ /toy-sky1-patch/ {print $2}' "$T/r3.tsv")" = APPLIES ] && pass "Sky1 patch from a relative --sky1 applies" \
+  || fail "Sky1 patch: $(awk -F'\t' '$1 ~ /toy-sky1-patch/' "$T/r3.tsv")"
+expect_fail "a patch file that cannot be read stops the run" "cannot read" python3 -I "$U" --tree "$K" "$T/no-such.patch"
 done_testing
