@@ -3692,6 +3692,21 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   posted. docs/UPSTREAM-LEDGER.md and docs/UPSTREAM-CONTRIBUTIONS.md now list it as sent (CIX 21 patch files) and
   no longer under "not sent upstream".
 
+## 2026-12-23: upstream check, 6.18 mode with a relative Sky1 path
+
+- The 6.18.71 run of `scripts/upstream-check.py` reported 180 `CONFLICT` rows and an `UPSTREAM` for 6.18
+  `post/0073`, although all 282 patches apply exactly. Cause: `--sky1` was given as a relative path, and the patches
+  are applied from inside a temporary worktree, where that path finds nothing. `git apply` could not open any Sky1
+  patch, so each one was reported as a `CONFLICT` and every later patch ran on a tree without the Sky1 series.
+  `post/0073`, which puts back a Sky1 `arch/arm64/Kconfig` hunk, then reverse-applied on the bare tree and looked
+  like an upstream drop. The v6.18.68 run, with an absolute path, was right.
+- Fix: every patch path is made absolute before the run (the Sky1 directory too), a patch file that cannot be read
+  stops the run, and "after-skip" now also marks a patch that touches a file an earlier skipped patch changed (not
+  only created), unless that patch was found upstream, so a later fix to a skipped hunk is not shown as a plain drop.
+- Tests: `tests/test-upstream-check.sh` covers a relative `--sky1` in 6.18 mode, a fix to a skipped patch and an
+  unreadable patch file; the old script fails all three. The 6.18.71 check needs a re-run with the fixed script
+  before anything relies on it.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug

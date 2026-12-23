@@ -28,8 +28,12 @@ Each patch is applied in order, as the build does (no fuzz). A patch that does n
   PARTIAL?   the code of some hunks is already in: check by eye which part landed.
   CONFLICT   neither: upstream changed the code around it; refresh or port it by hand (not a drop).
   QUEUED     (extra flag) the subject is in a --queue file: drop it at the first release that has it.
-A patch that touches a file an earlier skipped patch created is marked "after-skip": recheck it once the
-earlier one is resolved. The verdict is a hint for a person: every drop still needs a board pass on that kernel.
+A patch that touches a file an earlier skipped patch created, or that an earlier skipped patch not found
+upstream changed, is marked "after-skip": its verdict depends on that earlier patch (a later fix to an earlier
+patch's hunk can even reverse-apply on the bare tree), so recheck it once the earlier one is resolved.
+Patch paths are made absolute before the run, since the patches are applied inside a temporary worktree; a patch
+file that cannot be read stops the run. The verdict is a hint for a person: every drop still needs a board pass
+on that kernel.
 """
 import argparse
 import os
@@ -145,7 +149,8 @@ def track_series(args):
     if args.track == '6.18':
         if not args.sky1:
             sys.exit('--track 6.18 needs --sky1 <linux-sky1 checkout at SKY1_COMMIT>')
-        sd = os.path.join(args.sky1, conf('SKY1_PATCHES') or 'patches')
+        # absolute: the patches are applied from inside a temporary worktree, where a relative path finds nothing
+        sd = os.path.join(os.path.abspath(args.sky1), conf('SKY1_PATCHES') or 'patches')
         rd = os.path.join(REPO, 'patches', '6.18.66')
         out = []
         for f in sorted(x for x in os.listdir(sd) if x.endswith('.patch')):
@@ -166,7 +171,10 @@ def main():
     ap.add_argument('paths', nargs='*')
     args = ap.parse_args()
 
-    patches = series(args)
+    patches = [os.path.abspath(p) for p in series(args)]
+    missing = [p for p in patches if not os.access(p, os.R_OK)]
+    if missing:
+        sys.exit('cannot read %d patch file(s), first: %s' % (len(missing), missing[0]))
     queued = set()
     for q in args.queue:
         with open(q, errors='replace') as f:
@@ -180,18 +188,20 @@ def main():
     rc, out = run(['git', 'worktree', 'add', '--detach', wt, 'HEAD'], tree)
     if rc:
         sys.exit('git worktree add failed:\n' + out)
-    rows, skipped_created = [], set()
+    rows, skipped_files = [], set()
     try:
         total = len(patches)
         for i, p in enumerate(patches, 1):
             author, subj, files, created = header(p)
             name = os.path.relpath(p, REPO) if p.startswith(REPO) else p
             flags = []
-            if set(files) & skipped_created:
+            if set(files) & skipped_files:
                 flags.append('after-skip')
             if norm(subj) in queued or norm(os.path.basename(p)) in queued:
                 flags.append('QUEUED')
-            rc, _ = run(['git', 'apply', '--whitespace=nowarn', p], wt)
+            rc, out = run(['git', 'apply', '--whitespace=nowarn', p], wt)
+            if rc and "can't open patch" in out:
+                sys.exit('git apply could not open %s:\n%s' % (p, out))
             if rc == 0:
                 verdict, detail = 'APPLIES', ''
             else:
@@ -211,7 +221,9 @@ def main():
                         verdict, detail = 'PARTIAL?', '%d of %d hunks\' code already in: %s' % (found, nh, ', '.join(cf))
                     else:
                         verdict, detail = 'CONFLICT', ''
-                skipped_created |= set(created)
+                skipped_files |= set(created)
+                if verdict not in ('UPSTREAM', 'UPSTREAM?'):  # the tree lacks this patch's code
+                    skipped_files |= set(files)
             rows.append((name, verdict, ' '.join(flags), author.split('<')[0].strip().strip('"'), subj, detail))
             print('[%3d/%d] %-8s %s %s' % (i, total, verdict, os.path.basename(p)[:70], ' '.join(flags)),
                   file=sys.stderr, flush=True)
