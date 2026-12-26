@@ -1,0 +1,54 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] ASoC: cix: fix the DAI link status check and the TX FIFO drain timeout
+
+cix_dailink_status_check() tests "status" whether or not
+of_property_read_string() found the property. A DAI link node with no
+status property (enabled, the usual case) leaves it unset, and the
+check then compares whatever was on the stack. Only look at the string
+when the property was read.
+
+cdns_i2s_sc_tx_config() drains the TX FIFO with "while (timeout--)" on
+an unsigned counter: when the drain times out the counter wraps to
+UINT_MAX, so the timeout warning never prints, and a drain that ends on
+the last try does print it. Count down with a for loop so timeout is 0
+only when every try failed.
+
+Found by the clang static analyzer and smatch.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ sound/soc/cix/card-utils.c  | 6 ++----
+ sound/soc/cix/cdns_i2s_sc.c | 2 +-
+ 2 files changed, 3 insertions(+), 5 deletions(-)
+
+diff --git a/sound/soc/cix/card-utils.c b/sound/soc/cix/card-utils.c
+index 5f0572009..340ecb230 100644
+--- a/sound/soc/cix/card-utils.c
++++ b/sound/soc/cix/card-utils.c
+@@ -109,11 +109,9 @@ static int cix_dailink_parsing_fmt(struct device_node *np,
+ static bool cix_dailink_status_check(struct device_node *np)
+ {
+ 	const char *status;
+-	int ret;
+-
+-	ret = of_property_read_string(np, "status", &status);
+ 
+-	if (status) {
++	/* no "status" property means the link is enabled */
++	if (!of_property_read_string(np, "status", &status)) {
+ 		if (!strcmp(status, "okay") || !strcmp(status, "ok"))
+ 			return true;
+ 		else
+diff --git a/sound/soc/cix/cdns_i2s_sc.c b/sound/soc/cix/cdns_i2s_sc.c
+index 59e9b98ca..b94454a4a 100644
+--- a/sound/soc/cix/cdns_i2s_sc.c
++++ b/sound/soc/cix/cdns_i2s_sc.c
+@@ -361,7 +361,7 @@ static void cdns_i2s_sc_tx_config(struct cdns_i2s_sc_priv *i2s_sc_priv, bool on)
+ 		u32 fifo_level;
+ 
+ 		/* Drain TX FIFO to avoid residue data in full-duplex mode */
+-		while (timeout--) {
++		for (; timeout; timeout--) {
+ 			regmap_read(i2s_sc_priv->regmap, I2S_FIFO_LEVEL, &fifo_level);
+ 			if (!fifo_level)
+ 				break;

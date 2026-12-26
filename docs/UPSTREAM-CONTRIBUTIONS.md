@@ -15,7 +15,7 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
 | Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon; the hwmon one queued for 7.3-stable), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
 | Sky1-Linux | 9 PRs + 1 issue open |
-| This repo | **98 kernel patches I wrote** on Linux 7.3.8 ([patches/7.3](../patches/7.3)), 25 ports in [patches/6.18-untested](../patches/6.18-untested), 13 [releases](https://github.com/jbuck2005/orangepi6/releases) |
+| This repo | **122 kernel patches I wrote** on Linux 7.3.11 ([patches/7.3](../patches/7.3)), 25 ports in [patches/6.18-untested](../patches/6.18-untested), 13 [releases](https://github.com/jbuck2005/orangepi6/releases) |
 
 ## 1. Armbian (armbian/build)
 

@@ -389,7 +389,7 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `scripts/package-deb.sh`, `packaging/` | the .deb packages: kernel per track and the NPU library ([docs/packages.md](docs/packages.md)) |
 | `kernel.conf` | the two kernel tracks (`KERNEL_TRACK=7`, the default, or `6.18`): version and patch set used by every script |
 | `patches/6.18.66/` | rebased Sky1 patches; `post/` holds my fixes (syscore API, r8125 netpoll, AER storm, NPU driver 6.2.0) |
-| `patches/7.3/` | kernel 7 track: the Sky1 patches forward-ported to 7.3.8 (`0001`-`0043`); my fixes (`0044`-`0054`, and `0091` onward except `0142`); Chen Yu's scheduler fix from tip (`0055`); CIX's patches from cixtech/cix-linux-main, with my ports and a few fixes of mine among them (`0056`-`0090`, `0142`) |
+| `patches/7.3/` | kernel 7 track: the Sky1 patches forward-ported to 7.3; every file applies to 7.3.11 with no fuzz (`0001`-`0043`); my fixes (`0044`-`0054`, and `0091` onward except `0142`); CIX's patches from cixtech/cix-linux-main, with my ports and a few fixes of mine among them (`0056`-`0090`, `0142`) |
 | `docs/` | kernel 7 notes and board results (`KERNEL-7.md`), the CPU scheduling fix, r8125 vs r8169, the NPU (`npu.md`), my fixes sent upstream and their status (`UPSTREAM-CONTRIBUTIONS.md`) |
 | `initramfs/`, `scripts/bootlog-area.sh` | early-boot logger: writes the kernel log to a raw disk area before root is mounted; the area has a header with a random id that is checked before every write, and the disk is found by its WWID, not its kernel name |
 | `dts/sky1-orangepi-6.dts` | non-Plus device tree (for the optional DT/`acpi=off` route) |

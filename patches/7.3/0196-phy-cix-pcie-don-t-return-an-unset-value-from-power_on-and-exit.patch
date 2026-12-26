@@ -1,0 +1,39 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] phy: cix: pcie: don't return an unset value from power_on and exit
+
+pcie_phy_power_on() returns ret unset when the PHY is already
+configured and has one sub-node, and pcie_phy_exit() returns ret unset
+whenever it has one sub-node. With CONFIG_INIT_STACK_ALL_ZERO (my
+config, and the default where the compiler supports it) the value is 0,
+which hides the problem; without it the PHY core sees a random error.
+Start ret at 0.
+
+Found by the clang static analyzer.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/phy/cix/phy-cix-pcie.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/phy/cix/phy-cix-pcie.c b/drivers/phy/cix/phy-cix-pcie.c
+index 72090738f..b95c61400 100644
+--- a/drivers/phy/cix/phy-cix-pcie.c
++++ b/drivers/phy/cix/phy-cix-pcie.c
+@@ -409,7 +409,7 @@ static int pcie_phy_power_on(struct phy *phy)
+ {
+ 	struct cix_phy_instance *ins = phy_get_drvdata(phy);
+ 	struct cix_pcie_phy *pcie_phy = dev_get_drvdata(phy->dev.parent);
+-	int ret;
++	int ret = 0;
+ 
+ 	mutex_lock(&pcie_phy->mutex);
+ 
+@@ -437,7 +437,7 @@ static int pcie_phy_exit(struct phy *phy)
+ {
+ 	struct cix_phy_instance *ins = phy_get_drvdata(phy);
+ 	struct cix_pcie_phy *pcie_phy = dev_get_drvdata(phy->dev.parent);
+-	int Index, ret;
++	int Index, ret = 0;
+ 
+ 	mutex_lock(&pcie_phy->mutex);
+ 	//TODO Implement Link Disable

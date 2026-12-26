@@ -3707,6 +3707,61 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   unreadable patch file; the old script fails all three. The 6.18.71 check needs a re-run with the fixed script
   before anything relies on it.
 
+## 2026-12-23: kernel 7 stays on 7.3 (long-term) and moves to 7.3.11
+
+kernel.org lists 7.3 as a long-term kernel until October 2028, and Armbian's edge kernel for this board is 7.3. So
+kernel 7 releases stay on 7.3, next to 6.18, and every fix is proven on both. 7.4 is only an early warning: one boot
+and one suspend soak per new mainline kernel, with no release and no 7.4 patches on main. This replaces the plan of
+2026-12-10 to move track 7 to 7.4.
+
+Linux 7.3.11 came out on 2026-12-23. Track 7 moves to it from 7.3.8 (7.3.9 and 7.3.10 were never released here).
+
+- Dropped, upstream since 7.3.10: `0143` (`sbsa_gwdt` WOR on resume, my mainline fix), `0055` (Chen Yu's SIS_UTIL
+  fix; the code is the same, only a comment differs) and `0182` (`gpio-cadence` irqsave, mainline `e78236a3cada`). I
+  checked all three against 7.3.11. The untested 6.18 ports of `0143` and `0182` stay in `patches/6.18-untested/`,
+  since 6.18.66 has neither.
+- Refreshed, same change: `0018` (the `btrtl.c` error-code fix the Sky1 patch carried is upstream, so that hunk is
+  gone) and `0047` (my hwmon patch 2/2 is upstream and keeps a sensor on -EOPNOTSUPP; the firmware side, 1/2, still
+  waits for Sudeep Holla, so `0047` keeps the sensor on any error as before).
+- Added: `0193`-`0200`, eight fixes from clang `W=1`, smatch and the clang static analyzer, in the CIX/Sky1 display,
+  USB, PHY, PCIe, audio and mailbox drivers.
+- Added: 16 fixes numbered from `0201` to `0217`, from reading the code no earlier review had covered:
+  - `0201`-`0204` pci-sky1: a mutex left locked when the x2/x1 power enable times out; the local interrupt and PME work
+    stopped before remove gates the clocks; devices marked disconnected on every failed resume; debugfs files removed
+    when the probe fails early.
+  - `0205`-`0207` and `0209` display: the MST lock released on two early returns; -EDEADLK passed on from the pre-blank
+    snapshot; the dp data forgotten after a failed bind or an unbind; the SST stream source picked at mode set.
+  - `0210` ACPI reset lookups with no consumer are skipped. `0211` cppc: the repeated-request skip of `0122` is reset
+    at suspend. `0212` panthor: the Sky1 forced suspend runs in the normal sleep phase (about 310 ms less suspend time
+    with the GPU busy, measured on 7.3.10).
+  - `0213` arm-dma350, `0214` sky1-gpt timer and `0215` cix-mailbox: error paths and bounds. `0216` rts5453: no USB-C
+    role change reaches the USB controller during a system sleep. `0217` cdns3: no role starts when the controller
+    reset failed.
+- In all, 193 patches. Each applies to 7.3.11 with `git apply`, in order, no fuzz. The release set gets its own full
+  board run before it is published; the runs below are earlier ones, on development builds.
+- Board run on 7.3.10 (2026-12-21): 20 of 20 deep suspends, the CPU back at full speed after 3 of 3 resumes, no new
+  errors.
+- 7.3.11 changes three files my patches also touch, none in the same lines: `i2c-cadence` (the slave-mode FIFO clear
+  keeps the other control bits), the reset core (an optional reset with a missing GPIO now returns NULL) and Realtek
+  HDA quirks for HP laptops. It also reworks the wake-interrupt lookup for ACPI GPIOs, which this board uses.
+- The preflight keep-list no longer requires the SIS_UTIL patch on track 7; its test checks a kernel 7 diagnostic
+  patch instead. Sample versions in the tests are 7.3.11.
+- Cloud cross-build of a development build (2026-12-23, compile check only, clang 18, the v2026.12.11 release config
+  through `olddefconfig`): the Image, all 1562 modules and the non-Plus DTB build with no errors. The compiler warnings are only in the CIX display, video
+  and Sky1 PCIe debugfs code, and none is in a file 7.3.11 changed. `CONFIG_EXTRA_FIRMWARE` was emptied for this build
+  only, since the two firmware files it names exist only on the board.
+- Board regression run on 7.3.11 (2026-12-23), passed: all patches apply exactly and the build has the same
+  415 warnings as 7.3.10, with no new lines; the boot's error and warning lines are the same as the 7.3.10 run of
+  this set; 20 of 20 timed deep suspends; the CPU back at 2.6 GHz within 1 s after 3 of 3 resumes; the ACPI GPIO
+  wake interrupts present and no reset lookup failures; no I2C or nvmem errors and `hwclock` works; NVMe at 16 GT/s
+  x4 and the NIC at 1000 Mb/s; 14 USB roots; HDMI up and audio playback on both cards; NPU 500 runs, mean 1.23 ms;
+  13 thermal zones and 37 hwmon inputs (as on 7.3.8); GPU devfreq 72 MHz idle and 1000 MHz under load, glmark2 1712,
+  vkmark 2724; `0212`: 3 suspends with glmark2 running (the process stayed up through each one) and the panthor
+  suspend took 2 us instead of about 310 ms; both warm reboots clean. The GPU devfreq, glmark2 and sensor readings
+  were taken again the same day after a mistake in my test script, not the kernel.
+- Merge this only when a release with 7.3.11 is published: `setup.sh --prebuilt` looks for a file named after `KV`,
+  and v2026.12.11 has 7.3.8.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
@@ -3728,7 +3783,8 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
 - Posted 2026-12-12: follow Sky1-Linux/linux-sky1 PR 47 (v3, `0156`) and PRs 52-56 (`0161`, `0162`, `0155`, `0158`,
   `0173`) and cixtech/cix-linux-main PR 119 (`0158`; the Armbian copy, PR 11836, merged 2026-12-13).
 - Firmware ACPI report, including the TPM (an MSFT0101 device but no TPM2 table): follow cixtech/bios#10.
-- 7.4-rc: find why NPU `mobilenet_v2` is slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms) before 7.4 replaces 7.3.
+- 7.4 check: NPU `mobilenet_v2` was slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms). Compare the final 7.4 with
+  7.3.11 at the next 7.4 check boot. It blocks nothing, since kernel 7 releases stay on 7.3 (2026-12-23).
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
   rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
@@ -3750,9 +3806,7 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   comes from the cpu10-11 pair above 2.4 GHz (workaround: cap that pair at 2.4 GHz); a confidence run with the cap on
   the 6.18 track had 1 tool crash in 20 (2026-11-28), so 2.4 GHz is not fully clean; follow up with CIX on cixtech/bios#7, and decide whether to ship the cap as a boot setting. The
   earlier silent hangs under build load (2026-11-21, put down to NVMe heat) may be the same fault.
-- Drop 0055 (Chen Yu's SIS_UTIL fix, in tip `sched/urgent` as `c8d7d8951baa`) only once a stable kernel that
-  contains it is out and track 7 is built on it (queued for 7.3-stable on 2026-12-15, expected in 7.3.10; drop it
-  there after a board pass); switch Armbian `cix-7.3` and cixtech/cix-linux-main#105 from the 4017 stop-gap to it.
+- Chen Yu's SIS_UTIL fix is in 7.3.10, so 7.3 `0055` is dropped with the 7.3.11 bump (2026-12-23); switch Armbian `cix-7.3` and cixtech/cix-linux-main#105 from the 4017 stop-gap to it.
 - Firmware ignores "Restore AC Power Loss = Power On" (2026-11-28): reported as cixtech/bios#9; test longer cuts and
   cuts from the off state.
 - NVMe: the link-trace and link-poll diagnostics (7.3 `0100`/`0101`, 6.18 `post/0053`/`0054`) stay until the
@@ -3765,17 +3819,17 @@ Left over from the 2026-12-11 review of the other CIX drivers; each one checked 
   and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.
-- Mainline: SCMI sensors series: v2 of 1/2 waits for Sudeep Holla (SCMI firmware tree), 2/2 is queued in hwmon and in
-  7.3-stable; once a 7.3.y release carries 2/2, drop the matching hwmon part of 7.3 `0047` at the next bump; drop
-  the rest once 1/2 is in a release.
-- Mainline: the `sbsa_gwdt` WOR-on-resume patch is applied in the watchdog tree; drop 7.3 `0143` once it is in a
-  7.3.y or 7.4 release.
+- Mainline: SCMI sensors series: v2 of 1/2 waits for Sudeep Holla (SCMI firmware tree), 2/2 is in
+  7.3.10, and 7.3 `0047` is refreshed on top of it; drop `0047` once 1/2 is in a 7.3.y release too.
+- Mainline: the `sbsa_gwdt` WOR-on-resume patch is in 7.3.10; 7.3 `0143` is dropped with the 7.3.11 bump
+  (2026-12-23).
 - CIX refresh: follow cixtech/cix-linux-main issue 111 (5 Armbian-merged fixes; GPU coherency and USB reboot panic planned
   for merge, HDA pool and AER asked for open-firmware retests).
 - Upstream ledger: run scripts/upstream-check.py at each 7.3.y, 6.18.y and mainline release, with the stable
   queue's series files as `--queue`, and update docs/UPSTREAM-LEDGER.md. Candidate to drop now after one bench run:
   7.3 `0054` (no effect since `0055`).
-- Kernel 7.4: move the exploratory track to each new rc; on the `v7.4` tag move release track 7 to `KV=7.4.0`
-  (Linus Torvalds' tarball) after a board test; the first build checks that tarball's signature for real.
+- Kernel 7.4 and later: early warning only, on the exploratory branch, never released (decision 2026-12-23: kernel 7
+  releases stay on long-term 7.3). For each new mainline kernel: check that the set applies and compiles, then one boot
+  and one suspend soak. Look at this again if Armbian moves this board's edge kernel past 7.3.
 - Kernel hardening (docs/HARDENING.md, released in v2026.12.07): `HARDENING=speed` itself (all three switches off)
   is not measured.

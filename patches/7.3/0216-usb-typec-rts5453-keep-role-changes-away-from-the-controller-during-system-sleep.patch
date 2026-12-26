@@ -1,0 +1,125 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] usb: typec: rts5453: keep role changes away from the
+ controller during system sleep
+
+The RTS5453 PD controller driver (CIXH200D, on I2C) switches the USB
+controller's role through usb_role_switch_set_role(), which on this
+board ends in cdns_role_set() of the Cadence USB-C controller. Nothing
+orders the two across system sleep: the role switch is not the I2C
+client's parent, I2C clients suspend and resume asynchronously, and
+under ACPI there are no device links between them.
+
+So rts5453_resume() can re-enable the PD interrupt and re-read the port
+status (rts5453_event_handler()) before the cdnsp-sky1 wrapper has
+turned its clocks back on and before the cdns device has resumed. A
+cable plugged or pulled while the board slept then makes
+cdns_role_stop()/start() remove or add the xHCI host and write the OTG
+registers with the AXI clock gated: an SError, a panic with
+PANIC_ON_OOPS. The same window exists at suspend entry, between the
+wrapper gating its clocks and rts5453_suspend() disabling the IRQ, and
+at reboot, where the wrapper's shutdown gates the clocks while the PD
+IRQ thread is still live.
+
+Disable the PD interrupt in .prepare and re-enable it in .complete,
+which runs only after every device has resumed (and pairs with
+.prepare also when a suspend is aborted); re-read the status there.
+The wake-up IRQ handling stays in suspend/resume. Add a shutdown
+callback that disables the interrupt.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/usb/typec/rts5453.c | 55 +++++++++++++++++++++++++++++--------
+ 1 file changed, 43 insertions(+), 12 deletions(-)
+
+diff --git a/drivers/usb/typec/rts5453.c b/drivers/usb/typec/rts5453.c
+index 5521a00d4..65ac44adc 100644
+--- a/drivers/usb/typec/rts5453.c
++++ b/drivers/usb/typec/rts5453.c
+@@ -550,37 +550,67 @@ static void rts5453_remove(struct i2c_client *client)
+ 	typec_switch_put(rts->sw);
+ }
+ 
+-static int rts5453_suspend(struct device *dev)
++/*
++ * The USB role switch, mux and orientation switch are not our parents, I2C
++ * clients suspend and resume asynchronously, and nothing else orders us against
++ * the USB controller. Keep the PD interrupt off from .prepare to .complete, so
++ * that no role change reaches the controller while it may have its clocks off,
++ * and read the port status again only once every device has resumed.
++ */
++static int rts5453_prepare(struct device *dev)
+ {
+ 	struct i2c_client *client = to_i2c_client(dev);
+ 
+-	if (client->irq) {
++	if (client->irq)
+ 		disable_irq(client->irq);
+-		if (device_may_wakeup(dev))
+-			enable_irq_wake(client->irq);
+-	}
++
++	return 0;
++}
++
++static int rts5453_suspend(struct device *dev)
++{
++	struct i2c_client *client = to_i2c_client(dev);
++
++	if (client->irq && device_may_wakeup(dev))
++		enable_irq_wake(client->irq);
+ 
+ 	return 0;
+ }
+ 
+ static int rts5453_resume(struct device *dev)
++{
++	struct i2c_client *client = to_i2c_client(dev);
++
++	if (client->irq && device_may_wakeup(dev))
++		disable_irq_wake(client->irq);
++
++	return 0;
++}
++
++static void rts5453_complete(struct device *dev)
+ {
+ 	struct i2c_client *client = to_i2c_client(dev);
+ 	struct rts5453 *rts = i2c_get_clientdata(client);
+ 
+-	if (client->irq) {
+-		if (device_may_wakeup(dev))
+-			disable_irq_wake(client->irq);
++	if (client->irq)
+ 		enable_irq(client->irq);
+-	}
+ 
+ 	/* Re-read status after resume */
+ 	rts5453_event_handler(rts, false);
+-
+-	return 0;
+ }
+ 
+-static DEFINE_SIMPLE_DEV_PM_OPS(rts5453_pm_ops, rts5453_suspend, rts5453_resume);
++static const struct dev_pm_ops rts5453_pm_ops = {
++	.prepare = pm_sleep_ptr(rts5453_prepare),
++	.complete = pm_sleep_ptr(rts5453_complete),
++	SYSTEM_SLEEP_PM_OPS(rts5453_suspend, rts5453_resume)
++};
++
++/* no role change may reach the USB controller once its shutdown gated the clocks */
++static void rts5453_shutdown(struct i2c_client *client)
++{
++	if (client->irq)
++		disable_irq(client->irq);
++}
+ 
+ static const struct of_device_id rts5453_of_match[] = {
+ 	{ .compatible = "realtek,rts5453h" },
+@@ -611,6 +641,7 @@ static struct i2c_driver rts5453_driver = {
+ 	},
+ 	.probe = rts5453_probe,
+ 	.remove = rts5453_remove,
++	.shutdown = rts5453_shutdown,
+ 	.id_table = rts5453_id,
+ };
+ 

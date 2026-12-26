@@ -1,0 +1,33 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] usb: cdns3: cdnsp-sky1: fail the probe when a register range is missing
+
+cdnsp_sky1_probe() returns PTR_ERR() of a NULL pointer when the "xhci"
+or "dev" register range can't be found or mapped. That is 0, so the
+probe reports success with no registers mapped, and the first access
+or the remove path then works on a NULL base. Return -ENODEV instead.
+
+Found by smatch ("passing zero to 'PTR_ERR'").
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/usb/cdns3/cdnsp-sky1.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/usb/cdns3/cdnsp-sky1.c b/drivers/usb/cdns3/cdnsp-sky1.c
+index 321c41ff6..48a53800d 100644
+--- a/drivers/usb/cdns3/cdnsp-sky1.c
++++ b/drivers/usb/cdns3/cdnsp-sky1.c
+@@ -687,11 +687,11 @@ static int cdnsp_sky1_probe(struct platform_device *pdev)
+ 
+ 	data->xhci_base = sky1_get_addr_by_name(dev, "xhci");
+ 	if (!data->xhci_base)
+-		return PTR_ERR(data->xhci_base);
++		return -ENODEV;
+ 
+ 	data->device_base = sky1_get_addr_by_name(dev, "dev");
+ 	if (!data->device_base)
+-		return PTR_ERR(data->device_base);
++		return -ENODEV;
+ 
+ 	/*
+ 	 * Pre-validate clocks before drd_init touches hardware.
