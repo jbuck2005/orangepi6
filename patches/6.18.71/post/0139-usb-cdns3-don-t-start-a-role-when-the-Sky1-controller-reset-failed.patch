@@ -1,0 +1,47 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] usb: cdns3: don't start a role when the Sky1 controller reset
+ failed
+
+cdns_role_set() resets the Sky1 controller through the platform_reset
+hook before it starts a new role (host or device), but ignores the
+result. cdnsp_sky1_drd_init() asserts the resets and disables every
+clock before it enables them again, and returns with all of them off
+when one clk_prepare_enable() fails (this SoC's clocks are SCMI clocks,
+and the driver already handles SCMI clock timeouts at probe).
+cdns_role_set() then writes the OTG simulate register and starts the
+role, whose DRD host-on and xHCI probe access controller registers with
+the clocks off: an SError, and a panic with PANIC_ON_OOPS.
+
+Check the reset and fall back to the idle role, which touches no
+controller register, when it fails.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/usb/cdns3/core.c | 14 ++++++++++++--
+ 1 file changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/usb/cdns3/core.c b/drivers/usb/cdns3/core.c
+index 3772eb6..d8c93de 100644
+--- a/drivers/usb/cdns3/core.c
++++ b/drivers/usb/cdns3/core.c
+@@ -402,8 +402,18 @@ static int cdns_role_set(struct usb_role_switch *sw, enum usb_role role)
+ 	 * This is critical for Type-C hotplug where orientation flip needs
+ 	 * to be re-applied to PHY registers.
+ 	 */
+-	if (role != USB_ROLE_NONE)
+-		cdnsp_platform_reset(cdns->dev);
++	if (role != USB_ROLE_NONE) {
++		ret = cdnsp_platform_reset(cdns->dev);
++		if (ret) {
++			/*
++			 * The reset leaves the clocks off when it fails: stay idle,
++			 * which touches no controller register.
++			 */
++			dev_err(cdns->dev, "controller reset failed: %d\n", ret);
++			cdns_role_start(cdns, USB_ROLE_NONE);
++			goto pm_put;
++		}
++	}
+ 
+ 	if (cdns->version == CDNSP_CONTROLLER_V2)
+ 		writel(1, &cdns->otg_cdnsp_regs->simulate);

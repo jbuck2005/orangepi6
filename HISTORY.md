@@ -3761,6 +3761,38 @@ Linux 7.3.11 came out on 2026-12-23. Track 7 moves to it from 7.3.8 (7.3.9 and 7
   were taken again the same day after a mistake in my test script, not the kernel.
 - Merge this only when a release with 7.3.11 is published: `setup.sh --prebuilt` looks for a file named after `KV`,
   and v2026.12.11 has 7.3.8.
+## 2026-12-23: kernel 6.18 moves to 6.18.71 with 59 ports of kernel 7 fixes
+
+The 6.18 track is no longer frozen: kernel 7 stays the main track, and its fixes are ported to 6.18 and tested on my
+board on top of the stack that already passed (in batches first, now one fix at a time). Tests run on the current 6.18
+stable release, so the track moves from 6.18.66 to **6.18.71** (`KV=6.18.71`, `patches/6.18.66/` renamed to
+`patches/6.18.71/`).
+
+- 221 of the 222 Sky1 patches apply exactly. Sky1 `0058` (Cadence GPIO edge IRQs, PM wake, ACPI) is refreshed in
+  `patches/6.18.71/`: the stable release has mainline `e78236a3cada` (the GPIO irqsave locking fix), so one context
+  line of `cdns_gpio_irq_set_type()` now reads `gpio_generic_lock_irqsave`. Nothing else in the patch changes.
+- Sky1 `0088` (Bluetooth btrtl NULL pointer on USB) is in the stable release. The new `patches/6.18.71/upstream.txt`
+  lists it; `apply_sky1_patches` skips a listed patch only after checking that it reverses cleanly at its place in
+  the series, and stops otherwise (tests in tests/test-source-pin.sh). The build guards hash the file with the patches.
+- Two ports in `patches/6.18-untested/` are dropped because the stable release has the fix: the SBSA watchdog resume
+  fix (mainline form of 7.3 `0143`) and the Cadence GPIO irqsave fix (7.3 `0182`).
+- Added 59 ports, numbered from `post/0093` to `0153`, of kernel 7 fixes whose kernel 7 version had passed on my board first. They
+  cover the Sky1 PCIe controller and PHYs, the CIX display and DP drivers, panthor, USB (cdns3/cdnsp, rts5453), the
+  RX8900 RTC, audio (HDA, I2S, DSP), the NPU, mailbox, DMA, timer, cpufreq, PWM, watchdog and the ACPI resource lookup.
+  `0125` and `0146` are the 6.18 forms of 7.3 `0203` and `0195`, written for a tree without the not-yet-tested
+  PCIe link keep and its USB PHY probe-reset switch; `0153` is that switch (default unchanged, a test aid).
+- Board tests, all on my board, in this order, on development builds (the release set gets its own full board run
+  before it is published):
+  - 6.18.70 with `post/0093`-`0120`: passed, 50 deep suspends with no failure; the lock-checking boot's only report
+    was the NPU sysfs one that `0121` fixes.
+  - `post/0121`-`0151` on top: passed, devices the same, 20 deep suspends clean.
+  - `0152` (HDA DMA pool) alone on top: passed; the pool comes from CMA on my firmware, 10 deep suspends, warm reboot.
+  - `0153` alone on top: passed; the USB tree is the same with the switch on and off, 10 deep suspends with it off.
+  - The move to 6.18.71 alone: passed, all patches exact, 20 deep suspends with no problem and no oops, display,
+    network and all 5 sound cards as before, and a USB-C stick plugged in and pulled out while asleep (`0138`).
+- Checked in the cloud: clang W=1 of every Sky1/CIX folder the patches touch, no new warnings; tests/run.sh passes.
+- `setup.sh --prebuilt` for 6.18 downloads a kernel named after `KV` from the release, so this change merges together
+  with the first release that carries a 6.18.71 kernel.
 
 ## Open items
 
@@ -3768,8 +3800,8 @@ Linux 7.3.11 came out on 2026-12-23. Track 7 moves to it from 7.3.8 (7.3.9 and 7
   kernel), then every board result goes through `kcheck.py scan`.
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
   CIX ships its fixes or the coordinated disclosure window ends, then replace the notice with the advisory.
-- 6.18 frozen: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it
-  first) and list it in that folder's README.
+- 6.18: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it first,
+  list it in that folder's README), and move it to `patches/6.18.71/post/` after its own board test on 6.18.
 - PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 (the Armbian PR 11791 is merged).
 - Display after resume (7.3 `0150`-`0154`, board-tested 2026-12-10, picture confirmed by eye): follow cixtech/cix-linux-main PR 115 (armbian/build PR 11810 merged 2026-12-12; they carry `0150`-`0153`;
   CIX's and Armbian's ACPI pinctrl already re-applies the bridge's pad, so `0154` is mine only); drop `0154` once CIX's full ACPI pinctrl

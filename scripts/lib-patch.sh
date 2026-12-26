@@ -19,9 +19,24 @@ apply_sky1_patches() {
     done
     [ "$bad" = 0 ] || return 1
   fi
+  # $SKY1_REFRESHED/upstream.txt: Sky1 patches the kernel.org release already contains (a stable backport), one
+  # file name per line. Each is skipped, but only if it reverses cleanly at its place in the series, which shows
+  # the change is really in the tree; otherwise stop.
+  local upl="" u nup=0
+  if [ -z "${LOCAL_PATCHES:-}" ] && [ -n "${SKY1_REFRESHED:-}" ] && [ -f "$REPO/$SKY1_REFRESHED/upstream.txt" ]; then
+    upl=$(grep -v '^[[:space:]]*\(#\|$\)' "$REPO/$SKY1_REFRESHED/upstream.txt" || true)
+    for u in $upl; do
+      [ -f "$dir/$u" ] || { echo "upstream.txt names $u, which is not in $dir"; return 1; }
+    done
+  fi
   : > "$log"
   for up in "$dir"/*.patch; do
     p=$up
+    if [ -n "$upl" ] && grep -qxF "${up##*/}" <<<"$upl"; then
+      git apply -R --check --whitespace=nowarn "$up" 2>/dev/null \
+        || { echo "${up##*/} is listed in upstream.txt but is not in the tree"; return 1; }
+      nup=$((nup+1)); echo "== UPSTREAM ${up##*/}" >> "$log"; continue
+    fi
     if [ -z "${LOCAL_PATCHES:-}" ] && [ -n "${SKY1_REFRESHED:-}" ] && [ -f "$REPO/$SKY1_REFRESHED/${up##*/}" ]; then
       p=$REPO/$SKY1_REFRESHED/${up##*/}; r=$((r+1)); echo "== REFRESHED ${up##*/}" >> "$log"
     fi
@@ -42,5 +57,5 @@ apply_sky1_patches() {
       n=$((n+1)); echo "== ADDED ${p##*/}" >> "$log"
     done
   fi
-  echo "patches: $n applied exactly from $dir ($r of them refreshed in this repo), $f with fuzz (see $log)"
+  echo "patches: $n applied exactly from $dir ($r of them refreshed in this repo), $f with fuzz$([ "$nup" = 0 ] || echo ", $nup already in $KV (upstream.txt)") (see $log)"
 }

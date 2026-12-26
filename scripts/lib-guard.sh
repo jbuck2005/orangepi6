@@ -66,7 +66,7 @@ guard_input_files() {
   local d
   ( cd "${REPO:?}" || exit 1
     printf '%s\n' kernel.conf dts/sky1-orangepi-6.dts scripts/02-fetch-patch.sh scripts/lib-patch.sh
-    for d in ${LOCAL_PATCHES:-} ${SKY1_REFRESHED:-}; do [ -d "$d" ] && find "$d" -type f -name '*.patch'; done
+    for d in ${LOCAL_PATCHES:-} ${SKY1_REFRESHED:-}; do [ -d "$d" ] && find "$d" -type f \( -name '*.patch' -o -name upstream.txt \); done
   ) | LC_ALL=C sort -u
 }
 guard_inputs_hash() {

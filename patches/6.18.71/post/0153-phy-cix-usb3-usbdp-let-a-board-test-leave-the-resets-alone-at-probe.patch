@@ -1,0 +1,110 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 01:19:59 +0000
+Subject: [PATCH] phy: cix: usb3, usbdp: let a board test leave the resets
+ alone at probe
+
+Board test aid, not for upstream as is.
+
+On the Orange Pi 6 the firmware-trained x4 PCIe link (the NVMe port)
+leaves L0 about 2.5 ms after the cix-usb3 or cix-usbdp probe asserts
+its PHY resets (reset controller register 0x408, ids 51-60); either
+driver alone does it. The sky1 PCIe probe then finds the link down and
+has to reset and train it, so it can't keep the firmware's link.
+
+Under ACPI both probes hold the PHY in reset until its first use, and
+both init paths assert the same resets again before they program the
+PHY, so the probe-time assert only parks the PHY. A module parameter,
+probe_reset (default on, as before), lets a test boot leave the resets
+as the firmware set them until the first init:
+
+  phy_cix_usb3.probe_reset=0 phy_cix_usbdp.probe_reset=0
+
+With it the board test can tell whether the link then survives to the
+PCIe probe, and whether a kernel-kept link also survives the later PHY
+init. Device-tree boots are unchanged.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/phy/cix/phy-cix-usb3.c  | 20 ++++++++++++++++++--
+ drivers/phy/cix/phy-cix-usbdp.c | 15 ++++++++++++++-
+ 2 files changed, 32 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/phy/cix/phy-cix-usb3.c b/drivers/phy/cix/phy-cix-usb3.c
+index 9f8f2b6c7..abf011c37 100644
+--- a/drivers/phy/cix/phy-cix-usb3.c
++++ b/drivers/phy/cix/phy-cix-usb3.c
+@@ -5,6 +5,7 @@
+  * Author: Matthew MA <Matthew.Ma@cixtech.com>
+  */
+ 
++#include <linux/acpi.h>
+ #include <linux/bitfield.h>
+ #include <linux/clk.h>
+ #include <linux/clk-provider.h>
+@@ -24,6 +25,17 @@
+ #include <linux/reset.h>
+ #include "phy-cix-usbdp.h"
+ 
++/*
++ * Under ACPI the probe holds the PHY in reset until its first use, and the
++ * init asserts the same resets again before it programs the PHY. On the
++ * Orange Pi 6 that probe-time assert is followed ~2.5 ms later by the
++ * firmware-trained x4 PCIe link leaving L0. "probe_reset=0" leaves the
++ * resets as the firmware set them until the first init (board test aid).
++ */
++static bool probe_reset = true;
++module_param(probe_reset, bool, 0444);
++MODULE_PARM_DESC(probe_reset, "ACPI: hold the PHY in reset from probe until first init (default: on)");
++
+ struct cix_u3phy_con_dir {
+ 	u16 offset;
+ 	u8 bit;
+@@ -431,8 +443,12 @@ static int cix_u3phy_probe(struct platform_device *pdev)
+ 		return PTR_ERR(phy_provider);
+ 	}
+ 
+-	reset_control_assert(u3phy->reset);
+-	reset_control_assert(u3phy->preset);
++	if (probe_reset || !has_acpi_companion(dev)) {
++		reset_control_assert(u3phy->reset);
++		reset_control_assert(u3phy->preset);
++	} else {
++		dev_info(dev, "probe: PHY resets left as the firmware set them\n");
++	}
+ 
+ 	return 0;
+ }
+diff --git a/drivers/phy/cix/phy-cix-usbdp.c b/drivers/phy/cix/phy-cix-usbdp.c
+index 0f333b433..0cf4a62b2 100644
+--- a/drivers/phy/cix/phy-cix-usbdp.c
++++ b/drivers/phy/cix/phy-cix-usbdp.c
+@@ -29,6 +29,17 @@
+ 
+ #include "phy-cix-usbdp.h"
+ 
++/*
++ * Under ACPI the probe holds the PHY in reset until its first use, and the
++ * init asserts the same resets again before it programs the PHY. On the
++ * Orange Pi 6 that probe-time assert is followed ~2.5 ms later by the
++ * firmware-trained x4 PCIe link leaving L0. "probe_reset=0" leaves the
++ * resets as the firmware set them until the first init (board test aid).
++ */
++static bool probe_reset = true;
++module_param(probe_reset, bool, 0444);
++MODULE_PARM_DESC(probe_reset, "ACPI: hold the PHY in reset from probe until first init (default: on)");
++
+ enum {
+ 	UDPHY_MODE_NONE		= 0,
+ 	UDPHY_MODE_USB		= BIT(0),
+@@ -1510,7 +1521,9 @@ static int cix_udphy_probe(struct platform_device *pdev)
+ 		}
+ 		dev_info(dev, "get phy-status:[%d]%d\n", id, gop_value);
+ 	}
+-	if (udphy->phy_reset) {
++	if (udphy->phy_reset && !probe_reset && has_acpi_companion(dev)) {
++		dev_info(dev, "probe: PHY resets left as the firmware set them\n");
++	} else if (udphy->phy_reset) {
+ 		dev_info(dev, "phy reset\n");
+ 		reset_control_assert(udphy->reset);
+ 		reset_control_assert(udphy->preset);

@@ -1,0 +1,56 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 12:23:58 +0000
+Subject: [PATCH] misc: armchina-npu: initialise the dynamic sysfs attributes
+ for lockdep
+
+aipu_common_create_attr() builds a device_attribute in kzalloc()ed
+memory and hands it to device_create_file() without sysfs_attr_init().
+With CONFIG_DEBUG_LOCK_ALLOC the attribute then has no lockdep key, so
+sysfs reports "BUG: key ... has not been registered!" and lockdep turns
+itself off for the rest of the boot. On my Orange Pi 6 this happens
+about 30 s into every boot with lockdep on, when the NPU driver creates
+its ext_registers and gm_policy attributes.
+
+Call sysfs_attr_init() on the new attribute. While here, stop ignoring
+the device_create_file() result: on failure free the attribute and
+return the error, which both callers already handle (they log it and
+go on without the file).
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/misc/armchina-npu/aipu_common.c | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/misc/armchina-npu/aipu_common.c b/drivers/misc/armchina-npu/aipu_common.c
+index 575f88d..d2d4cce 100755
+--- a/drivers/misc/armchina-npu/aipu_common.c
++++ b/drivers/misc/armchina-npu/aipu_common.c
+@@ -229,6 +229,8 @@ struct device_attribute *aipu_common_create_attr(struct device *dev,
+ 						 const char *name, int mode,
+ 						 sysfs_show_t show, sysfs_store_t store)
+ {
++	int ret;
++
+ 	if (!dev || !attr || !name)
+ 		return ERR_PTR(-EINVAL);
+ 
+@@ -236,11 +238,17 @@ struct device_attribute *aipu_common_create_attr(struct device *dev,
+ 	if (!*attr)
+ 		return ERR_PTR(-ENOMEM);
+ 
++	sysfs_attr_init(&(*attr)->attr);
+ 	(*attr)->attr.name = name;
+ 	(*attr)->attr.mode = mode;
+ 	(*attr)->show = show;
+ 	(*attr)->store = store;
+-	device_create_file(dev, *attr);
++	ret = device_create_file(dev, *attr);
++	if (ret) {
++		kfree(*attr);
++		*attr = NULL;
++		return ERR_PTR(ret);
++	}
+ 
+ 	return *attr;
+ }
