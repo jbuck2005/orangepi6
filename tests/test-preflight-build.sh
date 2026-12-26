@@ -41,9 +41,10 @@ expect_fail "dropping the 6.18 link-poll diagnostic is refused" "track 6.18 is m
   bash -c ". '$R/scripts/lib-preflight.sh'; pf_check_keep_patches '$R'; [ \$PF_FAILS = 0 ]"
 make_repo
 P7=$(KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$R/kernel.conf' && echo \$LOCAL_PATCHES")
-rm "$R/$P7"/*-sched-fair-Expand-SIS_UTIL-scan-depth-for-small-LLC-system.patch
-expect_fail "dropping the kernel 7 SIS_UTIL fix is refused" "track 7 is missing .*SIS_UTIL" \
+rm "$R/$P7"/*-PCI-sky1-poll-the-firmware-s-link-state-from-the-ACPI-scan-to-the-probe.patch
+expect_fail "dropping the kernel 7 link-poll diagnostic is refused" "track 7 is missing .*link-state" \
   bash -c ". '$R/scripts/lib-preflight.sh'; pf_check_keep_patches '$R'; [ \$PF_FAILS = 0 ]"
+make_repo
 # track 7's folder comes from kernel.conf (LOCAL_PATCHES), not a fixed patches/7.3: moving the track to a new kernel
 # is then a kernel.conf change and a folder rename
 make_repo

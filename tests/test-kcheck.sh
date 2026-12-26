@@ -6,7 +6,7 @@
 . "$(dirname "$0")/lib.sh"
 command -v python3 >/dev/null || { echo "  skip: python3 not installed"; done_testing; exit; }
 K="$SRC_REPO/scripts/kcheck.py"
-REL=7.3.8-sky1
+REL=7.3.11-sky1
 export KCHECK_FAST=1
 kc() { python3 -I "$K" "$@"; }
 

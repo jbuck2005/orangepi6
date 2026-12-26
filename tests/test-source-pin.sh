@@ -102,13 +102,24 @@ sed -i "s/^SKY1_COMMIT=.*/SKY1_COMMIT=$(printf '%040d' 7)/" "$R/kernel.conf"; co
 expect_fail "a commit the remote does not have either stops" "has no commit 0000000000000000000000000000000000000007" env PATH="$T/cbin:$PATH" KERNEL_TRACK=7 WORK="$FW" bash "$R/scripts/02-fetch-patch.sh"
 
 echo "-- a refreshed 6.18 patch must replace an upstream patch"
-RP=$T/rp; mkdir -p "$RP/patches/6.18.66" "$T/rs/patches" "$T/rk"
+RP=$T/rp; mkdir -p "$RP/patches/6.18.71" "$T/rs/patches" "$T/rk"
 mkp() { printf -- 'diff --git a/%s.c b/%s.c\nnew file mode 100644\n--- /dev/null\n+++ b/%s.c\n@@ -0,0 +1 @@\n+int %s;\n' "$2" "$2" "$2" "$2" > "$1"; }
-mkp "$T/rs/patches/0001-up.patch" up; mkp "$RP/patches/6.18.66/0001-up.patch" upfixed
+mkp "$T/rs/patches/0001-up.patch" up; mkp "$RP/patches/6.18.71/0001-up.patch" upfixed
 ap() { rm -rf "$T/rk"; mkdir -p "$T/rk"; ( cd "$T/rk" && REPO=$RP KERNEL_TRACK=6.18 WORK=/nonexistent bash -c ". '$SRC_REPO/kernel.conf'; . '$SRC_REPO/scripts/lib-patch.sh'; apply_sky1_patches '$T/rs' '$T/rk.log'" ); }
 expect_ok "a refreshed patch with an upstream name is applied in its place" ap
 [ -f "$T/rk/upfixed.c" ] && [ ! -f "$T/rk/up.c" ] && pass "  (the refreshed one, not upstream's)" || fail "refreshed patch not used: $(ls "$T/rk")"
-mkp "$RP/patches/6.18.66/0002-renamed-upstream.patch" lost
+mkp "$RP/patches/6.18.71/0002-renamed-upstream.patch" lost
 expect_fail "a refreshed patch whose name upstream no longer has stops the build" "0002-renamed-upstream.patch matches no patch" ap
 [ -z "$(ls -A "$T/rk")" ] && pass "  before any patch is applied" || fail "applied: $(ls "$T/rk")"
+rm "$RP/patches/6.18.71/0002-renamed-upstream.patch" "$RP/patches/6.18.71/0001-up.patch"
+
+echo "-- upstream.txt: a Sky1 patch the kernel.org release already has"
+mkp "$T/rs/patches/0002-in-stable.patch" stable
+echo 0002-in-stable.patch > "$RP/patches/6.18.71/upstream.txt"
+ap2() { rm -rf "$T/rk"; mkdir -p "$T/rk"; ( cd "$T/rk" && git init -q && printf 'int stable;\n' > stable.c && REPO=$RP KERNEL_TRACK=6.18 WORK=/nonexistent bash -c ". '$SRC_REPO/kernel.conf'; . '$SRC_REPO/scripts/lib-patch.sh'; apply_sky1_patches '$T/rs' '$T/rk.log'" ); }
+expect_ok "a listed patch whose change is already in the tree is skipped" ap2
+grep -q "1 already in" "$T/out" && [ -f "$T/rk/up.c" ] && pass "  (counted, and the rest applied)" || { fail "not skipped"; sed 's/^/      | /' "$T/out"; }
+expect_fail "a listed patch whose change is not in the tree stops the build" "is listed in upstream.txt but is not in the tree" ap
+echo 0009-gone.patch > "$RP/patches/6.18.71/upstream.txt"
+expect_fail "upstream.txt naming a patch the series lacks stops the build" "upstream.txt names 0009-gone.patch" ap
 done_testing

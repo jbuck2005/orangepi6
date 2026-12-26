@@ -1,0 +1,63 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] PCI: sky1: remove the debugfs files on the early probe
+ failures too
+
+__sky1_pcie_probe() creates the controller's debugfs directory (with
+pcie as the file data) before it allocates the host bridge, then returns
+directly when the bridge allocation fails, when there is no bus range,
+or when the endpoint power supply can't be turned on. pcie is devm
+memory, so it is freed while /sys/kernel/debug/pcie/<dev>/* stay behind
+pointing at it: a read of link_status then uses freed memory, and the
+debugfs_count reference keeps the "pcie" directory forever.
+
+Send these three paths through the same debugfs_exit() as the later
+error paths. Only broken firmware tables or a failing supply get here;
+debugfs is root-only.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/pci/controller/cadence/pci-sky1.c | 19 +++++++++++++------
+ 1 file changed, 13 insertions(+), 6 deletions(-)
+
+diff --git a/drivers/pci/controller/cadence/pci-sky1.c b/drivers/pci/controller/cadence/pci-sky1.c
+index f634d5419..20cecb1a8 100644
+--- a/drivers/pci/controller/cadence/pci-sky1.c
++++ b/drivers/pci/controller/cadence/pci-sky1.c
+@@ -3469,17 +3469,23 @@ static int __sky1_pcie_probe(struct platform_device *pdev)
+ 		bridge = devm_pci_alloc_host_bridge(dev, sizeof(*rc));
+ 	else
+ 		bridge = devm_acpi_pci_alloc_host_bridge(dev, sizeof(*rc));
+-	if (!bridge)
+-		return -ENOMEM;
++	if (!bridge) {
++		ret = -ENOMEM;
++		goto err_debugfs;
++	}
+ 
+ 	bus = resource_list_first_type(&bridge->windows, IORESOURCE_BUS);
+-	if (!bus)
+-		return -ENODEV;
++	if (!bus) {
++		ret = -ENODEV;
++		goto err_debugfs;
++	}
+ 
+ 	sky1_pcie_trace(pcie, "after bridge alloc");
+ 	ret = sky1_pcie_en_ep_power(pcie, true);
+-	if (ret < 0)
+-		return -EINVAL;
++	if (ret < 0) {
++		ret = -EINVAL;
++		goto err_debugfs;
++	}
+ 	sky1_pcie_trace(pcie, "after ep power");
+ 
+ 	ret = sky1_pcie_en_ep_on(pcie, true);
+@@ -3565,6 +3571,7 @@ static int __sky1_pcie_probe(struct platform_device *pdev)
+ 	sky1_pcie_reset_ep_assert(pcie);
+ err_vsupply_3v3:
+ 	sky1_pcie_en_ep_power(pcie, false);
++err_debugfs:
+ 	sky1_pcie_debugfs_exit(pcie);
+ 	return ret;
+ }

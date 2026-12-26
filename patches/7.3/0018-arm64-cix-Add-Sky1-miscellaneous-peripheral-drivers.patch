@@ -13,7 +13,6 @@ and kernel DMA coherent helper.
  to v7.3.5: kept the new SMMU option bit 6 next to Sky1's bit 5; spi-cadence keeps pm_ptr(); watchdog Kconfig context.]
 ---
  drivers/acpi/property.c                     |   16 +
- drivers/bluetooth/btrtl.c                   |    5 +-
  drivers/clocksource/Kconfig                 |    9 +
  drivers/clocksource/Makefile                |    1 +
  drivers/clocksource/timer-sky1-gpt.c        |  299 ++++++++
@@ -44,7 +43,7 @@ and kernel DMA coherent helper.
  drivers/watchdog/sky1_wdt.c                 |  431 +++++++++++
  fs/pstore/ram.c                             |   58 +-
  kernel/dma/coherent.c                       |   10 +-
- 32 files changed, 3068 insertions(+), 215 deletions(-)
+ 31 files changed, 3066 insertions(+), 212 deletions(-)
 
 diff --git a/drivers/acpi/property.c b/drivers/acpi/property.c
 index 8ee5a1f0e..2a0fc928e 100644
@@ -73,29 +72,6 @@ index 8ee5a1f0e..2a0fc928e 100644
  	/*
  	 * Assume the following integer elements are all args. Stop counting on
  	 * the first reference (possibly represented as a string) or end of the
-diff --git a/drivers/bluetooth/btrtl.c b/drivers/bluetooth/btrtl.c
-index d29813331..d2c2e7980 100644
---- a/drivers/bluetooth/btrtl.c
-+++ b/drivers/bluetooth/btrtl.c
-@@ -1073,7 +1073,6 @@ struct btrtl_device_info *btrtl_initialize(struct hci_dev *hdev,
- 	u16 hci_rev, lmp_subver;
- 	u8 hci_ver, lmp_ver, chip_type = 0;
- 	int ret;
--	int rc;
- 	u8 key_id;
- 	u8 reg_val[2];
- 
-@@ -1185,8 +1184,8 @@ struct btrtl_device_info *btrtl_initialize(struct hci_dev *hdev,
- 		goto err_free;
- 	}
- 
--	rc = btrtl_vendor_read_reg16(hdev, RTL_SEC_PROJ, reg_val);
--	if (rc < 0)
-+	ret = btrtl_vendor_read_reg16(hdev, RTL_SEC_PROJ, reg_val);
-+	if (ret < 0)
- 		goto err_free;
- 
- 	key_id = reg_val[0];
 diff --git a/drivers/clocksource/Kconfig b/drivers/clocksource/Kconfig
 index d9c76dd44..154772f14 100644
 --- a/drivers/clocksource/Kconfig
@@ -1910,7 +1886,7 @@ index 09403aca8..4522f4ea1 100644
  	.probe = d350_probe,
  	.remove = d350_remove,
 diff --git a/drivers/gpio/gpio-cadence.c b/drivers/gpio/gpio-cadence.c
-index d7790fc35..5c11aceed 100644
+index 4dbd2211e..920c748f0 100644
 --- a/drivers/gpio/gpio-cadence.c
 +++ b/drivers/gpio/gpio-cadence.c
 @@ -2,21 +2,25 @@
@@ -2010,7 +1986,7 @@ index d7790fc35..5c11aceed 100644
 -	int ret = 0;
 +	u32 int_value, int_type, int_any_edge;
  
- 	guard(gpio_generic_lock)(&cgpio->gen_gc);
+ 	guard(gpio_generic_lock_irqsave)(&cgpio->gen_gc);
  
  	int_value = ioread32(cgpio->regs + CDNS_GPIO_IRQ_VALUE) & ~mask;
  	int_type = ioread32(cgpio->regs + CDNS_GPIO_IRQ_TYPE) & ~mask;
@@ -2412,7 +2388,7 @@ index d7790fc35..5c11aceed 100644
  module_platform_driver(cdns_gpio_driver);
  
 diff --git a/drivers/hwmon/Kconfig b/drivers/hwmon/Kconfig
-index fecff8610..03cf1dbee 100644
+index bf6796d08..d6aa61130 100644
 --- a/drivers/hwmon/Kconfig
 +++ b/drivers/hwmon/Kconfig
 @@ -498,6 +498,19 @@ config SENSORS_CHIPCAP2
@@ -2722,7 +2698,7 @@ index 129fc4212..d84b83699 100644
  		switch (button->wakeup_event_action) {
  		case EV_ACT_ASSERTED:
 diff --git a/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c b/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
-index b510dd47f..dbccb78a2 100644
+index 68f1f6e8b..87c153d70 100644
 --- a/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
 +++ b/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
 @@ -91,6 +91,7 @@ DEFINE_MUTEX(arm_smmu_asid_lock);
@@ -2743,7 +2719,7 @@ index b510dd47f..dbccb78a2 100644
  	[EVT_ID_BAD_SUBSTREAMID_CONFIG] = "C_BAD_SUBSTREAMID",
  	[EVT_ID_CD_FETCH_FAULT] = "F_CD_FETCH",
  	[EVT_ID_BAD_CD_CONFIG] = "C_BAD_CD",
-@@ -1900,7 +1903,10 @@ void arm_smmu_make_cdtable_ste(struct arm_smmu_ste *target,
+@@ -1906,7 +1909,10 @@ void arm_smmu_make_cdtable_ste(struct arm_smmu_ste *target,
  			 STRTAB_STE_1_S1STALLD :
  			 0) |
  		FIELD_PREP(STRTAB_STE_1_EATS,
@@ -2755,7 +2731,7 @@ index b510dd47f..dbccb78a2 100644
  
  	if ((smmu->features & ARM_SMMU_FEAT_ATTR_TYPES_OVR) &&
  	    s1dss == STRTAB_STE_1_S1DSS_BYPASS)
-@@ -1952,7 +1958,10 @@ void arm_smmu_make_s2_domain_ste(struct arm_smmu_ste *target,
+@@ -1958,7 +1964,10 @@ void arm_smmu_make_s2_domain_ste(struct arm_smmu_ste *target,
  
  	target->data[1] = cpu_to_le64(
  		FIELD_PREP(STRTAB_STE_1_EATS,
@@ -2767,7 +2743,7 @@ index b510dd47f..dbccb78a2 100644
  
  	if (pgtbl_cfg->quirks & IO_PGTABLE_QUIRK_ARM_S2FWB)
  		target->data[1] |= cpu_to_le64(STRTAB_STE_1_S2FWB);
-@@ -2103,6 +2112,7 @@ static int arm_smmu_handle_event(struct arm_smmu_device *smmu, u64 *evt,
+@@ -2109,6 +2118,7 @@ static int arm_smmu_handle_event(struct arm_smmu_device *smmu, u64 *evt,
  	switch (event->id) {
  	case EVT_ID_BAD_STE_CONFIG:
  	case EVT_ID_STREAM_DISABLED_FAULT:
@@ -2775,7 +2751,7 @@ index b510dd47f..dbccb78a2 100644
  	case EVT_ID_BAD_SUBSTREAMID_CONFIG:
  	case EVT_ID_BAD_CD_CONFIG:
  	case EVT_ID_TRANSLATION_FAULT:
-@@ -2217,6 +2227,39 @@ static void arm_smmu_dump_event(struct arm_smmu_device *smmu, u64 *raw,
+@@ -2223,6 +2233,39 @@ static void arm_smmu_dump_event(struct arm_smmu_device *smmu, u64 *raw,
  	}
  }
  
@@ -2815,7 +2791,7 @@ index b510dd47f..dbccb78a2 100644
  static irqreturn_t arm_smmu_evtq_thread(int irq, void *dev)
  {
  	u64 evt[EVTQ_ENT_DWORDS];
-@@ -2230,9 +2273,11 @@ static irqreturn_t arm_smmu_evtq_thread(int irq, void *dev)
+@@ -2236,9 +2279,11 @@ static irqreturn_t arm_smmu_evtq_thread(int irq, void *dev)
  	do {
  		while (!queue_remove_raw(q, evt)) {
  			arm_smmu_decode_event(smmu, evt, &event);
@@ -2828,7 +2804,7 @@ index b510dd47f..dbccb78a2 100644
  			put_device(event.dev);
  			cond_resched();
  		}
-@@ -5484,6 +5529,43 @@ static void __iomem *arm_smmu_ioremap(struct device *dev, resource_size_t start,
+@@ -5500,6 +5545,43 @@ static void __iomem *arm_smmu_ioremap(struct device *dev, resource_size_t start,
  	return devm_ioremap_resource(dev, &res);
  }
  
@@ -2872,7 +2848,7 @@ index b510dd47f..dbccb78a2 100644
  static void arm_smmu_rmr_install_bypass_ste(struct arm_smmu_device *smmu)
  {
  	struct list_head rmr_list;
-@@ -5650,6 +5732,9 @@ static int arm_smmu_device_probe(struct platform_device *pdev)
+@@ -5666,6 +5748,9 @@ static int arm_smmu_device_probe(struct platform_device *pdev)
  	/* Check for RMRs and install bypass STEs if any */
  	arm_smmu_rmr_install_bypass_ste(smmu);
  
@@ -3555,7 +3531,7 @@ index 1d52cc3de..def78cd8c 100644
  
  #ifdef CONFIG_COMMON_CLK
 diff --git a/drivers/spi/spi-cadence-quadspi.c b/drivers/spi/spi-cadence-quadspi.c
-index 5a5f1a852..c9643397d 100644
+index c31e225f2..9eb798187 100644
 --- a/drivers/spi/spi-cadence-quadspi.c
 +++ b/drivers/spi/spi-cadence-quadspi.c
 @@ -6,6 +6,7 @@
@@ -3747,10 +3723,10 @@ index 237d3d3f3..440f65a39 100644
  	.probe		= pwm_backlight_probe,
  	.remove		= pwm_backlight_remove,
 diff --git a/drivers/watchdog/Kconfig b/drivers/watchdog/Kconfig
-index f7d0a0c2c..0fd6ef0c3 100644
+index 9123f72b2..8943f4a84 100644
 --- a/drivers/watchdog/Kconfig
 +++ b/drivers/watchdog/Kconfig
-@@ -2392,4 +2392,14 @@ config GUNYAH_WATCHDOG
+@@ -2393,4 +2393,14 @@ config GUNYAH_WATCHDOG
  	  To compile this driver as a module, choose M here: the
  	  module will be called gunyah_wdt.
  
@@ -4212,7 +4188,7 @@ index 000000000..0c40e2b5c
 +MODULE_LICENSE("GPL v2");
 +MODULE_ALIAS("platform:" DRIVER_NAME);
 diff --git a/fs/pstore/ram.c b/fs/pstore/ram.c
-index 2eb0d4fa2..1a5982ce6 100644
+index aa056d039..3651aeace 100644
 --- a/fs/pstore/ram.c
 +++ b/fs/pstore/ram.c
 @@ -20,6 +20,7 @@
@@ -4223,7 +4199,7 @@ index 2eb0d4fa2..1a5982ce6 100644
  #include <linux/mm.h>
  
  #include "internal.h"
-@@ -615,15 +616,15 @@ static int ramoops_init_prz(const char *name,
+@@ -616,15 +617,15 @@ static int ramoops_init_prz(const char *name,
  	return 0;
  }
  
@@ -4244,7 +4220,7 @@ index 2eb0d4fa2..1a5982ce6 100644
  	if (ret == -EINVAL) {
  		/* field is missing, use default value. */
  		val32 = default_value;
-@@ -643,21 +644,19 @@ static int ramoops_parse_dt_u32(struct platform_device *pdev,
+@@ -644,21 +645,19 @@ static int ramoops_parse_dt_u32(struct platform_device *pdev,
  	return 0;
  }
  
@@ -4271,7 +4247,7 @@ index 2eb0d4fa2..1a5982ce6 100644
  		return -EINVAL;
  	}
  
-@@ -667,19 +666,19 @@ static int ramoops_parse_dt(struct platform_device *pdev,
+@@ -668,19 +667,19 @@ static int ramoops_parse_dt(struct platform_device *pdev,
  	 * Setting "unbuffered" is deprecated and will be ignored if
  	 * "mem_type" is also specified.
  	 */
@@ -4295,7 +4271,7 @@ index 2eb0d4fa2..1a5982ce6 100644
  		if (ret < 0)						\
  			return ret;					\
  		field = value;						\
-@@ -707,14 +706,18 @@ static int ramoops_parse_dt(struct platform_device *pdev,
+@@ -708,14 +707,18 @@ static int ramoops_parse_dt(struct platform_device *pdev,
  	 * we're not a child of "reserved-memory" and mimicking the
  	 * expected behavior.
  	 */
@@ -4321,7 +4297,7 @@ index 2eb0d4fa2..1a5982ce6 100644
  
  	return 0;
  }
-@@ -738,20 +741,19 @@ static int ramoops_probe(struct platform_device *pdev)
+@@ -739,20 +742,19 @@ static int ramoops_probe(struct platform_device *pdev)
  		goto fail_out;
  	}
  
@@ -4347,10 +4323,10 @@ index 2eb0d4fa2..1a5982ce6 100644
  
  	if (!pdata->mem_size || (!pdata->record_size && !pdata->console_size &&
 diff --git a/kernel/dma/coherent.c b/kernel/dma/coherent.c
-index 4d0266893..59e0c6017 100644
+index ac62b6bd3..e281a3e30 100644
 --- a/kernel/dma/coherent.c
 +++ b/kernel/dma/coherent.c
-@@ -45,7 +45,14 @@ static struct dma_coherent_mem *dma_init_coherent_memory(phys_addr_t phys_addr,
+@@ -46,7 +46,14 @@ static struct dma_coherent_mem *dma_init_coherent_memory(phys_addr_t phys_addr,
  	if (!size)
  		return ERR_PTR(-EINVAL);
  
@@ -4366,7 +4342,7 @@ index 4d0266893..59e0c6017 100644
  	if (!mem_base)
  		return ERR_PTR(-EINVAL);
  
-@@ -129,6 +136,7 @@ int dma_declare_coherent_memory(struct device *dev, phys_addr_t phys_addr,
+@@ -130,6 +137,7 @@ int dma_declare_coherent_memory(struct device *dev, phys_addr_t phys_addr,
  		_dma_release_coherent_memory(mem);
  	return ret;
  }

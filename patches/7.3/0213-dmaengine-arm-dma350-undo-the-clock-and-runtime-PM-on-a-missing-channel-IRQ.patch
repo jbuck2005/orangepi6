@@ -1,0 +1,36 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] dmaengine: arm-dma350: undo the clock and runtime PM on a
+ missing channel IRQ
+
+When platform_get_irq_optional() fails for channel 0, d350_probe()
+returns straight away. By then it has enabled runtime PM, taken a
+runtime PM reference and enabled the clock, and the other error paths
+after that point undo all three through err_pm_put.
+
+Under ACPI the IRQ lookup returns -EPROBE_DEFER while the IRQ's resource
+source domain (the Sky1 PDC) isn't up yet, so every deferred probe adds
+one clock enable count and a runtime PM reference, and the next attempt
+warns "Unbalanced pm_runtime_enable!". Go through err_pm_put like the
+other errors.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/dma/arm-dma350.c | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/dma/arm-dma350.c b/drivers/dma/arm-dma350.c
+index 71f9525d3..7ea1bfed7 100644
+--- a/drivers/dma/arm-dma350.c
++++ b/drivers/dma/arm-dma350.c
+@@ -1541,8 +1541,9 @@ static int d350_probe(struct platform_device *pdev)
+ 				dev_dbg(dev, "Channel %d using shared IRQ %d\n",
+ 					i, dch->irq);
+ 			} else {
+-				return dev_err_probe(dev, dch->irq,
+-						     "Failed to get IRQ for channel %d\n", i);
++				ret = dev_err_probe(dev, dch->irq,
++						    "Failed to get IRQ for channel %d\n", i);
++				goto err_pm_put;
+ 			}
+ 		}
+ 

@@ -1,0 +1,80 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] drm/cix: linlon-dp: pass -EDEADLK on from the pre-blank
+ snapshot in atomic_check
+
+When a commit turns a CRTC off, linlondp_kms_check() takes a snapshot of
+the whole display state with drm_atomic_helper_duplicate_state() on the
+commit's acquire context, to restore it at resume. That call takes every
+CRTC, plane and connector lock. When one of them is contended it returns
+-EDEADLK and leaves the context marked contended; the driver treats that
+like any other failure, drops it and returns 0 from atomic_check.
+
+The commit then goes on without backing off: the next drm_modeset_lock()
+on that context warns (WARN_ON(ctx->contended)) and the locking is no
+longer what the atomic core expects. It happens when a DPMS off or CRTC
+disable races another atomic client, for example a hotplug-driven fbdev
+restore against the compositor.
+
+Return -EDEADLK so the core backs off and retries the check. Other
+errors still only skip the snapshot, which is a resume aid. Same class
+as the pipeline state fix in 0193.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/gpu/drm/cix/linlon-dp/linlondp_kms.c | 20 ++++++++++++--------
+ 1 file changed, 12 insertions(+), 8 deletions(-)
+
+diff --git a/drivers/gpu/drm/cix/linlon-dp/linlondp_kms.c b/drivers/gpu/drm/cix/linlon-dp/linlondp_kms.c
+index 442ccb028..af36b089f 100644
+--- a/drivers/gpu/drm/cix/linlon-dp/linlondp_kms.c
++++ b/drivers/gpu/drm/cix/linlon-dp/linlondp_kms.c
+@@ -533,8 +533,8 @@ static void linlondp_kms_put_pre_blank_locked(struct linlondp_kms_dev *kms)
+ 	}
+ }
+ 
+-static void linlondp_kms_maybe_save_pre_blank_state(struct linlondp_kms_dev *kms,
+-						    struct drm_atomic_commit *state)
++static int linlondp_kms_maybe_save_pre_blank_state(struct linlondp_kms_dev *kms,
++						   struct drm_atomic_commit *state)
+ {
+ 	struct drm_device *drm = &kms->base;
+ 	struct drm_crtc *crtc;
+@@ -550,11 +550,16 @@ static void linlondp_kms_maybe_save_pre_blank_state(struct linlondp_kms_dev *kms
+ 		}
+ 	}
+ 	if (!blanking || !state->acquire_ctx)
+-		return;
++		return 0;
+ 
+ 	snap = drm_atomic_helper_duplicate_state(drm, state->acquire_ctx);
+-	if (IS_ERR_OR_NULL(snap))
+-		return;
++	if (IS_ERR(snap)) {
++		/* a lock is contended: the core must back off and retry */
++		if (PTR_ERR(snap) == -EDEADLK)
++			return -EDEADLK;
++		/* the snapshot is only a resume aid; go on without it */
++		return 0;
++	}
+ 
+ 	mutex_lock(&kms->pre_blank_lock);
+ 	old_snap = kms->pre_blank_state;
+@@ -565,6 +570,7 @@ static void linlondp_kms_maybe_save_pre_blank_state(struct linlondp_kms_dev *kms
+ 		drm_atomic_commit_put(old_snap);
+ 
+ 	drm_dbg_atomic(drm, "linlondp: saved pre-blank state for STR\n");
++	return 0;
+ }
+ 
+ void linlondp_kms_clear_pre_blank_state(struct drm_device *drm)
+@@ -710,9 +716,7 @@ static int linlondp_kms_check(struct drm_device *dev,
+ 
+ 	drm_self_refresh_helper_alter_state(state);
+ 
+-	linlondp_kms_maybe_save_pre_blank_state(kms, state);
+-
+-	return 0;
++	return linlondp_kms_maybe_save_pre_blank_state(kms, state);
+ }
+ 
+ static const struct drm_mode_config_funcs linlondp_mode_config_funcs = {

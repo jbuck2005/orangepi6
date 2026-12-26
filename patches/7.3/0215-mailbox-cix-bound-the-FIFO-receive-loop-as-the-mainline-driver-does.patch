@@ -1,0 +1,43 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] mailbox: cix: bound the FIFO receive loop as the mainline
+ driver does
+
+The Sky1 copy of cix-mailbox.c that the vendor patches carry (in place of
+the mainline driver) drains the receive FIFO into a 32-word stack array
+until the FIFO reads empty, with no bound on the index. If the remote
+side keeps writing while the interrupt handler drains, the loop writes
+past the array, in hard IRQ context. When the remote sends fewer words
+than the client reads, the rest of the array is uninitialised stack.
+
+Stop at CIX_MBOX_MSG_LEN words and zero the buffer, as the mainline
+driver's cix_mbox_isr_fifo() does. Only the DSP uses a FIFO channel
+(SCMI uses doorbells), and my board has no DSP firmware, so nothing on it
+reaches this today.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/mailbox/cix-mailbox.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/mailbox/cix-mailbox.c b/drivers/mailbox/cix-mailbox.c
+index 0f43a347e..0fd58daff 100644
+--- a/drivers/mailbox/cix-mailbox.c
++++ b/drivers/mailbox/cix-mailbox.c
+@@ -287,7 +287,7 @@ static void cix_mbox_isr_reg(struct mbox_chan *chan)
+ static void cix_mbox_isr_fifo(struct mbox_chan *chan)
+ {
+ 	struct cix_mbox_priv *priv = to_cix_mbox_priv(chan->mbox);
+-	u32 data[CIX_MBOX_MSG_LEN];
++	u32 data[CIX_MBOX_MSG_LEN] = { 0 };
+ 	int i = 0;
+ 	u32 int_status, status, val_32;
+ 
+@@ -299,7 +299,7 @@ static void cix_mbox_isr_fifo(struct mbox_chan *chan)
+ 			cix_mbox_write(priv, (FIFO_FULL_INT | FIFO_WM01_INT), INT_CLEAR);
+ 			do {
+ 				data[i++] = cix_mbox_read(priv, FIFO_RD);
+-			} while (false == mbox_fifo_empty(chan));
++			} while (!mbox_fifo_empty(chan) && i < CIX_MBOX_MSG_LEN);
+ 			mbox_chan_received_data(chan, data);
+ 		}
+ 		/* FIFO underflow is generated */

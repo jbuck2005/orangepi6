@@ -145,11 +145,9 @@ PCI-sky1-tighten-the-resource-and-status-checks-of-the-NVMe-hand-off
 PCI-sky1-return-the-kthread-error-from-probe-check-for-a-missing-bus
 nvme-pci-only-warn-when-the-shutdown-did-not-complete
 "
-# Kernel 7 only: Chen Yu's SIS_UTIL scan-depth fix stays until a stable kernel that contains it is out AND the
-# kernel 7 track is built on it (decision 2026-12-10). Dropping it is a deliberate change of this list.
-PF_KEEP_PATCHES_7="
-sched-fair-Expand-SIS_UTIL-scan-depth-for-small-LLC-system
-"
+# Kernel 7 only: patches to keep on top of the list above (one slug per line). Chen Yu's SIS_UTIL fix was here until
+# the track moved to 7.3.11, which has it (since 7.3.10; 2026-12-23). Dropping a slug is a deliberate change of this list.
+PF_KEEP_PATCHES_7=""
 # pf_patch_dirs <repo> <track>: the folders a track's own patches are in, as kernel.conf names them (LOCAL_PATCHES
 # for kernel 7, so moving track 7 to a new kernel version is a kernel.conf change only).
 pf_patch_dirs() {
@@ -174,7 +172,7 @@ pf_check_keep_patches() {
       done
       [ "$found" = 1 ] || missing+=" $slug"
     done
-    if [ -z "$missing" ]; then pf PASS "track $t keeps all $n patches it must keep (AER/NVMe fixes and debug${PF_KEEP_PATCHES_7:+, kernel 7 SIS_UTIL})"
+    if [ -z "$missing" ]; then pf PASS "track $t keeps all $n patches it must keep (AER/NVMe fixes and debug)"
     else pf FAIL "track $t is missing patches it must keep:$missing"; fi
   done
 }

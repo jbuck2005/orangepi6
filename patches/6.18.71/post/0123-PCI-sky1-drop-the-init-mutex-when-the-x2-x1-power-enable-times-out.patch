@@ -1,0 +1,35 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] PCI: sky1: drop the init mutex when the x2/x1 power enable
+ times out
+
+sky1_pcie_set_pwr_en() takes sky1_init_mutex for the x2/x1_0/x1_1
+controllers, which share one power-enable strap, but returns
+-ETIMEDOUT with the mutex still held when the power-good bit does not
+come up within 100 us.
+
+The probe thread then fails, device_release_driver() runs
+sky1_pcie_remove(), and the first clock helper there takes the same
+mutex again: the thread deadlocks holding the device lock, every other
+Sky1 PCIe controller blocks on the mutex, and a later reboot hangs in
+device_shutdown(). At resume it would hang the noirq phase.
+
+Unlock before returning, as the x8/x4 path (which takes no lock)
+already does.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/pci/controller/cadence/pci-sky1.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/pci/controller/cadence/pci-sky1.c b/drivers/pci/controller/cadence/pci-sky1.c
+index d6d389a..7908061 100644
+--- a/drivers/pci/controller/cadence/pci-sky1.c
++++ b/drivers/pci/controller/cadence/pci-sky1.c
+@@ -1278,6 +1278,7 @@ static int sky1_pcie_set_pwr_en(struct sky1_pcie *pcie, bool en)
+ 				sky1_pcie_set_bits32(strap_addr, 0x100);
+ 				ret = readl_poll_timeout(status_addr, read, !!(read&0x200), 5, 100);
+ 				if (ret) {
++					mutex_unlock(&sky1_init_mutex);
+ 					dev_err(dev, "Set pwr en err, 0x%x\n", read);
+ 					return -ETIMEDOUT;
+ 				}

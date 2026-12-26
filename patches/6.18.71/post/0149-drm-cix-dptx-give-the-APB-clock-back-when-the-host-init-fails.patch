@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 11:51:48 +0000
+Subject: [PATCH] drm/cix: dptx: give the APB clock back when the host init
+ fails
+
+trilin_dp_host_init() enables the DP core's APB clock and then returns
+early when the PHY prepare or the eDP panel prepare fails, with the
+clock still enabled and DP_STATE_INITIALIZED not set. Every later
+enable calls trilin_dp_host_init() again and takes the clock once more,
+while trilin_dp_host_deinit() gives it back only once, so the clock can
+never be turned off again.
+
+Undo the clock on those failure paths.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/gpu/drm/cix/dptx/trilin_dptx.c | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/cix/dptx/trilin_dptx.c b/drivers/gpu/drm/cix/dptx/trilin_dptx.c
+index 2576773..6de2769 100644
+--- a/drivers/gpu/drm/cix/dptx/trilin_dptx.c
++++ b/drivers/gpu/drm/cix/dptx/trilin_dptx.c
+@@ -2561,17 +2561,22 @@ int trilin_dp_host_init(struct trilin_dp *dp)
+ 	rc = reset_dp_and_reinit(dp);
+ 	if (rc) {
+ 		DP_ERR("reset_dp_and_reinit failed\n");
+-		return rc;
++		goto err_power;
+ 	}
+ 
+ 	rc = trilin_dp_edp_panel_prepare(dp);
+ 	if (rc)
+-		return rc;
++		goto err_power;
+ 
+ 	dp->state |= DP_STATE_INITIALIZED;
+ 	/* log this as it results from user action of cable connection */
+ 	DP_INFO("[OK.]\n");
+ 	return rc;
++
++err_power:
++	/* the next enable calls this again and would take the clock twice */
++	trilin_dp_core_power_deinit(dp);
++	return rc;
+ }
+ 
+ static int trilin_dp_host_init_from_bootloader(struct trilin_dp *dp)

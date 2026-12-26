@@ -1,0 +1,72 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] drm/cix: dptx: pick the SST stream source at mode set, not in
+ atomic_check
+
+The DP controller has one stream source per display pipeline, and in SST
+mode the driver picks it from the CRTC's master pipeline
+(trilin_dp_sst_sync_source_id_from_crtc()). It does that in the
+connector's atomic_check and in best_encoder, which the atomic core
+also calls from atomic_check. Both run for test-only and failed commits
+too, and in a real commit they run before the old configuration is
+torn down.
+
+When a commit moves the HDMI/DP connector from one pipeline's CRTC to
+the other (each port is wired to both pipelines of its DPU), the disable
+phase then already sees the new source: trilin_dp_stream_disable()
+finds no active panel for it, logs "already disabled" and leaves the
+old stream and its video clock on; active_stream_cnt stays 1, so the
+core isn't turned off, and the new stream starts on a source that
+TRILIN_DPTX_SST_SOURCE_SELECT (written only at core on) doesn't select.
+The result is a black screen until the cable is replugged. A test-only
+check of such a routing changes the live source the same way.
+
+Pick the source in the encoder's atomic_mode_set instead, which the
+atomic helpers call after the disables and before the enables of a
+commit that changes the routing or the mode.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/gpu/drm/cix/dptx/trilin_drm.c | 16 ++++++----------
+ 1 file changed, 6 insertions(+), 10 deletions(-)
+
+diff --git a/drivers/gpu/drm/cix/dptx/trilin_drm.c b/drivers/gpu/drm/cix/dptx/trilin_drm.c
+index 3775aad..1a971d9 100644
+--- a/drivers/gpu/drm/cix/dptx/trilin_drm.c
++++ b/drivers/gpu/drm/cix/dptx/trilin_drm.c
+@@ -212,13 +212,6 @@ static int trilin_dp_connector_atomic_check(struct drm_connector *conn,
+ 	if (!crtc)
+ 		return 0;
+ 
+-	/*
+-	 * new_con_state->crtc is visible in atomic_check, but when DRM calls
+-	 * .best_encoder from update_connector_routing, connector->state is
+-	 * often still the old state, so sync again here.
+-	 */
+-	trilin_dp_sst_sync_source_id_from_crtc(dp, crtc);
+-
+ 	new_crtc_state = drm_atomic_get_crtc_state(state, crtc);
+ 	if (IS_ERR(new_crtc_state))
+ 		return PTR_ERR(new_crtc_state);
+@@ -425,9 +418,6 @@ trilin_dp_connector_best_encoder(struct drm_connector *connector)
+ 	if (conn_st && conn_st->best_encoder)
+ 		return conn_st->best_encoder;
+ 
+-	trilin_dp_sst_sync_source_id_from_crtc(dp,
+-					       conn_st ? conn_st->crtc : NULL);
+-
+ 	return &dp->encoder.base;
+ }
+ 
+@@ -1219,6 +1209,12 @@ void trilin_dp_encoder_atomic_mode_set(
+ 	struct drm_display_mode *adjusted_mode = &crtc_state->adjusted_mode;
+ 
+ 	DP_INFO("set mode: %s %d", adjusted_mode->name, adjusted_mode->clock);
++	/*
++	 * The old stream is off by now (the commit's disables ran with the old
++	 * source), so this is where the source for the new CRTC is picked, not
++	 * in atomic_check, which also runs for test-only and failed commits.
++	 */
++	trilin_dp_sst_sync_source_id_from_crtc(dp, connector_state->crtc);
+ 	if (dp->force_pixel_per_cycle != 0) {
+ 		dp->pixel_per_cycle = dp->force_pixel_per_cycle;
+ 	} else {

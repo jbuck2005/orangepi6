@@ -1,0 +1,57 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 11:54:38 +0000
+Subject: [PATCH] drm/panthor: detach the SCMI perf domain again when the
+ driver unbinds
+
+Under ACPI, panthor_devfreq_scmi_init() attaches the GPU to the
+"gpu_core" SCMI performance domain with pm_genpd_add_device(), but
+nothing detaches it when the driver goes away. Unloading and reloading
+panthor (it is a module) then fails the attach with "Failed to attach
+SCMI perf domain", and the GPU comes back without its operating points
+or DVFS. A probe that fails after this point leaves the attach behind
+the same way.
+
+Register a devres action that removes the device from the domain, and
+use it for the existing "no operating points" path as well.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/gpu/drm/panthor/panthor_devfreq.c | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/panthor/panthor_devfreq.c b/drivers/gpu/drm/panthor/panthor_devfreq.c
+index efa4ba9..1a989c3 100644
+--- a/drivers/gpu/drm/panthor/panthor_devfreq.c
++++ b/drivers/gpu/drm/panthor/panthor_devfreq.c
+@@ -276,6 +276,11 @@ static struct devfreq_dev_profile panthor_devfreq_profile = {
+ 	.get_dev_status = panthor_devfreq_get_dev_status,
+ };
+ 
++static void panthor_devfreq_genpd_remove(void *data)
++{
++	pm_genpd_remove_device(data);
++}
++
+ /**
+  * panthor_devfreq_scmi_init() - Try to set up DVFS via SCMI perf domain.
+  * @ptdev: Panthor device
+@@ -363,9 +368,17 @@ static int panthor_devfreq_scmi_init(struct panthor_device *ptdev,
+ 			return 0;
+ 		}
+ 
++		/* detach again on unbind, or a rebind can't attach it */
++		ret = devm_add_action_or_reset(dev,
++					       panthor_devfreq_genpd_remove,
++					       dev);
++		if (ret)
++			return ret;
++
+ 		count = dev_pm_opp_get_opp_count(dev);
+ 		if (count <= 0) {
+-			pm_genpd_remove_device(dev);
++			devm_release_action(dev, panthor_devfreq_genpd_remove,
++					    dev);
+ 			return 0;
+ 		}
+ 

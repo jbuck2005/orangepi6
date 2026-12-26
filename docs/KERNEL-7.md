@@ -1,15 +1,22 @@
-# Kernel 7 track (7.3.8)
+# Kernel 7 track (7.3.11, long-term)
 
-The `KERNEL_TRACK=7` track builds the Orange Pi 6 (non-Plus) kernel from **kernel.org 7.3.8 stable** instead of
-6.18 LTS. It is the default track since v2026.11.24. Sky1-Linux/linux-sky1 has no 7.x patch set (its newest tracks are 6.18.14 LTS, 6.19.4,
+The `KERNEL_TRACK=7` track builds the Orange Pi 6 (non-Plus) kernel from **kernel.org 7.3.11** instead of
+6.18. Both are long-term kernels: kernel.org lists 7.3 until October 2028 and 6.18 until December 2028 (read on
+2026-12-23). It is the default track since v2026.11.24. Sky1-Linux/linux-sky1 has no 7.x patch set (its newest tracks are 6.18.14 LTS, 6.19.4,
 and an rc/next set based on early 7.0 development), so this repo carries its own forward port in
 `patches/7.3/`.
 
-Status (2026-12-12): **the default track**, on 7.3.8 since v2026.12.08; the latest release is **v2026.12.11** (150
-patches), and main carries 163. The 6.18 track is frozen at 6.18.66 since 2026-12-07. Releases, bumps and board
+Status (2026-12-23): **the default track**, moving from 7.3.8 to 7.3.11 with 193 patches (board test pending). I
+stay on 7.3 for kernel 7 releases because it is the long-term kernel and the one Armbian's edge uses. 7.4 is an early
+warning only: for each new mainline kernel I check that the patches apply and build, then do one boot and one suspend
+soak. The 7.4 patches are not on main and there is no 7.4 release.
+
+Status before that (2026-12-12): on 7.3.8 since v2026.12.08; the latest release is **v2026.12.11** (150
+patches), and main carried 163. The 6.18 track is frozen at 6.18.66 since 2026-12-07. Releases, bumps and board
 results since 7.3.5 are in [HISTORY.md](../HISTORY.md) and [STATUS.md](../STATUS.md); the 7.3.5 notes below are
 kept as history. The bump to 7.3.7 refreshed `0018`, changed `0047` and added `0106` (HISTORY, 2026-12-01); the
-bump to 7.3.8 applied every patch with no change (HISTORY, 2026-12-07).
+bump to 7.3.8 applied every patch with no change (HISTORY, 2026-12-07); the one to 7.3.11 dropped `0055`, `0143` and
+`0182` (now upstream), refreshed `0018` and `0047` and added 24 fixes, `0193` to `0217` (HISTORY, 2026-12-23).
 
 History (7.3.5, 2026-11-24): **the default track**, released as **v2026.11.24** after a proving run on the release build
 (10/10 warm reboots, 3/3 cold boots, 8 h of full builds and `stress-ng --verify` with 16/16 stress rounds and 15/16
@@ -52,7 +59,7 @@ Both tracks use the same scripts. `kernel.conf` sets these per track (`KERNEL_TR
 
 | Setting | 6.18 | 7 |
 |---|---|---|
-| `KV` | 6.18.66 (frozen) | 7.3.8 |
+| `KV` | 6.18.66 (frozen) | 7.3.11 |
 | `SKY1_PATCHES` | `patches` (applied) | `patches-next` (what the port came from) |
 | `LOCAL_PATCHES` | unset | `patches/7.3` (applied instead of Sky1's) |
 | `SKY1_CONFIG` | `config.sky1` | `config.sky1-next` |

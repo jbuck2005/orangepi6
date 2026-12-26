@@ -1,0 +1,57 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] cpufreq: cppc: forget the last request at system suspend
+
+post/0074 makes cppc_cpufreq_set_target() skip a request that matches the
+last one the platform accepted. Nothing resets that across system sleep
+for the boot CPU's policy: the other policies go through exit/init with
+the CPUs, but the boot CPU stays online and the driver has no suspend
+callback.
+
+If the firmware doesn't keep that domain's desired performance across a
+deep suspend, the governor's first request after resume (the same
+level as before suspend, for example the performance governor's
+maximum) is dropped, and the cluster stays at whatever level the
+firmware chose until the target changes (scaling_cur_freq shows that
+level, but nothing sends the request again).
+
+Clear the flag in a suspend callback, so the first request after resume
+always reaches the platform.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/cpufreq/cppc_cpufreq.c | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/drivers/cpufreq/cppc_cpufreq.c b/drivers/cpufreq/cppc_cpufreq.c
+index 5637670..89adcf4 100644
+--- a/drivers/cpufreq/cppc_cpufreq.c
++++ b/drivers/cpufreq/cppc_cpufreq.c
+@@ -1136,6 +1136,20 @@ static struct freq_attr *cppc_cpufreq_attr[] = {
+ 	NULL,
+ };
+ 
++/*
++ * The firmware need not keep the last desired performance across system
++ * sleep, so don't let the skip in cppc_cpufreq_set_target() drop the first
++ * request after resume because it matches what was asked before suspend.
++ */
++static int cppc_cpufreq_suspend(struct cpufreq_policy *policy)
++{
++	struct cppc_cpudata *cpu_data = policy->driver_data;
++
++	if (cpu_data)
++		cpu_data->perf_req_valid = false;
++	return 0;
++}
++
+ static struct cpufreq_driver cppc_cpufreq_driver = {
+ 	.flags = CPUFREQ_CONST_LOOPS | CPUFREQ_NEED_UPDATE_LIMITS
+ #ifdef CONFIG_CIX_THERMAL
+@@ -1152,6 +1166,7 @@ static struct cpufreq_driver cppc_cpufreq_driver = {
+ 	.fast_switch = cppc_cpufreq_fast_switch,
+ 	.init = cppc_cpufreq_cpu_init,
+ 	.exit = cppc_cpufreq_cpu_exit,
++	.suspend = cppc_cpufreq_suspend,
+ 	.set_boost = cppc_cpufreq_set_boost,
+ 	.attr = cppc_cpufreq_attr,
+ 	.name = "cppc_cpufreq",

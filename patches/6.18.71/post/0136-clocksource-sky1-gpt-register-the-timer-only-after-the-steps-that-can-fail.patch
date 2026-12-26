@@ -1,0 +1,76 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] clocksource: sky1-gpt: register the timer only after the
+ steps that can fail
+
+sky1_timer_probe() registers sched_clock and the clock event device
+before request_irq(), and neither can be unregistered. When
+request_irq() fails, probe returns an error, devm frees the timer data
+and unmaps the registers, and the clock event device on the
+clockevents list and sched_clock_reg are left pointing at freed and
+unmapped memory. The driver is built in, has no remove, and doesn't set
+suppress_bind_attrs, so a sysfs unbind does the same.
+
+Request the IRQ first (not enabled until the clock event device has a
+handler), register the clocksource next and undo the IRQ if that fails,
+and only then register sched_clock and the clock event device. Set
+suppress_bind_attrs so the device can't be unbound.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/clocksource/timer-sky1-gpt.c | 26 ++++++++++++++++++--------
+ 1 file changed, 18 insertions(+), 8 deletions(-)
+
+diff --git a/drivers/clocksource/timer-sky1-gpt.c b/drivers/clocksource/timer-sky1-gpt.c
+index df9db89..99f3ee2 100644
+--- a/drivers/clocksource/timer-sky1-gpt.c
++++ b/drivers/clocksource/timer-sky1-gpt.c
+@@ -239,12 +239,24 @@ static int sky1_timer_probe(struct platform_device *pdev)
+ 	sky1_gpt_setup(sky1tm);
+ 	platform_set_drvdata(pdev, sky1tm);
+ 
++	/*
++	 * Neither sched_clock nor a clock event device can be unregistered, so
++	 * everything that can fail is done before them, and the IRQ is only
++	 * enabled once the clock event device has a handler.
++	 */
++	ret = request_irq(sky1tm->irq, sky1_timer_interrupt,
++			  IRQF_TIMER | IRQF_NO_AUTOEN, TIMER_NAME, &sky1tm->ced);
++	if (ret)
++		return ret;
++
+ 	/* Register clocksource */
+-	sched_clock_reg = sky1tm->base + FREE_CNT;
+-	sched_clock_register(sky1_read_sched_clock, 64, rate);
+ 	ret = clocksource_register_hz(&sky1_clocksource, rate);
+-	if (ret)
++	if (ret) {
++		free_irq(sky1tm->irq, &sky1tm->ced);
+ 		return ret;
++	}
++	sched_clock_reg = sky1tm->base + FREE_CNT;
++	sched_clock_register(sky1_read_sched_clock, 64, rate);
+ 
+ 	/* Register clock event device */
+ 	sky1tm->ced.name = TIMER_NAME;
+@@ -259,11 +271,7 @@ static int sky1_timer_probe(struct platform_device *pdev)
+ 	sky1tm->ced.irq = sky1tm->irq;
+ 
+ 	clockevents_config_and_register(&sky1tm->ced, rate, 1, UINT_MAX);
+-
+-	ret = request_irq(sky1tm->irq, sky1_timer_interrupt,
+-			  IRQF_TIMER, TIMER_NAME, &sky1tm->ced);
+-	if (ret)
+-		return ret;
++	enable_irq(sky1tm->irq);
+ 
+ 	dev_info(dev, "Sky1 GPT timer initialized at %lu Hz\n", rate);
+ 
+@@ -290,6 +298,8 @@ static struct platform_driver sky1_timer_driver = {
+ 		.name = TIMER_NAME,
+ 		.of_match_table = sky1_timer_of_match,
+ 		.acpi_match_table = ACPI_PTR(sky1_timer_acpi_match),
++		/* registered clock devices can't go away with the driver */
++		.suppress_bind_attrs = true,
+ 	},
+ };
+ module_platform_driver(sky1_timer_driver);
