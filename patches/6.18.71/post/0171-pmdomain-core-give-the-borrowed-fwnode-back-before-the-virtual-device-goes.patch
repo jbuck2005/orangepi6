@@ -1,0 +1,87 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] pmdomain: core: give the borrowed fwnode back before the virtual device goes
+
+On the ACPI path genpd_dev_pm_attach_by_id() points the virtual device's
+fwnode at the fwnode of the device it was created for, after
+device_register(). The driver core therefore never took the references
+that belong to a device's fwnode, but device_unregister() drops them:
+software_node_notify_remove() finds the real device's software node
+through the shared primary fwnode and puts a reference the virtual
+device never held.
+
+A device that has a managed software node (IORT adds one to the NPU for
+"pasid-num-bits") loses one reference of that node for every domain it
+detaches, and for every attach that fails. The node starts with two, so
+after the second unbind of the NPU driver it is freed while the ACPI
+fwnode still points at it, and the next bind reads freed memory:
+
+  software_node_get_reference_args
+  fwnode_property_get_reference_args
+  genpd_dev_pm_attach_by_id
+  sky1_npu_probe [armchina_npu]
+  bind_store
+
+I saw this on my board as an oops on the second bind (unbind, bind,
+unbind, bind) on 7.4.
+
+Clear the virtual device's fwnode, and drop the reference taken with
+fwnode_handle_get(), before both device_unregister() calls. The device
+tree path does not borrow a fwnode and is not changed.
+
+This is a follow-up to "pmdomain: fix dev_pm_domain_attach_by_name for
+sky1 mali driver", which added the assignment.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/pmdomain/core.c | 23 ++++++++++++++++++++++-
+ 1 file changed, 22 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/pmdomain/core.c b/drivers/pmdomain/core.c
+index 37f9102dd..2547d4477 100644
+--- a/drivers/pmdomain/core.c
++++ b/drivers/pmdomain/core.c
+@@ -3202,6 +3202,24 @@ static void genpd_release_dev(struct device *dev)
+ 	kfree(dev);
+ }
+ 
++/*
++ * On the ACPI path the virtual device borrows the fwnode of the device it
++ * was created for, and only after device_register(), so the driver core never
++ * took the references that go with a fwnode (the software node that may hang
++ * off it as secondary node). Give the fwnode back before the device is
++ * unregistered, or device_del() drops references the real device still owns.
++ */
++static void genpd_virt_dev_put_fwnode(struct device *virt_dev)
++{
++	struct fwnode_handle *fwnode = virt_dev->fwnode;
++
++	if (!fwnode || virt_dev->of_node)
++		return;
++
++	virt_dev->fwnode = NULL;
++	fwnode_handle_put(fwnode);
++}
++
+ static const struct bus_type genpd_bus_type = {
+ 	.name		= "genpd",
+ };
+@@ -3259,8 +3277,10 @@ static void genpd_dev_pm_detach(struct device *dev, bool power_off)
+ 	genpd_queue_power_off_work(pd);
+ 
+ 	/* Unregister the device if it was created by genpd. */
+-	if (is_virt_dev)
++	if (is_virt_dev) {
++		genpd_virt_dev_put_fwnode(dev);
+ 		device_unregister(dev);
++	}
+ }
+ 
+ static void genpd_dev_pm_sync(struct device *dev)
+@@ -3582,6 +3602,7 @@ struct device *genpd_dev_pm_attach_by_id(struct device *dev,
+ 		ret = __genpd_dev_pm_attach(virt_dev, dev, index,
+ 					    num_domains, false);
+ 	if (ret < 1) {
++		genpd_virt_dev_put_fwnode(virt_dev);
+ 		device_unregister(virt_dev);
+ 		return ret ? ERR_PTR(ret) : NULL;
+ 	}

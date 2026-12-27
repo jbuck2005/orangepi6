@@ -21,7 +21,8 @@ A kernel built that way is your own: the repo's build guards, checks and release
 ## Fixes that would apply to 6.18
 
 None at the moment. The 59 ports that were here or in test batches are now in
-`patches/6.18.71/post/`, numbered from `0093` to `0153` (see HISTORY.md).
+`patches/6.18.71/post/`, numbered from `0093` to `0153`, and six more are `0154` and `0171`-`0175` (see HISTORY.md). The
+ports of other kernel 7 fixes from 7.3 `0223` on wait for their board tests and are not in this repo yet.
 
 ## Kernel 7 fixes not ported, on purpose
 

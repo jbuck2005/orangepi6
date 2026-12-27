@@ -1,0 +1,74 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] misc: armchina-npu: sky1: do not touch the devfreq after removing it
+
+sky1_npu_devfreq_remove() called devm_devfreq_remove_device(), which
+frees the devfreq, and then read devfreq->data from it to pass to
+devm_kfree(). The data pointer is NULL in this driver (none is given to
+devm_devfreq_add_device()), so the call had nothing to free and only
+read freed memory, on every unbind and every failed probe.
+
+The same function walked the frequency table up to the perf domain's
+OPP count, while sky1_npu_devfreq_init() may have filled fewer entries
+(it stops at the first lookup that fails) and the table comes from
+kmalloc_array(), so the rest is not initialised. Walk max_state entries
+instead, and clear the table pointer after freeing it.
+
+Also check the kmalloc_array() result in sky1_npu_devfreq_init().
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/misc/armchina-npu/sky1/sky1.c | 21 +++++++++++----------
+ 1 file changed, 11 insertions(+), 10 deletions(-)
+
+diff --git a/drivers/misc/armchina-npu/sky1/sky1.c b/drivers/misc/armchina-npu/sky1/sky1.c
+index cf4877d93..a725bdeca 100644
+--- a/drivers/misc/armchina-npu/sky1/sky1.c
++++ b/drivers/misc/armchina-npu/sky1/sky1.c
+@@ -188,6 +188,10 @@ static int sky1_npu_devfreq_init(struct device *dev, struct cix_aipu_priv *cix_a
+         goto unlink_opp;
+     }
+     profile->freq_table = kmalloc_array(opp_count, sizeof(unsigned long), GFP_KERNEL);
++    if (!profile->freq_table) {
++        ret = -ENOMEM;
++        goto unlink_opp;
++    }
+     for (i = 0, freq = 0; i < opp_count; i++, freq++) {
+         opp = dev_pm_opp_find_freq_ceil(cix_aipu_priv->opp_pmdomain, &freq);
+         if (IS_ERR(opp))
+@@ -249,29 +253,26 @@ static int sky1_npu_devfreq_init(struct device *dev, struct cix_aipu_priv *cix_a
+ static int sky1_npu_devfreq_remove(struct device *dev, struct cix_aipu_priv *cix_aipu_priv)
+ {
+     int i = 0;
+-    int opp_count;
+     struct devfreq_dev_profile *profile;
+     const char *opp_pd_name;
+ 
+     profile = &(cix_aipu_priv->devfreq_profile);
+-    opp_count = dev_pm_opp_get_opp_count(cix_aipu_priv->opp_pmdomain);
+ 
+     if (cix_aipu_priv->devfreq) {
+         devm_devfreq_unregister_opp_notifier(dev, cix_aipu_priv->devfreq);
++        /* this frees the devfreq: nothing of it may be read afterwards */
+         devm_devfreq_remove_device(dev, cix_aipu_priv->devfreq);
+-        devm_kfree(dev, cix_aipu_priv->devfreq->data);
+         cix_aipu_priv->devfreq = NULL;
+     }
+ 
+-    for (i = 0; i < opp_count; i++) {
+-        if (profile->freq_table[i]) {
+-            dev_pm_opp_remove(dev, profile->freq_table[i]);
+-        }
+-    }
++    /* only the first max_state entries of the table were filled in */
++    for (i = 0; profile->freq_table && i < profile->max_state; i++)
++        dev_pm_opp_remove(dev, profile->freq_table[i]);
+ 
+     dev_pm_opp_remove_table(dev);
+-    cix_aipu_priv->devfreq_profile.max_state = 0;
+-    kfree(cix_aipu_priv->devfreq_profile.freq_table);
++    profile->max_state = 0;
++    kfree(profile->freq_table);
++    profile->freq_table = NULL;
+ 
+     /*
+      * sky1_npu_devfreq_init() also populated the perf pmdomain's OPP

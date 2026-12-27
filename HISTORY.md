@@ -3937,12 +3937,38 @@ on 7.3.11 first (`0222` and `0239` as a pair).
   kernel log is complete (27,333 records, no gaps). Full GPU, NPU and CPU load before and after, 66 C at most.
 - Merge this only when a release built from it is published (see the 2026-12-23 entry on 7.3.11).
 
+## 2026-12-26: kernel 6.18 gets six more ports (286 patches)
+
+Six kernel 7 fixes from the entry above, whose 6.18 ports passed on my board on 6.18.71, move into
+`patches/6.18.71/post/`. Each is the same change as its kernel 7 version. 280 patches become 286.
+
+- `post/0154` (7.3 `0222`), `post/0171` (`0239`) and `post/0172` (`0240`): the NPU can be unbound and bound again.
+- `post/0173` (`0241`): the USB-C plug direction bit is set under ACPI, 5 Gb/s with the plug reversed.
+- `post/0174` (`0242`): the RX8900 alarm survives a failed or late time read.
+- `post/0175` (`0244`): the NPU and the video codec are on their own clock domains.
+- Single runs on 6.18.71 (2026-12-24 and 25): `0171` built in with `0154` as a module, 20 deep suspends and 5 unbind
+  and bind cycles; `0172` on top, 5 more cycles; `0173`, 20 deep suspends and a reversed stick at 5 Gb/s with the data
+  read back matching; `0174`, 20 deep suspends, recovery after injected failed time reads and 3 of 3 late alarm writes
+  caught; `0175`, each device on its own domain before and after 10 of 10 deep suspends, no oops and no SCMI or OPP
+  lines, vkmark 3599 (3575 without the fix), the NPU benchmark no slower than without it, and setting the NPU speed
+  works: 2.48 ms at 400 MHz, 1.75 ms at 1200 MHz.
+- Full board run of exactly this set, 2026-12-26: passed. All 286 patches applied exactly. 20 of 20 timed deep
+  suspends and 3 of 3 with the GPU busy, no problem and no oops. 300 of 300 frames decoded in hardware, 5 of 5 RX8900
+  alarms on time, and the clock domains are right before and after the suspends. vkmark 3508 (3575 in the earlier
+  run), the NPU benchmark no slower.
+- The USB-C stick was offline in these runs, so they don't cover USB-C data. The single runs of the plug direction fix
+  do.
+- Overnight soak of exactly this set, 2026-12-27: passed. 120 of 120 deep suspends with no problem and no oops. The
+  kernel log is complete (45,050 records, no gaps). Full GPU, NPU and CPU load before and after, 67 C at most.
+- `post/0155`-`0170` are kept free for ports of other kernel 7 fixes, which have not run on 6.18 yet.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
   kernel), then every board result goes through `kcheck.py scan`.
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
   CIX ships its fixes or the coordinated disclosure window ends, then replace the notice with the advisory.
+- 6.18: test the ports of other kernel 7 fixes (`post/0155`-`0170`) on the board, one at a time.
 - 6.18: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it first,
   list it in that folder's README), and move it to `patches/6.18.71/post/` after its own board test on 6.18.
 - PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 (the Armbian PR 11791 is merged).
@@ -3959,11 +3985,12 @@ on 7.3.11 first (`0222` and `0239` as a pair).
   `0173`) and cixtech/cix-linux-main PR 119 (`0158`; the Armbian copy, PR 11836, merged 2026-12-13).
 - Firmware ACPI report, including the TPM (an MSFT0101 device but no TPM2 table): follow cixtech/bios#10.
 - USB-C plug direction under ACPI (2026-12-24 entry): 5 Gb/s with a reversed plug passed on 7.3.11 (2026-12-25) and on
-  6.18.71 the same day, and the fix is in kernel 7 as `0241`. Still to do: whether the direction changes the write speed
-  (about 65 MB/s reversed, 99 MB/s the normal way in one run).
+  6.18.71 the same day, and the fix is in both kernels (7.3 `0241`, 6.18 `post/0173`). Still to do: whether the direction changes
+  the write speed (about 65 MB/s reversed, 99 MB/s the normal way in one run).
 - Deep suspend with the GPU busy (2026-12-25 entry): part of the full board run of both release sets.
 - NPU unbind and bind crash (2026-12-24 entry): the fixes passed on the 7.4 check kernel and, with the NPU unbind
-  state fix, on 7.3.11 and 6.18.71. They are in kernel 7 as `0222`, `0239` and `0240`; 6.18 is next.
+  state fix, on 7.3.11 and 6.18.71. They are in kernel 7 as `0222`, `0239` and `0240` and in 6.18 as
+  `post/0154`, `0171` and `0172`.
 - 7.4 check: NPU `mobilenet_v2` was slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms). Compare the final 7.4 with
   7.3.11 at the next 7.4 check boot. It blocks nothing, since kernel 7 releases stay on 7.3 (2026-12-23).
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
