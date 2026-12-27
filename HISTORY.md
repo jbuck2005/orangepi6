@@ -3962,6 +3962,25 @@ Six kernel 7 fixes from the entry above, whose 6.18 ports passed on my board on 
   kernel log is complete (45,050 records, no gaps). Full GPU, NPU and CPU load before and after, 67 C at most.
 - `post/0155`-`0170` are kept free for ports of other kernel 7 fixes, which have not run on 6.18 yet.
 
+## 2026-12-26: upstream ledger brought up to the 7.3.11 and 6.18.71 sets
+
+- docs/UPSTREAM-LEDGER.md: rows for the new kernel 7 patches (`0185`, `0190` and those from `0193` on), each with its
+  6.18 counterpart. The 6.18 column now points at `patches/6.18.71/post/` for every port that moved there from
+  `patches/6.18-untested/`, including `post/0154` and `0171`-`0175`; ports that exist only as files are marked "port
+  not run yet".
+- The `patches/6.18.66/` paths are now `patches/6.18.71/`, with `0058` and `0074`/`0118` in the list of refreshed Sky1
+  patches, and `0088` (btrtl) marked as skipped because 6.18.71 has it.
+- The 6.18 forms of `0143` and `0182` are marked dropped (6.18.71 has both mainline fixes); the watch and retire lists
+  say the same for Armbian `2015`.
+- No new check run: the rows follow the patch files.
+
+## 2026-12-26: Armbian PR 12063 merged
+
+- armbian/build PR 12063 (the RX8900 update interrupt only in the alarm minute, 7.3 `0186`, and its review follow-up,
+  `0242`: `cix-7.3` 4053 and 4055, `cix-6.18` 2019 and 2020) was approved and merged by igorpecovnik on 2026-12-24 at
+  21:04 UTC. docs/UPSTREAM-CONTRIBUTIONS.md now counts 20 Armbian PRs merged and 48 patch files (32 edge, 16
+  current), with none open; docs/UPSTREAM-LEDGER.md and STATUS updated.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
@@ -3977,7 +3996,8 @@ Six kernel 7 fixes from the entry above, whose 6.18 ports passed on my board on 
   support is ported.
 - RX8900 suspend-abort fix (7.3 `0149`, completed by `0160`): follow cixtech/cix-linux-main PR 114 (armbian/build
   PR 11793 merged 2026-12-12; `0160` added to PR 114 as `patches-7.3/4046`, with `0175` and `0181`). In Armbian,
-  `0160`, `0175` and `0181` merged 2026-12-13 (PR 11824 on edge, PR 11837 on current).
+  `0160`, `0175` and `0181` merged 2026-12-13 (PR 11824 on edge, PR 11837 on current), and `0186` with its follow-up
+  `0242` on 2026-12-24 (PR 12063, both kernels). `0186` is in PR 114 as 4059.
 - linlon-dp plane check (7.3 `0157`): follow Sky1-Linux/linux-sky1 PR 51.
 - CIX driver review fixes (7.3 `0159`, `0162`, `0171`, `0172`, `0174`): follow cixtech/cix-linux-main PR 118
   (armbian/build PR 11830 merged 2026-12-12).

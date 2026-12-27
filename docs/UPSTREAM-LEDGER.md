@@ -1,7 +1,8 @@
 # Upstream ledger: which of my carried patches can go, and when
 
-Last checked 2026-12-15 against v7.3.9, v7.4-rc7 and v6.18.68. This is the list of every kernel patch I carry, where
-it came from, where I sent it, what upstream has done with it, and the condition for dropping it. It is the companion
+Last checked 2026-12-15 against v7.3.9, v7.4-rc7 and v6.18.68; rows brought up to the 7.3.11 and 6.18.71 sets
+on 2026-12-25 (no new check run). This is the list of every kernel patch I carry, where it came from, where I sent
+it, what upstream has done with it, and the condition for dropping it. It is the companion
 of [UPSTREAM-CONTRIBUTIONS.md](UPSTREAM-CONTRIBUTIONS.md) (what I sent and where it landed); this page is about my
 own trees shrinking as upstream catches up.
 
@@ -59,7 +60,7 @@ applies in order with only `0018` and `0047` changed.
 
 | What | My patch | Where it is (2026-12-15) | Look for | Then |
 |---|---|---|---|---|
-| `watchdog: sbsa_gwdt: restore WOR on resume` | 7.3 `0143` | in v7.4-rc7 and **v7.3.10**; Cc: stable | the subject in `queue-6.18` | 7.3 `0143` dropped with the 7.3.11 move; review the 6.18 form and Armbian 2015 at the 6.18.y that has it |
+| `watchdog: sbsa_gwdt: restore WOR on resume` | 7.3 `0143` | in v7.4-rc7 and **v7.3.10**; Cc: stable | in 6.18.71 | 7.3 `0143` dropped with the 7.3.11 move; my 6.18 form dropped with the 6.18.71 move; check whether Armbian 2015 still needs its state half |
 | `hwmon: (scmi)` keep sensors on -EOPNOTSUPP (2/2) | 7.3 `0047` | in v7.4-rc7 and **v7.3.10** | done | `0047` refreshed on top of it with the 7.3.11 move; do not drop yet |
 | `firmware: arm_scmi` sensor config on protocol < 2.0 (1/2 v2) | 7.3 `0047` | waiting for Sudeep Holla; ping drafted for about 2026-12-23 | Sudeep's tree, then mainline, then `queue-7.3` | drop `0047` once a 7.3.y has 1/2 and 2/2, after the sensor board check |
 | `sched/fair: Expand SIS_UTIL scan depth` (Chen Yu) | 7.3 `0055` | tip `c8d7d8951baa`, in v7.4-rc7 and **v7.3.10** (AUTOSEL, Sasha Levin); not in `queue-6.18` | done | `0055` dropped with the 7.3.11 move; tell Armbian (4017) and CIX (PR 105) to swap the stop-gap |
@@ -71,7 +72,7 @@ applies in order with only `0018` and `0047` changed.
 | Copy | Same as | Retire when |
 |---|---|---|
 | Armbian `cix-7.3/4017`, CIX PR 105 (scheduler stop-gap) | my old stop-gap, replaced by Chen Yu's fix (7.3 `0055`) | 7.3.10 has `c8d7d8951baa` and my 7.3.11 move drops `0055`: ask Armbian and CIX to retire it once that move has passed on the board |
-| Armbian `cix-7.3/4033`, `cix-6.18/2015` (watchdog offset and state at resume) | wider than the mainline `0143` (WOR only) | the backport is in 7.3.10. Armbian rebased `0017` and `4033` for 7.3.10 in armbian/build `18e71fb` (2026-12-19); `4033` now keeps its own resume code on top of the upstream WOR restore, so it is a refresh, not a retirement. `2015` (6.18): check when a 6.18.y has the backport |
+| Armbian `cix-7.3/4033`, `cix-6.18/2015` (watchdog offset and state at resume) | wider than the mainline `0143` (WOR only) | the backport is in 7.3.10. Armbian rebased `0017` and `4033` for 7.3.10 in armbian/build `18e71fb` (2026-12-19); `4033` now keeps its own resume code on top of the upstream WOR restore, so it is a refresh, not a retirement. `2015` (6.18): 6.18.71 has the backport, so check whether its state half is still needed |
 | Armbian/CIX copies of `0047`'s sensor fix (none today) | n/a | n/a |
 
 Everything else I sent to Armbian, CIX or Sky1 is in drivers that mainline does not have (`pci-sky1`, `drm/cix`,
@@ -82,7 +83,7 @@ per-patch "Drop when" says which PR that is.
 
 Origins: **mine** (written by me), **Sky1-Linux** (Entrpi's Sky1 series, forward-ported by me), **CIX**
 (cixtech/cix-linux-main at commit 3d5f823), **mainline** (a mainline commit I carry early). "7.4-rc7" is the file
-number on branch `kernel/7.4-rc-explore`; "6.18" is `post/NNNN` in `patches/6.18.66/`, `untested` for a port in
+number on branch `kernel/7.4-rc-explore`; "6.18" is `post/NNNN` in `patches/6.18.71/`, `untested` for a port in
 `patches/6.18-untested/`, `sky1/NNNN` where the 6.18 build uses the Sky1 LTS patch itself, `-` where 6.18 has no
 counterpart. "carried downstream" means a copy is merged in Armbian or open at CIX/Sky1, but nothing is upstream.
 
@@ -228,64 +229,118 @@ counterpart. "carried downstream" means a copy is merged in Armbian or open at C
 | 0140 | 0141 | post/0090 | ALSA: hda: cix-ipbloq: resend the init verbs only to a powered controller | mine | [Armbian 11761](https://github.com/armbian/build/pull/11761) (6.18 2013, merged) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
 | 0141 | 0142 | post/0091 | usb: cdns3: sky1: remove the xHCI host before gating the clocks at shutdown | mine | [Armbian 11758](https://github.com/armbian/build/pull/11758) (edge 4030, 6.18 2012, merged); [CIX 109](https://github.com/cixtech/cix-linux-main/pull/109) open; CIX plans to merge (issue 111) | carried downstream | Drop if CIX merges PR 109 and my base takes it |
 | 0142 | 0143 | post/0092 | usb: cdns3: fix xhci timeout at resume from STR | CIX (Jianfeng Liu) | n/a (from cix-linux-main 3d5f823) | CIX tree only | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0143 | dropped | untested (offset+state form) | watchdog: sbsa_gwdt: restore WOR on resume | mine | mainline [lore](https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com); [Armbian 11775](https://github.com/armbian/build/pull/11775) (edge 4033, 6.18 2015: the broader offset+state form, merged) | In v7.4-rc7 (dropped there) and in v7.3.10 (the check marks it `UPSTREAM`); not yet in a 6.18.y | 7.3: dropped with the move to 7.3.11 (2026-12-23); its board run includes a suspend + warm-reboot check (Unsafe Shutdowns flat). 6.18 copy restores offset AND state: keep the state half unless the backport covers it. Armbian 4033/2015 then overlap the stable fix: refresh or retire them |
-| 0144 | 0145 | untested | usb: cdns3: cdnsp-plat: re-initialise the xHCI on every system resume | mine | [Armbian 11776](https://github.com/armbian/build/pull/11776) (edge 4032, merged) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0147 | 0148 | untested | phy: cix: pcie: keep the firmware's setup for a lane split with no sequence | mine | [Armbian 11791](https://github.com/armbian/build/pull/11791) (edge 4034, merged); [CIX 112](https://github.com/cixtech/cix-linux-main/pull/112) open | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0143 | dropped | - (in 6.18.71) | watchdog: sbsa_gwdt: restore WOR on resume | mine | mainline [lore](https://lore.kernel.org/r/20261208-sbsa-wor2-v1-1-d286d54fadd6@gmail.com); [Armbian 11775](https://github.com/armbian/build/pull/11775) (edge 4033, 6.18 2015: the broader offset+state form, merged) | In v7.4-rc7 (dropped there) and in v7.3.10 (the check marks it `UPSTREAM`) and in 6.18.71 | 7.3: dropped with the move to 7.3.11 (2026-12-23); its board run includes a suspend + warm-reboot check (Unsafe Shutdowns flat). 6.18: my offset+state form was dropped with the 6.18.71 move. Armbian 4033/2015 then overlap the stable fix: refresh or retire them |
+| 0144 | 0145 | post/0093 | usb: cdns3: cdnsp-plat: re-initialise the xHCI on every system resume | mine | [Armbian 11776](https://github.com/armbian/build/pull/11776) (edge 4032, merged) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0147 | 0148 | post/0094 | phy: cix: pcie: keep the firmware's setup for a lane split with no sequence | mine | [Armbian 11791](https://github.com/armbian/build/pull/11791) (edge 4034, merged); [CIX 112](https://github.com/cixtech/cix-linux-main/pull/112) open | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
 | 0148 | 0149 | - | cix: move the per-event driver messages to debug level | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0149 | 0150 | untested | rtc: rx8900: turn the update interrupt off before arming the suspend wake-up | mine | [Armbian 11793](https://github.com/armbian/build/pull/11793) (edge 4035), [Armbian 11837](https://github.com/armbian/build/pull/11837) (6.18 2016), merged; [CIX 114](https://github.com/cixtech/cix-linux-main/pull/114) open | carried downstream | CIX rtc-rx8900 driver only (mainline uses rtc-rv8803). Drop if CIX merges PR 114 and my base takes it |
-| 0150 | 0151 | untested | drm/cix: dptx: start the stream when the sink wakes up after an early enable | mine | [Armbian 11810](https://github.com/armbian/build/pull/11810) (edge 4036-4039, merged); [CIX 115](https://github.com/cixtech/cix-linux-main/pull/115) open | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0151 | 0152 | untested | drm/cix: dptx: don't return an unset value when the PHY has no ops | mine | [Armbian 11810](https://github.com/armbian/build/pull/11810); [CIX 115](https://github.com/cixtech/cix-linux-main/pull/115) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0152 | 0153 | untested | drm/cix: linlon-dp: resume the DRM clients when resume discards the saved state | mine | [Armbian 11810](https://github.com/armbian/build/pull/11810); [CIX 115](https://github.com/cixtech/cix-linux-main/pull/115) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0153 | 0154 | untested | drm/cix: dptx: check HPD once after resume | mine | [Armbian 11810](https://github.com/armbian/build/pull/11810); [CIX 115](https://github.com/cixtech/cix-linux-main/pull/115) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0154 | 0155 | untested | pinctrl: cix: sky1: restore the ACPI pads at resume and apply the HDMI bridge's group | mine | not sent (CIX's ACPI pinctrl already re-applies the pad) | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0155 | 0157 | untested | PCI: sky1: don't print the mapped register addresses | mine | [Sky1 54](https://github.com/Sky1-Linux/linux-sky1/pull/54) open | open | Drop if Sky1 PR 54 merges and my base moves to it |
-| 0156 | 0158 | untested | PCI: sky1: don't warn about the AER interrupt replayed at resume | mine | [Sky1 47](https://github.com/Sky1-Linux/linux-sky1/pull/47) v3 open | open | Not mainline material (CIX-only driver). Drop if the Sky1 driver I build from gets an equivalent guard (Sky1 PR 47 merged and my base moved to it), then a board soak |
+| 0149 | 0150 | post/0095 | rtc: rx8900: turn the update interrupt off before arming the suspend wake-up | mine | [Armbian 11793](https://github.com/armbian/build/pull/11793) (edge 4035), [Armbian 11837](https://github.com/armbian/build/pull/11837) (6.18 2016), merged; [CIX 114](https://github.com/cixtech/cix-linux-main/pull/114) open | carried downstream | CIX rtc-rx8900 driver only (mainline uses rtc-rv8803). Drop if CIX merges PR 114 and my base takes it |
+| 0150 | 0151 | post/0096 | drm/cix: dptx: start the stream when the sink wakes up after an early enable | mine | [Armbian 11810](https://github.com/armbian/build/pull/11810) (edge 4036-4039, merged); [CIX 115](https://github.com/cixtech/cix-linux-main/pull/115) open | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0151 | 0152 | post/0097 | drm/cix: dptx: don't return an unset value when the PHY has no ops | mine | [Armbian 11810](https://github.com/armbian/build/pull/11810); [CIX 115](https://github.com/cixtech/cix-linux-main/pull/115) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0152 | 0153 | post/0098 | drm/cix: linlon-dp: resume the DRM clients when resume discards the saved state | mine | [Armbian 11810](https://github.com/armbian/build/pull/11810); [CIX 115](https://github.com/cixtech/cix-linux-main/pull/115) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0153 | 0154 | post/0099 | drm/cix: dptx: check HPD once after resume | mine | [Armbian 11810](https://github.com/armbian/build/pull/11810); [CIX 115](https://github.com/cixtech/cix-linux-main/pull/115) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0154 | 0155 | post/0100 | pinctrl: cix: sky1: restore the ACPI pads at resume and apply the HDMI bridge's group | mine | not sent (CIX's ACPI pinctrl already re-applies the pad) | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0155 | 0157 | post/0101 | PCI: sky1: don't print the mapped register addresses | mine | [Sky1 54](https://github.com/Sky1-Linux/linux-sky1/pull/54) open | open | Drop if Sky1 PR 54 merges and my base moves to it |
+| 0156 | 0158 | post/0102 | PCI: sky1: don't warn about the AER interrupt replayed at resume | mine | [Sky1 47](https://github.com/Sky1-Linux/linux-sky1/pull/47) v3 open | open | Not mainline material (CIX-only driver). Drop if the Sky1 driver I build from gets an equivalent guard (Sky1 PR 47 merged and my base moved to it), then a board soak |
 | 0157 | 0159 | - | drm/cix: linlon-dp: don't dereference an unset crtc in plane atomic_check | mine | [Sky1 51](https://github.com/Sky1-Linux/linux-sky1/pull/51) open | open | Drop if Sky1 PR 51 merges and my base moves to it |
-| 0158 | 0160 | untested | PCI: sky1: don't use unset values on three error paths | mine | [Armbian 11836](https://github.com/armbian/build/pull/11836) (edge 4046, merged); [CIX 119](https://github.com/cixtech/cix-linux-main/pull/119) open; [Sky1 55](https://github.com/Sky1-Linux/linux-sky1/pull/55) open | carried downstream | Drop if Sky1 PR 55 merges and my base moves to it |
-| 0159 | 0161 | untested | ASoC: cix: reject a sample rate with no mclk setting | mine | [Armbian 11830](https://github.com/armbian/build/pull/11830) (edge 4045, merged); [CIX 118](https://github.com/cixtech/cix-linux-main/pull/118) open | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0160 | 0156 | untested | rtc: rx8900: keep the update interrupt off for the whole suspend | mine | [Armbian 11824](https://github.com/armbian/build/pull/11824) (edge 4040), [Armbian 11837](https://github.com/armbian/build/pull/11837) (6.18 2017), merged; [CIX 114](https://github.com/cixtech/cix-linux-main/pull/114) | carried downstream | Goes with 0149 |
-| 0161 | 0162 | untested (scale form) | drm/panthor: report the OPP in use, not the core clock rate, under SCMI perf | mine | [Sky1 52](https://github.com/Sky1-Linux/linux-sky1/pull/52) open | open | Drop if Sky1 PR 52 merges and my base moves to it |
-| 0162 | 0163 | untested | drm/cix: dptx: don't check or retrain the link while no stream is on | mine | [Armbian 11830](https://github.com/armbian/build/pull/11830) (edge 4041, merged); [CIX 118](https://github.com/cixtech/cix-linux-main/pull/118); [Sky1 53](https://github.com/Sky1-Linux/linux-sky1/pull/53) | carried downstream | Drop if Sky1 PR 53 merges and my base moves to it |
-| 0171 | 0164 | untested | phy: cix: usb3: check the ref clock lookup, not the apb clock twice | mine | [Armbian 11830](https://github.com/armbian/build/pull/11830) (edge 4042, merged); [CIX 118](https://github.com/cixtech/cix-linux-main/pull/118) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0172 | 0165 | untested | irqchip: sky1-pdc: don't call init code from probe | mine | [Armbian 11830](https://github.com/armbian/build/pull/11830) (edge 4043, merged); [CIX 118](https://github.com/cixtech/cix-linux-main/pull/118) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0173 | 0166 | untested | watchdog: sky1: fix the enable-bit test in restart | mine | [Sky1 56](https://github.com/Sky1-Linux/linux-sky1/pull/56) open | open | Drop if Sky1 PR 56 merges and my base moves to it |
-| 0174 | 0167 | untested | usb: cdnsp-sky1: don't look the clocks up again on every role change | mine | [Armbian 11830](https://github.com/armbian/build/pull/11830) (edge 4044, merged); [CIX 118](https://github.com/cixtech/cix-linux-main/pull/118) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0175 | 0168 | untested | rtc: rx8900: clear only the update flag at suspend | mine | [Armbian 11824](https://github.com/armbian/build/pull/11824) (edge 4040), [Armbian 11837](https://github.com/armbian/build/pull/11837) (6.18 2017), merged; [CIX 114](https://github.com/cixtech/cix-linux-main/pull/114) | carried downstream | Goes with 0149 |
-| 0176 | 0169 | - | usb: cdns3: cdnsp-plat: wait for the wrapper and the PHY under ACPI | mine | Armbian/CIX copies drafted (files only) | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0177 | 0170 | - | remoteproc: cix-dsp: disable runtime PM only after rproc_del() | mine | Armbian/CIX copies drafted (files only) | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0178 | 0171 | - | ALSA: hda: cix-ipbloq: stop the chip at runtime suspend after a failed probe | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0179 | 0172 | - | pwm: sky1: program the cached state back at resume | mine | Armbian/CIX copies drafted (files only) | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0180 | 0173 | - | drm/cix: linlon-dp: don't put the ACPI pixel clock twice | mine | Armbian/CIX copies drafted (files only) | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0181 | 0174 | untested | rtc: rx8900: abort the suspend when the wake alarm is already due | mine | [Armbian 11824](https://github.com/armbian/build/pull/11824) (edge 4047), [Armbian 11837](https://github.com/armbian/build/pull/11837) (6.18 2018), merged; CIX 114 (4053) | carried downstream | Goes with 0149 |
-| 0182 | - | untested | gpio: cadence: Restore irqsave locking for the generic chip lock | mainline (Hiroki Nakajima) | n/a (backport) | mainline e78236a3cada, Cc: stable; in v7.4-rc7 (rc7 refreshed 0018 around it). In v7.3.10 (the check marks it `UPSTREAM?`) | 7.3: dropped with the move to 7.3.11 (2026-12-23); lockdep boot check in its board run. 6.18 port: only needed if 6.18.y has 76045e90400b |
-| 0184 | 0175 | untested | drm/cix: linlon-dp: resume the DPU before the fence signalling section | mine | Armbian/CIX copies drafted (files only) | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0186 | 0176 | untested | rtc: rx8900: turn the update interrupt on only in the alarm minute | mine | CIX 114 (4059, added Dec 15); [Armbian 12063](https://github.com/armbian/build/pull/12063) (edge 4053 + follow-up 4055, current 2019 + follow-up 2020) open | carried downstream | Goes with 0149 |
+| 0158 | 0160 | post/0103 | PCI: sky1: don't use unset values on three error paths | mine | [Armbian 11836](https://github.com/armbian/build/pull/11836) (edge 4046, merged); [CIX 119](https://github.com/cixtech/cix-linux-main/pull/119) open; [Sky1 55](https://github.com/Sky1-Linux/linux-sky1/pull/55) open | carried downstream | Drop if Sky1 PR 55 merges and my base moves to it |
+| 0159 | 0161 | post/0104 | ASoC: cix: reject a sample rate with no mclk setting | mine | [Armbian 11830](https://github.com/armbian/build/pull/11830) (edge 4045, merged); [CIX 118](https://github.com/cixtech/cix-linux-main/pull/118) open | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0160 | 0156 | post/0105 | rtc: rx8900: keep the update interrupt off for the whole suspend | mine | [Armbian 11824](https://github.com/armbian/build/pull/11824) (edge 4040), [Armbian 11837](https://github.com/armbian/build/pull/11837) (6.18 2017), merged; [CIX 114](https://github.com/cixtech/cix-linux-main/pull/114) | carried downstream | Goes with 0149 |
+| 0161 | 0162 | post/0108 (scale form) | drm/panthor: report the OPP in use, not the core clock rate, under SCMI perf | mine | [Sky1 52](https://github.com/Sky1-Linux/linux-sky1/pull/52) open | open | Drop if Sky1 PR 52 merges and my base moves to it |
+| 0162 | 0163 | post/0109 | drm/cix: dptx: don't check or retrain the link while no stream is on | mine | [Armbian 11830](https://github.com/armbian/build/pull/11830) (edge 4041, merged); [CIX 118](https://github.com/cixtech/cix-linux-main/pull/118); [Sky1 53](https://github.com/Sky1-Linux/linux-sky1/pull/53) | carried downstream | Drop if Sky1 PR 53 merges and my base moves to it |
+| 0171 | 0164 | post/0110 | phy: cix: usb3: check the ref clock lookup, not the apb clock twice | mine | [Armbian 11830](https://github.com/armbian/build/pull/11830) (edge 4042, merged); [CIX 118](https://github.com/cixtech/cix-linux-main/pull/118) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0172 | 0165 | post/0111 | irqchip: sky1-pdc: don't call init code from probe | mine | [Armbian 11830](https://github.com/armbian/build/pull/11830) (edge 4043, merged); [CIX 118](https://github.com/cixtech/cix-linux-main/pull/118) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0173 | 0166 | post/0112 | watchdog: sky1: fix the enable-bit test in restart | mine | [Sky1 56](https://github.com/Sky1-Linux/linux-sky1/pull/56) open | open | Drop if Sky1 PR 56 merges and my base moves to it |
+| 0174 | 0167 | post/0113 | usb: cdnsp-sky1: don't look the clocks up again on every role change | mine | [Armbian 11830](https://github.com/armbian/build/pull/11830) (edge 4044, merged); [CIX 118](https://github.com/cixtech/cix-linux-main/pull/118) | carried downstream | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0175 | 0168 | post/0106 | rtc: rx8900: clear only the update flag at suspend | mine | [Armbian 11824](https://github.com/armbian/build/pull/11824) (edge 4040), [Armbian 11837](https://github.com/armbian/build/pull/11837) (6.18 2017), merged; [CIX 114](https://github.com/cixtech/cix-linux-main/pull/114) | carried downstream | Goes with 0149 |
+| 0176 | 0169 | post/0116 | usb: cdns3: cdnsp-plat: wait for the wrapper and the PHY under ACPI | mine | Armbian/CIX copies drafted (files only) | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0177 | 0170 | post/0117 | remoteproc: cix-dsp: disable runtime PM only after rproc_del() | mine | Armbian/CIX copies drafted (files only) | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0178 | 0171 | post/0118 | ALSA: hda: cix-ipbloq: stop the chip at runtime suspend after a failed probe | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0179 | 0172 | post/0119 | pwm: sky1: program the cached state back at resume | mine | Armbian/CIX copies drafted (files only) | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0180 | 0173 | post/0120 | drm/cix: linlon-dp: don't put the ACPI pixel clock twice | mine | Armbian/CIX copies drafted (files only) | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0181 | 0174 | post/0107 | rtc: rx8900: abort the suspend when the wake alarm is already due | mine | [Armbian 11824](https://github.com/armbian/build/pull/11824) (edge 4047), [Armbian 11837](https://github.com/armbian/build/pull/11837) (6.18 2018), merged; CIX 114 (4053) | carried downstream | Goes with 0149 |
+| 0182 | - | - (in 6.18.71) | gpio: cadence: Restore irqsave locking for the generic chip lock | mainline (Hiroki Nakajima) | n/a (backport) | mainline e78236a3cada, Cc: stable; in v7.4-rc7 (rc7 refreshed 0018 around it). In v7.3.10 (the check marks it `UPSTREAM?`) | 7.3: dropped with the move to 7.3.11 (2026-12-23); lockdep boot check in its board run. 6.18: the port was dropped with the 6.18.71 move (6.18.71 has the fix) |
+| 0184 | 0175 | post/0114 | drm/cix: linlon-dp: resume the DPU before the fence signalling section | mine | Armbian/CIX copies drafted (files only) | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0186 | 0176 | post/0115 | rtc: rx8900: turn the update interrupt on only in the alarm minute | mine | CIX 114 (4059, added Dec 15); [Armbian 12063](https://github.com/armbian/build/pull/12063) (edge 4053 + follow-up 4055, current 2019 + follow-up 2020), merged | carried downstream | Goes with 0149 |
+| 0185 | - | post/0121 | misc: armchina-npu: initialise the dynamic sysfs attributes for lockdep | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0190 | - | post/0152 | ALSA: hda: cix-ipbloq: use the RSVL range when the firmware reserved it | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0193 | - | post/0147 | drm/cix: linlon-dp: pass pipeline state errors on and don't log through a NULL crtc | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0194 | - | post/0140 | usb: cdns3: cdnsp-sky1: fail the probe when a register range is missing | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0195 | - | post/0146 | phy: cix: usb3, usbdp: return the error from the probe error paths | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0196 | - | post/0141 | phy: cix: pcie: don't return an unset value from power_on and exit | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0197 | - | post/0142 | PCI: sky1: pass clock, local IRQ and debugfs bus lookup errors on | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0198 | - | post/0143 | ASoC: cix: fix the DAI link status check and the TX FIFO drain timeout | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0199 | - | post/0144 | mailbox: cix: release the IRQ and return an error for a bad fast channel | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0200 | - | post/0145 | drm/cix: dptx: catch an AVI infoframe pack error | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0201 | - | post/0123 | PCI: sky1: drop the init mutex when the x2/x1 power enable times out | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0202 | - | post/0124 | PCI: sky1: free the local IRQ and stop the PME work before remove gates the clocks | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0203 | - | post/0125 | PCI: sky1: mark the devices disconnected on every failed resume, not only a link-down | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0204 | - | post/0126 | PCI: sky1: remove the debugfs files on the early probe failures too | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0205 | - | post/0127 | drm/cix: dptx: unlock the MST lock on the early returns of encoder enable and disable | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0206 | - | post/0128 | drm/cix: linlon-dp: pass -EDEADLK on from the pre-blank snapshot in atomic_check | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0207 | - | post/0129 | drm/cix: dptx: forget the dp data when the component bind fails or unbinds | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0209 | - | post/0131 | drm/cix: dptx: pick the SST stream source at mode set, not in atomic_check | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0210 | - | post/0132 | soc: cix: acpi-resource-lookup: skip reset lookups whose consumer was not found | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0211 | - | post/0133 | cpufreq: cppc: forget the last request at system suspend | mine | not sent | n/a | Goes with 0122 (CPPC request skip): drop together with it |
+| 0212 | - | post/0134 | drm/panthor: do the Sky1 forced suspend and resume in the normal sleep phase | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix (Sky1 panthor) |
+| 0213 | - | post/0135 | dmaengine: arm-dma350: undo the clock and runtime PM on a missing channel IRQ | mine | not sent | n/a | Goes with CIX 0074 (dma350 STR, touches mainline arm-dma350): drop together with it, or if mainline takes an equivalent |
+| 0214 | - | post/0136 | clocksource: sky1-gpt: register the timer only after the steps that can fail | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0215 | - | post/0137 | mailbox: cix: bound the FIFO receive loop as the mainline driver does | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0216 | - | post/0138 | usb: typec: rts5453: keep role changes away from the controller during system sleep | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0217 | - | post/0139 | usb: cdns3: don't start a role when the Sky1 controller reset failed | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0219 | - | post/0149 | drm/cix: dptx: give the APB clock back when the host init fails | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0220 | - | post/0150 | drm/cix: dptx: fail the USB-DP PHY init when the PHY does not power on | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0221 | - | post/0151 | drm/panthor: detach the SCMI perf domain again when the driver unbinds | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix (Sky1 panthor) |
+| 0222 | - | post/0154 | misc: armchina-npu: forget the driver state when a probe fails or the driver unbinds | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0223 | - | - (port not run yet) | misc: armchina-npu: sky1: fail the probe when the cores or the private data are missing | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0224 | - | - (port not run yet) | misc: armchina-npu: return an error pointer from the dma-buf map callback | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0225 | - | - (port not run yet) | remoteproc: cix-dsp: free the rproc on every probe failure and keep the watchdog IRQ off | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0226 | - | - (port not run yet) | remoteproc: cix-dsp: handle a failed runtime resume and a missing firmware on resume | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0227 | - | - (port not run yet) | soc: cix: acpi-resource-lookup: check table entries, drop device references and forbid unbind | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0228 | - | - (port not run yet) | thermal: cix: forbid unbinding the CPU power driver and drop a fwnode reference | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0229 | - | - (port not run yet) | ALSA: hda: cix-ipbloq: do not touch the controller when it failed to power up | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0230 | - | - (port not run yet) | ASoC: cix: cdns-i2s-mc: initialise the sample rate divider and undo runtime PM on a failed probe | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0231 | - | - (port not run yet) | clk: cix: sky1-audss: do not runtime suspend on the probe error path | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0232 | - | - (port not run yet) | reset: sky1-audss: forbid unbinding the driver | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0233 | - | - (port not run yet) | pinctrl: sky1: reject pad offsets outside the pin table | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0234 | - | - (port not run yet) | phy: cix: report a failed PHY init and leave the PHY in reset | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0235 | - | - (port not run yet) | phy: cix: carry on cleanly when a reset line is missing | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0236 | - | - (port not run yet) | misc: armchina-npu: release the interrupt before the workqueue | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0238 | - | - (port not run yet) | misc: armchina-npu: let running jobs finish before a suspend | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0239 | - | post/0171 | pmdomain: core: give the borrowed fwnode back before the virtual device goes | mine | not sent | n/a | Fixes CIX 0071 (touches mainline pmdomain core): drop together with 0071, or if mainline or my base takes an equivalent |
+| 0240 | - | post/0172 | misc: armchina-npu: sky1: do not touch the devfreq after removing it | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0241 | - | post/0173 | phy: cix: usbdp: set the plug direction bit under ACPI | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0242 | - | post/0174 | rtc: rx8900: keep the alarm safe when a time read fails or comes late | mine | [Armbian 12063](https://github.com/armbian/build/pull/12063) (edge 4055, 6.18 2020), merged | carried downstream | Goes with 0186 (CIX rtc-rx8900 driver) |
+| 0244 | - | post/0175 | pmdomain: core: keep the domain number of ACPI power-domains references | mine | not sent | n/a | Touches mainline pmdomain core: drop if mainline or my base takes an equivalent |
+| 0245 | - | post/0153 | phy: cix: usb3, usbdp: let a board test leave the resets alone at probe | mine | not sent | n/a | Board test aid (a `probe_reset` module parameter, default unchanged), not for upstream as is. Keep while the NVMe link hand-off tests need it |
 
-Numbers missing from the 7.3 column are not on main.
+Numbers missing from the 7.3 column are not on main. Rows from `0185` on have no 7.4 number: since 2026-12-23 the
+7.4 branch is only an early-warning check, not a release track. "port not run yet": a 6.18 port exists as
+files but has not been run on the board.
 
-## 6.18 only (patches/6.18.66 and patches/6.18-untested)
+## 6.18 only (patches/6.18.71 and patches/6.18-untested)
 
 | File | Subject | Origin | Upstream state | Drop when |
 |---|---|---|---|---|
-| `0007`, `0011`, `0056`, `0065`, `0093` | Sky1 LTS patches refreshed to apply on 6.18.66 | Sky1-Linux, refreshed by me | out of tree | when the Sky1 LTS series itself applies again (a Sky1 refresh), or never on 6.18.66 |
+| `0007`, `0011`, `0056`, `0058`, `0065`, `0074`, `0093`, `0118` | Sky1 LTS patches refreshed to apply on 6.18.71 | Sky1-Linux, refreshed by me | out of tree | when the Sky1 LTS series itself applies again (a Sky1 refresh) |
 | `post/0001` | irqchip/sky1-pdc, PCI: sky1: use the struct syscore API | mine | needed since the 6.18.64 syscore backport | when the Sky1 LTS series carries the same conversion |
 | `post/0013` | PCI: sky1: AER storm guard to parity with the 7.3 track | mine | as 7.3 `0051`-`0053`, `0057` | as the 7.3 AER rows |
 | `post/0035` | gpu: panthor: fix suspend/resume for sky1 | CIX | CIX tree only | out-of-tree Sky1 panthor code: if my base takes it |
 | `post/0036` | pinctrl: cix: sky1: Unexport sky1_pinctrl_pm_ops | mainline (Krzysztof Kozlowski, via CIX) | in mainline; 6.18.y will not take a sparse fix | keep on 6.18 |
-| `untested/watchdog-sbsa-restore-the-offset-and-state...` | 6.18 form of 7.3 `0143` | mine | the WOR half is the mainline fix, Cc: stable | when `queue-6.18` has the mainline fix: keep only the state half, after a board pass |
-| `untested/drm-panthor-scale-from-the-OPP-in-use...` | 6.18 form of 7.3 `0161` | mine | Sky1 PR 52 (LTS form) open | if Sky1 PR 52 merges and the 6.18 base moves |
+| `post/0108` (scale form) | 6.18 form of 7.3 `0161` | mine | Sky1 PR 52 (LTS form) open | if Sky1 PR 52 merges and the 6.18 base moves |
 
-The other 6.18 ports are listed in the kernel 7 table by their 7.3 number. Ports in `patches/6.18-untested/` move
-to `post/` after their 6.18 board batch (the batched 6.18 board runs); the ledger follows them.
+The other 6.18 ports are listed in the kernel 7 table by their 7.3 number. Ports move into `post/` after their own
+6.18 board run; the ledger follows them. The 6.18 form of 7.3 `0143` (offset and state) and the port of `0182` were
+dropped with the move to 6.18.71, which has both mainline fixes.
 
 ## The Sky1 LTS series under the 6.18 build (linux-sky1 57e018a, `patches/`)
 
-The 6.18 build applies all 139 Sky1 LTS patches first. They are Entrpi's, out of tree, and the check covers them as
-a block: none of them is in v6.18.68. A Sky1 patch drops out of my build only if Sky1 changes its series (a new
-`SKY1_COMMIT`) or a 6.18.y takes the same change, which the check flags. The ones that touch code mainline also has,
-and so could show up in a stable release, are `0014` (r8125/r8126 shutdown), `0033` (SMMUv3.2 event definitions),
-`0051` (ASPM quirks for Phison and Kingston NVMe), `0084` (pstore ramoops properties), `0088` (btrtl NULL pointer:
-the 7.4 run shows mainline has a fix there), `0089` (PCI I/O BAR messages) and `0098` (ACPI property string paths).
+The 6.18 build applies all 139 Sky1 LTS patches first. They are Entrpi's, out of tree, and the check covers them as a
+block: none of them was in v6.18.68. 6.18.71 has `0088` (btrtl), and the build skips it after checking that it
+reverses cleanly (`patches/6.18.71/upstream.txt`). A Sky1 patch drops out of my build only if Sky1 changes its series
+(a new `SKY1_COMMIT`) or a 6.18.y takes the same change, which the check flags. The ones that touch code mainline also
+has, and so could show up in a stable release, are `0014` (r8125/r8126 shutdown), `0033` (SMMUv3.2 event definitions),
+`0051` (ASPM quirks for Phison and Kingston NVMe), `0084` (pstore ramoops properties), `0088` (btrtl NULL pointer: the
+7.4 run shows mainline has a fix there), `0089` (PCI I/O BAR messages) and `0098` (ACPI property string paths).
 
 <details><summary>All 139 Sky1 LTS patches</summary>
 
@@ -297,11 +352,11 @@ the 7.4 run shows mainline has a fix there), `0089` (PCI I/O BAR messages) and `
 | 0004 | usb: phy: Add CIX Sky1 USB and PHY drivers | as is |
 | 0005 | drm: cix: Add Sky1 display drivers | as is |
 | 0006 | drm/panthor: Add CIX Sky1 GPU support | as is |
-| 0007 | sound: audio: Add CIX Sky1 audio, DSP, and HDA drivers | refreshed copy in patches/6.18.66/ |
+| 0007 | sound: audio: Add CIX Sky1 audio, DSP, and HDA drivers | refreshed copy in patches/6.18.71/ |
 | 0008 | net: Add CIX Sky1 networking drivers | as is |
 | 0009 | misc: armchina-npu: Add Zhouyi NPU driver for CIX Sky1 | as is |
 | 0010 | media: cix: Add Sky1 video codec (VPU) driver | as is |
-| 0011 | irqchip: iommu: perf: Add CIX Sky1 support | refreshed copy in patches/6.18.66/ |
+| 0011 | irqchip: iommu: perf: Add CIX Sky1 support | refreshed copy in patches/6.18.71/ |
 | 0012 | arm64: cix: Add Sky1 thermal, PWM, watchdog, and misc drivers | as is |
 | 0013 | scripts: Add Sky1 kernel development tools | as is |
 | 0014 | net: realtek: fix shutdown panic in r8125/r8126 get_stats64 | as is |
@@ -346,16 +401,16 @@ the 7.4 run shows mainline has a fix there), `0089` (PCI I/O BAR messages) and `
 | 0053 | drm/panthor: Add ACPI support | as is |
 | 0054 | usb: Enable runtime PM by default for Sky1 USB controllers | as is |
 | 0055 | net: realtek: r8125/r8126: Enable WoL and RSS support | as is |
-| 0056 | ASoC/ALSA: CIX Sky1 audio fixes | refreshed copy in patches/6.18.66/ |
+| 0056 | ASoC/ALSA: CIX Sky1 audio fixes | refreshed copy in patches/6.18.71/ |
 | 0057 | arm64: dts: cix: Thermal zone improvements | as is |
-| 0058 | gpio: cadence: Add edge IRQ, PM, wake, and ACPI support | as is |
+| 0058 | gpio: cadence: Add edge IRQ, PM, wake, and ACPI support | refreshed copy in patches/6.18.71/ |
 | 0059 | pwm: sky1: Remove clock auto-enable and probe reset | as is |
 | 0060 | rtc: hym8563: Add second-level wake-up support | as is |
 | 0061 | firmware: arm_scmi: Add ACPI support to transport driver macro | as is |
 | 0062 | mfd: syscon: Add ACPI platform driver support | as is |
 | 0063 | clocksource: Add CIX Sky1 GPT timer driver | as is |
 | 0064 | hwmon: Add CIX Sky1 fan controller driver | as is |
-| 0065 | treewide: Add ACPI device IDs for CIX Sky1 SoC peripherals | refreshed copy in patches/6.18.66/ |
+| 0065 | treewide: Add ACPI device IDs for CIX Sky1 SoC peripherals | refreshed copy in patches/6.18.71/ |
 | 0066 | net: realtek: r8125/r8126: Add missing RSS object files to Makefile | as is |
 | 0067 | gpio: cadence: Fix IRQ storm and harden IRQ handling | as is |
 | 0068 | usb: cdns3: Fix runtime PM for Sky1 USB controllers | as is |
@@ -364,7 +419,7 @@ the 7.4 run shows mainline has a fix there), `0089` (PCI I/O BAR messages) and `
 | 0071 | mailbox: cix-mailbox: Allow building with ACPI | as is |
 | 0072 | firmware: arm_scmi: shmem: Add ACPI shared memory discovery | as is |
 | 0073 | firmware: arm_scmi: mailbox: Add ACPI channel validation | as is |
-| 0074 | firmware: arm_scmi: Add ACPI boot support for CIX Sky1 | refreshed copy in patches/6.18.66/ |
+| 0074 | firmware: arm_scmi: Add ACPI boot support for CIX Sky1 | refreshed copy in patches/6.18.71/ |
 | 0075 | mailbox: Add ACPI fwnode support for channel lookup | as is |
 | 0076 | clk: Add ACPI clock infrastructure for CIX Sky1 | as is |
 | 0077 | soc: cix: Add ACPI resource lookup driver | as is |
@@ -378,12 +433,12 @@ the 7.4 run shows mainline has a fix there), `0089` (PCI I/O BAR messages) and `
 | 0085 | PCI: ACPI: Suppress cosmetic warnings on CIX Sky1 ACPI boot | as is |
 | 0086 | usb: cdns3: Skip destructive hardware reinit under ACPI boot | as is |
 | 0087 | phy: cix-usbdp: Skip PHY reset under ACPI boot | as is |
-| 0088 | Bluetooth: btrtl: Fix NULL pointer dereference on USB disconnect | as is |
+| 0088 | Bluetooth: btrtl: Fix NULL pointer dereference on USB disconnect | skipped: in 6.18.71 |
 | 0089 | PCI: Silence I/O BAR assignment failures when no I/O windows exist | as is |
 | 0090 | PCI: sky1: Add MCFG quirk for CIX Sky1 Cadence PCIe controllers | as is |
 | 0091 | PCI: sky1: Switch ACPI from MCFG quirk to vendor scan handler approach | as is |
 | 0092 | PCI: sky1: Always claim CIXH2020 in scan handler to prevent fallback | as is |
-| 0093 | PCI: sky1: Fix ACPI probe with proper RSTL reset and regulator support | refreshed copy in patches/6.18.66/ |
+| 0093 | PCI: sky1: Fix ACPI probe with proper RSTL reset and regulator support | refreshed copy in patches/6.18.71/ |
 | 0094 | treewide: Debug cleanup and minor fixes for Sky1 peripherals | as is |
 | 0095 | pmdomain: Enable SCMI power and perf domain registration under ACPI | as is |
 | 0096 | drm/panthor: Add ACPI support for Sky1 GPU power-on and DVFS | as is |
@@ -408,7 +463,7 @@ the 7.4 run shows mainline has a fix there), `0089` (PCI I/O BAR messages) and `
 | 0115 | soc: cix: add ACPI scan handler to override GPU _CCA on Sky1 | as is |
 | 0116 | drm: linlon-dp: harden DPU for ACPI boot and Panthor coexistence | as is |
 | 0117 | drm/panthor: add ACE-Lite coherency and NC memattr fallback for Sky1 | as is |
-| 0118 | iommu/arm-smmu-v3: Add ACPI boot-active bypass STEs for CIX Sky1 PCIe | refreshed copy in patches/6.18.66/ |
+| 0118 | iommu/arm-smmu-v3: Add ACPI boot-active bypass STEs for CIX Sky1 PCIe | refreshed copy in patches/6.18.71/ |
 | 0119 | drm: add sky1-drm render node bridge for CIX Sky1 SoC | as is |
 | 0120 | drm/sky1: switch from faux_device to platform_device | as is |
 | 0121 | mm: add Mali GPU movable_ops page type support | as is |

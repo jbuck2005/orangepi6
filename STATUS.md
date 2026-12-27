@@ -264,7 +264,7 @@
       an alarm, so a pending wake alarm no longer costs about 2 interrupts and an I2C alarm rewrite a second): clang
       W=1 clean; board test 2026-12-15: 10 interrupts during a 330 s alarm wait (about 660 before), alarms on
       time, `hwclock` tick OK, 40 of 40 deep suspends. 6.18 port in `patches/6.18-untested/`. Not yet in a release.
-      Armbian copy: armbian/build PR 12063 (open), with the review follow-up added 2026-12-24 (HISTORY.md).
+      Armbian copy: armbian/build PR 12063, with the review follow-up, merged 2026-12-24 21:04 UTC (HISTORY.md).
 - [x] `install.sh` (PR 243): the kernel, initrd, DTB and `.config` are staged together, so a failed step leaves the
       old set whole; a package upgrade makes Armbian the default until the new kernel is staged; an unnamed track is
       refused; `default` clears the stale test-entry marker. Board-tested. Not yet in a release.
