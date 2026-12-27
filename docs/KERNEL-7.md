@@ -6,13 +6,14 @@ The `KERNEL_TRACK=7` track builds the Orange Pi 6 (non-Plus) kernel from **kerne
 and an rc/next set based on early 7.0 development), so this repo carries its own forward port in
 `patches/7.3/`.
 
-Status (2026-12-27): **the default track**, moving from 7.3.8 to 7.3.11 with 220 patches (board tests passed). I
+Status (2026-12-28): **the default track**, on 7.3.11 since v2026.12.28 (220 patches). I
 stay on 7.3 for kernel 7 releases because it is the long-term kernel and the one Armbian's edge uses. 7.4 is an early
 warning only: for each new mainline kernel I check that the patches apply and build, then do one boot and one suspend
 soak. The 7.4 patches are not on main and there is no 7.4 release.
 
-Status before that (2026-12-12): on 7.3.8 since v2026.12.08; the latest release is **v2026.12.11** (150
-patches), and main carried 163. The 6.18 track is frozen at 6.18.66 since 2026-12-07. Releases, bumps and board
+Status before that (2026-12-12): on 7.3.8 since v2026.12.08; the latest release then was **v2026.12.11** (150
+patches), and main carried 163. The 6.18 track was frozen at 6.18.66 from
+2026-12-07 to 2026-12-23. Releases, bumps and board
 results since 7.3.5 are in [HISTORY.md](../HISTORY.md) and [STATUS.md](../STATUS.md); the 7.3.5 notes below are
 kept as history. The bump to 7.3.7 refreshed `0018`, changed `0047` and added `0106` (HISTORY, 2026-12-01); the
 bump to 7.3.8 applied every patch with no change (HISTORY, 2026-12-07); the one to 7.3.11 dropped `0055`, `0143` and
@@ -60,13 +61,13 @@ Both tracks use the same scripts. `kernel.conf` sets these per track (`KERNEL_TR
 
 | Setting | 6.18 | 7 |
 |---|---|---|
-| `KV` | 6.18.66 (frozen) | 7.3.11 |
+| `KV` | 6.18.71 | 7.3.11 |
 | `SKY1_PATCHES` | `patches` (applied) | `patches-next` (what the port came from) |
 | `LOCAL_PATCHES` | unset | `patches/7.3` (applied instead of Sky1's) |
 | `SKY1_CONFIG` | `config.sky1` | `config.sky1-next` |
 | `ALLOW_FUZZ` | 0 (1 only for experiments) | 0 |
 | `KCONFIG_EXTRA` | unset | `--enable DRM_CIX --enable DRM_CIX_EDP_PANEL --module DRM_LINLONDP --enable DRM_TRILIN_DP_CIX` |
-| `RELEASE_TAG_DEFAULT` (for `--prebuilt`) | v2026.12.11 | v2026.12.11 |
+| `RELEASE_TAG_DEFAULT` (for `--prebuilt`) | v2026.12.28 | v2026.12.28 |
 
 The kernel.org URL takes its `v6.x`/`v7.x` directory from `KV`. To rebuild the port after a new
 7.3.y, re-run the cherry-picks on the new tag and regenerate `patches/7.3/`.

@@ -24,16 +24,14 @@ I treat the AI as a fast, tireless pair of hands, not an authority. The engineer
 | HDMI audio | working | tested on 7.3.7 (2026-12-09): both channels play on the connected HDMI output (ALSA `hw:1,3`); the monitor drops the first second or so of each new stream while it switches audio mode, which is normal |
 
 - **Base OS:** stock Armbian generic **UEFI arm64** image (Ubuntu 26.04 "resolute" userspace) on an NVMe SSD.
-- **Kernel (default):** Linux **7.3.8** from kernel.org with this repo's forward port of the
+- **Kernel (default):** Linux **7.3.11** (long-term) from kernel.org with this repo's forward port of the
   [Sky1-Linux/linux-sky1](https://github.com/Sky1-Linux/linux-sky1) patches ([patches/7.3/](patches/7.3/),
-  [docs/KERNEL-7.md](docs/KERNEL-7.md)). It boots in the firmware's **ACPI** mode and matches 6.18.66 on the GPU,
+  [docs/KERNEL-7.md](docs/KERNEL-7.md)). It boots in the firmware's **ACPI** mode and matches kernel 6.18 on the GPU,
   the CPU and the NPU. The version is set in [kernel.conf](kernel.conf).
-- **Kernel 6.18 LTS (alternative):** Linux **6.18.66** from kernel.org plus the Sky1-Linux patches (commit `57e018a`, pinned in full in `kernel.conf`;
-  the 7 that needed rebasing for 6.18.66, and my own fixes, are in [patches/6.18.66/](patches/6.18.66/)). The
-  longest-tested kernel; install it with `KERNEL_TRACK=6.18`. **Frozen since 2026-12-07:** it stays at 6.18.66 and
-  new kernel fixes go to kernel 7 only; untested 6.18 ports of later fixes
-  (compile-checked only) are in [patches/6.18-untested/](patches/6.18-untested/). Every 6.18 patch would still apply
-  exactly on 6.18.67 (see HISTORY).
+- **Kernel 6.18 LTS (alternative):** Linux **6.18.71** from kernel.org plus the Sky1-Linux patches (commit `57e018a`, pinned in full in `kernel.conf`;
+  the 8 that needed rebasing for 6.18.71, and my own fixes, are in [patches/6.18.71/](patches/6.18.71/)). The
+  longest-tested kernel; install it with `KERNEL_TRACK=6.18`. It follows the 6.18 stable
+  releases, and kernel 7 fixes are ported to it one at a time, each after its own board test.
 - **GPU:** mainline **panthor**, with Mesa from Ubuntu 26.04: **panvk** (Vulkan 1.4) and **Panfrost** (GLES 3.1).
   No CIX vendor kernel and no closed Mali (`mali_kbase` / `libmali`) stack.
 - **NPU:** CIX's open **6.2.0** `armchina-npu` driver (replacing the old one in the Sky1 series, on both kernels) and
@@ -62,14 +60,14 @@ The full guide, with every firmware step, is [INSTALL.md](INSTALL.md). In short:
    git clone https://github.com/jbuck2005/orangepi6 ~/orangepi6 && cd ~/orangepi6
    scripts/setup.sh --prebuilt     # or scripts/setup.sh to build from source (20-60 min on the board)
    sudo reboot
-   cd ~/orangepi6 && uname -r      # 7.3.8-sky1
+   cd ~/orangepi6 && uname -r      # 7.3.11-sky1
    scripts/setup.sh check          # panthor, /dev/dri/renderD128, Vulkan = panvk, GLES = Panfrost, NPU driver
    scripts/setup.sh npu            # optional: NPU library and npu-run (built on the board)
    ```
 
 Hands-on time is about half an hour for the firmware and Armbian (steps 1 and 2), then a few minutes for the setup
 script ([INSTALL.md](INSTALL.md)). `--prebuilt` downloads the release kernel and checks it against the release's
-`SHA256SUMS`; the source path fetches kernel.org 7.3.8, checks its signature against the key fingerprint pinned in `kernel.conf`, patches it strictly (no fuzz) and
+`SHA256SUMS`; the source path fetches kernel.org 7.3.11, checks its signature against the key fingerprint pinned in `kernel.conf`, patches it strictly (no fuzz) and
 builds it on the board. Either way the kernel goes into `/boot/sky1/` and every step is verified (`install.sh verify`).
 
 `setup.sh npu` runs on the sky1 boot: it checks that the NPU driver is 6.2.0, builds and installs `libaipudrv` into
@@ -77,7 +75,7 @@ builds it on the board. Either way the kernel goes into `/boot/sky1/` and every 
 from the hub and try it, for example `npu-run bench mobilenet_v2.cix 200`; the commands are in
 [docs/npu.md](docs/npu.md#running-a-model).
 
-For the 6.18.66 LTS kernel instead, put `KERNEL_TRACK=6.18` in front of the setup command
+For the 6.18.71 LTS kernel instead, put `KERNEL_TRACK=6.18` in front of the setup command
 (`KERNEL_TRACK=6.18 scripts/setup.sh --prebuilt`, or without `--prebuilt` to build it). `scripts/setup.sh check`
 needs no prefix: it uses the installed track. Every other step needs the track named again once a kernel is installed
 (`KERNEL_TRACK=7` or `6.18`); without it, `setup.sh` stops instead of guessing. To switch an installed board between
@@ -90,7 +88,8 @@ library as .deb packages (`sudo apt install ./orangepi6-kernel-7_*_arm64.deb`, s
 
 | Release | Kernel | NPU | State |
 |---|---|---|---|
-| [v2026.12.11](../../releases/tag/v2026.12.11) | 7.3.8 and 6.18.66 LTS | 6.2.0 driver | **Latest**: HDMI comes back after a deep suspend (7.3.8), no RTC tick aborting a suspend, the PCIe PHY's unset return fixed, quieter CIX drivers on the serial console; 6.18.66 unchanged (frozen); what `setup.sh --prebuilt` installs; also as .deb packages |
+| [v2026.12.28](../../releases/tag/v2026.12.28) | 7.3.11 and 6.18.71 LTS | 6.2.0 driver | **Latest**: kernel 7 moved to 7.3.11 and 6.18 to 6.18.71, with fixes from logs, reviews and static analysis in the display, RTC, GPU, NPU, PCIe, USB, audio and other CIX drivers; the NPU's clock can be set on its own; a USB 3 device in the USB-C port runs at 5 Gb/s with the plug reversed too; what `setup.sh --prebuilt` installs; also as .deb packages |
+| [v2026.12.11](../../releases/tag/v2026.12.11) | 7.3.8 and 6.18.66 LTS | 6.2.0 driver | superseded by v2026.12.28: HDMI comes back after a deep suspend (7.3.8), no RTC tick aborting a suspend, the PCIe PHY's unset return fixed, quieter CIX drivers on the serial console; 6.18.66 unchanged (frozen); also as .deb packages |
 | [v2026.12.08](../../releases/tag/v2026.12.08) | 7.3.8 and 6.18.66 LTS | 6.2.0 driver | superseded by v2026.12.11: kernel 7 bumped to 7.3.8 (6.18 frozen at 6.18.66), no reboot panic with a USB stick, USB back at once after a resume, no network gap after a resume, a clean NVMe shutdown on a reboot after a resume (7.3.8); also as .deb packages |
 | [v2026.12.07](../../releases/tag/v2026.12.07) | 7.3.7 and 6.18.66 LTS | 6.2.0 driver | superseded by v2026.12.08: deep suspend (suspend to RAM) works on both kernels, kernel hardening on both tracks (about 2.5-2.8% slower, `HARDENING=speed` gives it back), SCMI clocks kept on under ACPI, a separate test-kernel slot, checklists before every build and boot; also as .deb packages |
 | [v2026.12.02](../../releases/tag/v2026.12.02) | 7.3.7 and 6.18.66 LTS | 6.2.0 driver | superseded by v2026.12.07: new stable kernels, HDA boot panic fix, quiet empty DisplayPort port, review fixes for the patches and scripts, NPU limited to the `render` group; also as .deb packages |
@@ -225,14 +224,14 @@ board on its own (reported as [cixtech/bios#9](https://github.com/cixtech/bios/i
 Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](docs/npu.md) and [STATUS.md](STATUS.md).
 
 ## Known issues
-- **A deep suspend can be cut short by the RTC (v2026.12.11 and older; fixed on main, not yet released):** rare.
+- **A deep suspend can be cut short by the RTC (v2026.12.11 and older; fixed in v2026.12.28):** rare.
   It happened once in 10 `rtcwake` suspends on a test kernel with the same RTC fix (`0149`), which had also passed 90
   of 90; the release's own test was 10 of 10. The log says "rtc-rx8900 ... detected rtc wakeup event". Nothing is
-  lost; suspend again. 7.3 `0160` closes the gap (200 of 200 suspends on my board).
-- **HDMI could stay dark after a deep suspend (v2026.12.08 and older; fixed in v2026.12.11 on 7.3.8):** HDMI lost
-  hot-plug detect at the first resume (7.3 `0150`-`0154`). 6.18.66 is frozen and does not get the fix (untested ports
-  are in [patches/6.18-untested/](patches/6.18-untested/)); on 6.18.66, use the console over serial or SSH after a
-  resume if the monitor stays dark.
+  lost; suspend again. 7.3 `0160` closes the gap (200 of 200 suspends on my board); 6.18.71 has it too.
+- **HDMI could stay dark after a deep suspend (v2026.12.08 and older; fixed in v2026.12.11 on kernel 7 and in
+  v2026.12.28 on 6.18.71):** HDMI lost
+  hot-plug detect at the first resume (7.3 `0150`-`0154`). On older
+  releases, use the console over serial or SSH after a resume if the monitor stays dark.
 - **Network ports missing after a warm reboot (fixed):** with Realtek's `r8125` driver, every warm reboot from the
   sky1 kernel made the firmware fail PCIe link training for both RTL8125s (`ip -br link` shows only `lo`, even on
   Armbian) until a 30 s power cut. The sky1 kernel now uses `r8169`, which doesn't do this. If you still see it
@@ -257,10 +256,9 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
 - **After a suspend and resume (v2026.12.07; fixed in v2026.12.08):** USB took about 25 s to come back (7.3 `0142`,
   6.18 `post/0092`); the network could drop for about 2 minutes (systemd-networkd race; `install.sh` drop-in
   `IgnoreCarrierLoss=15s`); and a warm reboot after a resume counted as an NVMe unsafe shutdown (7.3 `0143`).
-- **6.18.66 is frozen and lacks two resume fixes:** on 6.18.66 a warm reboot after a suspend and resume still counts
-  as an unsafe shutdown in the NVMe SSD's SMART data, and once in a while the USB host can die on a resume ("HC
-  died"; unplug and replug, or reboot). Kernel 7 has both fixes (`0143`, `0144`); untested 6.18 ports are in
-  [patches/6.18-untested/](patches/6.18-untested/).
+- **6.18.66 (v2026.12.11 and older) lacks two resume fixes; fixed in v2026.12.28 on 6.18.71:** a warm reboot after a
+  suspend and resume counted as an unsafe shutdown in the NVMe SSD's SMART data, and once in a while the USB host could
+  die on a resume ("HC died"; unplug and replug, or reboot).
 - **LLMs on the GPU:** llama.cpp on panvk is slow (~1.7 tok/s) and prompt processing fails with
   `ErrorOutOfDeviceMemory`. Use the CPU (`-dev none` in a Vulkan build).
 - **panvk** is not yet a conformant Vulkan driver, and the GPU temperature sensors don't read.
@@ -301,13 +299,12 @@ Details: [bench/MEMORY-AB-REPORT.md](bench/MEMORY-AB-REPORT.md), [docs/npu.md](d
   self-test write). On the board the initramfs now finishes in 2.85 s with a fresh log. Released in v2026.12.01.
 - **No USB on 7.3.5 kernels before v2026.11.29:** their USB glue never set up the controller roles, so no USB host
   came up on any port. Fixed in v2026.11.29 (7.3 `0061`); upgrade.
-- **Kernel 7 (7.3.8) is the default and the only track that still gets fixes.** Its proving run on the 7.3.5
+- **Kernel 7 (7.3.11, long-term) is the default.** Its proving run on the 7.3.5
   release build: 10 of 10 warm reboots and 3 of 3 cold boots clean, and 8 hours of full kernel builds and `stress-ng --verify`
   with all 16 stress rounds passing and 15 of 16 builds passing. One build failed after 49 s; its log was lost and
   no kernel or memory error was logged, so the cause is not known. A 10 h rerun with per-cycle logs passed 20 of 20
   builds and 19 of 19 stress rounds, and on firmware 20261118 the 7.3.7 release kernel ran 11.7 hours of crash
-  hunting with no crash ([STATUS.md](STATUS.md)). 6.18.66 (`KERNEL_TRACK=6.18`) has the longest history but is
-  frozen (see above). Also:
+  hunting with no crash ([STATUS.md](STATUS.md)). 6.18.71 (`KERNEL_TRACK=6.18`) has the longest history. Also:
   - the CIX display drivers are on since v2026.11.29 (patches `0091`-`0093`, HDMI tested); earlier 7.3.5
     releases have no display output;
   - two debug patches (`0050`, `0051`) are still in the series: they add a few log lines on each reboot and a
@@ -336,7 +333,7 @@ pre-flight checks, per-run records and status reports.
 - **Phase 1, GPU:** done (2026-11-18), released as v2026.11.19 and v2026.11.19.1.
 - **Phase 2, NPU:** done (2026-11-22) on an open stack (CIX's 6.2.0 driver, Arm China's open `libaipudrv` 4.1.0),
   see [docs/npu.md](docs/npu.md). Released in v2026.11.22.1, v2026.11.23, v2026.11.25, v2026.11.29 and v2026.12.01 (6.18.64) and v2026.11.24, v2026.11.25, v2026.11.29 and v2026.12.01 (7.3.5), and in
-  v2026.12.02 and v2026.12.07 (6.18.66 and 7.3.7) and v2026.12.08 and v2026.12.11 (6.18.66 and 7.3.8; `/dev/aipu` limited to the
+  v2026.12.02 and v2026.12.07 (6.18.66 and 7.3.7), v2026.12.08 and v2026.12.11 (6.18.66 and 7.3.8), and v2026.12.28 (6.18.71 and 7.3.11; `/dev/aipu` limited to the
   `render` group).
 - **Kernel 7:** 7.3.5 merged as an optional track on 2026-11-22 (pre-release v2026.11.22), proven on the board and
   made the default on 2026-11-24 in v2026.11.24 (CPU gap fixed, NPU driver 6.2.0). 6.18.64 LTS stays available.
@@ -354,6 +351,8 @@ pre-flight checks, per-run records and status reports.
 - **Display after resume, PHY and RTC fixes (2026-12-09 to 2026-12-10, released in v2026.12.11):** HDMI back after a
   deep suspend, the PCIe PHY unset return, the RX8900 suspend abort and quieter CIX drivers, all on 7.3.8; the
   release path ready for the mainline 7.4 tag.
+- **Two long-term kernels, 7.3.11 and 6.18.71 (released in v2026.12.28):** kernel 7 with 220 patches; 6.18 gets
+  the kernel 7 fixes again, one at a time after a board test. 7.4 only as an early warning, not released.
 - **Open:** NPU classification checked against ImageNet labels and more hub models;
   the USB-C DP output; auto power-on
   after a power cut (firmware). The full list is at the end of [HISTORY.md](HISTORY.md#open-items).
@@ -388,7 +387,7 @@ change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 | `scripts/lib-guard.sh`, `tests/` | build guardrails (explicit track, tree stamps, version and commit checks) and their tests (`tests/run.sh`, run by CI) |
 | `scripts/package-deb.sh`, `packaging/` | the .deb packages: kernel per track and the NPU library ([docs/packages.md](docs/packages.md)) |
 | `kernel.conf` | the two kernel tracks (`KERNEL_TRACK=7`, the default, or `6.18`): version and patch set used by every script |
-| `patches/6.18.66/` | rebased Sky1 patches; `post/` holds my fixes (syscore API, r8125 netpoll, AER storm, NPU driver 6.2.0) |
+| `patches/6.18.71/` | rebased Sky1 patches; `post/` holds my fixes (syscore API, r8125 netpoll, AER storm, NPU driver 6.2.0) |
 | `patches/7.3/` | kernel 7 track: the Sky1 patches forward-ported to 7.3; every file applies to 7.3.11 with no fuzz (`0001`-`0043`); my fixes (`0044`-`0054`, and `0091` onward except `0142`); CIX's patches from cixtech/cix-linux-main, with my ports and a few fixes of mine among them (`0056`-`0090`, `0142`) |
 | `docs/` | kernel 7 notes and board results (`KERNEL-7.md`), the CPU scheduling fix, r8125 vs r8169, the NPU (`npu.md`), my fixes sent upstream and their status (`UPSTREAM-CONTRIBUTIONS.md`) |
 | `initramfs/`, `scripts/bootlog-area.sh` | early-boot logger: writes the kernel log to a raw disk area before root is mounted; the area has a header with a random id that is checked before every write, and the disk is found by its WWID, not its kernel name |

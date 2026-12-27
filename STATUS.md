@@ -3,7 +3,25 @@
 ## Security
 - See [SECURITY.md](SECURITY.md).
 
-## Kernel 6.18 track frozen (2026-12-07)
+## Release v2026.12.28: Linux 7.3.11 and 6.18.71
+- [x] Kernel 7 on long-term 7.3.11, 220 patches (HISTORY 2026-12-23 and 2026-12-26). Board run of the full set:
+      passed 2026-12-27, 20 of 20 deep suspends and 3 of 3 with the GPU busy. Overnight soak: 120 of 120 deep
+      suspends.
+- [x] Kernel 6.18 on 6.18.71, 286 patches, with the kernel 7 fixes that passed on 6.18. Board run of the full
+      set: passed 2026-12-26, 20 of 20 deep suspends and 3 of 3 with the GPU busy. Overnight soak: 120 of 120 deep
+      suspends.
+- [x] Released in v2026.12.28, published 2026-12-27 3:21 PM Ottawa time, tag on `5065625`, `VERIFIED v2026.12.28: 7 assets, tracks 7 6.18, commit 506562549eca9998d20f99cf8a97b0eeaf26e789, SHA256SUMS 90dbfef3bb26da9b9f86b182c7e4577372fdb0a08a09e8b0badb0a2bc9bea8a4`.
+      Release board test: Both passed on 2026-12-27. 7.3.11: 20 of 20 timed deep suspends and 3 of 3 with the GPU
+      busy, no oops and no warning. 3 of 3 warm reboots, and the NVMe drive's unsafe shutdown count did not change.
+      NPU: MobileNetV2, 500 runs, 1.52 ms on average. A USB-C stick, plug the normal way round: 5 Gb/s, data check
+      passed. The wired network runs at 1 Gb/s and comes back after a suspend. 6.18.71: 20 of 20 timed deep suspends
+      and 3 of 3 with the GPU busy, no oops and no warning. 3 of 3 warm reboots, and the unsafe shutdown count did not
+      change. NPU: MobileNetV2, 500 runs, 1.54 ms on average. The same USB-C stick: 5 Gb/s, data check passed. On both
+      kernels the wired port's transmit error counter goes up at each suspend.
+
+## Kernel 6.18 track: frozen 2026-12-07, updated again since 2026-12-23
+- [x] 2026-12-23: 6.18 follows its stable releases again, and kernel 7 fixes are ported and board-tested one at a time.
+      The two decisions below are history.
 - [x] My decision: no more updates to the 6.18 track. Releases keep 6.18.66 as it is; new kernel fixes go to
       kernel 7 only. Armbian is expected to drop 6.18 at year end.
 - [x] Fixes that would apply to 6.18 but are not carried: [patches/6.18-untested/](patches/6.18-untested/), with

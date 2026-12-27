@@ -3981,6 +3981,22 @@ Six kernel 7 fixes from the entry above, whose 6.18 ports passed on my board on 
   21:04 UTC. docs/UPSTREAM-CONTRIBUTIONS.md now counts 20 Armbian PRs merged and 48 patch files (32 edge, 16
   current), with none open; docs/UPSTREAM-LEDGER.md and STATUS updated.
 
+## 2026-12-28: release v2026.12.28 (7.3.11 and 6.18.71)
+
+- Both tracks built on my board from one commit, `5065625`: `7.3.11-sky1` (220 patches) and `6.18.71-sky1`
+  (286 patches). `VERIFIED v2026.12.28: 7 assets, tracks 7 6.18, commit 506562549eca9998d20f99cf8a97b0eeaf26e789, SHA256SUMS 90dbfef3bb26da9b9f86b182c7e4577372fdb0a08a09e8b0badb0a2bc9bea8a4`
+- Full board runs and overnight soaks of both patch sets before the release: see the two entries of 2026-12-26.
+- Release board test of the .debs: Both passed on 2026-12-27. 7.3.11: 20 of 20 timed deep suspends and 3 of 3 with the
+  GPU busy, no oops and no warning. 3 of 3 warm reboots, and the NVMe drive's unsafe shutdown count did not change.
+  NPU: MobileNetV2, 500 runs, 1.52 ms on average. A USB-C stick, plug the normal way round: 5 Gb/s, data check passed.
+  The wired network runs at 1 Gb/s and comes back after a suspend. 6.18.71: 20 of 20 timed deep suspends and 3 of 3
+  with the GPU busy, no oops and no warning. 3 of 3 warm reboots, and the unsafe shutdown count did not change. NPU:
+  MobileNetV2, 500 runs, 1.54 ms on average. The same USB-C stick: 5 Gb/s, data check passed. On both kernels the
+  wired port's transmit error counter goes up at each suspend.
+- Published 2026-12-27 3:21 PM Ottawa time, before this change was merged, because `setup.sh --prebuilt` downloads a kernel named after
+  `KV`. `kernel.conf` now names this release on both tracks, and v2026.12.11 is superseded.
+- README, INSTALL and the docs pages now say 7.3.11 and 6.18.71, and no longer call 6.18 frozen.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug

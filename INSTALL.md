@@ -1,7 +1,7 @@
 # Installing the open GPU stack on an Orange Pi 6
 
 This guide is for the **Orange Pi 6 (non-Plus)**: a 90x90 mm board with a CIX P1 (CD8180), a Mali-G720 and 2x RTL8125.
-The end result runs Armbian userspace on a mainline-based kernel (7.3.8 by default, or 6.18.66 LTS), with the **panthor** GPU driver and Mesa
+The end result runs Armbian userspace on a mainline-based kernel (7.3.11 by default, or 6.18.71; both long-term), with the **panthor** GPU driver and Mesa
 (**panvk** Vulkan 1.4, **Panfrost** GLES 3.1). It uses no vendor kernel and no closed Mali blobs. Armbian's own
 kernel stays installed as an automatic fallback.
 
@@ -146,14 +146,14 @@ git clone https://github.com/jbuck2005/orangepi6 ~/orangepi6
 cd ~/orangepi6
 scripts/setup.sh --prebuilt
 ```
-`--prebuilt` downloads the ready-to-run kernel of the release named in `kernel.conf` (now v2026.12.11, Linux 7.3.8)
+`--prebuilt` downloads the ready-to-run kernel of the release named in `kernel.conf` (now v2026.12.28, Linux 7.3.11)
 from this repo's GitHub Releases. It is built by exactly the process below, its SHA-256 is checked against the
 release's `SHA256SUMS`, and the matching patched kernel source is published next to it. The script checks the board
 and firmware, installs the packages it needs and Mesa from the Ubuntu archive, installs the kernel into
 `/boot/sky1/` and makes it the GRUB default. It asks for your `sudo` password at the start.
 
 **Build it yourself instead?** `scripts/setup.sh` without `--prebuilt` makes the same kernel on the board: it
-fetches Linux 7.3.8 (the version in `kernel.conf`) from kernel.org (and checks its signature: it must be valid and
+fetches Linux 7.3.11 (the version in `kernel.conf`) from kernel.org (and checks its signature: it must be valid and
 made by Greg Kroah-Hartman's release key, or Linus Torvalds' for a first X.Y release; both fingerprints are pinned
 in `kernel.conf`), applies this repo's port
 of the Sky1 patches and its non-Plus device tree, and builds the kernel (`-j6`, 20 minutes to an hour). It then
@@ -175,7 +175,7 @@ repo is needed for that. See [docs/packages.md](docs/packages.md).
 ```bash
 sudo reboot
 cd ~/orangepi6
-uname -r                      # 7.3.8-sky1 (6.18.66-sky1 on the LTS track)
+uname -r                      # 7.3.11-sky1 (6.18.71-sky1 on the 6.18 track)
 scripts/setup.sh check        # panthor, /dev/dri/renderD128, Vulkan = panvk, GLES = Panfrost, NPU driver
 scripts/gpu-test.sh           # optional: vulkaninfo, glmark2, vkmark; asks for sudo to read the kernel log
 ```
@@ -187,12 +187,11 @@ If `uname -r` shows Armbian's own kernel instead, the sky1 boot did not come up 
 ([How the fallback works](#how-the-fallback-works)); `sudo scripts/install.sh bootlog` shows how far it got, and
 [Posting logs](#posting-logs) says what to send when you report it.
 
-### Optional: kernel 6.18.66 LTS instead of 7.3.8
-The repo has two kernel tracks (see `kernel.conf`). **Kernel 7 is the default** (since v2026.11.24): kernel.org 7.3.8
-with this repo's forward port of the Sky1 patches (`patches/7.3/`). **6.18.66 LTS** is the long-tested alternative,
-with the same GPU and NPU support (see `docs/KERNEL-7.md` for how they compare). It is frozen at 6.18.66 since
-2026-12-07: it gets no more fixes, and it lacks two resume fixes that kernel 7 has (see
-[Known issues in the README](README.md#known-issues)). To install 6.18.66, put
+### Optional: kernel 6.18.71 LTS instead of 7.3.11
+The repo has two kernel tracks (see `kernel.conf`). **Kernel 7 is the default** (since v2026.11.24): kernel.org 7.3.11
+with this repo's forward port of the Sky1 patches (`patches/7.3/`). **6.18.71 LTS** is the long-tested alternative,
+with the same GPU and NPU support (see `docs/KERNEL-7.md` for how they compare). Kernel 7 gets
+each fix first; 6.18 follows after its own board test. To install 6.18.71, put
 `KERNEL_TRACK=6.18` in front of the setup command:
 ```bash
 KERNEL_TRACK=6.18 scripts/setup.sh --prebuilt  # or KERNEL_TRACK=6.18 scripts/setup.sh to build it
@@ -201,7 +200,7 @@ scripts/setup.sh check                         # uses the installed track; no pr
 ```
 Only one sky1 kernel is installed at a time; Armbian's kernel stays entry 0 either way. Once a kernel is installed,
 every `setup.sh` step except `check` and `npu` needs the track named again (`KERNEL_TRACK=7` or `KERNEL_TRACK=6.18`);
-without it the script stops rather than guess, so a board set up on 6.18.66 is never switched by surprise. To switch an installed board between the tracks, boot Armbian's kernel, then run
+without it the script stops rather than guess, so a board set up on 6.18 is never switched by surprise. To switch an installed board between the tracks, boot Armbian's kernel, then run
 `FORCE=1 KERNEL_TRACK=7 scripts/setup.sh --prebuilt` (or `KERNEL_TRACK=6.18` to go back), reboot, and run
 `scripts/setup.sh check`. Both kernels have display output (HDMI tested) and USB since v2026.11.29; the
 v2026.11.25 7.3.5 kernel had neither.
@@ -211,7 +210,7 @@ Kernels built from this repo carry CIX's 6.2.0 NPU driver. On the sky1 boot, `sc
 installs Arm China's open NPU library (`libaipudrv` 4.1.0, into `/usr/local`) and `npu-run`, and prints what the NPU
 reports. The NPU's device node `/dev/aipu` belongs to the `render` group (mode 0660): add yourself once with
 `sudo usermod -aG render "$USER"` and log in again, or use `sudo npu-run`. Compiled models come from CIX's model hub; see [docs/npu.md](docs/npu.md). No firmware is needed. Releases
-v2026.12.11, v2026.12.08, v2026.12.07, v2026.12.02, v2026.12.01, v2026.11.29 and v2026.11.25 (both tracks), v2026.11.24 (7.3.5) and v2026.11.22.1 and v2026.11.23 (6.18.64) have it; the earlier releases, including the 7.3.5
+v2026.12.28, v2026.12.11, v2026.12.08, v2026.12.07, v2026.12.02, v2026.12.01, v2026.11.29 and v2026.11.25 (both tracks), v2026.11.24 (7.3.5) and v2026.11.22.1 and v2026.11.23 (6.18.64) have it; the earlier releases, including the 7.3.5
 pre-release v2026.11.22, have the older driver, which the library does not work with.
 
 ### Other boards

@@ -9,7 +9,7 @@ commit or pull request as the change itself:
 - a release: tag, kernel, the commit it is built from, and when it was published
 - a finding from testing (a cause found, a test passed or failed, a dead end): what was seen and what it means
 
-Add entries in date order (both kernel tracks are on `main`: kernel 7, the default, and 6.18, frozen at 6.18.66),
+Add entries in date order (both kernel tracks are on `main`: kernel 7, the default, and 6.18 LTS),
 and update the "Open items" list when something is done or found.
 
 ## Board tests
