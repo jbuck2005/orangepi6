@@ -3794,6 +3794,106 @@ stable release, so the track moves from 6.18.66 to **6.18.71** (`KV=6.18.71`, `p
 - `setup.sh --prebuilt` for 6.18 downloads a kernel named after `KV` from the release, so this change merges together
   with the first release that carries a 6.18.71 kernel.
 
+## 2026-12-23: Andrea Righi's asym idle selection patch tested on the board (2026-12-20)
+
+- Andrea Righi's LKML patch "sched/fair: Ignore marginal capacity gaps in asym idle selection" treats CPUs within
+  the `capacity_greater()` margin as equal when picking an idle CPU. This board has five capacity levels (1024, 984,
+  905, 866, 279), and the two 984 cores sit within that margin of the two 1024 ones.
+- Backported to 7.3.8: two hunks needed a hand fix, since 7.3 has no `select_smt_priority` label yet; the change is
+  the same. A/B/A on an idle board with schedutil, release, patched, release:
+  - Four stress-ng CPU workers at 85% load (5 ms slices), on the four big cores: about 2,660 and 2,700 migrations
+    per 50 s on the release kernel, about 88 with the patch (3 rounds each). Without it the tasks move between the
+    1024 and 984 cores on almost every wakeup.
+  - hackbench (pipe, process and thread, `-g 8` and `-g 16`, 10 rounds each): within noise.
+  - cyclictest beside the same load, one run each: worst case about 10 ms on both release runs, 431 us patched (an
+    indication only).
+  - Nothing new in dmesg.
+- Not carried in my kernels; a Tested-by reply is drafted. STATUS updated.
+
+## 2026-12-23: upstream ledger after Linux 7.3.10 and 7.3.11
+
+- `scripts/upstream-check.py --track 7` on Linux 7.3.10 (2026-12-20, gregkh tag `ea5adf2e9`): `0143` (`sbsa_gwdt` WOR
+  on resume) `UPSTREAM`, `0055` (Chen Yu's SIS_UTIL fix) and `0182` (Cadence GPIO irqsave) `UPSTREAM?`. The move to
+  7.3.11 drops all three and refreshes `0047` on top of the hwmon 2/2 (the firmware 1/2 still waits for Sudeep
+  Holla). The eleven patches that run listed as not applying needed no port: in the 7.3.11 set every patch applies in
+  order, and only `0018` and `0047` changed.
+- The 7.3.10 NVMe host memory buffer change for suspend does not run on this board's deep suspend, so nothing is
+  needed for it.
+- Armbian rebased `cix-7.3` `0017` and `4033` for 7.3.10 (armbian/build `18e71fb`, 2026-12-19); `4033` keeps its own
+  resume code on top of the upstream WOR restore. With `0055` dropped, Armbian `4017` and CIX PR 105 can retire the
+  old stop-gap.
+- docs/UPSTREAM-LEDGER.md: watch list, retire list and the `0047`, `0055`, `0143`, `0182` rows updated.
+
+## 2026-12-24: NPU unbind and bind crash, power-domain fix (7.4, 7.3.11, 6.18.71)
+
+- On the 7.4 check kernel, unbinding and binding the NPU driver again oopsed on the second bind (2026-12-22), in
+  `software_node_get_reference_args` from `sky1_npu_probe`. Cause: the CIX power-domain patch (7.3 `0071`, 6.18
+  `post/0024`) sets the virtual device's fwnode after `device_register()` in `genpd_dev_pm_attach_by_id()`. At
+  unregister the driver core then drops a reference to the NPU's software node that was never taken, so the second
+  unbind frees the node. 7.3.11 and 6.18.71 handle these references the same way as 7.4, so all three should be
+  affected.
+- Fix: a follow-up to that CIX patch in `drivers/pmdomain/core.c`, the same diff for 7.4, 7.3.11 and 6.18.71. With
+  it I can test the NPU devfreq fix again, which had been held back by the crash.
+- Board, 7.4 check kernel (2026-12-23 to 24):
+  - Without the fix: the oops on the first rebind, as expected.
+  - With the fix built in: 5 of 5 unbind and bind cycles clean, `/dev/aipu` back each time, NPU benchmark 1.62 ms
+    mean.
+  - Plus the NPU devfreq fix (module swap): another 5 of 5 cycles clean, no "duplicate OPPs" message, 1.17 ms mean.
+- Board, 7.3.11 (2026-12-24): the power-domain fix alone still crashed on the first rebind, this time in the NPU
+  driver: it also needs the NPU driver's fix for state left behind at unbind. With both, 5 of 5 cycles clean, and the
+  regression run on the same boot matched the release run (26 of 26 deep suspends). Adding the NPU devfreq fix gave
+  5 more clean cycles with no "duplicate OPPs" message.
+- Board, 6.18.71 (2026-12-24): the power-domain fix built in, with the NPU module that carries the fix for driver
+  state left behind at unbind: 5 of 5 unbind and bind cycles with no oops, `/dev/aipu` and the NPU's software node
+  back each time. The standard 6.18.71 check on the same boot passed: 20 of 20 deep suspends, no new errors. The
+  NPU devfreq fix on top passed too.
+- So on 7.3.11 and 6.18.71 the unbind and bind fix is three patches, tested one at a time in this order: the
+  power-domain fix, the NPU unbind state fix, the NPU devfreq fix. They are files for now, not on main yet.
+
+## 2026-12-24: RX8900 alarm follow-up and USB-C plug direction under ACPI, board runs
+
+- RX8900 alarm follow-up (on top of `0186`; 7.3, 6.18 and the Armbian `edge` and `current` copies). Armbian's
+  review bot found two real gaps in the Armbian copy of `0186` (armbian/build PR 12063): the RTC core gives up on an
+  alarm when its time read fails and does not retry, and the alarm could already be due by the time it is written.
+  The follow-up turns the update interrupt on when the alarm flag is seen, so a failed read is retried a second
+  later, and reads the time again after the alarm write to catch an alarm that became due during it.
+  - Board, on my 7.3.11 and 6.18.71 kernels and on Armbian `edge` and `current` (2026-12-24): alarms on time,
+    recovery after injected failed time reads, 3 of 3 late alarm writes caught, 20 of 20 deep suspends on each.
+    Without the follow-up, 7.3.11 lost the alarm in the failed-read test.
+- USB-C plug direction under ACPI: with the plug reversed, a USB 3 stick in the USB-C port ran at 480 Mb/s instead of
+  5 Gb/s (seen once, on 6.18.71). The `cix-usbdp` PHY looks up the register block for the plug direction bit through
+  the device tree only, so under ACPI the bit is never written. The fix follows the same reference through ACPI
+  (`cix,usbphy_syscon`), the same diff on 7.3.11 and 6.18.71.
+  - Board, 2026-12-24: the checks that need no hands passed on both kernels (the PHY finds the register block at
+    boot, 20 of 20 deep suspends each). Not proven yet: 5 Gb/s with a reversed plug needs a real plug-in by hand.
+- Neither change is on main yet; these are files waiting for their pull requests.
+- 2026-12-24: the RX8900 follow-up is on armbian/build PR 12063 (`edge` 4055, `current` 2020, next to `0186`'s 4053
+  and 2019), with the PR description updated and a reply to the review posted. The PR is still open.
+  docs/UPSTREAM-CONTRIBUTIONS.md and docs/UPSTREAM-LEDGER.md now list it.
+
+## 2026-12-25: 7.3.11 single-fix runs and full regression run; NPU and codec on the GPU's clock domain
+
+- Single-fix runs on 7.3.11 (2026-12-25), each fix on its own test kernel on top of the set that had already passed:
+  all passed. They cover the 7.4 review fixes carried to 7.3 (NPU, DSP remoteproc, ACPI reset lookup, thermal, audio,
+  pinctrl and PHY), the NPU sysfs lockdep fix and the two other pending kernel 7 fixes. The USB-C plug direction fix
+  was in the base for the later ones.
+- Full regression run on a development build of 7.3.11 with all my fixes so far, 21:02 UTC: 20 of 20 timed deep
+  suspends with no problems, no oopses, and the RX8900 and NPU checks passed. The release set gets its own full board
+  run.
+- Not covered yet: deep suspend with the GPU busy. The test's GPU load (glmark2) ended before the first suspend, in
+  this run and in every run since the start of the single-fix series, so those suspends ran with the GPU idle. A
+  corrected test is planned.
+- USB-C plug direction fix on 7.3.11, by hand: a USB 3 stick plugged in reversed now links at 5 Gb/s, with the data
+  read back matching. Four reversed runs wrote at about 65 MB/s, and three direct reads gave 155 MB/s; one run the
+  normal way round wrote at 99 MB/s. Whether the direction changes the speed is still open.
+- NPU and codec on the GPU's clock domain (found 2026-12-25, 15:04 UTC on 7.3.11): under ACPI the kernel drops the
+  domain number from the firmware's power-domain reference, so the NPU (SCMI performance domain 8) and the video
+  codec (domain 9) are attached to domain 0, the GPU's (`gpu_core_0`): all three list the GPU's speeds, 72 to
+  1000 MHz. A speed request for the NPU would move the GPU's clock. CIX describes the same symptoms in
+  cixtech/cix-linux-main issue 67. The fix keeps the domain number (7.3 and 6.18, the same change); compiled only,
+  not yet run on the board.
+- All of these are files for now, not on main.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
@@ -3815,6 +3915,14 @@ stable release, so the track moves from 6.18.66 to **6.18.71** (`KV=6.18.71`, `p
 - Posted 2026-12-12: follow Sky1-Linux/linux-sky1 PR 47 (v3, `0156`) and PRs 52-56 (`0161`, `0162`, `0155`, `0158`,
   `0173`) and cixtech/cix-linux-main PR 119 (`0158`; the Armbian copy, PR 11836, merged 2026-12-13).
 - Firmware ACPI report, including the TPM (an MSFT0101 device but no TPM2 table): follow cixtech/bios#10.
+- USB-C plug direction under ACPI (2026-12-24 entry): 5 Gb/s with a reversed plug passed on 7.3.11 (2026-12-25);
+  still to do: the same on 6.18.71, and whether the direction changes the write speed (about 65 MB/s reversed,
+  99 MB/s the normal way in one run).
+- Deep suspend with the GPU busy (2026-12-25 entry): not covered by any run of the 7.3.11 single-fix series; run the
+  corrected test.
+- NPU and codec on the GPU's clock domain (2026-12-25 entry): board run of the fix on 7.3.11, then 6.18.71.
+- NPU unbind and bind crash (2026-12-24 entry): the fixes passed on the 7.4 check kernel and, with the NPU unbind
+  state fix, on 7.3.11 and 6.18.71. Bring the three patches to main.
 - 7.4 check: NPU `mobilenet_v2` was slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms). Compare the final 7.4 with
   7.3.11 at the next 7.4 check boot. It blocks nothing, since kernel 7 releases stay on 7.3 (2026-12-23).
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).

@@ -264,6 +264,7 @@
       an alarm, so a pending wake alarm no longer costs about 2 interrupts and an I2C alarm rewrite a second): clang
       W=1 clean; board test 2026-12-15: 10 interrupts during a 330 s alarm wait (about 660 before), alarms on
       time, `hwclock` tick OK, 40 of 40 deep suspends. 6.18 port in `patches/6.18-untested/`. Not yet in a release.
+      Armbian copy: armbian/build PR 12063 (open), with the review follow-up added 2026-12-24 (HISTORY.md).
 - [x] `install.sh` (PR 243): the kernel, initrd, DTB and `.config` are staged together, so a failed step leaves the
       old set whole; a package upgrade makes Armbian the default until the new kernel is staged; an unnamed track is
       refused; `default` clears the stale test-entry marker. Board-tested. Not yet in a release.
@@ -550,6 +551,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       board on 7.3.8 (2026-12-10, A/B over about 7.7 h): no regression and no gain (build sets -0.2%, within noise;
       llama-bench within ±1%), no stability issues. Tested-by sent to LKML on 2026-12-10. Details:
       [bench/SCHED-IDLE-HINT-RFC.md](bench/SCHED-IDLE-HINT-RFC.md).
+- [x] LKML: Andrea Righi's patch "sched/fair: Ignore marginal capacity gaps in asym idle selection", backported to
+      7.3.8 (two hunks fixed by hand; the change itself is the same) and tested on the board (2026-12-20). This board's
+      two 984 cores sit within the capacity margin of the two 1024 ones, the case the patch is about. Four heavy
+      periodic tasks (stress-ng, 85% load) moved between the 1024 and 984 cores about 2,700 times per 50 s without it
+      and about 88 times with it; hackbench within noise; nothing new in dmesg. Tested-by reply drafted.
 - [ ] USB shutdown fix (the reboot panic with a USB stick: remove the xHCI host before its clocks go off; 7.3
       `0141`, 6.18 `post/0091`), posted 2026-12-07: armbian/build#11758 merged 2026-12-08 11:26 UTC by
       igorpecovnik (`cix-7.3/4030`, `cix-6.18/2012`; CIX's xHCI resume fix `cix-6.18/0072` went in with #11761);

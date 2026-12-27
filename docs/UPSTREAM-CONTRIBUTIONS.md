@@ -10,7 +10,7 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | | |
 |---|---|
 | **Armbian** | **19 PRs merged**, **44 patch files** I wrote shipping in `armbian/build` (30 in `cix-7.3` edge, 14 in `cix-6.18` current), plus 1 vendor fix I brought over |
-| Armbian, in review | none open |
+| Armbian, in review | 1 PR open (RX8900 update interrupt only in the alarm minute, with its review follow-up) |
 | **CIX** (`cixtech/cix-linux-main`) | **10 PRs open** (21 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
 | CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
 | Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon; the hwmon one queued for 7.3-stable), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
@@ -45,7 +45,9 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 
 ### Open, in review
 
-None (the last three merged on Dec 13).
+| PR | What it fixes | My patch files |
+|---|---|---|
+| [12063](https://github.com/armbian/build/pull/12063) | RX8900 RTC: the 1 Hz update interrupt on only in the alarm minute (0186), plus the follow-up for the two gaps the review bot found (a failed time read retried, an alarm that became due during the write caught), added Dec 24 after a board pass on both Armbian kernels | cix-7.3/4053, 4055, cix-6.18/2019, 2020 |
 
 ## 2. CIX (cixtech/cix-linux-main)
 
