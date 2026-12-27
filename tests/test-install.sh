@@ -321,11 +321,11 @@ expect_fail "with no snippet before" "grub-mkconfig failed" md gen
 [ ! -e "$T/44md" ] && pass "  none is left behind" || fail "a new snippet was left"
 
 echo "-- prune keeps a module tree a package owns"
-PM=$T/prune; mkdir -p "$PM/lib/modules/7.3.6-sky1" "$PM/lib/modules/7.3.7-sky1" "$PM/lib/modules/7.3.8-sky1" "$PM/boot" "$T/pbin"
-echo 7.3.8-sky1 > "$PM/boot/kernel.release"
+PM=$T/prune; mkdir -p "$PM/lib/modules/7.3.6-sky1" "$PM/lib/modules/7.3.7-sky1" "$PM/lib/modules/7.3.11-sky1" "$PM/boot" "$T/pbin"
+echo 7.3.11-sky1 > "$PM/boot/kernel.release"
 printf '#!/bin/sh\n[ "$2" = /usr/lib/modules/7.3.7-sky1 ] || { echo "dpkg-query: no path found matching pattern $2" >&2; exit 1; }\necho "orangepi6-kernel-7: $2"\n' > "$T/pbin/dpkg-query"; chmod +x "$T/pbin/dpkg-query"
-expect_ok "prune" env PATH="$T/pbin:$PATH" KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$I'; need_root() { :; }; uname() { echo 7.3.8-sky1; }; MODROOT='$PM'; BOOTDIR='$PM/boot'; prune"
-[ ! -e "$PM/lib/modules/7.3.6-sky1" ] && [ -d "$PM/lib/modules/7.3.7-sky1" ] && [ -d "$PM/lib/modules/7.3.8-sky1" ] \
+expect_ok "prune" env PATH="$T/pbin:$PATH" KERNEL_TRACK=7 WORK=/nonexistent bash -c ". '$I'; need_root() { :; }; uname() { echo 7.3.11-sky1; }; MODROOT='$PM'; BOOTDIR='$PM/boot'; prune"
+[ ! -e "$PM/lib/modules/7.3.6-sky1" ] && [ -d "$PM/lib/modules/7.3.7-sky1" ] && [ -d "$PM/lib/modules/7.3.11-sky1" ] \
   && grep -q 'kept: 7.3.7-sky1 belongs to the package orangepi6-kernel-7' "$T/out" \
   && pass "  removes an old staged tree, keeps the package's and the running one, and says why" || { fail "prune result: $(ls "$PM/lib/modules")"; sed 's/^/      | /' "$T/out"; }
 
@@ -334,35 +334,35 @@ PK=$T/pkg; mkdir -p "$PK/share/scripts" "$PK/boot" "$PK/grub.d" "$PK/state" "$PK
 # stand-in install.sh: logs what it is asked; fails the command named in STUB_FAIL
 printf '#!/bin/bash\necho "install.sh $* (pkg=$SKY1_PKG track=$KERNEL_TRACK)" >> "%s/log"\n[ "$1" != "${STUB_FAIL:-}" ] || { echo "stub: $1 failed" >&2; exit 1; }\n' "$PK" > "$PK/share/scripts/install.sh"
 printf '#!/bin/sh\nexit 0\n' > "$PK/bin/depmod"; chmod +x "$PK/bin/depmod"
-for s in prerm postinst; do sed 's/@KREL@/7.3.8-sky1/; s/@TRACK@/7/' "$SRC_REPO/packaging/kernel/$s" > "$PK/$s"; done
+for s in prerm postinst; do sed 's/@KREL@/7.3.11-sky1/; s/@TRACK@/7/' "$SRC_REPO/packaging/kernel/$s" > "$PK/$s"; done
 mstate() { env PATH="$PK/bin:$PATH" ORANGEPI6_SHARE="$PK/share" ORANGEPI6_BOOT="$PK/boot" ORANGEPI6_GRUBD="$PK/grub.d" ORANGEPI6_STATE="$PK/state" \
   ORANGEPI6_LIB="$PK/lib" "$@"; }
 pk() { : > "$PK/log"; mstate "${@:2}" bash "$PK/$1" "${PK_ARGS[@]}"; }
-echo 7.3.8-sky1 > "$PK/boot/kernel.release"; : > "$PK/grub.d/44_sky1_default"
-PK_ARGS=(upgrade 7.3.9-2026.12.20-1)
+echo 7.3.11-sky1 > "$PK/boot/kernel.release"; : > "$PK/grub.d/44_sky1_default"
+PK_ARGS=(upgrade 7.3.12-2027.01.20-1)
 expect_ok "prerm upgrade of the default kernel" pk prerm
 grep -q '^install.sh undefault' "$PK/log" && [ -f "$PK/state/redefault-after-upgrade" ] && pass "  makes Armbian the default and leaves a note for the new postinst" || fail "prerm upgrade: $(cat "$PK/log")"
 rm -f "$PK/state/redefault-after-upgrade"
 expect_fail "prerm upgrade when the default cannot be handed back" "could not make Armbian the GRUB default for the upgrade" pk prerm STUB_FAIL=undefault
 [ ! -f "$PK/state/redefault-after-upgrade" ] && pass "  stops the upgrade, no note" || fail "note left after a failed undefault"
-PK_ARGS=(failed-upgrade 7.3.8-2026.12.11-1)
+PK_ARGS=(failed-upgrade 7.3.11-2026.12.11-1)
 if pk prerm >/dev/null 2>&1; then fail "  the new version's prerm lets it go on"; else pass "  and the new version's prerm (failed-upgrade) keeps it stopped"; fi
-rm -f "$PK/grub.d/44_sky1_default"; PK_ARGS=(upgrade 7.3.9-2026.12.20-1)
+rm -f "$PK/grub.d/44_sky1_default"; PK_ARGS=(upgrade 7.3.12-2027.01.20-1)
 expect_ok "prerm upgrade when Sky1 is not the default" pk prerm
 ! grep -q undefault "$PK/log" && [ ! -f "$PK/state/redefault-after-upgrade" ] && pass "  leaves GRUB alone" || fail "prerm upgrade, not default: $(cat "$PK/log")"
-echo 7.3.8-sky1 > "$PK/state/redefault-after-upgrade"; PK_ARGS=(configure 7.3.7-2026.12.04-1)
+echo 7.3.11-sky1 > "$PK/state/redefault-after-upgrade"; PK_ARGS=(configure 7.3.7-2026.12.04-1)
 expect_ok "postinst after such an upgrade, with SKY1_MAKE_DEFAULT=no" pk postinst SKY1_MAKE_DEFAULT=no
 grep -q '^install.sh stage (pkg=1 track=7)' "$PK/log" && grep -q '^install.sh default (pkg=1 track=7)' "$PK/log" && [ ! -f "$PK/state/redefault-after-upgrade" ] \
   && pass "  stages the new kernel and makes it the default again (it replaced the default)" || fail "postinst: $(cat "$PK/log")"
 expect_ok "postinst with SKY1_MAKE_DEFAULT=no and no note" pk postinst SKY1_MAKE_DEFAULT=no
 grep -q '^install.sh stage' "$PK/log" && ! grep -q '^install.sh default' "$PK/log" && pass "  leaves the default alone" || fail "postinst no: $(cat "$PK/log")"
-echo 7.3.8-sky1 > "$PK/state/redefault-after-upgrade"
+echo 7.3.11-sky1 > "$PK/state/redefault-after-upgrade"
 expect_fail "postinst whose stage fails" "stub: stage failed" pk postinst STUB_FAIL=stage
 ! grep -q '^install.sh default' "$PK/log" && [ -f "$PK/state/redefault-after-upgrade" ] && pass "  leaves Armbian the default and keeps the note for the next configure" || fail "postinst after a failed stage: $(cat "$PK/log")"
-PK_ARGS=(abort-upgrade 7.3.9-2026.12.20-1)
+PK_ARGS=(abort-upgrade 7.3.12-2027.01.20-1)
 expect_ok "postinst abort-upgrade (the upgrade stopped before the new files)" pk postinst
 grep -q '^install.sh default' "$PK/log" && [ ! -f "$PK/state/redefault-after-upgrade" ] && pass "  makes the old kernel the default again" || fail "abort-upgrade: $(cat "$PK/log")"
-echo 7.3.8-sky1 > "$PK/state/redefault-after-upgrade"; PK_ARGS=(remove)
+echo 7.3.11-sky1 > "$PK/state/redefault-after-upgrade"; PK_ARGS=(remove)
 expect_ok "prerm remove" pk prerm
 grep -q '^install.sh undefault' "$PK/log" && [ ! -e "$PK/boot/kernel.release" ] && [ ! -f "$PK/state/redefault-after-upgrade" ] \
   && pass "  hands the default back, empties the boot folder, drops the note" || fail "prerm remove: $(cat "$PK/log")"

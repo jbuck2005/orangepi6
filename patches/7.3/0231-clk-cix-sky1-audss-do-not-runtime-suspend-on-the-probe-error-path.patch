@@ -1,0 +1,41 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] clk: cix: sky1-audss: do not runtime suspend on the probe error path
+
+Every probe failure after runtime PM is enabled ends in
+pm_runtime_put_sync(), which runs the runtime suspend callback. By then
+the parent clocks are already off (the err_clks path disabled them, or
+enabling them is what failed). The callback reads the CRU registers
+with the block unclocked and then disables the same clocks again, which
+underflows their enable counts.
+
+The path is easy to reach: the NOC reset lookup returning -EPROBE_DEFER
+goes through it.
+
+Disable runtime PM, mark the device suspended and drop the reference
+without a callback instead.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/clk/cix/clk-sky1-audss.c | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/clk/cix/clk-sky1-audss.c b/drivers/clk/cix/clk-sky1-audss.c
+index d9be2b7f8..b8cdc0a2a 100644
+--- a/drivers/clk/cix/clk-sky1-audss.c
++++ b/drivers/clk/cix/clk-sky1-audss.c
+@@ -881,8 +881,14 @@ static int sky1_audss_clk_probe(struct platform_device *pdev)
+ err_clks:
+ 	sky1_audss_clks_disable(priv);
+ err_pm:
+-	pm_runtime_put_sync(dev);
++	/*
++	 * The parent clocks are off here. Do not let runtime PM suspend the
++	 * device: the suspend callback reads the CRU registers and disables
++	 * the same clocks a second time.
++	 */
+ 	pm_runtime_disable(dev);
++	pm_runtime_set_suspended(dev);
++	pm_runtime_put_noidle(dev);
+ 	return ret;
+ }
+ 

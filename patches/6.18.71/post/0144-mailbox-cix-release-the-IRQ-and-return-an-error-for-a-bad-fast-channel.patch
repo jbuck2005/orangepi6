@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 00:54:59 +0000
+Subject: [PATCH] mailbox: cix: release the IRQ and return an error for a bad
+ fast channel
+
+cix_mbox_startup() requests the IRQ first and, for a fast channel with
+an index out of range, returns ret, which is 0 from the successful
+request_irq(). The channel start then counts as a success and the IRQ
+is left requested. Free it and return -EINVAL.
+
+Found by smatch ("missing error code").
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/mailbox/cix-mailbox.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/mailbox/cix-mailbox.c b/drivers/mailbox/cix-mailbox.c
+index 8dc246a..5687206 100644
+--- a/drivers/mailbox/cix-mailbox.c
++++ b/drivers/mailbox/cix-mailbox.c
+@@ -450,7 +450,8 @@ static int cix_mbox_startup(struct mbox_chan *chan)
+ 			if (index < 0 || index > MBOX_FAST_IDX) {
+ 				dev_err(priv->dev,
+ 					"Invalid index %d\n", index);
+-				return ret;
++				free_irq(priv->irq, chan);
++				return -EINVAL;
+ 			}
+ 			/* enable fast channel interrupt */
+ 			val_32 = cix_mbox_read(priv, INT_ENABLE_SIDE_B);

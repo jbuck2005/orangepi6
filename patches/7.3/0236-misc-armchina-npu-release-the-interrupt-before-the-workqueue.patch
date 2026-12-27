@@ -1,0 +1,40 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] misc: armchina-npu: release the interrupt before the workqueue
+
+aipu_destroy_irq_object() destroyed the workqueue and only then freed
+the interrupt. The handler queues work on that workqueue, and the line
+is requested shared, so an interrupt in between queued work on a
+destroyed workqueue.
+
+Free the interrupt first. destroy_workqueue() drains the queue, so the
+separate flush is not needed.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/misc/armchina-npu/aipu_irq.c | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/misc/armchina-npu/aipu_irq.c b/drivers/misc/armchina-npu/aipu_irq.c
+index bda311ad9..0bac6d8f5 100644
+--- a/drivers/misc/armchina-npu/aipu_irq.c
++++ b/drivers/misc/armchina-npu/aipu_irq.c
+@@ -100,13 +100,16 @@ struct aipu_irq_object *aipu_create_irq_object(struct device *dev, u32 irqnum, v
+ void aipu_destroy_irq_object(struct aipu_irq_object *irq_obj)
+ {
+ 	if (irq_obj) {
++		/*
++		 * Release the interrupt first: the handler queues work on the
++		 * workqueue, so it must not run once the workqueue is gone.
++		 */
++		if (irq_obj->irqnum)
++			free_irq(irq_obj->irqnum, irq_obj->dev);
+ 		if (irq_obj->aipu_wq) {
+-			flush_workqueue(irq_obj->aipu_wq);
+ 			destroy_workqueue(irq_obj->aipu_wq);
+ 			irq_obj->aipu_wq = NULL;
+ 		}
+-		if (irq_obj->irqnum)
+-			free_irq(irq_obj->irqnum, irq_obj->dev);
+ 		kfree(irq_obj);
+ 	}
+ }

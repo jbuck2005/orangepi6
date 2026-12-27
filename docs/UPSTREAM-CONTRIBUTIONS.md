@@ -9,17 +9,17 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 
 | | |
 |---|---|
-| **Armbian** | **19 PRs merged**, **44 patch files** I wrote shipping in `armbian/build` (30 in `cix-7.3` edge, 14 in `cix-6.18` current), plus 1 vendor fix I brought over |
+| **Armbian** | **20 PRs merged**, **48 patch files** I wrote shipping in `armbian/build` (32 in `cix-7.3` edge, 16 in `cix-6.18` current), plus 1 vendor fix I brought over |
 | Armbian, in review | none open |
 | **CIX** (`cixtech/cix-linux-main`) | **10 PRs open** (21 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
 | CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
 | Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon; the hwmon one queued for 7.3-stable), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
 | Sky1-Linux | 9 PRs + 1 issue open |
-| This repo | **98 kernel patches I wrote** on Linux 7.3.8 ([patches/7.3](../patches/7.3)), 25 ports in [patches/6.18-untested](../patches/6.18-untested), 13 [releases](https://github.com/jbuck2005/orangepi6/releases) |
+| This repo | **149 kernel patches I wrote** on Linux 7.3.11 ([patches/7.3](../patches/7.3)), my 6.18 ports of them in [patches/6.18.71/post](../patches/6.18.71/post), 14 [releases](https://github.com/jbuck2005/orangepi6/releases) |
 
 ## 1. Armbian (armbian/build)
 
-### Merged (19 PRs)
+### Merged (20 PRs)
 
 | Merged | PR | What it fixes | My patch files |
 |---|---|---|---|
@@ -42,10 +42,11 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | Dec 13 | [11824](https://github.com/armbian/build/pull/11824) | The RX8900 update interrupt kept off for the whole suspend, only the update flag cleared (0175), and a suspend with the wake alarm already due (0181) | cix-7.3/4040, 4047 |
 | Dec 13 | [11836](https://github.com/armbian/build/pull/11836) | Unset values on three `pci-sky1` error paths (0158) | cix-7.3/4046 |
 | Dec 13 | [11837](https://github.com/armbian/build/pull/11837) | The RX8900 RTC suspend fixes on the current 6.18 kernel, including the wake alarm already due (0181) | cix-6.18/2016, 2017, 2018 |
+| Dec 24 | [12063](https://github.com/armbian/build/pull/12063) | RX8900 RTC: the 1 Hz update interrupt on only in the alarm minute (0186), plus the follow-up for the two gaps the review bot found (a failed time read retried, an alarm that became due during the write caught) | cix-7.3/4053, 4055, cix-6.18/2019, 2020 |
 
 ### Open, in review
 
-None (the last three merged on Dec 13).
+None (the last one, 12063, merged on Dec 24).
 
 ## 2. CIX (cixtech/cix-linux-main)
 

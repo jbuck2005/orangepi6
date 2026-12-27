@@ -1,0 +1,99 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 00:55:26 +0000
+Subject: [PATCH] phy: cix: usb3, usbdp: return the error from the probe error
+ paths
+
+Both probe functions jump to a put_child label when devm_phy_create()
+or devm_of_phy_provider_register() fails. That label puts child_np,
+which is either the node the child iterator already released (an extra
+of_node_put() under DT) or NULL under ACPI, and returns ret, which
+still holds 0 in the usb3 driver, so a failed probe reports success.
+The child fwnode the iterator holds when devm_phy_create() fails is
+never put.
+
+Put the iterator's fwnode and return the error directly.
+
+Found by the clang static analyzer.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/phy/cix/phy-cix-usb3.c  | 10 +++-------
+ drivers/phy/cix/phy-cix-usbdp.c |  9 +++------
+ 2 files changed, 6 insertions(+), 13 deletions(-)
+
+diff --git a/drivers/phy/cix/phy-cix-usb3.c b/drivers/phy/cix/phy-cix-usb3.c
+index 42d3788..9f8f2b6 100644
+--- a/drivers/phy/cix/phy-cix-usb3.c
++++ b/drivers/phy/cix/phy-cix-usb3.c
+@@ -346,7 +346,6 @@ static int cix_u3phy_probe(struct platform_device *pdev)
+ 	struct device_node *np = dev->of_node;
+ 	struct device_node *child_np;
+ 	struct fwnode_handle *child_fn;
+-	int ret = 0;
+ 
+ 	u3phy = devm_kzalloc(dev, sizeof(*u3phy), GFP_KERNEL);
+ 	if (!u3phy)
+@@ -417,7 +416,8 @@ static int cix_u3phy_probe(struct platform_device *pdev)
+ 		if (IS_ERR(phy)) {
+ 			dev_err(dev, "failed to create phy: %s\n",
+ 						fwnode_get_name(child_fn));
+-			goto put_child;
++			fwnode_handle_put(child_fn);
++			return PTR_ERR(phy);
+ 		}
+ 
+ 		phy_set_drvdata(phy, u3phy);
+@@ -428,17 +428,13 @@ static int cix_u3phy_probe(struct platform_device *pdev)
+ 	phy_provider = devm_of_phy_provider_register(dev, of_phy_simple_xlate);
+ 	if (IS_ERR(phy_provider)) {
+ 		dev_err(dev, "failed to register phy provider\n");
+-		goto put_child;
++		return PTR_ERR(phy_provider);
+ 	}
+ 
+ 	reset_control_assert(u3phy->reset);
+ 	reset_control_assert(u3phy->preset);
+ 
+ 	return 0;
+-
+-put_child:
+-	of_node_put(child_np);
+-	return ret;
+ }
+ 
+ static const struct acpi_device_id cix_udphy_acpi_match[] = {
+diff --git a/drivers/phy/cix/phy-cix-usbdp.c b/drivers/phy/cix/phy-cix-usbdp.c
+index 8ba032d..0f333b4 100644
+--- a/drivers/phy/cix/phy-cix-usbdp.c
++++ b/drivers/phy/cix/phy-cix-usbdp.c
+@@ -1583,7 +1583,8 @@ static int cix_udphy_probe(struct platform_device *pdev)
+ 		if (IS_ERR(phy)) {
+ 			dev_err(dev, "failed to create phy: %s\n",
+ 						fwnode_get_name(child_fn));
+-			goto put_child;
++			fwnode_handle_put(child_fn);
++			return PTR_ERR(phy);
+ 		}
+ 
+ 		phy_set_drvdata(phy, udphy);
+@@ -1594,7 +1595,7 @@ static int cix_udphy_probe(struct platform_device *pdev)
+ 	phy_provider = devm_of_phy_provider_register(dev, of_phy_simple_xlate);
+ 	if (IS_ERR(phy_provider)) {
+ 		dev_err(dev, "failed to register phy provider\n");
+-		goto put_child;
++		return PTR_ERR(phy_provider);
+ 	}
+ 	if (!device_property_present(dev, "mode-switch")) {
+ 		if (udphy->next_mode == UDPHY_MODE_NONE) {
+@@ -1607,10 +1608,6 @@ static int cix_udphy_probe(struct platform_device *pdev)
+ 	}
+ 
+ 	return 0;
+-
+-put_child:
+-	of_node_put(child_np);
+-	return ret;
+ }
+ static const struct of_device_id cix_udphy_dt_match[] = {
+ 	{

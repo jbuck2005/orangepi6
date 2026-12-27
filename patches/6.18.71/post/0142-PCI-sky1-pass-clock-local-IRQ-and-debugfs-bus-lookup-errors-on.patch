@@ -1,0 +1,113 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 00:54:59 +0000
+Subject: [PATCH] PCI: sky1: pass clock, local IRQ and debugfs bus lookup
+ errors on
+
+Three error paths that static analysis (smatch, clang analyzer) found:
+
+- sky1_pcie_parse_clocks() (device tree only) logs a failed
+  devm_clk_get() but returns 0 and keeps the ERR_PTR as the clock. The
+  first clk_prepare_enable() then dereferences it, and -EPROBE_DEFER
+  from a clock provider that isn't ready yet is lost. Return the error.
+
+- sky1_pcie_parse_local_irq() stores platform_get_irq() in local_irq,
+  which is a u32, so the "< 0" test can never be true and a missing
+  IRQ goes on to devm_request_irq() as a huge number. Test the signed
+  value and return its error (also -EPROBE_DEFER).
+
+- sky1_pcie_get_link_pci_dev() (debugfs) walks root_bus->devices
+  without checking that a bus below the root port was found. Return
+  -ENODEV when there is none.
+
+The ACPI paths I boot by default are not affected by the first one.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ .../pci/controller/cadence/pci-sky1-debugfs.c |  5 +++
+ drivers/pci/controller/cadence/pci-sky1.c     | 32 ++++++++-----------
+ 2 files changed, 18 insertions(+), 19 deletions(-)
+
+diff --git a/drivers/pci/controller/cadence/pci-sky1-debugfs.c b/drivers/pci/controller/cadence/pci-sky1-debugfs.c
+index 6a0474b..a0ab735 100644
+--- a/drivers/pci/controller/cadence/pci-sky1-debugfs.c
++++ b/drivers/pci/controller/cadence/pci-sky1-debugfs.c
+@@ -229,6 +229,11 @@ static int sky1_pcie_get_link_pci_dev(struct sky1_pcie *pcie)
+ 		}
+ 	}
+ 
++	if (!root_bus) {
++		dev_err(dev, "no bus below the root port\n");
++		return -ENODEV;
++	}
++
+ 	list_for_each_entry(pdev, &root_bus->devices, bus_list)
+ 		if (PCI_SLOT(pdev->devfn) == 0)
+ 			pcie->ep_pdev = pdev;
+diff --git a/drivers/pci/controller/cadence/pci-sky1.c b/drivers/pci/controller/cadence/pci-sky1.c
+index 67be2ec..20cecb1 100644
+--- a/drivers/pci/controller/cadence/pci-sky1.c
++++ b/drivers/pci/controller/cadence/pci-sky1.c
+@@ -1747,7 +1747,6 @@ static int sky1_pcie_parse_clocks(struct sky1_pcie *pcie)
+ 	struct device *dev = pcie->dev;
+ 	bool is_acpi = !!ACPI_COMPANION(dev);
+ 	struct clk *axi_clk, *apb_clk, *refclk;
+-	int ret = 0;
+ 
+ 	if (is_acpi) {
+ 		pcie->pcie_axi_clk = sky1_pcie_get_acpi_clk(dev, "axi_clk");
+@@ -1757,24 +1756,18 @@ static int sky1_pcie_parse_clocks(struct sky1_pcie *pcie)
+ 	}
+ 
+ 	axi_clk = devm_clk_get(dev, "axi_clk");
+-	if (IS_ERR(axi_clk)) {
+-		ret = PTR_ERR(axi_clk);
+-		dev_err(dev, "Failed to get axi_clk\n");
+-	}
++	if (IS_ERR(axi_clk))
++		return dev_err_probe(dev, PTR_ERR(axi_clk), "Failed to get axi_clk\n");
+ 	pcie->pcie_axi_clk = axi_clk;
+ 
+ 	apb_clk = devm_clk_get(dev, "apb_clk");
+-	if (IS_ERR(apb_clk)) {
+-		ret = PTR_ERR(apb_clk);
+-		dev_err(dev, "Failed to get apb_clk\n");
+-	}
++	if (IS_ERR(apb_clk))
++		return dev_err_probe(dev, PTR_ERR(apb_clk), "Failed to get apb_clk\n");
+ 	pcie->pcie_apb_clk = apb_clk;
+ 
+ 	refclk = devm_clk_get_optional(dev, "refclk_b");
+-	if (IS_ERR(refclk)) {
+-		ret = PTR_ERR(refclk);
+-		dev_err(dev, "failed to get refclk_b\n");
+-	}
++	if (IS_ERR(refclk))
++		return dev_err_probe(dev, PTR_ERR(refclk), "failed to get refclk_b\n");
+ 	pcie->pcie_refclk_b = refclk;
+ 
+ 	return 0;
+@@ -1975,16 +1968,17 @@ static int sky1_pcie_parse_local_irq(struct sky1_pcie *pcie)
+ {
+ 	struct device *dev = pcie->dev;
+ 	struct platform_device *pdev = to_platform_device(dev);
++	int irq;
+ 
+ 	/* CIXH2020 _CRS Interrupt order: [0]=local, [1..3]=AER */
+ 	if (ACPI_COMPANION(dev))
+-		pcie->local_irq = platform_get_irq(pdev, 0);
++		irq = platform_get_irq(pdev, 0);
+ 	else
+-		pcie->local_irq = platform_get_irq_byname(pdev, "local");
+-	if (pcie->local_irq < 0) {
+-		dev_err(pcie->dev, "missing local IRQ resource\n");
+-		return -EINVAL;
+-	}
++		irq = platform_get_irq_byname(pdev, "local");
++	/* local_irq is a u32: test the signed value */
++	if (irq < 0)
++		return dev_err_probe(dev, irq, "missing local IRQ resource\n");
++	pcie->local_irq = irq;
+ 
+ 	return 0;
+ }

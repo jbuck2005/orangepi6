@@ -1,0 +1,103 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 10:59:45 +0000
+Subject: [PATCH 2/2] media: cix: linlon: use flexible array members instead of
+ zero-length arrays
+
+struct mvx_mmu_pages ends in pages[0], and three of the log record
+structs in mvx_log_ram.h end in message[0] or data[0]. The kernel builds
+with -fstrict-flex-arrays=3, so a [0] array is an array of size zero,
+not a flexible array, and with CONFIG_UBSAN_BOUNDS every access to
+pages[] is reported as out of bounds, for example "index 0 is out of
+range for type 'phys_addr_t [*]'" from mvx_mmu.c on each mapping. On my
+Orange Pi 6 these reports come with every decode and encode, and bury
+any real report.
+
+Declare them as flexible array members. struct mvx_log_text has no
+other member, so it uses __DECLARE_FLEX_ARRAY(). The structure sizes and
+layouts do not change, so the allocations (sizeof(*pages) plus the page
+array) and the log record lengths stay the same. No functional change.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/media/platform/cix/if/mvx_mmu.h  |  2 +-
+ drivers/media/platform/cix/mvx_log_ram.h | 13 +++++++------
+ 2 files changed, 8 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/media/platform/cix/if/mvx_mmu.h b/drivers/media/platform/cix/if/mvx_mmu.h
+index 5aab846..f71e4cf 100755
+--- a/drivers/media/platform/cix/if/mvx_mmu.h
++++ b/drivers/media/platform/cix/if/mvx_mmu.h
+@@ -126,7 +126,7 @@ struct mvx_mmu_pages {
+     size_t count;
+     bool is_external;
+     struct list_head dmabuf;
+-    phys_addr_t pages[0];
++    phys_addr_t pages[];
+ };
+ 
+ /**
+diff --git a/drivers/media/platform/cix/mvx_log_ram.h b/drivers/media/platform/cix/mvx_log_ram.h
+index 1f0d95d..f403ad2 100755
+--- a/drivers/media/platform/cix/mvx_log_ram.h
++++ b/drivers/media/platform/cix/mvx_log_ram.h
+@@ -44,6 +44,7 @@
+ #include <linux/types.h>
+ #include <linux/time.h>
+ #endif
++#include <linux/stddef.h>
+ 
+ /******************************************************************************
+  * Defines
+@@ -120,14 +121,14 @@ __attribute__((packed));
+ 
+ /**
+  * struct mvx_log_text - ASCII text message.
+- * @message[0]:        ASCII text message.
++ * @message:        ASCII text message.
+  *
+  * The message shall be header.length long and should end with a standard ASCII
+  * character. The parser of the log will add new line and null terminate
+  * the string.
+  */
+ struct mvx_log_text {
+-    char message[0];
++    __DECLARE_FLEX_ARRAY(char, message);
+ }
+ __attribute__((packed));
+ 
+@@ -168,7 +169,7 @@ enum mvx_log_fwif_code {
+  * @channel:            @see enum mvx_log_fwif_channel.
+  * @direction:            @see enum mvx_log_fwif_direction.
+  * @session:            Session id.
+- * @data[0]:            Data following the firmware interface message
++ * @data:            Data following the firmware interface message
+  *                header.
+  */
+ struct mvx_log_fwif {
+@@ -177,7 +178,7 @@ struct mvx_log_fwif {
+     uint8_t channel;
+     uint8_t direction;
+     uint64_t session;
+-    uint8_t data[0];
++    uint8_t data[];
+ }
+ __attribute__((packed));
+ 
+@@ -199,14 +200,14 @@ __attribute__((packed));
+ /**
+  * struct mvx_log_fw_binary - Firmware binary header.
+  * @session:        Session id.
+- * @data[0]:        Firmware binary, byte 0..length.
++ * @data:        Firmware binary, byte 0..length.
+  *
+  * The first ~100 bytes of the firmware binary contain information describing
+  * the codec.
+  */
+ struct mvx_log_fw_binary {
+     uint64_t session;
+-    uint8_t data[0];
++    uint8_t data[];
+ };
+ 
+ #endif /* MVX_LOG_RAM_H */

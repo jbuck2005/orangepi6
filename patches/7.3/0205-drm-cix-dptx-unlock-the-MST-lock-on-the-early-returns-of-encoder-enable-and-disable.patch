@@ -1,0 +1,39 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] drm/cix: dptx: unlock the MST lock on the early returns of
+ encoder enable and disable
+
+trilin_mst_encoder_enable() returns with mst->mst_lock held when
+trilin_dp_prepare() fails, and trilin_mst_encoder_disable() does the
+same when the DP host is no longer initialised. The next MST enable or
+disable then blocks forever inside an atomic commit, and the display
+stack hangs.
+
+MST is off unless "cix,dp-mst-default-on" is set (it isn't in my
+board's ACPI tables) or switched on in debugfs, so the usual boot is not
+affected.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/gpu/drm/cix/dptx/trilin_drm_mst.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/drivers/gpu/drm/cix/dptx/trilin_drm_mst.c b/drivers/gpu/drm/cix/dptx/trilin_drm_mst.c
+index 2f7128905..488f0e316 100644
+--- a/drivers/gpu/drm/cix/dptx/trilin_drm_mst.c
++++ b/drivers/gpu/drm/cix/dptx/trilin_drm_mst.c
+@@ -703,6 +703,7 @@ static void trilin_mst_encoder_enable(struct drm_encoder *encoder)
+ 	if (rc) {
+ 		DP_ERR("[%d] DP display prepare failed, rc=%d\n",
+ 		       mst_encoder->id, rc);
++		mutex_unlock(&mst->mst_lock);
+ 		return;
+ 	}
+ 
+@@ -741,6 +742,7 @@ static void trilin_mst_encoder_disable(struct drm_encoder *encoder)
+ 
+ 	if (!(dp->state & DP_STATE_INITIALIZED)) {
+ 		DP_DEBUG("[not init]");
++		mutex_unlock(&mst->mst_lock);
+ 		return;
+ 	}
+ 

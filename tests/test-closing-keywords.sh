@@ -27,7 +27,7 @@ clean "PR N wording" "the PCIe PHY fix, armbian/build PR 11791, is approved"
 clean "reference without a keyword" "armbian/build${H}11775 and ${H}11776 are merged"
 clean "keyword not next to the reference" "the fix for armbian/build${H}11791 is approved"
 clean "keyword inside a word" "prefix ${H}3 and hotfix ${H}4"
-clean "keyword then a version" "fixed in 7.3.8"
+clean "keyword then a version" "fixed in 7.3.11"
 clean "empty text" ""
 
 echo "-- the commit-msg hook"

@@ -1,0 +1,93 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] PCI: sky1: mark the devices disconnected on every failed
+ resume, not only a link-down
+
+sky1_pcie_resume_noirq() marks the devices below the root port
+disconnected when the link is not up after the restore, so that their
+own noirq resume doesn't send config reads over a dead link (they stall
+the CPUs until the hard-lockup detector fires). It doesn't do that on
+the three other failure paths:
+
+- PWON (ACPI power-on method) fails: it returns before the controller
+  clocks are on, so even the root port's own config reads go to a
+  controller with its clocks gated;
+- sky1_pcie_reset() fails (for example "PHY failed to come up");
+- sky1_pcie_host_restore() fails.
+
+In each case the NVMe and NIC drivers then resume as if the link were
+there. Turn the clocks on before acting on the PWON result, and mark the
+devices disconnected on all of these paths, through one helper.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/pci/controller/cadence/pci-sky1.c | 36 ++++++++++++++++-------
+ 1 file changed, 25 insertions(+), 11 deletions(-)
+
+diff --git a/drivers/pci/controller/cadence/pci-sky1.c b/drivers/pci/controller/cadence/pci-sky1.c
+index 15bfe6e..5dd26f5 100644
+--- a/drivers/pci/controller/cadence/pci-sky1.c
++++ b/drivers/pci/controller/cadence/pci-sky1.c
+@@ -3745,6 +3745,16 @@ static int sky1_pcie_set_disconnected(struct pci_dev *pdev, void *unused)
+ 	return 0;
+ }
+ 
++static void sky1_pcie_resume_link_lost(struct sky1_pcie *pcie)
++{
++	struct pci_host_bridge *bridge =
++		pci_host_bridge_from_priv(pcie->cdns_pcie_rc);
++
++	dev_err(pcie->dev, "link not up after resume, devices behind it marked disconnected\n");
++	if (bridge->bus)
++		pci_walk_bus(bridge->bus, sky1_pcie_set_disconnected, NULL);
++}
++
+ static int sky1_pcie_resume_noirq(struct device *dev)
+ {
+ 	struct sky1_pcie *pcie = dev_get_drvdata(dev);
+@@ -3758,17 +3768,26 @@ static int sky1_pcie_resume_noirq(struct device *dev)
+ 		sky1_pcie_en_ep_power(pcie, true);
+ 
+ 	ret = sky1_pcie_power_check(dev);
+-	if (ret < 0)
+-		return ret;
+-
++	/*
++	 * Clocks on even if power-on failed: the root port's own config space
++	 * is still read by the PCI core's resume.
++	 */
+ 	sky1_pcie_ctrl_set_axi_clk_en(pcie, true);
+ 	sky1_pcie_ctrl_set_apb_clk_en(pcie, true);
++	if (ret < 0) {
++		pcie->pm_perst_untouched = false;
++		sky1_pcie_resume_link_lost(pcie);
++		return ret;
++	}
+ 	dev_info(dev, "Read STRAP_REG(0) = :0x%x\n",
+ 		 readl(pcie->strap_base + STRAP_REG(0)));
+ 
+ 	ret = sky1_pcie_reset(pcie);
+-	if (ret < 0)
++	if (ret < 0) {
++		pcie->pm_perst_untouched = false;
++		sky1_pcie_resume_link_lost(pcie);
+ 		return ret;
++	}
+ 
+ 	sky1_pcie_init(pcie);
+ 	sky1_pcie_set_linksta_slc(pcie);
+@@ -3777,13 +3796,8 @@ static int sky1_pcie_resume_noirq(struct device *dev)
+ 	pcie->pm_perst_untouched = false;
+ 	if (ret < 0)
+ 		dev_err(dev, "sky1_pcie_host_restore err, err=%d\n", ret);
+-	else if (!cdns_pcie_link_up(pcie->cdns_pcie)) {
+-		struct pci_host_bridge *bridge = pci_host_bridge_from_priv(rc);
+-
+-		dev_err(dev, "link not up after resume, devices behind it marked disconnected\n");
+-		if (bridge->bus)
+-			pci_walk_bus(bridge->bus, sky1_pcie_set_disconnected, NULL);
+-	}
++	if (ret < 0 || !cdns_pcie_link_up(pcie->cdns_pcie))
++		sky1_pcie_resume_link_lost(pcie);
+ 
+ 	sky1_pcie_enable_irq(pcie, true);
+ 	sky1_pcie_aer_resumed(pcie);

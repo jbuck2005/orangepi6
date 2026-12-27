@@ -1,0 +1,28 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] drm/cix: dptx: catch an AVI infoframe pack error
+
+cix_dptx_setup_avi_infoframe() stores the result of
+hdmi_avi_infoframe_pack_only(), a ssize_t, in a size_t, so the "< 0"
+error check can never be true. A pack error was still caught by the
+size check that follows, with the wrong message. Use ssize_t.
+
+Found by smatch ("unsigned 'len' is never less than zero").
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/gpu/drm/cix/dptx/dptx_infoframe.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/cix/dptx/dptx_infoframe.c b/drivers/gpu/drm/cix/dptx/dptx_infoframe.c
+index eacfdd4ec..80e96b706 100644
+--- a/drivers/gpu/drm/cix/dptx/dptx_infoframe.c
++++ b/drivers/gpu/drm/cix/dptx/dptx_infoframe.c
+@@ -158,7 +158,7 @@ int cix_dptx_setup_avi_infoframe(struct dp_sdp *sdp,
+ 		HDMI_INFOFRAME_HEADER_SIZE + HDMI_AVI_INFOFRAME_SIZE;
+ 	unsigned char buf[HDMI_INFOFRAME_HEADER_SIZE + HDMI_AVI_INFOFRAME_SIZE];
+ 	struct hdmi_avi_infoframe frame;
+-	size_t len;
++	ssize_t len;
+ 
+ 	memset(sdp, 0, sizeof(*sdp));
+ 	pack_avi_infoframe(&frame, format, conn_state);

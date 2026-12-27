@@ -1,7 +1,7 @@
 # NPU (Arm China Zhouyi X2) on the Orange Pi 6
 
 Status: **working** (2026-11-22) on 6.18.64 and 7.3.5 (full builds from `main`, the driver loads at boot), and on
-7.3.7 and 6.18.66 (2026-12-02). Released in **v2026.12.11** (7.3.8, display after a deep suspend, PCIe PHY and RTC suspend fixes), **v2026.12.08** (7.3.8, USB and resume fixes), **v2026.12.07** (hardened kernels, deep suspend) and **v2026.12.02** (7.3.7 and 6.18.66; `/dev/aipu` limited to the `render`
+7.3.7 and 6.18.66 (2026-12-02). Released in **v2026.12.28** (7.3.11 and 6.18.71), **v2026.12.11** (7.3.8, display after a deep suspend, PCIe PHY and RTC suspend fixes), **v2026.12.08** (7.3.8, USB and resume fixes), **v2026.12.07** (hardened kernels, deep suspend) and **v2026.12.02** (7.3.7 and 6.18.66; `/dev/aipu` limited to the `render`
 group), **v2026.12.01**, **v2026.11.29** and **v2026.11.25** (both tracks), **v2026.11.24** (7.3.5) and **v2026.11.22.1** and **v2026.11.23** (6.18.64). The 7.3.5
 pre-release v2026.11.22 and earlier releases have the old driver.
 
@@ -17,7 +17,7 @@ pre-release v2026.11.22 and earlier releases have the old driver.
 
 | Layer | What | License |
 |---|---|---|
-| Kernel driver | `drivers/misc/armchina-npu`, CIX 6.2.0 (`patches/6.18.66/post/0012`, `patches/7.3/0056`) | GPL-2.0 |
+| Kernel driver | `drivers/misc/armchina-npu`, CIX 6.2.0 (`patches/6.18.71/post/0012`, `patches/7.3/0056`) | GPL-2.0 |
 | User library | Arm China `libaipudrv` 4.1.0 ([Compass_NPU_Driver](https://github.com/Arm-China/Compass_NPU_Driver) `f35bac0`), `scripts/npu-umd.sh` | Apache-2.0 |
 | Test tool | `tools/npu-run.cpp` (`info`, `bench`, `classify`) | this repo |
 | Models | compiled `.cix` graphs from CIX's model hub on ModelScope (`cix/ai_model_hub_26_Q2`) | per model |

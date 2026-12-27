@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 11:51:58 +0000
+Subject: [PATCH] drm/cix: dptx: fail the USB-DP PHY init when the PHY does not
+ power on
+
+trilin_usbdp_phy_init() logs a phy_power_on() failure and carries on:
+it programs the PHY, marks it trilin_phy_power_on and returns success.
+When the link is later taken down (or the caller gives up on the
+training), trilin_usbdp_phy_exit() sees that state and calls
+phy_power_off() for a power-on that never counted. The PHY core then
+drops its power count below zero and puts a runtime PM reference it
+never took, so later phy_power_on() calls no longer reach the PHY
+driver and the DP output stays dark until a reboot.
+
+Return an error instead and leave the state alone; trilin_dp_core_on()
+then takes its existing failure path, and the exit there no longer
+powers off a PHY that is not on.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/gpu/drm/cix/dptx/trilin_usbdp_phy.c | 11 +++++++++--
+ 1 file changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/cix/dptx/trilin_usbdp_phy.c b/drivers/gpu/drm/cix/dptx/trilin_usbdp_phy.c
+index 5855899..bc38364 100644
+--- a/drivers/gpu/drm/cix/dptx/trilin_usbdp_phy.c
++++ b/drivers/gpu/drm/cix/dptx/trilin_usbdp_phy.c
+@@ -152,8 +152,15 @@ static trilin_phy_error_t trilin_usbdp_phy_init(struct trilin_dp *dp,
+ 
+ 	if (!IS_ERR_OR_NULL(phy->base)) {
+ 		ret = phy_power_on(phy->base);
+-		if (ret)
+-			dev_err(dp->dev, "failed to power phy on");
++		if (ret) {
++			/*
++			 * Leave phy->state as it is, so that
++			 * trilin_usbdp_phy_exit() does not power off a PHY
++			 * this did not power on.
++			 */
++			dev_err(dp->dev, "failed to power phy on: %d\n", ret);
++			return trilin_phy_error_pwr_ack;
++		}
+ 	}
+ 
+ 	trilin_phy_write(dp, TRILIN_USBDP_PHY_LANE_RSTN_BITS, 0x000f);

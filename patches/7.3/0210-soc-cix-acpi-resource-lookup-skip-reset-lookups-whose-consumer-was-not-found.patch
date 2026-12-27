@@ -1,0 +1,46 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] soc: cix: acpi-resource-lookup: skip reset lookups whose
+ consumer was not found
+
+reset_lookup_handle() turns each RSTL entry of the ACPI tables into a
+reset_control_lookup. When the consumer reference does not resolve to a
+platform device (the device is disabled with _STA 0, or not created yet
+at subsys_initcall), dev_id is NULL, but the entry is still added as
+long as it has a connection id.
+
+__reset_control_get_from_lookup() runs strcmp(lookup->dev_id, ...) on
+every entry it walks, so the next reset_control_get() by any ACPI device
+that reaches that entry (a miss, an optional get such as the GPU's, or
+a later entry) dereferences NULL, and with PANIC_ON_OOPS reboots the
+board. My board's current tables don't hit it; a firmware update or a
+controller disabled in the firmware setup could.
+
+Require a consumer for every entry, as the reset core does.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/soc/cix/cix-acpi-resource-lookup.c | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/soc/cix/cix-acpi-resource-lookup.c b/drivers/soc/cix/cix-acpi-resource-lookup.c
+index 0abe62feb..d0bae98c3 100644
+--- a/drivers/soc/cix/cix-acpi-resource-lookup.c
++++ b/drivers/soc/cix/cix-acpi-resource-lookup.c
+@@ -111,8 +111,16 @@ static int reset_lookup_handle(acpi_handle handle,
+ 			devm_kstrdup(dev, el[3].string.pointer, GFP_KERNEL)
+ 			: NULL;
+ 
+-		if (!lookup->provider || (!lookup->dev_id && !lookup->con_id))
++		/*
++		 * The reset core compares dev_id of every entry with strcmp(),
++		 * so an entry whose consumer isn't a platform device (yet), for
++		 * example one with _STA 0, must not be added.
++		 */
++		if (!lookup->provider || !lookup->dev_id) {
++			dev_dbg(&adev->dev, "rst lookup: entry %d skipped, provider or consumer not found\n",
++				i);
+ 			continue;
++		}
+ 
+ 		reset_controller_add_lookup(lookup, 1);
+ 

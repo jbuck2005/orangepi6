@@ -1,0 +1,81 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 00:55:29 +0000
+Subject: [PATCH] drm/cix: linlon-dp: pass pipeline state errors on
+
+Static analysis (smatch, clang analyzer) of my tree found error
+handling problems in the pipeline state code:
+
+- linlondp_component_get_avail_scaler() checks the result of
+  linlondp_pipeline_get_state() for NULL, but it returns an ERR_PTR
+  (for example -EDEADLK when another commit holds the lock), which is
+  then dereferenced. Pass the error on to the caller.
+
+- linlondp_release_unclaimed_resources() turns every error into a
+  WARN and -EINVAL. -EDEADLK must reach the caller for the lock
+  back-off; pass errors on and keep the WARN for a NULL state only.
+
+- linlondp_plane_atomic_check() turns an error from
+  drm_atomic_get_crtc_state() into -EINVAL, which also hides -EDEADLK.
+
+This is the 6.18 version of my 7.3 patches for the same code. The
+NULL crtc logging fix from the 7.3 patch is not needed here: this
+tree logs with DRM_DEBUG_ATOMIC(), which takes no device.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ .../gpu/drm/cix/linlon-dp/linlondp_pipeline_state.c   | 11 ++++++++---
+ drivers/gpu/drm/cix/linlon-dp/linlondp_plane.c        |  4 +++-
+ 2 files changed, 11 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/gpu/drm/cix/linlon-dp/linlondp_pipeline_state.c b/drivers/gpu/drm/cix/linlon-dp/linlondp_pipeline_state.c
+index a2c7b86..d5a1c45 100644
+--- a/drivers/gpu/drm/cix/linlon-dp/linlondp_pipeline_state.c
++++ b/drivers/gpu/drm/cix/linlon-dp/linlondp_pipeline_state.c
+@@ -259,8 +259,8 @@ linlondp_component_get_avail_scaler(struct linlondp_component *c,
+ 		return NULL;
+ 
+ 	pipe_st = linlondp_pipeline_get_state(c->pipeline, state);
+-	if (!pipe_st)
+-		return NULL;
++	if (IS_ERR(pipe_st))
++		return ERR_CAST(pipe_st);
+ 
+ 	avail_scalers = (pipe_st->active_comps & LINLONDP_PIPELINE_SCALERS) ^
+ 			LINLONDP_PIPELINE_SCALERS;
+@@ -556,6 +556,8 @@ static int linlondp_scaler_validate(void *user,
+ 
+ 	scaler = linlondp_component_get_avail_scaler(dflow->input.component,
+ 						     drm_st);
++	if (IS_ERR(scaler))
++		return PTR_ERR(scaler);
+ 	if (!scaler) {
+ 		DRM_DEBUG_ATOMIC("No scaler available");
+ 		return -EINVAL;
+@@ -1685,7 +1687,10 @@ int linlondp_release_unclaimed_resources(struct linlondp_pipeline *pipe,
+ 		st = linlondp_pipeline_get_state_and_set_crtc(pipe, drm_st,
+ 							      NULL);
+ 
+-	if (WARN_ON(IS_ERR_OR_NULL(st)))
++	/* -EDEADLK must reach the caller for the lock back-off */
++	if (IS_ERR(st))
++		return PTR_ERR(st);
++	if (WARN_ON(!st))
+ 		return -EINVAL;
+ 
+ 	linlondp_pipeline_unbound_components(pipe, st);
+diff --git a/drivers/gpu/drm/cix/linlon-dp/linlondp_plane.c b/drivers/gpu/drm/cix/linlon-dp/linlondp_plane.c
+index 3912ba2..65398c0 100644
+--- a/drivers/gpu/drm/cix/linlon-dp/linlondp_plane.c
++++ b/drivers/gpu/drm/cix/linlon-dp/linlondp_plane.c
+@@ -163,7 +163,9 @@ static int linlondp_plane_atomic_check(struct drm_plane *plane,
+ 		return 0;
+ 
+ 	crtc_st = drm_atomic_get_crtc_state(state, new_plane_state->crtc);
+-	if (IS_ERR(crtc_st) || !crtc_st->enable) {
++	if (IS_ERR(crtc_st))
++		return PTR_ERR(crtc_st);
++	if (!crtc_st->enable) {
+ 		DRM_DEBUG_ATOMIC("Cannot update plane on a disabled CRTC.\n");
+ 		return -EINVAL;
+ 	}

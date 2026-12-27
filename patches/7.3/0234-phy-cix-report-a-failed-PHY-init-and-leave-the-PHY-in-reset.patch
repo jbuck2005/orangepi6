@@ -1,0 +1,76 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] phy: cix: report a failed PHY init and leave the PHY in reset
+
+USB-DP combo PHY: sky1_udphy_init() returned 0 from its two failure
+paths, after it had put the PHY back in reset and disabled the APB
+clock, so the callers carried on as if the PHY were up. The DP power-on
+and the USB init also recorded the new mode when the power-on had
+failed; later calls then skipped the init, and the exit path disabled a
+clock that was not enabled. Return the error and record the mode only
+on success.
+
+USB3 PHY: the error path of sky1_u3phy_init() released both resets
+(with the clocks it had just disabled) where its label says it asserts
+them. Assert them.
+
+None of these paths runs when the PHY comes up normally.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/phy/cix/phy-cix-usb3.c  |  4 ++--
+ drivers/phy/cix/phy-cix-usbdp.c | 13 ++++++++-----
+ 2 files changed, 10 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/phy/cix/phy-cix-usb3.c b/drivers/phy/cix/phy-cix-usb3.c
+index 9f8f2b6c7..85030bd43 100644
+--- a/drivers/phy/cix/phy-cix-usb3.c
++++ b/drivers/phy/cix/phy-cix-usb3.c
+@@ -232,8 +232,8 @@ static int sky1_u3phy_init(struct cix_u3phy *u3phy)
+ disable_apb_clk:
+ 	clk_disable_unprepare(u3phy->apb_clk);
+ assert_reset_preset:
+-	reset_control_deassert(u3phy->preset);
+-	reset_control_deassert(u3phy->reset);
++	reset_control_assert(u3phy->preset);
++	reset_control_assert(u3phy->reset);
+ 	u3phy->init = false;
+ 	return ret;
+ }
+diff --git a/drivers/phy/cix/phy-cix-usbdp.c b/drivers/phy/cix/phy-cix-usbdp.c
+index 0f333b433..63f86da02 100644
+--- a/drivers/phy/cix/phy-cix-usbdp.c
++++ b/drivers/phy/cix/phy-cix-usbdp.c
+@@ -753,7 +753,7 @@ static int sky1_udphy_init(struct cix_udphy *udphy)
+ assert_apb:
+ 	reset_control_assert(udphy->preset);
+ 	clk_disable_unprepare(udphy->apb_clk);
+-	return 0;
++	return ret;
+ }
+ 
+ static const struct cix_udphy_cfg sky1_udphy_cfg = {
+@@ -974,9 +974,10 @@ static int udphy_dp_phy_power_on(struct phy *phy)
+ 	}
+ 	ret = cix_usbdp_phy_power_on(udphy);
+ set_cur:
+-	if (!ret) {
+-		phy_set_bus_width(phy, udphy_dplane_get(udphy));
+-	}
++	if (ret)
++		goto unlock;
++
++	phy_set_bus_width(phy, udphy_dplane_get(udphy));
+ 	if (udphy->next_mode == UDPHY_MODE_DP)
+ 		udphy->cur_mode = UDPHY_MODE_DP;
+ 	else
+@@ -1346,7 +1347,9 @@ static int cix_u3phy_init(struct phy *phy)
+ 	ret = cix_usbdp_phy_power_on(udphy);
+ 
+ set_cur:
+-	udphy->cur_mode |= UDPHY_MODE_USB;
++	/* a PHY that failed to come up is not in USB mode */
++	if (!ret)
++		udphy->cur_mode |= UDPHY_MODE_USB;
+ 
+ unlock:
+ 	mutex_unlock(&udphy->mutex);

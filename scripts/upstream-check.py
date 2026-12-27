@@ -10,8 +10,8 @@ Usage:
 --track  picks the patch set from kernel.conf the way the build does:
            7      patches/7.3 (LOCAL_PATCHES)
            7.4rc  patches/7.4-rc7 (on branch kernel/7.4-rc-explore)
-           6.18   the linux-sky1 series at SKY1_COMMIT (give --sky1 DIR), with a patches/6.18.66 file
-                  replacing the Sky1 file of the same name, then patches/6.18.66/post
+           6.18   the linux-sky1 series at SKY1_COMMIT (give --sky1 DIR), with a patches/6.18.71 file
+                  replacing the Sky1 file of the same name, then patches/6.18.71/post
          Patch directories or files given as well are applied after the track's set, in the order given
          (for example the 6.18 compile-only port folder); without --track only they are checked.
 --queue  a text file with one patch subject or file name per line, for example the "series" file of
@@ -151,7 +151,7 @@ def track_series(args):
             sys.exit('--track 6.18 needs --sky1 <linux-sky1 checkout at SKY1_COMMIT>')
         # absolute: the patches are applied from inside a temporary worktree, where a relative path finds nothing
         sd = os.path.join(os.path.abspath(args.sky1), conf('SKY1_PATCHES') or 'patches')
-        rd = os.path.join(REPO, 'patches', '6.18.66')
+        rd = os.path.join(REPO, 'patches', '6.18.71')
         out = []
         for f in sorted(x for x in os.listdir(sd) if x.endswith('.patch')):
             out.append(os.path.join(rd, f) if os.path.isfile(os.path.join(rd, f)) else os.path.join(sd, f))

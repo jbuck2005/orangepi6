@@ -1,0 +1,119 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] drm/panthor: do the Sky1 forced suspend and resume in the
+ normal sleep phase
+
+0124 moved the whole Sky1 system-sleep path to the noirq phase: the
+forced runtime suspend at suspend_noirq, and the reset/Q-channel redo
+plus the forced runtime resume at resume_noirq. In that phase the
+device interrupts are off (suspend_device_irqs() runs before the noirq
+callbacks and resume_device_irqs() after them), and panthor's IRQs are
+ordinary shared ones.
+
+The runtime suspend waits for those interrupts: the CSG suspend
+acknowledgement and the cache flush completion (100 ms each). With no
+interrupt, each wait runs to its timeout and only gets through because
+the condition or the raw status is read once more at the end. On my
+board (7.3.10, GPU rendering when the suspend starts) panthor's
+suspend_noirq takes about 310 ms, which fits those waits running out;
+the GPU still works after resume. The resume half is rarely hit: unless
+something still holds a runtime PM reference at suspend, runtime PM
+defers the resume to after the system resume (resume_noirq took about
+50 us), but when one is held, the forced resume in noirq waits up to
+1 s for the MCU boot in panthor_fw_start() the same way.
+
+Keep only the reset and Q-channel redo in the noirq resume (it needs no
+interrupt and must run before the clocks come back), and do the forced
+runtime suspend and resume in the normal phase on every platform, as
+DEFINE_RUNTIME_DEV_PM_OPS() would.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/gpu/drm/panthor/panthor_device.c | 40 ++++++------------------
+ drivers/gpu/drm/panthor/panthor_drv.c    |  4 +--
+ 2 files changed, 12 insertions(+), 32 deletions(-)
+
+diff --git a/drivers/gpu/drm/panthor/panthor_device.c b/drivers/gpu/drm/panthor/panthor_device.c
+index ae56f9855..4e73c65f6 100644
+--- a/drivers/gpu/drm/panthor/panthor_device.c
++++ b/drivers/gpu/drm/panthor/panthor_device.c
+@@ -931,55 +931,35 @@ int panthor_device_suspend(struct device *dev)
+ }
+ 
+ /*
+- * System sleep. Sky1 loses the GPU reset and Q-channel state with the power
+- * domain, so it redoes that part of the power-on sequence in the noirq
+- * phase, before the runtime resume re-enables the clocks. Every other
+- * platform keeps the plain pm_runtime_force_{suspend,resume}() in the
+- * normal phase.
++ * System sleep. The forced runtime suspend and resume run in the normal phase
++ * on every platform: they wait for GPU and firmware interrupts (MCU boot,
++ * request acknowledgements, cache flushes), which are off in the noirq phase.
++ * Sky1 loses the GPU reset and Q-channel state with the power domain, so it
++ * only redoes that part of the power-on sequence in the noirq phase, which
++ * needs no interrupt and runs before the normal-phase resume re-enables the
++ * clocks.
+  */
+ int panthor_device_pm_suspend(struct device *dev)
+ {
+-	struct panthor_device *ptdev = dev_get_drvdata(dev);
+-
+-	if (ptdev->is_sky1)
+-		return 0;
+-
+ 	return pm_runtime_force_suspend(dev);
+ }
+ 
+ int panthor_device_pm_resume(struct device *dev)
+ {
+-	struct panthor_device *ptdev = dev_get_drvdata(dev);
+-
+-	if (ptdev->is_sky1)
+-		return 0;
+-
+ 	return pm_runtime_force_resume(dev);
+ }
+ 
+ int panthor_device_suspend_noirq(struct device *dev)
+ {
+-	struct panthor_device *ptdev = dev_get_drvdata(dev);
+-
+-	if (!ptdev->is_sky1)
+-		return 0;
+-
+-	return pm_runtime_force_suspend(dev);
++	return 0;
+ }
+ 
+ int panthor_device_resume_noirq(struct device *dev)
+ {
+ 	struct panthor_device *ptdev = dev_get_drvdata(dev);
+-	int ret;
+ 
+-	if (!ptdev->is_sky1)
++	if (!ptdev->is_sky1 || !panthor_device_is_initialized(ptdev))
+ 		return 0;
+ 
+-	if (panthor_device_is_initialized(ptdev)) {
+-		ret = panthor_device_sky1_hw_power_on(ptdev);
+-		if (ret)
+-			return ret;
+-	}
+-
+-	return pm_runtime_force_resume(dev);
++	return panthor_device_sky1_hw_power_on(ptdev);
+ }
+diff --git a/drivers/gpu/drm/panthor/panthor_drv.c b/drivers/gpu/drm/panthor/panthor_drv.c
+index 0f2c20573..b0b3a3d11 100644
+--- a/drivers/gpu/drm/panthor/panthor_drv.c
++++ b/drivers/gpu/drm/panthor/panthor_drv.c
+@@ -1902,8 +1902,8 @@ MODULE_DEVICE_TABLE(acpi, panthor_acpi_match);
+ 
+ /*
+  * System sleep forces a runtime suspend/resume, as DEFINE_RUNTIME_DEV_PM_OPS()
+- * would. Sky1 does it in the noirq phase, where it also redoes its reset and
+- * Q-channel sequence (see panthor_device_resume_noirq()).
++ * would. Sky1 also redoes its reset and Q-channel sequence in the noirq
++ * resume phase (see panthor_device_resume_noirq()).
+  */
+ static const struct dev_pm_ops panthor_pm_ops = {
+ 	SYSTEM_SLEEP_PM_OPS(panthor_device_pm_suspend, panthor_device_pm_resume)

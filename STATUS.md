@@ -3,7 +3,25 @@
 ## Security
 - See [SECURITY.md](SECURITY.md).
 
-## Kernel 6.18 track frozen (2026-12-07)
+## Release v2026.12.28: Linux 7.3.11 and 6.18.71
+- [x] Kernel 7 on long-term 7.3.11, 220 patches (HISTORY 2026-12-23 and 2026-12-26). Board run of the full set:
+      passed 2026-12-27, 20 of 20 deep suspends and 3 of 3 with the GPU busy. Overnight soak: 120 of 120 deep
+      suspends.
+- [x] Kernel 6.18 on 6.18.71, 286 patches, with the kernel 7 fixes that passed on 6.18. Board run of the full
+      set: passed 2026-12-26, 20 of 20 deep suspends and 3 of 3 with the GPU busy. Overnight soak: 120 of 120 deep
+      suspends.
+- [x] Released in v2026.12.28, published 2026-12-27 3:21 PM Ottawa time, tag on `5065625`, `VERIFIED v2026.12.28: 7 assets, tracks 7 6.18, commit 506562549eca9998d20f99cf8a97b0eeaf26e789, SHA256SUMS 90dbfef3bb26da9b9f86b182c7e4577372fdb0a08a09e8b0badb0a2bc9bea8a4`.
+      Release board test: Both passed on 2026-12-27. 7.3.11: 20 of 20 timed deep suspends and 3 of 3 with the GPU
+      busy, no oops and no warning. 3 of 3 warm reboots, and the NVMe drive's unsafe shutdown count did not change.
+      NPU: MobileNetV2, 500 runs, 1.52 ms on average. A USB-C stick, plug the normal way round: 5 Gb/s, data check
+      passed. The wired network runs at 1 Gb/s and comes back after a suspend. 6.18.71: 20 of 20 timed deep suspends
+      and 3 of 3 with the GPU busy, no oops and no warning. 3 of 3 warm reboots, and the unsafe shutdown count did not
+      change. NPU: MobileNetV2, 500 runs, 1.54 ms on average. The same USB-C stick: 5 Gb/s, data check passed. On both
+      kernels the wired port's transmit error counter goes up at each suspend.
+
+## Kernel 6.18 track: frozen 2026-12-07, updated again since 2026-12-23
+- [x] 2026-12-23: 6.18 follows its stable releases again, and kernel 7 fixes are ported and board-tested one at a time.
+      The two decisions below are history.
 - [x] My decision: no more updates to the 6.18 track. Releases keep 6.18.66 as it is; new kernel fixes go to
       kernel 7 only. Armbian is expected to drop 6.18 at year end.
 - [x] Fixes that would apply to 6.18 but are not carried: [patches/6.18-untested/](patches/6.18-untested/), with
@@ -264,6 +282,7 @@
       an alarm, so a pending wake alarm no longer costs about 2 interrupts and an I2C alarm rewrite a second): clang
       W=1 clean; board test 2026-12-15: 10 interrupts during a 330 s alarm wait (about 660 before), alarms on
       time, `hwclock` tick OK, 40 of 40 deep suspends. 6.18 port in `patches/6.18-untested/`. Not yet in a release.
+      Armbian copy: armbian/build PR 12063, with the review follow-up, merged 2026-12-24 21:04 UTC (HISTORY.md).
 - [x] `install.sh` (PR 243): the kernel, initrd, DTB and `.config` are staged together, so a failed step leaves the
       old set whole; a package upgrade makes Armbian the default until the new kernel is staged; an unnamed track is
       refused; `default` clears the stale test-entry marker. Board-tested. Not yet in a release.
@@ -550,6 +569,11 @@ Details: [bench/CRASH-ANALYSIS.md](bench/CRASH-ANALYSIS.md). Every test run foll
       board on 7.3.8 (2026-12-10, A/B over about 7.7 h): no regression and no gain (build sets -0.2%, within noise;
       llama-bench within ±1%), no stability issues. Tested-by sent to LKML on 2026-12-10. Details:
       [bench/SCHED-IDLE-HINT-RFC.md](bench/SCHED-IDLE-HINT-RFC.md).
+- [x] LKML: Andrea Righi's patch "sched/fair: Ignore marginal capacity gaps in asym idle selection", backported to
+      7.3.8 (two hunks fixed by hand; the change itself is the same) and tested on the board (2026-12-20). This board's
+      two 984 cores sit within the capacity margin of the two 1024 ones, the case the patch is about. Four heavy
+      periodic tasks (stress-ng, 85% load) moved between the 1024 and 984 cores about 2,700 times per 50 s without it
+      and about 88 times with it; hackbench within noise; nothing new in dmesg. Tested-by reply drafted.
 - [ ] USB shutdown fix (the reboot panic with a USB stick: remove the xHCI host before its clocks go off; 7.3
       `0141`, 6.18 `post/0091`), posted 2026-12-07: armbian/build#11758 merged 2026-12-08 11:26 UTC by
       igorpecovnik (`cix-7.3/4030`, `cix-6.18/2012`; CIX's xHCI resume fix `cix-6.18/0072` went in with #11761);

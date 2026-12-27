@@ -1,0 +1,61 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] drm/cix: dptx: forget the dp data when the component bind
+ fails or unbinds
+
+trilin_dp_probe() allocates the trilin_dp with devm_kzalloc() on the
+component device during the component bind, so it is freed with the
+bind's devres group when the bind fails or the component is unbound.
+dpsub->dp keeps pointing at it, though, and the system sleep callbacks
+and the shutdown hook only test it for NULL before calling
+trilin_dp_pm_prepare(), trilin_dp_pm_complete() or
+trilin_dp_pm_shutdown() on it.
+
+So after a failed bind (the HDMI bridge lookup deferring, a failed
+trilin_dp_drm_init(), or the master bind failing after this component
+bound) or a master unbind (rmmod linlon-dp), the next suspend or reboot
+uses freed memory: an oops, and with PANIC_ON_OOPS a reboot.
+
+Clear dpsub->dp (and the device link pointer) on those paths. The DRM
+encoder and connector in the same allocation still need their own fix on
+unbind; this only stops the PM and shutdown paths from using it.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/gpu/drm/cix/dptx/trilin_dptx_cix.c | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/cix/dptx/trilin_dptx_cix.c b/drivers/gpu/drm/cix/dptx/trilin_dptx_cix.c
+index 856a72b..a091036 100644
+--- a/drivers/gpu/drm/cix/dptx/trilin_dptx_cix.c
++++ b/drivers/gpu/drm/cix/dptx/trilin_dptx_cix.c
+@@ -162,8 +162,11 @@ static int trilin_dptx_cix_bind(struct device *comp, struct device *master,
+ 		return -ENODEV;
+ 
+ 	ret = trilin_dp_probe(dpsub, drm);
+-	if (ret)
++	if (ret) {
++		/* dp, if allocated, goes away with this bind's devres group */
++		dpsub->dp = NULL;
+ 		return ret;
++	}
+ 
+ 	/* Look for downstream bridge on output port (port 2) */
+ 	{
+@@ -200,6 +203,7 @@ static int trilin_dptx_cix_bind(struct device *comp, struct device *master,
+ 	 * to the dp data, which goes away with this failed bind.
+ 	 */
+ 	dptx_unregister_audio_device(dpsub->dp);
++	dpsub->dp = NULL;
+ 	return ret;
+ }
+ 
+@@ -217,6 +221,9 @@ static void trilin_dptx_cix_unbind(struct device *comp, struct device *master,
+ 
+ 	if (dpsub->link)
+ 		device_link_del(dpsub->link);
++	dpsub->link = NULL;
++	/* freed with the bind's devres group; suspend and shutdown test it */
++	dpsub->dp = NULL;
+ }
+ 
+ static const struct component_ops trilin_dptx_cix_ops = {

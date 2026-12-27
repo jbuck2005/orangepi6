@@ -1,0 +1,116 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 01:16:20 +0000
+Subject: [PATCH] ALSA: hda: cix-ipbloq: use the RSVL range when the firmware
+ reserved it
+
+post/0060 (7.3 0107) stopped using the RSVL base (0xd0700000, 7 MB)
+because the Orange Pi 6 firmware lists that range as usable RAM in the
+UEFI memory map: the EFI stub could load the kernel image over it and
+the page allocator could hand its pages out. It now always takes the pool from
+CMA, even on firmware that does reserve the range.
+
+CIX firmware from 2026Q2 on reserves the whole audio carve-out
+(0xcde00000-0xd0ffffff, EfiReservedMemoryType), so on those boards the
+range never becomes System RAM and the original RSVL path is safe.
+
+Use the RSVL range as described when it lies inside the controller's
+DMA window and does not overlap any System RAM resource
+(region_intersects() returns REGION_DISJOINT). Otherwise, or if
+declaring it fails, fall back to the CMA pool from post/0060. The check
+needs no knowledge of a firmware version: it asks the kernel's own view
+of the memory map. The log line says which path was taken.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ sound/hda/controllers/hda_cix_ipbloq.c | 62 ++++++++++++++++++++++----
+ 1 file changed, 53 insertions(+), 9 deletions(-)
+
+diff --git a/sound/hda/controllers/hda_cix_ipbloq.c b/sound/hda/controllers/hda_cix_ipbloq.c
+index d224588..5864ab4 100644
+--- a/sound/hda/controllers/hda_cix_ipbloq.c
++++ b/sound/hda/controllers/hda_cix_ipbloq.c
+@@ -669,6 +669,34 @@ static int cix_ipbloq_hda_create(struct snd_card *card,
+  *   Package { Package { base_addr, size, flags_str, consumer_ref }, ... }
+  */
+ #ifdef CONFIG_ACPI
++/*
++ * RSVL only names the range; whether it is really set aside is up to the
++ * firmware's memory map. Newer firmware reserves it there (EfiReserved,
++ * so it never becomes System RAM); older firmware lists the same range
++ * as ordinary RAM. Use the firmware's range only when it lies inside the
++ * controller's DMA window and does not overlap any System RAM.
++ */
++static bool cix_ipbloq_hda_rsvl_is_reserved(struct device *dev,
++					    phys_addr_t base,
++					    resource_size_t size)
++{
++	if (!size || base < CIX_HDA_DMA_CPU_START ||
++	    base + size > CIX_HDA_DMA_CPU_START + CIX_HDA_DMA_SIZE) {
++		dev_info(dev, "RSVL: 0x%llx+0x%llx is outside the DMA window\n",
++			 (u64)base, (u64)size);
++		return false;
++	}
++
++	if (region_intersects(base, size, IORESOURCE_SYSTEM_RAM,
++			      IORES_DESC_NONE) != REGION_DISJOINT) {
++		dev_info(dev, "RSVL: 0x%llx+0x%llx is not reserved by the firmware (System RAM)\n",
++			 (u64)base, (u64)size);
++		return false;
++	}
++
++	return true;
++}
++
+ static int cix_ipbloq_hda_setup_acpi_rsvmem(struct device *dev)
+ {
+ 	struct acpi_device *rest_adev;
+@@ -722,15 +750,31 @@ static int cix_ipbloq_hda_setup_acpi_rsvmem(struct device *dev)
+ 			break;
+ 		size = el->integer.value;
+ 
++		/* Firmware reserved the range: use it as RSVL describes. */
++		if (cix_ipbloq_hda_rsvl_is_reserved(dev, base, size)) {
++			bus_addr = base - CIX_HDA_DMA_CPU_START +
++				   CIX_HDA_DMA_DEV_START;
++			ret = dma_declare_coherent_memory(dev, base, bus_addr,
++							  size);
++			if (!ret) {
++				dev_info(dev, "RSVL: %lluMB DMA pool at firmware-reserved 0x%llx (bus 0x%llx)\n",
++					 (u64)size >> 20, (u64)base,
++					 (u64)bus_addr);
++				break;
++			}
++			dev_warn(dev, "RSVL: failed to declare firmware-reserved mem: %d, using CMA\n",
++				 ret);
++		}
++
+ 		/*
+-		 * Only the size is taken from RSVL. The firmware's base is
+-		 * ordinary usable RAM in the UEFI memory map, never reserved:
+-		 * the EFI stub can load the kernel image over it (its linear
+-		 * alias is read-only, so the first buffer clear faults) and the
+-		 * page allocator hands its pages out to anyone. Take the pool
+-		 * from memory this device owns instead: one contiguous
+-		 * allocation (from CMA) inside the controller's DMA window,
+-		 * guaranteed by the dma_range_map set up in probe.
++		 * Otherwise only the size is taken from RSVL. On firmware that
++		 * lists the range as usable RAM the EFI stub can load the
++		 * kernel image over it (its linear alias is read-only, so the
++		 * first buffer clear faults) and the page allocator hands its
++		 * pages out to anyone. Take the pool from memory this device
++		 * owns instead: one contiguous allocation (from CMA) inside
++		 * the controller's DMA window, guaranteed by the dma_range_map
++		 * set up in probe.
+ 		 */
+ 		pool = dma_alloc_attrs(dev, size, &bus_addr, GFP_KERNEL,
+ 				       DMA_ATTR_NO_KERNEL_MAPPING);
+@@ -758,7 +802,7 @@ static int cix_ipbloq_hda_setup_acpi_rsvmem(struct device *dev)
+ 				       DMA_ATTR_NO_KERNEL_MAPPING);
+ 			break;
+ 		}
+-		dev_info(dev, "RSVL: %lluMB DMA pool at 0x%llx (bus 0x%llx; firmware suggested 0x%llx)\n",
++		dev_info(dev, "RSVL: %lluMB DMA pool from CMA at 0x%llx (bus 0x%llx; firmware range 0x%llx unreserved)\n",
+ 			 (u64)size >> 20, (u64)phys, (u64)bus_addr, (u64)base);
+ 		ret = 0;
+ 		break;

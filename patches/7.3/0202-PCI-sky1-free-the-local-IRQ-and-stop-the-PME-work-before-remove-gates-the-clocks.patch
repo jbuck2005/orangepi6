@@ -1,0 +1,73 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] PCI: sky1: free the local IRQ and stop the PME work before
+ remove gates the clocks
+
+The probe thread calls device_release_driver() when a controller's link
+does not come up ("PCIe link down, slot may be empty"), so
+sky1_pcie_remove() runs whenever a slot is empty or its device fails to
+train. On my board the firmware only creates the three controllers with
+devices, so it needs a drive or NIC that doesn't train. By then the
+local error IRQ is requested and enabled (sky1_pcie_really_probe()
+enables it before the host setup that fails), and a link that doesn't
+train keeps the LTSSM changing state.
+
+remove() masks the interrupt sources in the controller but never
+synchronises with the handler, and it doesn't cancel pme_work. It then
+gates the AXI and APB clocks, while the IRQ stays requested until devm
+releases it after remove() returns. A handler already running on
+another CPU, a later call on the shared line, or a queued PME work then
+read and write controller registers with the clocks off: an SError
+(and a panic with PANIC_ON_OOPS), or a bus hang. Suspend is not
+affected, because suspend_device_irqs() synchronises.
+
+Free the handler (the line is IRQF_SHARED, so not disable_irq()) and
+cancel the PME work before the clocks go off. The flag keeps remove()
+away from both when the probe failed before the IRQ was requested.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/pci/controller/cadence/pci-sky1.c | 11 +++++++++++
+ drivers/pci/controller/cadence/pci-sky1.h |  1 +
+ 2 files changed, 12 insertions(+)
+
+diff --git a/drivers/pci/controller/cadence/pci-sky1.c b/drivers/pci/controller/cadence/pci-sky1.c
+index 4432244fe..361dbf2d5 100644
+--- a/drivers/pci/controller/cadence/pci-sky1.c
++++ b/drivers/pci/controller/cadence/pci-sky1.c
+@@ -1035,6 +1035,7 @@ static int sky1_pcie_request_irq(struct sky1_pcie *pcie)
+ 			"failed to request PCIe local IRQ\n");
+ 		return ret;
+ 	}
++	pcie->local_irq_requested = true;
+ 
+ 	ret = devm_request_threaded_irq(pcie->dev, pcie->aer_c_irq, NULL,
+ 					sky1_pcie_aer_irq_handler, IRQF_ONESHOT,
+@@ -3575,6 +3576,16 @@ static void sky1_pcie_remove(struct platform_device *pdev)
+ 
+ 	sky1_pcie_aer_stop(pcie);
+ 	sky1_pcie_enable_irq(pcie, false);
++	/*
++	 * The clocks go off below: no local IRQ handler or PME work may still
++	 * touch the controller then.  The line is IRQF_SHARED, so free the
++	 * handler instead of disabling the line.
++	 */
++	if (pcie->local_irq_requested) {
++		devm_free_irq(dev, pcie->local_irq, pcie);
++		pcie->local_irq_requested = false;
++		cancel_work_sync(&pcie->pme_work);
++	}
+ 	pci_ecam_free(pcie->cfg);
+ 	pm_runtime_put(dev);
+ 	pm_runtime_disable(dev);
+diff --git a/drivers/pci/controller/cadence/pci-sky1.h b/drivers/pci/controller/cadence/pci-sky1.h
+index bfe4e1e68..825d8bf7e 100644
+--- a/drivers/pci/controller/cadence/pci-sky1.h
++++ b/drivers/pci/controller/cadence/pci-sky1.h
+@@ -140,6 +140,7 @@ struct sky1_pcie {
+ 
+ 	u8 linkctrl_offset;
+ 	u32 local_irq;
++	bool local_irq_requested;
+ 	u32 max_aspm_support;	/* DT property: bit0=L0s, bit1=L1 */
+ 	spinlock_t aer_lock;
+ 	struct work_struct pme_work;
