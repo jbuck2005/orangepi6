@@ -1,0 +1,46 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] misc: armchina-npu: return an error pointer from the dma-buf map callback
+
+The map_dma_buf callback of a dma-buf exporter must return a valid
+sg_table or an ERR_PTR. aipu_map_dma_buf() returned NULL on its three
+failure paths. The dma-buf core turns a NULL into -ENOMEM, so the
+importer was told it had run out of memory whatever had gone wrong.
+
+Return ERR_PTR() with the real error, so the importer gets that one.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/misc/armchina-npu/aipu_dma_buf.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/misc/armchina-npu/aipu_dma_buf.c b/drivers/misc/armchina-npu/aipu_dma_buf.c
+index 8d6f60061..5aefaa792 100644
+--- a/drivers/misc/armchina-npu/aipu_dma_buf.c
++++ b/drivers/misc/armchina-npu/aipu_dma_buf.c
+@@ -28,7 +28,7 @@ static struct sg_table *aipu_map_dma_buf(struct dma_buf_attachment *attach,
+ 
+ 	sgt = kzalloc(sizeof(*sgt), GFP_KERNEL);
+ 	if (!sgt)
+-		return NULL;
++		return ERR_PTR(-ENOMEM);
+ 
+ 	ret = sg_alloc_table_from_pages(sgt, priv->pages, priv->page_count,
+ 					0, (u64)priv->page_count << PAGE_SHIFT,
+@@ -36,7 +36,7 @@ static struct sg_table *aipu_map_dma_buf(struct dma_buf_attachment *attach,
+ 	if (ret < 0) {
+ 		dev_err(priv->mm->dev, "failed to build sgtable from pages\n");
+ 		kfree(sgt);
+-		return NULL;
++		return ERR_PTR(ret);
+ 	}
+ 
+ #if KERNEL_VERSION(5, 8, 0) > LINUX_VERSION_CODE
+@@ -48,7 +48,7 @@ static struct sg_table *aipu_map_dma_buf(struct dma_buf_attachment *attach,
+ 		dev_err(priv->mm->dev, "failed to map sgtable for attached dev\n");
+ 		sg_free_table(sgt);
+ 		kfree(sgt);
+-		return NULL;
++		return ERR_PTR(ret < 0 ? ret : -ENOMEM);
+ 	}
+ 
+ 	return sgt;

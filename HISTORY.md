@@ -3892,7 +3892,50 @@ stable release, so the track moves from 6.18.66 to **6.18.71** (`KV=6.18.71`, `p
   1000 MHz. A speed request for the NPU would move the GPU's clock. CIX describes the same symptoms in
   cixtech/cix-linux-main issue 67. The fix keeps the domain number (7.3 and 6.18, the same change); compiled only,
   not yet run on the board.
-- All of these are files for now, not on main.
+- The fixes are in the next entry. The clock domain one had its own board run on 7.3.11 the same day: the GPU, the NPU
+  and the codec are each on their own domain; the NPU lists 400 to 1200 MHz and the codec 150 to 1200 MHz. Setting the
+  NPU speed works (`mobilenet_v2` 2.30 ms at 400 MHz, 1.48 ms at 1200 MHz), and at the default the benchmark is no slower
+  than before. 10 of 10 deep suspends, no oops or warning. vkmark 3581 with the fix and 3576 without it, same day.
+
+## 2026-12-26: kernel 7 gets 27 more fixes (220 patches)
+
+The fixes from the entries above move from files into `patches/7.3/`: 193 patches become 220. Each fix passed its own run
+on 7.3.11 first (`0222` and `0239` as a pair).
+
+- `0185` NPU: the driver's run-time sysfs attributes get a lockdep key, so a lock-checking kernel keeps lockdep on.
+- `0190` HDA: the audio DMA pool uses the range the firmware reserves when it really is reserved, and CMA otherwise
+  (as on my firmware).
+- `0219` the DP clock given back when the host init fails; `0220` the USB-DP PHY init fails when the PHY does not power
+  on; `0221` panthor leaves its SCMI performance domain when it unbinds.
+- From my review of the CIX drivers:
+  - NPU: `0222` no driver state left behind after a failed probe or an unbind; `0223` the probe fails cleanly when the
+    cores are missing; `0224` the dma-buf map callback passes on the real error code; `0236` the interrupt goes before
+    the workqueue; `0238` a suspend waits up to 2 s for running jobs.
+  - DSP remoteproc: `0225` and `0226`, probe and resume error paths. My board has no DSP firmware, so a
+    running DSP is not covered.
+  - ACPI resource lookup `0227`, CPU power model `0228`, HDA `0229`, I2S `0230`, audio clocks `0231`, audio resets
+    `0232`, pinctrl `0233`, USB PHYs `0234` and `0235`: error paths, reference counts, and no unbind where a driver
+    cannot support it.
+- `0239` and `0240`: the NPU unbind and bind fixes (2026-12-24 entry), which also need `0222`.
+- `0241` USB-C: the plug direction bit is set under ACPI, so a USB 3 stick runs at 5 Gb/s with the plug reversed too.
+- `0242` RX8900: the alarm survives a failed or late time read (2026-12-24 entry).
+- `0244`: the NPU and the video codec are on their own clock domains (2026-12-25 entry).
+- `0245` USB PHYs: a module parameter, `probe_reset`, for PCIe link tests. The default keeps today's behaviour. It has
+  the highest number because it changes the same lines as `0195`, so it has to apply after it.
+- Every patch applies to 7.3.11 with `git apply`, in order, no fuzz.
+- Full board run of exactly this set, 2026-12-27: passed. All 220 patches applied exactly, and the source is the same
+  as the one checked in the cloud. 20 of 20 timed deep suspends, 3 of 3 with the GPU busy and 3 of 3 with the CPU on
+  the performance governor, no problem and no oops. 5 of 5 RX8900 alarms on time, and the clock domains are right
+  before and after the suspends. glmark2 1698 (1711 in the earlier full run), vkmark 3580 (3576), the NPU benchmark no
+  slower.
+- The check script's total says 3 problems, which is a fault in the script: its old GPU-busy part adds one each time
+  glmark2 isn't running, and there glmark2 never started. Those three suspends were clean, and I don't count them as
+  GPU-busy; the 3 above come from the newer test, which checks that glmark2 draws before and after each suspend.
+- The USB-C stick was offline in these runs, so they don't cover USB-C data. The single runs of the plug direction fix
+  do.
+- Overnight soak of exactly this set, 2026-12-27: passed. 120 of 120 deep suspends with no problem and no oops. The
+  kernel log is complete (27,333 records, no gaps). Full GPU, NPU and CPU load before and after, 66 C at most.
+- Merge this only when a release built from it is published (see the 2026-12-23 entry on 7.3.11).
 
 ## Open items
 
@@ -3915,14 +3958,12 @@ stable release, so the track moves from 6.18.66 to **6.18.71** (`KV=6.18.71`, `p
 - Posted 2026-12-12: follow Sky1-Linux/linux-sky1 PR 47 (v3, `0156`) and PRs 52-56 (`0161`, `0162`, `0155`, `0158`,
   `0173`) and cixtech/cix-linux-main PR 119 (`0158`; the Armbian copy, PR 11836, merged 2026-12-13).
 - Firmware ACPI report, including the TPM (an MSFT0101 device but no TPM2 table): follow cixtech/bios#10.
-- USB-C plug direction under ACPI (2026-12-24 entry): 5 Gb/s with a reversed plug passed on 7.3.11 (2026-12-25);
-  still to do: the same on 6.18.71, and whether the direction changes the write speed (about 65 MB/s reversed,
-  99 MB/s the normal way in one run).
-- Deep suspend with the GPU busy (2026-12-25 entry): not covered by any run of the 7.3.11 single-fix series; run the
-  corrected test.
-- NPU and codec on the GPU's clock domain (2026-12-25 entry): board run of the fix on 7.3.11, then 6.18.71.
+- USB-C plug direction under ACPI (2026-12-24 entry): 5 Gb/s with a reversed plug passed on 7.3.11 (2026-12-25) and on
+  6.18.71 the same day, and the fix is in kernel 7 as `0241`. Still to do: whether the direction changes the write speed
+  (about 65 MB/s reversed, 99 MB/s the normal way in one run).
+- Deep suspend with the GPU busy (2026-12-25 entry): part of the full board run of both release sets.
 - NPU unbind and bind crash (2026-12-24 entry): the fixes passed on the 7.4 check kernel and, with the NPU unbind
-  state fix, on 7.3.11 and 6.18.71. Bring the three patches to main.
+  state fix, on 7.3.11 and 6.18.71. They are in kernel 7 as `0222`, `0239` and `0240`; 6.18 is next.
 - 7.4 check: NPU `mobilenet_v2` was slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms). Compare the final 7.4 with
   7.3.11 at the next 7.4 check boot. It blocks nothing, since kernel 7 releases stay on 7.3 (2026-12-23).
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).

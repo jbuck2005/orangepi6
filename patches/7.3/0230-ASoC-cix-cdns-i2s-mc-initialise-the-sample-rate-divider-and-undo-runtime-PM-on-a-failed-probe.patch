@@ -1,0 +1,43 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] ASoC: cix: cdns-i2s-mc: initialise the sample rate divider and undo runtime PM on a failed probe
+
+cdns_i2s_mc_hw_params() only computes sample_rate when the interface is
+the clock provider, but writes it to the sample rate register in both
+cases: as a clock consumer the register got an unset value.
+Start it at 0.
+
+The probe enabled runtime PM with a usage reference and then returned
+on a clock enable failure without undoing either, so the device was
+left marked active with its clocks off.
+
+The ACPI sound card on my board runs these interfaces as clock provider,
+so the first part is not reached there.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ sound/soc/cix/cdns_i2s_mc.c | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/sound/soc/cix/cdns_i2s_mc.c b/sound/soc/cix/cdns_i2s_mc.c
+index 29b2aa3df..67c5e990b 100644
+--- a/sound/soc/cix/cdns_i2s_mc.c
++++ b/sound/soc/cix/cdns_i2s_mc.c
+@@ -584,7 +584,7 @@ static int cdns_i2s_mc_hw_params(struct snd_pcm_substream *substream,
+ {
+ 	struct cdns_i2s_mc_priv *i2s_mc_priv = snd_soc_dai_get_drvdata(cpu_dai);
+ 	struct device *dev = i2s_mc_priv->dev;
+-	u32 i2s_clk_rate, rate, sample_rate;
++	u32 i2s_clk_rate, rate, sample_rate = 0;
+ 	u32 slots, slot_width, resolution;
+ 	u8 pin_tx_num, pin_rx_num;
+ 	struct clk *clk_parent;
+@@ -1028,6 +1028,9 @@ static int cdns_i2s_mc_probe(struct platform_device *pdev)
+ 	ret = cdns_i2s_mc_clks_enable(i2s_mc_priv);
+ 	if (ret) {
+ 		dev_err(&pdev->dev, "Failed to enable clocks:%d\n", ret);
++		pm_runtime_disable(&pdev->dev);
++		pm_runtime_set_suspended(&pdev->dev);
++		pm_runtime_put_noidle(&pdev->dev);
+ 		return ret;
+ 	}
+ 

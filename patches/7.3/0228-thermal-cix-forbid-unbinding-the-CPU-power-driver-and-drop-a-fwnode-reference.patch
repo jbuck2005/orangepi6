@@ -1,0 +1,43 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] thermal: cix: forbid unbinding the CPU power driver and drop a fwnode reference
+
+cix_cpu_ipa keeps its state in a static pointer that the cpufreq cooling
+code reads at any time through cix_get_static_power_cpus(). The driver
+has no remove callback, so an unbind through sysfs freed the struct and
+unmapped the registers while the pointer stayed set. Set
+suppress_bind_attrs: there is nothing to gain from unbinding it.
+
+cix_scmi_em: fwnode_property_get_reference_args() returns a referenced
+fwnode that was never put. Put it once the domain number is read.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/thermal/cix/cix_cpu_ipa.c | 2 ++
+ drivers/thermal/cix/cix_scmi_em.c | 1 +
+ 2 files changed, 3 insertions(+)
+
+diff --git a/drivers/thermal/cix/cix_cpu_ipa.c b/drivers/thermal/cix/cix_cpu_ipa.c
+index 10979593d..0b692c4fd 100644
+--- a/drivers/thermal/cix/cix_cpu_ipa.c
++++ b/drivers/thermal/cix/cix_cpu_ipa.c
+@@ -161,6 +161,8 @@ static struct platform_driver cpu_ipa_driver = {
+ 	.probe = cpu_ipa_probe,
+ 	.driver = {
+ 		.name = "cix-cpu-ipa",
++		/* cpufreq cooling reads through cix_ipa at any time */
++		.suppress_bind_attrs = true,
+ 		.of_match_table = cpu_ipa_of_match,
+ 		.dev_groups = cpu_ipa_groups,
+ 	},
+diff --git a/drivers/thermal/cix/cix_scmi_em.c b/drivers/thermal/cix/cix_scmi_em.c
+index c4954fb2a..1b3f60606 100644
+--- a/drivers/thermal/cix/cix_scmi_em.c
++++ b/drivers/thermal/cix/cix_scmi_em.c
+@@ -66,6 +66,7 @@ static int cix_scmi_dev_domain_id(struct device *dev)
+ 
+ 	dev_info(dev, "SCMI perf domain ID from fwnode: %llu\n",
+ 		 fwnode_args.args[0]);
++	fwnode_handle_put(fwnode_args.fwnode);
+ 
+ 	return fwnode_args.args[0];
+ }

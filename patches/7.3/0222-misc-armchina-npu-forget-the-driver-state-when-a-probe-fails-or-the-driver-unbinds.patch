@@ -1,0 +1,92 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] misc: armchina-npu: forget the driver state when a probe fails or the driver unbinds
+
+armchina_aipu_probe() keeps the driver state in a static pointer and
+allocates it with devm_kzalloc(). Three paths left that pointer aimed at
+memory devres had freed or was about to free:
+
+- init_aipu_priv() failing returned the error with the pointer set;
+- create_partitions() failing went through armchina_aipu_remove() and
+  then returned 0, so the driver stayed bound to a device that had no
+  partitions, no IRQ and no register mapping;
+- armchina_aipu_remove() on a normal unbind.
+
+The next probe (bind after an unbind, or a deferred or repeated probe)
+saw a non-NULL pointer, skipped the allocation and init, and called
+through the freed struct. The suspend and resume helpers also used
+the driver state without checking it.
+
+Clear the pointer on each of those paths, return the create_partitions()
+error, and check the pointer in the suspend and resume helpers.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/misc/armchina-npu/aipu.c | 24 +++++++++++++++++++-----
+ 1 file changed, 19 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/misc/armchina-npu/aipu.c b/drivers/misc/armchina-npu/aipu.c
+index 54c8efb07..5bb95fdf2 100644
+--- a/drivers/misc/armchina-npu/aipu.c
++++ b/drivers/misc/armchina-npu/aipu.c
+@@ -443,16 +443,21 @@ int armchina_aipu_probe(struct platform_device *p_dev, struct aipu_soc *soc,
+ 		platform_set_drvdata(p_dev, aipu);
+ 
+ 		ret = init_aipu_priv(aipu, p_dev, &aipu_fops, soc, ops);
+-		if (ret)
++		if (ret) {
++			/* devres frees it when this probe fails */
++			aipu = NULL;
+ 			return ret;
++		}
+ 	}
+ 
+ 	device_property_read_u32(dev, "core-id", &id);
+ 
+ 	WARN_ON(!aipu->ops);
+ 	partition = aipu->ops->create_partitions(aipu, id, p_dev);
+-	if (IS_ERR(partition))
++	if (IS_ERR(partition)) {
++		ret = PTR_ERR(partition);
+ 		goto out_clean;
++	}
+ 
+ 	goto finish;
+ 
+@@ -476,9 +481,18 @@ EXPORT_SYMBOL(armchina_aipu_probe);
+  */
+ int armchina_aipu_remove(struct platform_device *p_dev)
+ {
++	int ret;
++
+ 	if (!aipu || !aipu->is_init)
+ 		return 0;
+-	return deinit_aipu_priv(aipu);
++
++	ret = deinit_aipu_priv(aipu);
++	/*
++	 * The struct belongs to the device's devres and goes away with this
++	 * unbind or failed probe: a later probe must start from a new one.
++	 */
++	aipu = NULL;
++	return ret;
+ }
+ EXPORT_SYMBOL(armchina_aipu_remove);
+ 
+@@ -494,7 +508,7 @@ EXPORT_SYMBOL(armchina_aipu_remove);
+ int armchina_aipu_suspend(struct platform_device *p_dev, pm_message_t state)
+ {
+ 	int ret = 0;
+-	struct aipu_job_manager *manager = get_job_manager(aipu->partitions);
++	struct aipu_job_manager *manager = aipu ? get_job_manager(aipu->partitions) : NULL;
+ 
+ 	if (!manager) {
+ 		pr_err("susppend: npu driver is not ready.\n");
+@@ -522,7 +536,7 @@ EXPORT_SYMBOL(armchina_aipu_suspend);
+ int armchina_aipu_resume(struct platform_device *p_dev)
+ {
+ 	int ret = 0;
+-	struct aipu_job_manager *manager = get_job_manager(aipu->partitions);
++	struct aipu_job_manager *manager = aipu ? get_job_manager(aipu->partitions) : NULL;
+ 
+ 	if (!manager) {
+ 		pr_err("resume: npu driver is not ready.\n");

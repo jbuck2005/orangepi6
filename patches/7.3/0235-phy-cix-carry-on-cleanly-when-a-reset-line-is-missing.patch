@@ -1,0 +1,60 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] phy: cix: carry on cleanly when a reset line is missing
+
+The USB3 and USB-DP PHY drivers log a failed reset lookup and carry on,
+but keep the error pointer. Every later reset_control_assert() or
+deassert() on it is a WARN in the reset core.
+
+Store NULL instead, which the reset calls accept and ignore. The probe
+still succeeds, as it does today, so a kernel on which the lookup fails
+keeps working; it only loses the warnings.
+
+On my board both lookups succeed on every kernel I have logs for, so
+this changes nothing there.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/phy/cix/phy-cix-usb3.c  | 4 ++++
+ drivers/phy/cix/phy-cix-usbdp.c | 4 ++++
+ 2 files changed, 8 insertions(+)
+
+diff --git a/drivers/phy/cix/phy-cix-usb3.c b/drivers/phy/cix/phy-cix-usb3.c
+index 85030bd43..d24068e08 100644
+--- a/drivers/phy/cix/phy-cix-usb3.c
++++ b/drivers/phy/cix/phy-cix-usb3.c
+@@ -363,11 +363,15 @@ static int cix_u3phy_probe(struct platform_device *pdev)
+ 	u3phy->reset = devm_reset_control_get(dev, "reset");
+ 	if (IS_ERR(u3phy->reset)) {
+ 		dev_err(dev, "%s: failed to get reset\n", __func__);
++		/* carry on without it; the reset calls accept NULL */
++		u3phy->reset = NULL;
+ 	}
+ 
+ 	u3phy->preset = devm_reset_control_get(dev, "preset");
+ 	if (IS_ERR(u3phy->preset)) {
+ 		dev_err(dev, "%s: failed to get preset\n", __func__);
++		/* carry on without it; the reset calls accept NULL */
++		u3phy->preset = NULL;
+ 	}
+ 
+ 	u3phy->apb_clk = devm_clk_get(dev, "apb_clk");
+diff --git a/drivers/phy/cix/phy-cix-usbdp.c b/drivers/phy/cix/phy-cix-usbdp.c
+index 63f86da02..362eba0ef 100644
+--- a/drivers/phy/cix/phy-cix-usbdp.c
++++ b/drivers/phy/cix/phy-cix-usbdp.c
+@@ -1453,11 +1453,15 @@ static int cix_udphy_probe(struct platform_device *pdev)
+ 	udphy->reset = devm_reset_control_get(dev, "reset");
+ 	if (IS_ERR(udphy->reset)) {
+ 		dev_err(dev, "%s: failed to get reset\n", __func__);
++		/* carry on without it; the reset calls accept NULL */
++		udphy->reset = NULL;
+ 	}
+ 
+ 	udphy->preset = devm_reset_control_get(dev, "preset");
+ 	if (IS_ERR(udphy->preset)) {
+ 		dev_err(dev, "%s: failed to get preset\n", __func__);
++		/* carry on without it; the reset calls accept NULL */
++		udphy->preset = NULL;
+ 	}
+ 
+ 	if (!device_property_read_u8(dev, "default_conf", &udphy->next_mode))

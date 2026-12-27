@@ -1,0 +1,95 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] remoteproc: cix-dsp: handle a failed runtime resume and a missing firmware on resume
+
+Three failure paths around power management went wrong:
+
+- The prepare op ignored the result of pm_runtime_get_sync(). When the
+  runtime resume failed (clocks or mailbox channels), the boot carried on
+  without them.
+- When a mailbox channel request failed, tx_ch or rx_ch was left as an
+  error pointer, or as the stale pointer of the channel freed at the last
+  runtime suspend. The users only test for NULL, so the next kick or stop
+  passed an error pointer to mbox_send_message(). The clocks also stayed
+  enabled.
+- The system resume path reloads the firmware with
+  request_firmware_nowait(), whose callback gets a NULL firmware when the
+  file cannot be loaded; the callback dereferenced it.
+
+Fail the prepare op when the device does not resume, clear the channel
+pointers whenever the channels are freed or not obtained, gate the clocks
+again when the mailbox request fails, and return from the firmware
+callback when there is no firmware.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/remoteproc/cix_dsp_rproc.c | 23 ++++++++++++++++++-----
+ 1 file changed, 18 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/remoteproc/cix_dsp_rproc.c b/drivers/remoteproc/cix_dsp_rproc.c
+index 0f7bdeacb..abf5c591b 100644
+--- a/drivers/remoteproc/cix_dsp_rproc.c
++++ b/drivers/remoteproc/cix_dsp_rproc.c
+@@ -362,13 +362,16 @@ static int cix_dsp_rproc_prepare(struct rproc *rproc)
+ 	struct cix_dsp_rproc *rproc_priv = rproc->priv;
+ 	int err;
+ 
+-	err = cix_dsp_rproc_parse_memory_regions(rproc);
++	/* clocks and mailbox channels: nothing below works without them */
++	err = pm_runtime_resume_and_get(rproc_priv->dev);
+ 	if (err)
+ 		return err;
+ 
+-	pm_runtime_get_sync(rproc_priv->dev);
++	err = cix_dsp_rproc_parse_memory_regions(rproc);
++	if (err)
++		pm_runtime_put_sync(rproc_priv->dev);
+ 
+-	return 0;
++	return err;
+ }
+ 
+ static int cix_dsp_rproc_unprepare(struct rproc *rproc)
+@@ -752,10 +755,12 @@ static int cix_dsp_rproc_request_mbox(struct cix_dsp_rproc *rproc_priv)
+ 	return 0;
+ 
+ err_out:
++	/* rx_ch is not requested yet when tx_ch failed */
+ 	if (!IS_ERR(rproc_priv->tx_ch))
+ 		mbox_free_channel(rproc_priv->tx_ch);
+-	if (!IS_ERR(rproc_priv->rx_ch))
+-		mbox_free_channel(rproc_priv->rx_ch);
++	/* never leave an error pointer behind: the users only test for NULL */
++	rproc_priv->tx_ch = NULL;
++	rproc_priv->rx_ch = NULL;
+ 
+ 	return ret;
+ }
+@@ -764,6 +769,8 @@ static void cix_dsp_rproc_free_mbox(struct cix_dsp_rproc *rproc_priv)
+ {
+ 	mbox_free_channel(rproc_priv->tx_ch);
+ 	mbox_free_channel(rproc_priv->rx_ch);
++	rproc_priv->tx_ch = NULL;
++	rproc_priv->rx_ch = NULL;
+ }
+ 
+ static void cix_dsp_rproc_mbox_vq_work(struct work_struct *work)
+@@ -1042,6 +1049,7 @@ static int cix_dsp_rproc_runtime_resume(struct device *dev)
+ 	ret = cix_dsp_rproc_request_mbox(rproc_priv);
+ 	if (ret) {
+ 		dev_err(dev, "mbox_init failed\n");
++		cix_dsp_rproc_clks_disable(rproc_priv);
+ 		return ret;
+ 	}
+ 
+@@ -1083,6 +1091,11 @@ static void cix_dsp_rproc_load_firmware(const struct firmware *fw, void *context
+ 	int ret;
+ 
+ 	pr_debug("%s\n", __func__);
++	if (!fw) {
++		dev_err(&rproc->dev, "no firmware to reload after resume\n");
++		return;
++	}
++
+ 	ret = rproc_load_segments(rproc, fw);
+ 	if (ret)
+ 		goto out;

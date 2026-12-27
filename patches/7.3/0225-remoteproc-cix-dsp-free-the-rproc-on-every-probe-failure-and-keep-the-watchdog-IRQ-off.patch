@@ -1,0 +1,127 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] remoteproc: cix-dsp: free the rproc on every probe failure and keep the watchdog IRQ off
+
+cix_dsp_rproc_probe() allocated the rproc with rproc_alloc() and then
+returned directly from nine places (clocks, the control regmap, the
+resets, a deferred interrupt) without freeing it. The two ACPI
+-EPROBE_DEFER returns make that a leak on every deferred probe.
+
+The watchdog interrupt was requested enabled and disabled just after,
+before the driver data its handler reads was set: an interrupt in that
+window dereferenced NULL. It was also released by devres only after
+remove() had freed the rproc the handler uses.
+
+The RAM-backed regions were mapped with memremap() and never unmapped.
+
+Allocate the rproc with devm_rproc_alloc(), set the driver data first
+and request the interrupt with IRQF_NO_AUTOEN (the start op enables it
+once the DSP reports ready), and map with devm_memremap(). Devres now
+releases the interrupt before the rproc.
+
+My board has no DSP firmware, so only the probe and remove paths run
+there.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/remoteproc/cix_dsp_rproc.c | 41 ++++++++++++++++++--------------------
+ 1 file changed, 19 insertions(+), 22 deletions(-)
+
+diff --git a/drivers/remoteproc/cix_dsp_rproc.c b/drivers/remoteproc/cix_dsp_rproc.c
+index 9b213d19a..0f7bdeacb 100644
+--- a/drivers/remoteproc/cix_dsp_rproc.c
++++ b/drivers/remoteproc/cix_dsp_rproc.c
+@@ -631,14 +631,14 @@ static int cix_dsp_rproc_addr_init(struct cix_dsp_rproc *rproc_priv)
+ 
+ 	for (i = 0; i < CIX_MEM_REG_NUM; i++) {
+ 		if (pfn_is_map_memory(__phys_to_pfn(mem_reg[i].sa)))
+-			p_mem[i].cpu_addr = memremap(mem_reg[i].sa,
+-						     mem_reg[i].len,
+-						     MEMREMAP_WB);
++			p_mem[i].cpu_addr = devm_memremap(dev, mem_reg[i].sa,
++							  mem_reg[i].len,
++							  MEMREMAP_WB);
+ 		else
+ 			p_mem[i].cpu_addr = devm_ioremap_wc(dev,
+ 							    mem_reg[i].sa,
+ 							    mem_reg[i].len);
+-		if (!p_mem[i].cpu_addr) {
++		if (IS_ERR_OR_NULL(p_mem[i].cpu_addr)) {
+ 			dev_err(dev, "failed to remap %#x bytes from %#llx\n",
+ 				mem_reg[i].len, mem_reg[i].sa);
+ 			return -ENOMEM;
+@@ -863,8 +863,9 @@ static int cix_dsp_rproc_probe(struct platform_device *pdev)
+ 		return ret;
+ 	}
+ 
+-	rproc = rproc_alloc(dev, "cix-dsp-rproc", &cix_dsp_rproc_ops, fw_name,
+-			    sizeof(*rproc_priv));
++	/* devm: every early return below, deferrals included, gives it back */
++	rproc = devm_rproc_alloc(dev, "cix-dsp-rproc", &cix_dsp_rproc_ops,
++				 fw_name, sizeof(*rproc_priv));
+ 	if (!rproc)
+ 		return -ENOMEM;
+ 
+@@ -938,28 +939,27 @@ static int cix_dsp_rproc_probe(struct platform_device *pdev)
+ 	if (irq == -EPROBE_DEFER)
+ 		return -EPROBE_DEFER;
+ 
++	/* the watchdog handler reads the driver data */
++	dev_set_drvdata(dev, rproc);
++
+ 	if (irq > 0) {
+-		ret = devm_request_irq(dev, irq, cix_dsp_rproc_wdg, 0,
+-				       dev_name(dev), pdev);
++		rproc_priv->wdg_irq = irq;
++
++		/* stays off until the DSP reports ready, see the start op */
++		ret = devm_request_irq(dev, irq, cix_dsp_rproc_wdg,
++				       IRQF_NO_AUTOEN, dev_name(dev), pdev);
+ 		if (ret) {
+ 			dev_err(dev, "failed to request wdg irq\n");
+-			goto err_irq_req;
++			return ret;
+ 		}
+ 
+-		rproc_priv->wdg_irq = irq;
+-
+-		disable_irq(irq);
+-
+ 		dev_info(dev, "wdg irq registered\n");
+ 	}
+ 
+-	dev_set_drvdata(dev, rproc);
+-
+ 	rproc_priv->workqueue = create_workqueue(dev_name(dev));
+ 	if (!rproc_priv->workqueue) {
+ 		dev_err(dev, "cannot create workqueue\n");
+-		ret = -ENOMEM;
+-		goto err_wkq;
++		return -ENOMEM;
+ 	}
+ 
+ 	INIT_WORK(&rproc_priv->rproc_work, cix_dsp_rproc_mbox_vq_work);
+@@ -986,9 +986,6 @@ static int cix_dsp_rproc_probe(struct platform_device *pdev)
+ err_rproc_add:
+ err_addr:
+ 	destroy_workqueue(rproc_priv->workqueue);
+-err_irq_req:
+-err_wkq:
+-	rproc_free(rproc);
+ 
+ 	return ret;
+ }
+@@ -1002,12 +999,12 @@ static void cix_dsp_rproc_remove(struct platform_device *pdev)
+ 	 * rproc_del() shuts a running DSP down, and its unprepare drops the
+ 	 * runtime PM reference so runtime suspend frees the mailbox channels
+ 	 * and gates the clocks. Disable runtime PM only after that, or the
+-	 * channels stay bound to a client that rproc_free() frees.
++	 * channels stay bound to a client that is freed with the rproc (by
++	 * devres, after the watchdog interrupt is released).
+ 	 */
+ 	rproc_del(rproc);
+ 	pm_runtime_disable(&pdev->dev);
+ 	destroy_workqueue(rproc_priv->workqueue);
+-	rproc_free(rproc);
+ }
+ 
+ static int cix_dsp_rproc_runtime_suspend(struct device *dev)

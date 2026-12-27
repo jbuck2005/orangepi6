@@ -1,0 +1,67 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] misc: armchina-npu: let running jobs finish before a suspend
+
+The suspend callback returns -EBUSY as soon as one job is running. At a
+system suspend the device is still open by a frozen process and a job
+it started may still be executing, so from reading the code the whole
+suspend is aborted whenever it starts in the middle of an inference.
+
+Wait up to two seconds for the running jobs to finish before giving up.
+The interrupt and its workqueue still run at that point, so the jobs
+complete normally and their owners fetch the status after the resume.
+Runtime suspend is not affected: it only happens with the device closed,
+when there are no jobs.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/misc/armchina-npu/aipu_job_manager.c | 22 +++++++++++++++++++++-
+ 1 file changed, 21 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/misc/armchina-npu/aipu_job_manager.c b/drivers/misc/armchina-npu/aipu_job_manager.c
+index 610369eb3..35e050606 100644
+--- a/drivers/misc/armchina-npu/aipu_job_manager.c
++++ b/drivers/misc/armchina-npu/aipu_job_manager.c
+@@ -7,6 +7,7 @@
+ #include <linux/poll.h>
+ #include <linux/file.h>
+ #include <linux/fs.h>
++#include <linux/delay.h>
+ #include "aipu_job_manager.h"
+ #include "aipu_priv.h"
+ #include "aipu_common.h"
+@@ -15,6 +16,9 @@
+ #include "v3.h"
+ #include "v3_2.h"
+ 
++/* how long a suspend waits for the running jobs to finish */
++#define AIPU_SUSPEND_WAIT_MS 2000
++
+ static struct aipu_thread_wait_queue *do_create_thread_wait_queue(int uthread_id, struct file *filp)
+ {
+ 	struct aipu_thread_wait_queue *new_wait_queue =
+@@ -1861,8 +1865,24 @@ int aipu_job_manager_suspend(struct aipu_job_manager *manager)
+ 
+ 	memset(&cfg, 0, sizeof(cfg));
+ 
+-	if (manager->version >= AIPU_ISA_VERSION_ZHOUYI_V3)
++	if (manager->version >= AIPU_ISA_VERSION_ZHOUYI_V3) {
++		struct aipu_hw_status hw;
++		int tries = AIPU_SUSPEND_WAIT_MS / 20;
++
++		/*
++		 * At a system suspend user space is frozen but a job it has
++		 * started still runs. Let it finish instead of failing the
++		 * suspend straight away.
++		 */
++		while (tries--) {
++			aipu_job_manager_get_hw_status(manager, &hw);
++			if (hw.status != AIPU_STATUS_BUSY)
++				break;
++			msleep(20);
++		}
++
+ 		return aipu_job_manager_config_clusters(manager, &cfg);
++	}
+ 
+ 	atomic_set(&manager->is_suspend, 1);
+ 	return 0;

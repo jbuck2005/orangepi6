@@ -1,0 +1,87 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] misc: armchina-npu: sky1: fail the probe when the cores or the private data are missing
+
+sky1_npu_probe() carried on in three cases where it had nothing to work
+with:
+
+- the sky1_priv_init() allocation result was ignored, and the error
+  pointer was then used as the private struct;
+- on an ACPI boot, bus_find_device_by_fwnode() can return NULL for a
+  core node, and the loop does not check that it found as many CRE core
+  nodes as the core mask asks for; the NULL device went straight into
+  pm_runtime_enable() and later pm_runtime_resume_and_get();
+- a core_mask of 0 or 2 returned 0, which left the driver bound with no
+  driver data, so the remove, suspend and runtime PM callbacks
+  dereferenced NULL.
+
+Return an error in each case, unwinding the cores already attached, and
+drop the child node reference when the ACPI loop stops early.
+
+My board's ACPI tables have all three core nodes, so none of this
+triggers there today; it is hardening for other tables and for failed
+allocations.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/misc/armchina-npu/sky1/sky1.c | 27 ++++++++++++++++++++++++---
+ 1 file changed, 24 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/misc/armchina-npu/sky1/sky1.c b/drivers/misc/armchina-npu/sky1/sky1.c
+index cf4877d93..8e5fb419a 100644
+--- a/drivers/misc/armchina-npu/sky1/sky1.c
++++ b/drivers/misc/armchina-npu/sky1/sky1.c
+@@ -463,12 +463,19 @@ static int sky1_npu_probe(struct platform_device *p_dev)
+ 	{
+ 		CIX_NPU_PD_NUM = 1;
+ 	} else if ((mask == 0x0) || (mask == 0x2)) {
+-		return 0;
++		/*
++		 * No usable core: do not stay bound with no driver data, the
++		 * remove and PM callbacks all expect it.
++		 */
++		return -ENODEV;
+ 	}
+ 
+ 	dev_info(&p_dev->dev, "%s: NPU core num is %d\n", __func__, CIX_NPU_PD_NUM);
+ 
+-	sky1_priv_init(&p_dev->dev);
++	if (IS_ERR(sky1_priv_init(&p_dev->dev))) {
++		cix_aipu_priv = NULL;
++		return -ENOMEM;
++	}
+ 
+ 	sky1.priv = cix_aipu_priv;
+ 	dev_set_drvdata(&p_dev->dev, cix_aipu_priv);
+@@ -483,10 +490,18 @@ static int sky1_npu_probe(struct platform_device *p_dev)
+             if (!strncmp(acpi_device_bid(to_acpi_device_node(child)),
+                             NPU_CORE_ACPI_NAME_PREFIX, ACPI_NAMESEG_SIZE - 1)) {
+ 
+-				if (i == CIX_NPU_PD_NUM)
++				if (i == CIX_NPU_PD_NUM) {
++					fwnode_handle_put(child);
+ 					break;
++				}
+ 
+ 				cix_aipu_priv->pd_core[i] = bus_find_device_by_fwnode(&platform_bus_type, child);
++				if (!cix_aipu_priv->pd_core[i]) {
++					dev_err(&p_dev->dev, "no platform device for NPU core %d\n", i);
++					fwnode_handle_put(child);
++					ret = -ENODEV;
++					goto devfreq_init_failed;
++				}
+                 pm_runtime_enable(cix_aipu_priv->pd_core[i]);
+ 				dev_pm_domain_attach(cix_aipu_priv->pd_core[i], true);
+ 				dev_pm_set_driver_flags(cix_aipu_priv->pd_core[i], DPM_FLAG_NO_DIRECT_COMPLETE);
+@@ -496,6 +511,12 @@ static int sky1_npu_probe(struct platform_device *p_dev)
+             }
+         }
+ #endif
++		if (i != CIX_NPU_PD_NUM) {
++			dev_err(&p_dev->dev, "found %d NPU core nodes, need %d\n",
++				i, CIX_NPU_PD_NUM);
++			ret = -ENODEV;
++			goto devfreq_init_failed;
++		}
+     } else {
+ 		ret = sky1_npu_attach_pd(&p_dev->dev, &sky1);
+ 		if (ret) {

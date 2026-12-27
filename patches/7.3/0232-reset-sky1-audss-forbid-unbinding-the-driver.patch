@@ -1,0 +1,34 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] reset: sky1-audss: forbid unbinding the driver
+
+Under ACPI the probe adds a static array of reset lookups to the reset
+core's list and nothing ever removes them. Binding the driver a second
+time (after an unbind through sysfs) adds the same list nodes again,
+which corrupts the list, and after an unbind the entries name a
+controller that is gone.
+
+The audio subsystem cannot work without this controller anyway, so set
+suppress_bind_attrs.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/reset/reset-sky1-audss.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/drivers/reset/reset-sky1-audss.c b/drivers/reset/reset-sky1-audss.c
+index 7d08c7111..825d5987d 100644
+--- a/drivers/reset/reset-sky1-audss.c
++++ b/drivers/reset/reset-sky1-audss.c
+@@ -189,6 +189,12 @@ static struct platform_driver sky1_audss_reset_driver = {
+ 	.probe = sky1_audss_reset_probe,
+ 	.driver = {
+ 		.name = "sky1-audss-reset",
++		/*
++		 * The ACPI reset lookups added in probe are static and stay
++		 * on the reset core's list: a second probe would add the same
++		 * list nodes again.
++		 */
++		.suppress_bind_attrs = true,
+ 		.of_match_table = sky1_audss_reset_of_match,
+ 		.acpi_match_table = ACPI_PTR(sky1_audss_reset_acpi_match),
+ 	},

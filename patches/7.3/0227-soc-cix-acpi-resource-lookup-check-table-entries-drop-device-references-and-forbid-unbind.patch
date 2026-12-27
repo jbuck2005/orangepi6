@@ -1,0 +1,150 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] soc: cix: acpi-resource-lookup: check table entries, drop device references and forbid unbind
+
+Three things in the RSTL/RSNL/DLKL/CLKT handling:
+
+- Each entry of a table was read as a package without checking its
+  type. An entry of another type (a table from other firmware, or a
+  mistake in one) was read through the wrong member of the union: a
+  wild element count and pointer. Skip entries that are not packages.
+- bus_find_device_by_acpi_dev() and bus_find_device_by_name() return a
+  referenced device. The resource-name, device-link and clock-link
+  handlers never dropped those references. Drop them; the reset lookup
+  keeps its reference on purpose, because the entry points at the
+  device's name for good.
+- The reset lookup entries and the resource names are devm memory of
+  the lookup device, but the reset core and every other driver keep
+  using them. Unbinding the lookup driver through sysfs freed them under
+  those users. Set suppress_bind_attrs.
+
+This code runs at every ACPI boot of my board.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/soc/cix/cix-acpi-resource-lookup.c | 40 +++++++++++++++++++++++++++---
+ 1 file changed, 36 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/soc/cix/cix-acpi-resource-lookup.c b/drivers/soc/cix/cix-acpi-resource-lookup.c
+index d0bae98c3..6acec1b52 100644
+--- a/drivers/soc/cix/cix-acpi-resource-lookup.c
++++ b/drivers/soc/cix/cix-acpi-resource-lookup.c
+@@ -53,6 +53,10 @@ static struct device *acpi_obj_to_platform_device(const union acpi_object *obj)
+ 	return bus_find_device_by_acpi_dev(&platform_bus_type, adev);
+ }
+ 
++/*
++ * The device reference is kept on purpose: the reset lookup entry points
++ * at the device's name for as long as the entry exists, which is forever.
++ */
+ static const char *acpi_obj_to_devname(const union acpi_object *obj)
+ {
+ 	struct device *dev;
+@@ -85,6 +89,8 @@ static int reset_lookup_handle(acpi_handle handle,
+ 
+ 	for (i = 0; i < obj->package.count; i++) {
+ 		child = &obj->package.elements[i];
++		if (child->type != ACPI_TYPE_PACKAGE)
++			continue;
+ 		pcnt = child->package.count;
+ 
+ 		if (pcnt < 3)
+@@ -160,6 +166,8 @@ static int resource_name_lookup_handle(acpi_handle handle,
+ 
+ 	for (i = 0; i < obj->package.count; i++) {
+ 		child = &obj->package.elements[i];
++		if (child->type != ACPI_TYPE_PACKAGE)
++			continue;
+ 		pcnt = child->package.count;
+ 
+ 		if (pcnt != 4)
+@@ -178,13 +186,17 @@ static int resource_name_lookup_handle(acpi_handle handle,
+ 		type = el[1].integer.value;
+ 		index = el[2].integer.value;
+ 		name = devm_kstrdup(dev, el[3].string.pointer, GFP_KERNEL);
+-		if (!rdev || !name)
++		if (!rdev || !name) {
++			put_device(rdev);
+ 			continue;
++		}
+ 
+ 		res = platform_get_resource(to_platform_device(rdev),
+ 					    type, index);
+-		if (!res)
++		if (!res) {
++			put_device(rdev);
+ 			continue;
++		}
+ 		res->name = name;
+ 
+ 		if ((res->flags & IORESOURCE_IRQ) &&
+@@ -194,6 +206,7 @@ static int resource_name_lookup_handle(acpi_handle handle,
+ 		dev_dbg(&adev->dev, "resource name [%s][0x%x][%d]->[%s]\n",
+ 			dev_name(rdev), type, index, name);
+ 
++		put_device(rdev);
+ 		count++;
+ 	}
+ 
+@@ -223,6 +236,8 @@ static int device_link_lookup_handle(acpi_handle handle,
+ 
+ 	for (i = 0; i < obj->package.count; i++) {
+ 		child = &obj->package.elements[i];
++		if (child->type != ACPI_TYPE_PACKAGE)
++			continue;
+ 		pcnt = child->package.count;
+ 
+ 		if (pcnt != 3)
+@@ -241,14 +256,20 @@ static int device_link_lookup_handle(acpi_handle handle,
+ 		consumer = acpi_obj_to_platform_device(&el[1]);
+ 		flags = (u32)el[2].integer.value;
+ 
+-		if (!supplier || !consumer)
++		if (!supplier || !consumer) {
++			put_device(supplier);
++			put_device(consumer);
+ 			continue;
++		}
+ 
++		/* the link holds its own references */
+ 		device_link_add(consumer, supplier, flags);
+ 
+ 		dev_dbg(&adev->dev, "device link [%s]->[%s] flags[%u]\n",
+ 			dev_name(consumer), dev_name(supplier), flags);
+ 
++		put_device(supplier);
++		put_device(consumer);
+ 		count++;
+ 	}
+ 
+@@ -285,12 +306,17 @@ static int clock_dependency_handle(acpi_handle handle,
+ 
+ 	supplier = bus_find_device_by_name(&platform_bus_type, NULL,
+ 					   "CIXHA010:00");
+-	if (!supplier || supplier == consumer)
++	if (!supplier || supplier == consumer) {
++		put_device(supplier);
++		put_device(consumer);
+ 		return 0;
++	}
+ 
+ 	device_link_add(consumer, supplier, DL_FLAG_AUTOREMOVE_CONSUMER);
+ 
+ 	dev_dbg(data, "clock link [%s]->[CIXHA010:00]\n", dev_name(consumer));
++	put_device(supplier);
++	put_device(consumer);
+ 
+ 	return 1;
+ }
+@@ -384,6 +410,12 @@ MODULE_DEVICE_TABLE(acpi, acpi_resource_lookup_match);
+ static struct platform_driver acpi_resource_lookup_driver = {
+ 	.driver = {
+ 		.name = "cix-acpi-resource-lookup",
++		/*
++		 * The reset lookups and resource names made in probe are
++		 * devm memory of this device but stay in use by every other
++		 * driver: an unbind would free them under those users.
++		 */
++		.suppress_bind_attrs = true,
+ 		.acpi_match_table = ACPI_PTR(acpi_resource_lookup_match),
+ 	},
+ 	.probe = acpi_resource_lookup_probe,

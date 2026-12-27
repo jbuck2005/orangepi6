@@ -1,0 +1,66 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] pinctrl: sky1: reject pad offsets outside the pin table
+
+On a device tree boot the pad offset of every pin comes straight from
+the "pinmux" property and is used, divided by four, as the index into
+pin_regs[] (npins entries) and as the register offset to write. An
+offset past the last pad wrote outside the array at probe and outside
+the pad registers when the group was selected.
+
+Check the offset against the number of pins and fail the group. The
+ACPI path already checks its pads.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/pinctrl/cix/pinctrl-sky1-base.c | 16 ++++++++++++++--
+ 1 file changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/pinctrl/cix/pinctrl-sky1-base.c b/drivers/pinctrl/cix/pinctrl-sky1-base.c
+index 0ce84ae56..497c346c1 100644
+--- a/drivers/pinctrl/cix/pinctrl-sky1-base.c
++++ b/drivers/pinctrl/cix/pinctrl-sky1-base.c
+@@ -297,7 +297,7 @@ static const struct pinconf_ops sky1_pinconf_ops = {
+  *     <4byte,  4byte>
+  */
+ 
+-static void sky1_pinctrl_parse_pin(struct sky1_pinctrl *spctl,
++static int sky1_pinctrl_parse_pin(struct sky1_pinctrl *spctl,
+ 				       unsigned int *pin_id,
+ 				       struct sky1_pin *pin,
+ 				       const __be32 **list_p,
+@@ -309,6 +309,12 @@ static void sky1_pinctrl_parse_pin(struct sky1_pinctrl *spctl,
+ 
+ 	pin->offset = be32_to_cpu(*list++);
+ 	*pin_id = pin->offset / 4;
++	/* the offset indexes pin_regs[] and the pad registers */
++	if (*pin_id >= info->npins || pin->offset % 4) {
++		dev_err(spctl->dev, "invalid pad offset 0x%x in node %pOF\n",
++			pin->offset, np);
++		return -EINVAL;
++	}
+ 	pin->pin_id = *pin_id;
+ 
+ 	configs0 = be32_to_cpu(*list++);
+@@ -320,6 +326,8 @@ static void sky1_pinctrl_parse_pin(struct sky1_pinctrl *spctl,
+ 
+ 	dev_dbg(spctl->dev, "%s: 0x%x 0x%08lx", info->pins[*pin_id].name,
+ 		pin->offset, pin->configs);
++
++	return 0;
+ }
+ 
+ static int sky1_pinctrl_parse_groups(struct device_node *np,
+@@ -374,8 +382,12 @@ static int sky1_pinctrl_parse_groups(struct device_node *np,
+ 		return -ENOMEM;
+ 
+ 	for (i = 0; i < size / SKY1_PIN_SIZE; i++) {
++		int ret;
++
+ 		pin = &((struct sky1_pin *)(grp->data))[i];
+-		sky1_pinctrl_parse_pin(spctl, &pins[i], pin, &list, np);
++		ret = sky1_pinctrl_parse_pin(spctl, &pins[i], pin, &list, np);
++		if (ret)
++			return ret;
+ 	}
+ 
+ 	/* Initialize the pingroup using mainline API */

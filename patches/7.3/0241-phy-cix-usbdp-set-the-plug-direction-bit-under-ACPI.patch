@@ -1,0 +1,105 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] phy: cix: usbdp: set the plug direction bit under ACPI
+
+A reversed Type-C plug needs two things from this driver: the PHY
+register table for the reversed lane layout, and the plug direction bit
+of the PHY in the system reset controller block (offset 0x420, one bit
+per PHY). sky1_udphy_init() writes the bit only when it has a regmap for
+that block.
+
+The regmap comes from syscon_regmap_lookup_by_phandle() on
+"cix,usbphy_syscon". That lookup reads a device tree phandle. Under ACPI
+dev->of_node is NULL, the lookup fails, and the driver carries on
+without the regmap. The PHY then loads the reversed table while the
+direction bit keeps the value the firmware left, so the two halves
+disagree and the USB3 link does not come up.
+
+I saw this on my board, booted with ACPI on 6.18.71: a USB3 stick in the
+USB-C port ran at 5 Gb/s one way round and only at 480 Mb/s the other
+way round. The cause is from reading the code.
+
+The ACPI tables do name the block: "cix,usbphy_syscon" is a device
+reference to the CIXHA018 device at 0x16000000, which the syscon driver
+already binds. Under ACPI, follow that reference to the platform device
+and use its regmap. The device tree path is not changed.
+
+With the regmap present, PHY init also writes the bit (as 0) for the
+PHYs that have no orientation switch, as it always has on a device tree
+boot.
+
+If a PHY with an orientation switch still gets no regmap, say so with a
+warning instead of a debug message, because reversed plugs will then
+lose USB3.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/phy/cix/phy-cix-usbdp.c | 48 +++++++++++++++++++++++++++++++++++++----
+ 1 file changed, 44 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/phy/cix/phy-cix-usbdp.c b/drivers/phy/cix/phy-cix-usbdp.c
+index 362eba0ef..0375917c7 100644
+--- a/drivers/phy/cix/phy-cix-usbdp.c
++++ b/drivers/phy/cix/phy-cix-usbdp.c
+@@ -1419,6 +1419,41 @@ static int udphy_set_default_mode(struct cix_udphy *udphy)
+ 	return 0;
+ }
+ 
++/*
++ * The plug direction bit of each PHY is in the system reset controller block.
++ * A device tree names that block with a phandle. The ACPI tables name it with
++ * a device reference of the same property name, which the phandle lookup
++ * cannot read, so look the syscon platform device up and use its regmap.
++ */
++static struct regmap *udphy_get_usbphy_syscon(struct device *dev)
++{
++	struct fwnode_handle *fwnode;
++	struct device *syscon_dev;
++	struct regmap *regmap;
++
++	if (dev->of_node)
++		return syscon_regmap_lookup_by_phandle(dev->of_node,
++						       "cix,usbphy_syscon");
++
++	fwnode = fwnode_find_reference(dev_fwnode(dev), "cix,usbphy_syscon", 0);
++	if (IS_ERR(fwnode))
++		return ERR_CAST(fwnode);
++
++	syscon_dev = bus_find_device_by_fwnode(&platform_bus_type, fwnode);
++	fwnode_handle_put(fwnode);
++	if (!syscon_dev)
++		return ERR_PTR(-ENODEV);
++
++	/*
++	 * The syscon driver is built in and registers before this driver, and
++	 * it never unbinds in normal use, so its regmap outlives this device.
++	 */
++	regmap = dev_get_regmap(syscon_dev, NULL);
++	put_device(syscon_dev);
++
++	return regmap ?: ERR_PTR(-ENODEV);
++}
++
+ static int cix_udphy_probe(struct platform_device *pdev)
+ {
+ 	struct cix_udphy *udphy;
+@@ -1539,11 +1574,16 @@ static int cix_udphy_probe(struct platform_device *pdev)
+ 		return PTR_ERR(udphy->phy_regmap);
+ 	}
+ 
+-	udphy->usbphy_syscon =
+-		syscon_regmap_lookup_by_phandle(dev->of_node,
+-					"cix,usbphy_syscon");
++	udphy->usbphy_syscon = udphy_get_usbphy_syscon(dev);
+ 	if (IS_ERR(udphy->usbphy_syscon)) {
+-		dev_dbg(dev, "usbphy syscon not available\n");
++		/*
++		 * Without it the plug direction bit keeps the value the
++		 * firmware left, and a reversed Type-C plug gets no USB3 link.
++		 */
++		if (device_property_present(dev, "orientation-switch"))
++			dev_warn(dev, "usbphy syscon not available, plug direction is not set\n");
++		else
++			dev_dbg(dev, "usbphy syscon not available\n");
+ 		udphy->usbphy_syscon = NULL;
+ 	}
+ 
