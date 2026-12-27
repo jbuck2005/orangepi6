@@ -291,21 +291,21 @@ counterpart. "carried downstream" means a copy is merged in Armbian or open at C
 | 0220 | - | post/0150 | drm/cix: dptx: fail the USB-DP PHY init when the PHY does not power on | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
 | 0221 | - | post/0151 | drm/panthor: detach the SCMI perf domain again when the driver unbinds | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix (Sky1 panthor) |
 | 0222 | - | post/0154 | misc: armchina-npu: forget the driver state when a probe fails or the driver unbinds | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0223 | - | - (port not run yet) | misc: armchina-npu: sky1: fail the probe when the cores or the private data are missing | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0224 | - | - (port not run yet) | misc: armchina-npu: return an error pointer from the dma-buf map callback | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0225 | - | - (port not run yet) | remoteproc: cix-dsp: free the rproc on every probe failure and keep the watchdog IRQ off | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0226 | - | - (port not run yet) | remoteproc: cix-dsp: handle a failed runtime resume and a missing firmware on resume | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0227 | - | - (port not run yet) | soc: cix: acpi-resource-lookup: check table entries, drop device references and forbid unbind | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0228 | - | - (port not run yet) | thermal: cix: forbid unbinding the CPU power driver and drop a fwnode reference | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0229 | - | - (port not run yet) | ALSA: hda: cix-ipbloq: do not touch the controller when it failed to power up | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0230 | - | - (port not run yet) | ASoC: cix: cdns-i2s-mc: initialise the sample rate divider and undo runtime PM on a failed probe | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0231 | - | - (port not run yet) | clk: cix: sky1-audss: do not runtime suspend on the probe error path | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0232 | - | - (port not run yet) | reset: sky1-audss: forbid unbinding the driver | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0233 | - | - (port not run yet) | pinctrl: sky1: reject pad offsets outside the pin table | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0234 | - | - (port not run yet) | phy: cix: report a failed PHY init and leave the PHY in reset | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0235 | - | - (port not run yet) | phy: cix: carry on cleanly when a reset line is missing | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0236 | - | - (port not run yet) | misc: armchina-npu: release the interrupt before the workqueue | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
-| 0238 | - | - (port not run yet) | misc: armchina-npu: let running jobs finish before a suspend | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0223 | - | - (port not on main yet) | misc: armchina-npu: sky1: fail the probe when the cores or the private data are missing | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0224 | - | - (port not on main yet) | misc: armchina-npu: return an error pointer from the dma-buf map callback | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0225 | - | - (port not on main yet) | remoteproc: cix-dsp: free the rproc on every probe failure and keep the watchdog IRQ off | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0226 | - | - (port not on main yet) | remoteproc: cix-dsp: handle a failed runtime resume and a missing firmware on resume | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0227 | - | - (port not on main yet) | soc: cix: acpi-resource-lookup: check table entries, drop device references and forbid unbind | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0228 | - | - (port not on main yet) | thermal: cix: forbid unbinding the CPU power driver and drop a fwnode reference | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0229 | - | - (port not on main yet) | ALSA: hda: cix-ipbloq: do not touch the controller when it failed to power up | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0230 | - | - (port not on main yet) | ASoC: cix: cdns-i2s-mc: initialise the sample rate divider and undo runtime PM on a failed probe | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0231 | - | - (port not on main yet) | clk: cix: sky1-audss: do not runtime suspend on the probe error path | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0232 | - | - (port not on main yet) | reset: sky1-audss: forbid unbinding the driver | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0233 | - | - (port not on main yet) | pinctrl: sky1: reject pad offsets outside the pin table | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0234 | - | - (port not on main yet) | phy: cix: report a failed PHY init and leave the PHY in reset | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0235 | - | - (port not on main yet) | phy: cix: carry on cleanly when a reset line is missing | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0236 | - | - (port not on main yet) | misc: armchina-npu: release the interrupt before the workqueue | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
+| 0238 | - | - (port not on main yet) | misc: armchina-npu: let running jobs finish before a suspend | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
 | 0239 | - | post/0171 | pmdomain: core: give the borrowed fwnode back before the virtual device goes | mine | not sent | n/a | Fixes CIX 0071 (touches mainline pmdomain core): drop together with 0071, or if mainline or my base takes an equivalent |
 | 0240 | - | post/0172 | misc: armchina-npu: sky1: do not touch the devfreq after removing it | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
 | 0241 | - | post/0173 | phy: cix: usbdp: set the plug direction bit under ACPI | mine | not sent | n/a | Out-of-tree vendor driver: drop only if my base (Sky1 or CIX) takes an equal fix |
@@ -314,8 +314,8 @@ counterpart. "carried downstream" means a copy is merged in Armbian or open at C
 | 0245 | - | post/0153 | phy: cix: usb3, usbdp: let a board test leave the resets alone at probe | mine | not sent | n/a | Board test aid (a `probe_reset` module parameter, default unchanged), not for upstream as is. Keep while the NVMe link hand-off tests need it |
 
 Numbers missing from the 7.3 column are not on main. Rows from `0185` on have no 7.4 number: since 2026-12-23 the
-7.4 branch is only an early-warning check, not a release track. "port not run yet": a 6.18 port exists as
-files but has not been run on the board.
+7.4 branch is only an early-warning check, not a release track. "port not on main yet": a 6.18 port exists as
+files but is not in `post/` yet.
 
 ## 6.18 only (patches/6.18.71 and patches/6.18-untested)
 

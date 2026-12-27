@@ -3960,14 +3960,14 @@ Six kernel 7 fixes from the entry above, whose 6.18 ports passed on my board on 
   do.
 - Overnight soak of exactly this set, 2026-12-27: passed. 120 of 120 deep suspends with no problem and no oops. The
   kernel log is complete (45,050 records, no gaps). Full GPU, NPU and CPU load before and after, 67 C at most.
-- `post/0155`-`0170` are kept free for ports of other kernel 7 fixes, which have not run on 6.18 yet.
+- The numbers in `post/` are not consecutive. A missing number is not on main.
 
 ## 2026-12-26: upstream ledger brought up to the 7.3.11 and 6.18.71 sets
 
 - docs/UPSTREAM-LEDGER.md: rows for the new kernel 7 patches (`0185`, `0190` and those from `0193` on), each with its
   6.18 counterpart. The 6.18 column now points at `patches/6.18.71/post/` for every port that moved there from
   `patches/6.18-untested/`, including `post/0154` and `0171`-`0175`; ports that exist only as files are marked "port
-  not run yet".
+  not on main yet".
 - The `patches/6.18.66/` paths are now `patches/6.18.71/`, with `0058` and `0074`/`0118` in the list of refreshed Sky1
   patches, and `0088` (btrtl) marked as skipped because 6.18.71 has it.
 - The 6.18 forms of `0143` and `0182` are marked dropped (6.18.71 has both mainline fixes); the watch and retire lists
@@ -3987,7 +3987,7 @@ Six kernel 7 fixes from the entry above, whose 6.18 ports passed on my board on 
   kernel), then every board result goes through `kcheck.py scan`.
 - Coordinated disclosure (SECURITY.md): reported to CIX and CVE IDs requested (2026-12-11); publish the fixes when
   CIX ships its fixes or the coordinated disclosure window ends, then replace the notice with the advisory.
-- 6.18: test the ports of other kernel 7 fixes (`post/0155`-`0170`) on the board, one at a time.
+- 6.18: bring the ports marked "port not on main yet" in docs/UPSTREAM-LEDGER.md to main.
 - 6.18: port each new kernel 7 fix that would apply to 6.18 into `patches/6.18-untested/` (compile-check it first,
   list it in that folder's README), and move it to `patches/6.18.71/post/` after its own board test on 6.18.
 - PCIe PHY fix (7.3 `0147`): follow cixtech/cix-linux-main#112 (the Armbian PR 11791 is merged).
