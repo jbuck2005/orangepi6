@@ -19,6 +19,12 @@
       change. NPU: MobileNetV2, 500 runs, 1.54 ms on average. The same USB-C stick: 5 Gb/s, data check passed. On both
       kernels the wired port's transmit error counter goes up at each suspend.
 
+## Fixes after v2026.12.28 (on main, for the next release)
+- [x] 7.3 `0246` and 6.18 `post/0176`: both Sky1 reset drivers wait at least 50 us after a reset is asserted or
+      released, as mainline and CIX do. A precaution: I know of no failure caused by the missing wait. Passed on my board
+      2026-12-27 on 7.3.11 and 6.18.71, each as a debug build and a normal build (HISTORY 2026-12-27). Kernel 7 now
+      has 221 patches and 6.18 has 287. Not yet in a release.
+
 ## Kernel 6.18 track: frozen 2026-12-07, updated again since 2026-12-23
 - [x] 2026-12-23: 6.18 follows its stable releases again, and kernel 7 fixes are ported and board-tested one at a time.
       The two decisions below are history.

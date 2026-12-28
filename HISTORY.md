@@ -4006,7 +4006,11 @@ Six kernel 7 fixes from the entry above, whose 6.18 ports passed on my board on 
 
 - The reset-wait fix (both Sky1 reset drivers in my kernels now wait briefly after asserting or releasing a reset;
   7.3 `0246`, 6.18 `post/0176`) passed on four test kernels: 7.3.11 and 6.18.71, each as a debug build (with
-  `CONFIG_DEBUG_ATOMIC_SLEEP`) and as a normal build. Files only for now; not in a release.
+  `CONFIG_DEBUG_ATOMIC_SLEEP`) and as a normal build. Both patches are on main with this change, for the next release:
+  kernel 7 goes from 220 to 221 patches and 6.18 from 286 to 287. v2026.12.28 does not have them.
+- Why: until now both drivers changed the reset and returned at once. The mainline and CIX reset drivers wait at
+  least 50 us after each change, and now mine do too. I found the difference by comparing the drivers. I know of no
+  failure caused by it, so this is a precaution, not a repair of something seen.
 - The 6.18.71 normal run was first judged FAIL by the test script ("warm reboots with the same devices 0 of 5") and
   then rejudged PASS by hand. The only difference was the DRM card numbering: on the first boot the two display
   controllers registered before the GPU, and on all 5 warm reboots the GPU registered first and took `card0`.

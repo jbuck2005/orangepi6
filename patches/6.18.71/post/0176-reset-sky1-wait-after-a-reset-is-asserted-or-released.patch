@@ -1,0 +1,125 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] reset: sky1: wait after a reset is asserted or released
+
+sky1_reset_assert() and sky1_reset_deassert() write the reset bit and
+return at once, and so do their counterparts in reset-sky1-audss. Many
+Sky1 drivers use the block right after the call: the SPI and QSPI probes
+assert and release a reset back to back, and the USB PHY init writes the
+PHY registers straight after it releases the bus reset. The block then
+has no guaranteed time to enter or leave reset.
+
+The mainline reset-sky1 driver and CIX's kernel both wait 50 to 100 us
+after each change, and CIX's audio subsystem reset driver waits 50 us or
+more. Do the same in both drivers. An error from the register write is
+still returned, without the wait. The combined reset operation keeps its
+own longer waits.
+
+The new wait sleeps, so these calls must not be made in atomic context.
+I read the callers in the Sky1 drivers and found none that does.
+
+I have not seen a failure that I can trace to the missing wait. Found by
+comparing the drivers.
+
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ drivers/reset/reset-sky1-audss.c | 20 ++++++++++++++++++--
+ drivers/reset/reset-sky1.c       | 21 +++++++++++++++++++--
+ 2 files changed, 37 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/reset/reset-sky1-audss.c b/drivers/reset/reset-sky1-audss.c
+index 7d08c7111..f352d179b 100644
+--- a/drivers/reset/reset-sky1-audss.c
++++ b/drivers/reset/reset-sky1-audss.c
+@@ -21,6 +21,7 @@
+ #define SKY1_AUDSS_SW_RST		0x78
+ 
+ #define SKY1_RESET_SLEEP_US		10000
++#define SKY1_RESET_SETTLE_US		50
+ 
+ struct sky1_audss_reset {
+ 	struct reset_controller_dev rcdev;
+@@ -58,12 +59,27 @@ static int sky1_audss_reset(struct reset_controller_dev *rcdev,
+ 	return 0;
+ }
+ 
++/* The block needs time to enter or leave reset before it is used again */
++static int sky1_audss_reset_update_and_wait(struct sky1_audss_reset *rst,
++					    unsigned long id, bool assert)
++{
++	int ret;
++
++	ret = sky1_audss_reset_update(rst, id, assert);
++	if (ret)
++		return ret;
++
++	usleep_range(SKY1_RESET_SETTLE_US, SKY1_RESET_SETTLE_US * 2);
++
++	return 0;
++}
++
+ static int sky1_audss_reset_assert(struct reset_controller_dev *rcdev,
+ 				   unsigned long id)
+ {
+ 	struct sky1_audss_reset *rst = container_of(rcdev, struct sky1_audss_reset, rcdev);
+ 
+-	return sky1_audss_reset_update(rst, id, true);
++	return sky1_audss_reset_update_and_wait(rst, id, true);
+ }
+ 
+ static int sky1_audss_reset_deassert(struct reset_controller_dev *rcdev,
+@@ -71,7 +87,7 @@ static int sky1_audss_reset_deassert(struct reset_controller_dev *rcdev,
+ {
+ 	struct sky1_audss_reset *rst = container_of(rcdev, struct sky1_audss_reset, rcdev);
+ 
+-	return sky1_audss_reset_update(rst, id, false);
++	return sky1_audss_reset_update_and_wait(rst, id, false);
+ }
+ 
+ static int sky1_audss_reset_status(struct reset_controller_dev *rcdev,
+diff --git a/drivers/reset/reset-sky1.c b/drivers/reset/reset-sky1.c
+index 0a2871372..ba40722ef 100644
+--- a/drivers/reset/reset-sky1.c
++++ b/drivers/reset/reset-sky1.c
+@@ -20,6 +20,8 @@
+ 
+ #define SKY1_RESET_SLEEP_MIN_US		10000
+ #define SKY1_RESET_SLEEP_MAX_US		20000
++#define SKY1_RESET_SETTLE_MIN_US	50
++#define SKY1_RESET_SETTLE_MAX_US	100
+ struct sky1_src_signal {
+ 	unsigned int offset, bit;
+ };
+@@ -295,16 +297,31 @@ static int sky1_reset(struct reset_controller_dev *rcdev,
+ 	return 0;
+ }
+ 
++/* The block needs time to enter or leave reset before it is used again */
++static int sky1_reset_set_and_wait(struct reset_controller_dev *rcdev,
++				   unsigned long id, bool assert)
++{
++	int ret;
++
++	ret = sky1_reset_set(rcdev, id, assert);
++	if (ret)
++		return ret;
++
++	usleep_range(SKY1_RESET_SETTLE_MIN_US, SKY1_RESET_SETTLE_MAX_US);
++
++	return 0;
++}
++
+ static int sky1_reset_assert(struct reset_controller_dev *rcdev,
+ 			     unsigned long id)
+ {
+-	return sky1_reset_set(rcdev, id, true);
++	return sky1_reset_set_and_wait(rcdev, id, true);
+ }
+ 
+ static int sky1_reset_deassert(struct reset_controller_dev *rcdev,
+ 			       unsigned long id)
+ {
+-	return sky1_reset_set(rcdev, id, false);
++	return sky1_reset_set_and_wait(rcdev, id, false);
+ }
+ 
+ static int sky1_reset_status(struct reset_controller_dev *rcdev,
