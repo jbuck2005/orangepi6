@@ -4058,6 +4058,27 @@ keep my driver, port nothing, change nothing. This replaces the open item to por
   but I have not read them. The firmware also names pin groups for the five PCIe controllers and five sound links
   without defining them, so neither driver can apply those.
 
+## 2026-12-28: transmit errors after a suspend come from netconsole on my test boots
+
+The release board test of 2026-12-27 (entry above) said the wired port's transmit error counter goes up at each suspend
+on both kernels. That is true of my test boots but not of an everyday boot. No patch is needed.
+
+- Cause: at resume the kernel sends its held-back console messages right after the devices are back, but the link
+  needs another 2 to 4 s. Netconsole does not wait for the link, and the network chip counts each packet sent with no
+  link as one transmit error. Normal traffic waits for the link and is not affected.
+- It only adds up when every kernel message goes to the consoles. The board's console level is 4 (errors and worse);
+  my one-time test boot entry adds `ignore_loglevel`, which sends about 200 lines per suspend. The everyday entry does
+  not. Both suspend runs of 2026-12-27 were on the test entry.
+- Board, 2026-12-28 (rise in the counter):
+  - Awake, link down, 50 log lines with netconsole on: +50 on 7.3.11, +51 on 6.18.71; 0 with netconsole off.
+  - 7.3.11, everyday entry, netconsole on: 0 in each of 4 deep suspends. With only `ignore_loglevel` changed: off 0,
+    on +197, on +199, off 0.
+  - 6.18.71, test entry, netconsole on: +76, +182, +187, +182 over 4 deep suspends; 0 in 3 with netconsole off.
+- Not measured: 6.18.71 on the everyday entry, and why some suspends count fewer errors than lines (lines sent once
+  the link is up would not count, which may be the reason).
+- The lines sent before the link is back don't reach the log host; they are still in `dmesg`, the journal and on
+  serial. STATUS.md now says this.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
