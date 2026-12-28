@@ -3997,6 +3997,11 @@ Six kernel 7 fixes from the entry above, whose 6.18 ports passed on my board on 
   `KV`. `kernel.conf` now names this release on both tracks, and v2026.12.11 is superseded.
 - README, INSTALL and the docs pages now say 7.3.11 and 6.18.71, and no longer call 6.18 frozen.
 
+## 2026-12-27: README build examples name the current release
+
+- The release build and package examples in README.md ("Building for distribution") now use the tag v2026.12.28
+  instead of v2026.12.11.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug

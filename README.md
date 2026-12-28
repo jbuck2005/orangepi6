@@ -110,10 +110,10 @@ and every check it makes are in [docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.m
 # 1. per track, in its own folder: build from source (kernel.org signature checked, strict patching) and package
 export KERNEL_TRACK=7 WORK=~/sky1-build-7      # then the same with KERNEL_TRACK=6.18 WORK=~/sky1-build-6.18
 scripts/setup.sh preflight && scripts/setup.sh packages && scripts/setup.sh source && scripts/setup.sh build
-scripts/package-release.sh v2026.12.11         # into $WORK/release-<track>/; NPU_DEB=0 for the 6.18 track
+scripts/package-release.sh v2026.12.28         # into $WORK/release-<track>/; NPU_DEB=0 for the 6.18 track
 # 2. combine both tracks and check every asset before upload; after publishing, check the published release
-scripts/assemble-release.sh v2026.12.11 ~/release-v2026.12.11 ~/sky1-build-7/release-7 ~/sky1-build-6.18/release-6.18
-scripts/verify-release.sh --download v2026.12.11
+scripts/assemble-release.sh v2026.12.28 ~/release-v2026.12.28 ~/sky1-build-7/release-7 ~/sky1-build-6.18/release-6.18
+scripts/verify-release.sh --download v2026.12.28
 ```
 
 `package-release.sh` refuses to package unless the track is named, the tree was built for it by `setup.sh` from the
@@ -131,9 +131,9 @@ source is the one that was built, then calls `scripts/package-deb.sh`, which wri
 The packages can also be made on their own:
 
 ```bash
-KERNEL_TRACK=7 scripts/package-deb.sh from-release v2026.12.11   # kernel-7 package from a published release tarball
-KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.12.11
-scripts/package-deb.sh npu v2026.12.11                    # NPU package (on the board, arm64)
+KERNEL_TRACK=7 scripts/package-deb.sh from-release v2026.12.28   # kernel-7 package from a published release tarball
+KERNEL_TRACK=6.18 scripts/package-deb.sh from-release v2026.12.28
+scripts/package-deb.sh npu v2026.12.28                    # NPU package (on the board, arm64)
 sha256sum ~/sky1-build/release/*.deb
 ```
 
