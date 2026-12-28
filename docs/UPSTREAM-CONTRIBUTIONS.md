@@ -9,7 +9,7 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 
 | | |
 |---|---|
-| **Armbian** | **20 PRs merged**, **48 patch files** I wrote shipping in `armbian/build` (32 in `cix-7.3` edge, 16 in `cix-6.18` current), plus 1 vendor fix I brought over |
+| **Armbian** | **21 PRs merged**, **48 patch files** I wrote shipping in `armbian/build` (32 in `cix-7.3` edge, 16 in `cix-6.18` current), plus 2 vendor fixes I brought over |
 | Armbian, in review | none open |
 | **CIX** (`cixtech/cix-linux-main`) | **10 PRs open** (21 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
 | CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
@@ -19,7 +19,7 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 
 ## 1. Armbian (armbian/build)
 
-### Merged (20 PRs)
+### Merged (21 PRs)
 
 | Merged | PR | What it fixes | My patch files |
 |---|---|---|---|
@@ -43,10 +43,14 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | Dec 13 | [11836](https://github.com/armbian/build/pull/11836) | Unset values on three `pci-sky1` error paths (0158) | cix-7.3/4046 |
 | Dec 13 | [11837](https://github.com/armbian/build/pull/11837) | The RX8900 RTC suspend fixes on the current 6.18 kernel, including the wake alarm already due (0181) | cix-6.18/2016, 2017, 2018 |
 | Dec 24 | [12063](https://github.com/armbian/build/pull/12063) | RX8900 RTC: the 1 Hz update interrupt on only in the alarm minute (0186), plus the follow-up for the two gaps the review bot found (a failed time read retried, an alarm that became due during the write caught) | cix-7.3/4053, 4055, cix-6.18/2019, 2020 |
+| Dec 28 | [12131](https://github.com/armbian/build/pull/12131) | NPU and video codec on the GPU's clock domain under ACPI on the current 6.18 kernel: brought over CIX's own fix, which edge already had, and board-tested it | none (cix-6.18/2021 is CIX's patch) |
 
 ### Open, in review
 
-None (the last one, 12063, merged on Dec 24).
+None of mine (the last one, 12131, merged on Dec 28).
+
+Watching, not mine: [12065](https://github.com/armbian/build/pull/12065) moves Armbian's current kernel for this
+board to 7.3 next to edge; still open. My `cix-7.3` patches are kept in it.
 
 ## 2. CIX (cixtech/cix-linux-main)
 

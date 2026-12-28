@@ -16,8 +16,10 @@
       NPU: MobileNetV2, 500 runs, 1.52 ms on average. A USB-C stick, plug the normal way round: 5 Gb/s, data check
       passed. The wired network runs at 1 Gb/s and comes back after a suspend. 6.18.71: 20 of 20 timed deep suspends
       and 3 of 3 with the GPU busy, no oops and no warning. 3 of 3 warm reboots, and the unsafe shutdown count did not
-      change. NPU: MobileNetV2, 500 runs, 1.54 ms on average. The same USB-C stick: 5 Gb/s, data check passed. On both
-      kernels the wired port's transmit error counter goes up at each suspend.
+      change. NPU: MobileNetV2, 500 runs, 1.54 ms on average. The same USB-C stick: 5 Gb/s, data check passed. In my
+      test runs, which send every kernel message over the network (netconsole), the wired port's transmit error
+      counter went up at each suspend on both kernels: those messages are sent before the link is back. Normal traffic
+      is not affected. On a normal boot of 7.3.11 the counter stayed at 0 (2026-12-28, HISTORY.md).
 
 ## Fixes after v2026.12.28 (on main, for the next release)
 - [x] 7.3 `0246` and 6.18 `post/0176`: both Sky1 reset drivers wait at least 50 us after a reset is asserted or

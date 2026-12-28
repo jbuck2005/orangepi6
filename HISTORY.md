@@ -4019,6 +4019,66 @@ Six kernel 7 fixes from the entry above, whose 6.18 ports passed on my board on 
 - Known difference from now on: on 6.18 the DRM card numbers can change between boots. Compare device lists without
   the card numbers, and refer to the GPU and the display controllers by their driver, not by `cardN`.
 
+## 2026-12-28: Armbian PR 12131 merged; PR 12065 still open
+
+- armbian/build PR 12131 merged at 04:43 UTC: Armbian's current 6.18 kernel now has CIX's fix that keeps the NPU and
+  the video codec off the GPU's clock domain under ACPI (`cix-6.18/2021`, CIX's patch, which edge already carried),
+  board-tested on my Orange Pi 6 before I sent it. docs/UPSTREAM-CONTRIBUTIONS.md: 21 Armbian PRs merged, 2 vendor
+  fixes brought over; the patch file count is unchanged. The ledger row for 7.3 `0244` (my own form of the fix)
+  lists it.
+- armbian/build PR 12065 (not mine: Armbian's current kernel for this board moves to 7.3) is still open; it keeps my
+  `cix-7.3` patches.
+
+## 2026-12-28: pin settings, my pin driver kept (no port of CIX's ACPI pin code)
+
+I compared my pin driver with CIX's full ACPI pin code (cix-linux-main `99c1300`, 7.3 `0048`, 6.18 `00485`, which
+Armbian edge also runs) against the board's own firmware tables, and read the pin registers on the board. Decision:
+keep my driver, port nothing, change nothing. This replaces the open item to port CIX's code.
+
+- The firmware tables give 66 pins to devices that are active on this board. My driver sets 32 of them (the 31 general
+  board pins, including the power key, and the HDMI bridge pin). CIX's code would also set the other 34.
+- Board reading, 2026-12-28, all pin registers on my 7.3.11 kernel before and after one deep suspend: 29 of those 34
+  pins already hold the firmware's values, and no pin changed across the suspend.
+- The five that differ:
+  - One Wi-Fi slot power pin: the firmware asks for a stronger output and a cleaner input. The pin only holds a power
+    switch on, and its function and pull-up are already right, so I expect neither to matter (not tested).
+  - Four USB over-current pins: on my kernel they are routed inside the chip to the USB controllers; the firmware
+    tables, and so CIX's code, make them plain inputs, which no USB driver reads. Following the tables would switch
+    off a warning path that should work now. Proven: the register values, which controller each pin belongs to, that
+    nothing in my patches sets them, and that the USB driver never reads the plain input. Not proven: whether the boot
+    firmware or the chip's default selects the USB function, that the board wires these lines to its USB power
+    switches, and that a real over-current would be logged (none in the saved logs; I will not cause one on purpose).
+- Suspend: deep suspend resets the main pin controller. My driver writes its 15 pins there back at resume, and the
+  other 20 come back with the firmware's values. CIX's code restores only pins whose own driver asks for it: on
+  Armbian edge (pin dumps from 2026-12-10), 14 board pins had lost their settings after the first suspend and were
+  still wrong after the fifth. The 14 pins on the second controller keep their settings through suspend.
+- The sound pins did not cause the HDA crash at resume: the crash came back with the sound card group left out, and
+  7.3 `0140` fixed the real cause (the sound driver talking to a controller whose clocks were off).
+- Limits: the new reading is from 7.3.11 only. The pin code is the same in 6.18, so I expect the same values there,
+  but I have not read them. The firmware also names pin groups for the five PCIe controllers and five sound links
+  without defining them, so neither driver can apply those.
+
+## 2026-12-28: transmit errors after a suspend come from netconsole on my test boots
+
+The release board test of 2026-12-27 (entry above) said the wired port's transmit error counter goes up at each suspend
+on both kernels. That is true of my test boots but not of an everyday boot. No patch is needed.
+
+- Cause: at resume the kernel sends its held-back console messages right after the devices are back, but the link
+  needs another 2 to 4 s. Netconsole does not wait for the link, and the network chip counts each packet sent with no
+  link as one transmit error. Normal traffic waits for the link and is not affected.
+- It only adds up when every kernel message goes to the consoles. The board's console level is 4 (errors and worse);
+  my one-time test boot entry adds `ignore_loglevel`, which sends about 200 lines per suspend. The everyday entry does
+  not. Both suspend runs of 2026-12-27 were on the test entry.
+- Board, 2026-12-28 (rise in the counter):
+  - Awake, link down, 50 log lines with netconsole on: +50 on 7.3.11, +51 on 6.18.71; 0 with netconsole off.
+  - 7.3.11, everyday entry, netconsole on: 0 in each of 4 deep suspends. With only `ignore_loglevel` changed: off 0,
+    on +197, on +199, off 0.
+  - 6.18.71, test entry, netconsole on: +76, +182, +187, +182 over 4 deep suspends; 0 in 3 with netconsole off.
+- Not measured: 6.18.71 on the everyday entry, and why some suspends count fewer errors than lines (lines sent once
+  the link is up would not count, which may be the reason).
+- The lines sent before the link is back don't reach the log host; they are still in `dmesg`, the journal and on
+  serial. STATUS.md now says this.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
@@ -4052,9 +4112,9 @@ Six kernel 7 fixes from the entry above, whose 6.18 ports passed on my board on 
 - 7.4 check: NPU `mobilenet_v2` was slower on 7.4-rc6 (1.70 ms) than on 7.3.8 (1.33 ms). Compare the final 7.4 with
   7.3.11 at the next 7.4 check boot. It blocks nothing, since kernel 7 releases stay on 7.3 (2026-12-23).
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
-- Port CIX's full ACPI pinctrl support (Armbian cix-7.3 `0048`: generic `pinctrl-acpi.c` plus the Sky1 driver
-  rework) on both tracks, with its own board pass over every device. My kernels apply only the ACPI pin hog groups
-  for now (7.3 `0139`, 6.18 `post/0089`).
+- 7.3 `0139` (6.18 `post/0089`): its comment still hints that the sound pin group caused the HDA crash at resume; it
+  did not (2026-12-28 entry). Correct the comment the next time the patch is touched.
+- Pin settings: repeat the reading of all pin registers if a new firmware changes its pin tables (2026-12-28 entry).
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
 - UEFI variables: measure whether the firmware itself writes variables every boot (docs/UEFI-NVRAM.md).
