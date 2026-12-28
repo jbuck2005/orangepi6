@@ -4019,6 +4019,16 @@ Six kernel 7 fixes from the entry above, whose 6.18 ports passed on my board on 
 - Known difference from now on: on 6.18 the DRM card numbers can change between boots. Compare device lists without
   the card numbers, and refer to the GPU and the display controllers by their driver, not by `cardN`.
 
+## 2026-12-28: Armbian PR 12131 merged; PR 12065 still open
+
+- armbian/build PR 12131 merged at 04:43 UTC: Armbian's current 6.18 kernel now has CIX's fix that keeps the NPU and
+  the video codec off the GPU's clock domain under ACPI (`cix-6.18/2021`, CIX's patch, which edge already carried),
+  board-tested on my Orange Pi 6 before I sent it. docs/UPSTREAM-CONTRIBUTIONS.md: 21 Armbian PRs merged, 2 vendor
+  fixes brought over; the patch file count is unchanged. The ledger row for 7.3 `0244` (my own form of the fix)
+  lists it.
+- armbian/build PR 12065 (not mine: Armbian's current kernel for this board moves to 7.3) is still open; it keeps my
+  `cix-7.3` patches.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
