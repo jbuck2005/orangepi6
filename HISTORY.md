@@ -3997,6 +3997,28 @@ Six kernel 7 fixes from the entry above, whose 6.18 ports passed on my board on 
   `KV`. `kernel.conf` now names this release on both tracks, and v2026.12.11 is superseded.
 - README, INSTALL and the docs pages now say 7.3.11 and 6.18.71, and no longer call 6.18 frozen.
 
+## 2026-12-27: README build examples name the current release
+
+- The release build and package examples in README.md ("Building for distribution") now use the tag v2026.12.28
+  instead of v2026.12.11.
+
+## 2026-12-27: reset wait passed on the board (both kernels); 6.18 DRM card order after warm reboots
+
+- The reset-wait fix (both Sky1 reset drivers in my kernels now wait briefly after asserting or releasing a reset;
+  7.3 `0246`, 6.18 `post/0176`) passed on four test kernels: 7.3.11 and 6.18.71, each as a debug build (with
+  `CONFIG_DEBUG_ATOMIC_SLEEP`) and as a normal build. Both patches are on main with this change, for the next release:
+  kernel 7 goes from 220 to 221 patches and 6.18 from 286 to 287. v2026.12.28 does not have them.
+- Why: until now both drivers changed the reset and returned at once. The mainline and CIX reset drivers wait at
+  least 50 us after each change, and now mine do too. I found the difference by comparing the drivers. I know of no
+  failure caused by it, so this is a precaution, not a repair of something seen.
+- The 6.18.71 normal run was first judged FAIL by the test script ("warm reboots with the same devices 0 of 5") and
+  then rejudged PASS by hand. The only difference was the DRM card numbering: on the first boot the two display
+  controllers registered before the GPU, and on all 5 warm reboots the GPU registered first and took `card0`.
+  Ignoring card numbers, the device lists match exactly (0 differences in 274 lines). I read it as a probe-order race
+  between the two drivers, not a lost device. 7.3.11 kept the same order on all 5 reboots.
+- Known difference from now on: on 6.18 the DRM card numbers can change between boots. Compare device lists without
+  the card numbers, and refer to the GPU and the display controllers by their driver, not by `cardN`.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug

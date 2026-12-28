@@ -312,6 +312,7 @@ counterpart. "carried downstream" means a copy is merged in Armbian or open at C
 | 0242 | - | post/0174 | rtc: rx8900: keep the alarm safe when a time read fails or comes late | mine | [Armbian 12063](https://github.com/armbian/build/pull/12063) (edge 4055, 6.18 2020), merged | carried downstream | Goes with 0186 (CIX rtc-rx8900 driver) |
 | 0244 | - | post/0175 | pmdomain: core: keep the domain number of ACPI power-domains references | mine | not sent | n/a | Touches mainline pmdomain core: drop if mainline or my base takes an equivalent |
 | 0245 | - | post/0153 | phy: cix: usb3, usbdp: let a board test leave the resets alone at probe | mine | not sent | n/a | Board test aid (a `probe_reset` module parameter, default unchanged), not for upstream as is. Keep while the NVMe link hand-off tests need it |
+| 0246 | - | post/0176 | reset: sky1: wait after a reset is asserted or released | mine | not sent | mainline `reset-sky1` already waits | Drop when my base takes the same wait in both reset drivers, or moves to the mainline `reset-sky1` and has the wait in `reset-sky1-audss` too |
 
 Numbers missing from the 7.3 column are not on main. Rows from `0185` on have no 7.4 number: since 2026-12-23 the
 7.4 branch is only an early-warning check, not a release track. "port not on main yet": a 6.18 port exists as
