@@ -4079,6 +4079,14 @@ on both kernels. That is true of my test boots but not of an everyday boot. No p
 - The lines sent before the link is back don't reach the log host; they are still in `dmesg`, the journal and on
   serial. STATUS.md now says this.
 
+## 2026-12-28: USB-C plug direction reported to Sky1-Linux; release notes corrected
+
+- Sky1-Linux/linux-sky1 issue 58, with the patch: under ACPI the USB-C PHY never writes the plug direction bit, so a
+  USB 3 stick plugged in reversed runs at 480 Mb/s (my 7.3 `0241`, 6.18 `post/0173`). docs/UPSTREAM-CONTRIBUTIONS.md
+  now lists it, with Sky1-Linux PR 57 (the clock domain fix, 7.3 `0244`, posted 2026-12-26), and the ledger row for
+  `0241` points to it.
+- The v2026.12.28 release notes now carry the corrected transmit error sentence (the netconsole entry above).
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug

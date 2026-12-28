@@ -14,7 +14,7 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | **CIX** (`cixtech/cix-linux-main`) | **10 PRs open** (21 patch files), 3 issues filed. CIX has not merged any outside fix of mine yet; Jianfeng Liu (amazingfate) said on Dec 9 he will look at them |
 | CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
 | Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon; the hwmon one queued for 7.3-stable), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
-| Sky1-Linux | 9 PRs + 1 issue open |
+| Sky1-Linux | 10 PRs + 2 issues open |
 | This repo | **150 kernel patches I wrote** on Linux 7.3.11 ([patches/7.3](../patches/7.3)), my 6.18 ports of them in [patches/6.18.71/post](../patches/6.18.71/post), 14 [releases](https://github.com/jbuck2005/orangepi6/releases) |
 
 ## 1. Armbian (armbian/build)
@@ -116,7 +116,12 @@ missing). The fix stays in my kernel as 0106.
   [55](https://github.com/Sky1-Linux/linux-sky1/pull/55) no unset values on `pci-sky1` error paths (0158),
   [56](https://github.com/Sky1-Linux/linux-sky1/pull/56) watchdog restart enable-bit test (0173). In Sky1-Linux's LTS
   series they are patch files 0155-0159.
+- Posted Dec 26: PR [57](https://github.com/Sky1-Linux/linux-sky1/pull/57) NPU and video codec kept off the GPU's
+  clock domain under ACPI (0244).
 - Issue [48](https://github.com/Sky1-Linux/linux-sky1/issues/48): r8125 loses both NICs after a warm reboot; r8169 works.
+- Issue [58](https://github.com/Sky1-Linux/linux-sky1/issues/58), posted Dec 28 with the patch: a USB 3 stick in the
+  USB-C port runs at 480 Mb/s with the plug reversed under ACPI, because the plug direction bit is never written
+  (0241).
 - NPU: cixtech/cix_opensource__npu_driver issue 2 + PR 3 (buffer free fails with libaipudrv 4.1.0);
   Arm-China/Compass_NPU_Driver issue 5 (same bug, user side).
 
