@@ -4087,6 +4087,38 @@ on both kernels. That is true of my test boots but not of an everyday boot. No p
   `0241` points to it.
 - The v2026.12.28 release notes now carry the corrected transmit error sentence (the netconsole entry above).
 
+## 2026-12-31: false reserved-memory warning on device-tree boots gone (both kernels); keeping the firmware's NVMe link parked
+
+- 7.3 `0247` and 6.18 `post/0177`: on a device-tree boot the kernel said "reserved memory is beyond device's set DMA
+  address range" for the sound (HDA) controller, although it reaches that memory without trouble. The kernel compared
+  the CPU's address of the memory, not the address the controller is given. The patch compares the right one. It
+  changes only when the warning is printed, not how the memory is used.
+- Board, 2026-12-31, one device-tree boot each, standard (non-Plus) DTB: 7.3.11 passed, the warning is gone. 6.18.71
+  passed at about 14:12 UTC: no such warning, no oops and no other warnings. It is the first device-tree boot of 6.18
+  that I have on record. "Before" is the 7.3.8 boot of 2026-12-14, which printed the warning.
+- Not shown by these boots: that the warning still appears for memory that really is out of reach. That rests on
+  reading the code. ACPI boots, the normal way this board runs, never use this code.
+- Both patches are on main with this change, for the next release: kernel 7 goes from 221 to 222 patches and 6.18 from
+  287 to 288. v2026.12.28 does not have them.
+- Still open: in device-tree mode the HDA controller finds no codecs. The memory warning was not the cause.
+- Correction to the entry of 2026-12-14: the wired link did come up on that boot (1 Gb/s after about 25 s, in the
+  serial log). Under a device tree each PCIe host bridge gets its own domain, so the ports are named `enP1p97s0` and
+  `enP2p49s0` instead of `enp97s0` and `enp49s0`, and the board was not at its usual address. README and STATUS now
+  say so.
+- Possible small cleanup, no fix started: on 7.3.11 in device-tree mode, `sky1_wdt_probe` (the Sky1 watchdog driver)
+  sets off a workqueue warning. From the code: 7.3 warns about a workqueue created with neither `WQ_PERCPU` nor
+  `WQ_UNBOUND`, as this driver's is; 6.18.71 has no such check, which fits its clean boot.
+- Keeping the PCIe link that the firmware trained for the NVMe drive (the generic form I proposed on cixtech/cix-linux-main
+  PR 106) is parked on both kernels; that patch was never on main. Board, 2026-12-30, release 7.3.11, with the USB PHY
+  drivers told to leave the resets alone (7.3 `0245`): the link was up at the start, but dropped at 9.5 s, about 30 ms
+  after the last USB PHY probe, and was down when the PCIe driver started. An earlier 6.18.70 boot (2026-12-22)
+  dropped it at the same point. So something other than those resets takes the link down; I am not looking for the
+  cause. The NVMe hand-off in the releases stays as it is, and the drive's unsafe shutdown count did not change.
+- The generic HDA pool fix (7.3 `0190`, 6.18 `post/0152`: use the firmware's memory range only when the firmware really
+  reserved it) was offered to CIX on 2026-12-31 on
+  [issue 81](https://github.com/cixtech/cix-linux-main/issues/81#issuecomment-8255726135). It has not been sent as a PR.
+- docs/UPSTREAM-LEDGER.md, docs/UPSTREAM-CONTRIBUTIONS.md, docs/KERNEL-7.md, STATUS.md and README.md updated.
+
 ## Open items
 
 - Test result checks: first board run of `kcheck.py boot-check`/`selftest` (with `CONFIG_LKDTM=m` on the debug
@@ -4122,6 +4154,12 @@ on both kernels. That is true of my test boots but not of an everyday boot. No p
 - USB: follow the shutdown fix at cixtech/cix-linux-main#109 (the Armbian PR #11758 is merged).
 - 7.3 `0139` (6.18 `post/0089`): its comment still hints that the sound pin group caused the HDA crash at resume; it
   did not (2026-12-28 entry). Correct the comment the next time the patch is touched.
+- Generic HDA pool fix (7.3 `0190`): offered on cixtech/cix-linux-main issue 81 (2026-12-31); send it as a PR if CIX wants
+  it.
+- Device-tree boot: the HDA controller finds no codecs (2026-12-31 entry).
+- 7.3 `0247` / 6.18 `post/0177` (false reserved-memory warning): not sent to mainline yet.
+- Possible small cleanup: give the `sky1_wdt` workqueue an explicit `WQ_PERCPU` or `WQ_UNBOUND` flag, which would stop the
+  warning on 7.3 device-tree boots (2026-12-31 entry).
 - Pin settings: repeat the reading of all pin registers if a new firmware changes its pin tables (2026-12-28 entry).
 - Install path: run `KERNEL_TRACK=7 scripts/setup.sh --prebuilt packages` on a freshly flashed Armbian image (the
   2026-12-03 run passed on a board that already had every package).
@@ -4149,7 +4187,8 @@ on both kernels. That is true of my test boots but not of an everyday boot. No p
 - Review fixes of 2026-12-02 (7.3 `0108`-`0134`, 6.18 `post/0061`-`0084`) and the HDA pool fix (7.3 `0107`, 6.18
   `post/0060`): passed the board test for v2026.12.02; suspend/resume passed on 2026-12-06; HDMI audio heard on the
   monitor on 2026-12-09; still untested: DP cold plug and unplug with a real monitor and a dock (hands-on).
-- NVMe upstream: follow cixtech/cix-linux-main#106 (CIX wants a more generic approach, 2026-12-14), armbian/build#11628
+- NVMe upstream: follow cixtech/cix-linux-main#106 (CIX wants a more generic approach, 2026-12-14; my kernel-side attempt
+  to keep the firmware's link is parked, 2026-12-31 entry), armbian/build#11628
   and Sky1-Linux/linux-sky1#49.
 - Probe-thread error fix: follow cixtech/cix-linux-main#107 and Sky1-Linux/linux-sky1#50.
 - CIX review findings: follow cixtech/cix-linux-main#110.

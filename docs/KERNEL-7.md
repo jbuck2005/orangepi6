@@ -6,8 +6,8 @@ The `KERNEL_TRACK=7` track builds the Orange Pi 6 (non-Plus) kernel from **kerne
 and an rc/next set based on early 7.0 development), so this repo carries its own forward port in
 `patches/7.3/`.
 
-Status (2026-12-28): **the default track**, on 7.3.11 since v2026.12.28 (220 patches; main has
-221, for the next release). I stay on 7.3 for kernel 7 releases because it is the long-term kernel and the one
+Status (2026-12-31): **the default track**, on 7.3.11 since v2026.12.28 (220 patches; main has
+222, for the next release). I stay on 7.3 for kernel 7 releases because it is the long-term kernel and the one
 Armbian's edge uses. 7.4 is an early warning only: for each new mainline kernel I check that the patches apply and
 build, then do one boot and one suspend soak. The 7.4 patches are not on main and there is no 7.4 release.
 
@@ -19,7 +19,8 @@ kept as history. The bump to 7.3.7 refreshed `0018`, changed `0047` and added `0
 bump to 7.3.8 applied every patch with no change (HISTORY, 2026-12-07); the one to 7.3.11 dropped `0055`, `0143` and
 `0182` (now upstream), refreshed `0018` and `0047` and added 24 fixes, `0193` to `0217`
 (HISTORY, 2026-12-23), and then 27 more, `0185`, `0190` and `0219` to `0245` (HISTORY, 2026-12-26). `0246`, the
-reset wait, is on main for the next release (HISTORY, 2026-12-27).
+reset wait, and `0247`, a false warning on device-tree boots, are on main for the next release (HISTORY, 2026-12-27
+and 2026-12-31).
 
 History (7.3.5, 2026-11-24): **the default track**, released as **v2026.11.24** after a proving run on the release build
 (10/10 warm reboots, 3/3 cold boots, 8 h of full builds and `stress-ng --verify` with 16/16 stress rounds and 15/16

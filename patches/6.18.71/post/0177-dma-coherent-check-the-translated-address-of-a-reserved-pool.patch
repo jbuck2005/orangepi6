@@ -1,0 +1,54 @@
+From: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+Subject: [PATCH] dma-coherent: check the translated address of a reserved pool
+
+rmem_dma_device_init() warns when a device's shared-dma-pool lies
+beyond the device's DMA mask or bus limit, but it checks
+mem->device_base, which for a DT reserved pool is the CPU physical
+address (dma_init_coherent_memory() is called with device_addr ==
+phys_addr and use_dma_pfn_offset set). The address the device is
+actually given comes from dma_get_device_base(), which translates
+the pool through the device's dma-ranges.
+
+On a device behind a bus with a DMA offset the check is therefore
+wrong in both directions. On CIX Sky1 the HDA controller sits on a
+bus with dma-ranges = <0x0 0x0 0x0 0x90000000 0x0 0x80000000>, so
+its bus_dma_limit is 0x7fffffff, and its pool at CPU 0xd0000000 is
+handed out at bus address 0x40000000. Every device-tree boot of my
+Orange Pi 6 logs
+
+  cix-ipbloq-hda 70c0000.ipb-hda: reserved memory is beyond device's set DMA address range
+
+for a pool the controller reaches without trouble, which sent me
+looking in the wrong place when the codec was missing. A pool that
+really is out of reach after translation (phys_to_dma() gives an
+address past the limit, or DMA_MAPPING_ERROR) still warns.
+
+Check dma_get_device_base(dev, mem) instead. It is per device, which
+also suits a pool that several devices share.
+
+Fixes: 89461db349cc ("dma-coherent: Warn if OF reserved memory is beyond current coherent DMA mask")
+Signed-off-by: jbuck2005 <59450931+jbuck2005@users.noreply.github.com>
+---
+ kernel/dma/coherent.c | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/kernel/dma/coherent.c b/kernel/dma/coherent.c
+index ff7093e..a722968 100644
+--- a/kernel/dma/coherent.c
++++ b/kernel/dma/coherent.c
+@@ -354,8 +354,13 @@ static int rmem_dma_device_init(struct reserved_mem *rmem, struct device *dev)
+ 		rmem->priv = mem;
+ 	}
+ 
+-	/* Warn if the device potentially can't use the reserved memory */
+-	if (mem->device_base + rmem->size - 1 >
++	/*
++	 * Warn if the device potentially can't use the reserved memory. Check
++	 * the address the device will be given, which dma_get_device_base()
++	 * translates through the device's dma-ranges: mem->device_base is the
++	 * CPU physical address here, and may be shared with other devices.
++	 */
++	if (dma_get_device_base(dev, mem) + rmem->size - 1 >
+ 	    min_not_zero(dev->coherent_dma_mask, dev->bus_dma_limit))
+ 		dev_warn(dev, "reserved memory is beyond device's set DMA address range\n");
+ 

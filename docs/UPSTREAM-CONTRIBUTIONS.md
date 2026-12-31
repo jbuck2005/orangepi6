@@ -15,7 +15,7 @@ Orange Pi 6 before I sent it; the 6.18 copies were compile-checked.
 | CIX firmware (`cixtech/bios`) | 3 bug reports open (full-load memory corruption, AC power restore, ACPI table problems) |
 | Mainline Linux | **2 patches applied** by Guenter Roeck (watchdog, hwmon; the hwmon one queued for 7.3-stable), 1 reviewed and waiting for Sudeep Holla; Reported-by + Tested-by on a scheduler fix now in tip |
 | Sky1-Linux | 10 PRs + 2 issues open |
-| This repo | **150 kernel patches I wrote** on Linux 7.3.11 ([patches/7.3](../patches/7.3)), my 6.18 ports of them in [patches/6.18.71/post](../patches/6.18.71/post), 14 [releases](https://github.com/jbuck2005/orangepi6/releases) |
+| This repo | **151 kernel patches I wrote** on Linux 7.3.11 ([patches/7.3](../patches/7.3)), my 6.18 ports of them in [patches/6.18.71/post](../patches/6.18.71/post), 14 [releases](https://github.com/jbuck2005/orangepi6/releases) |
 
 ## 1. Armbian (armbian/build)
 
@@ -86,6 +86,9 @@ missing). The fix stays in my kernel as 0106.
   RSVL ranges as reserved in the UEFI memory map) and a kernel patch that uses RSVL only when the firmware really
   reserves it. My follow-up the same day gave my device-tree boot result and noted that the MS-R1 firmware source
   has the same RSVL HDA range and does not reserve it in the UEFI memory map either.
+- [81](https://github.com/cixtech/cix-linux-main/issues/81) (not my issue): on Dec 31 I
+  [offered](https://github.com/cixtech/cix-linux-main/issues/81#issuecomment-8255726135) the generic HDA pool fix
+  (0190: use RSVL only when the firmware really reserved it) as a PR. Not sent as a PR.
 
 ### CIX firmware (cixtech/bios)
 
@@ -134,7 +137,7 @@ it another way, or it only matters to my build).
 |---|---|---|
 | Kernel 7 port | 0044, 0091, 0092 | Sky1 drivers on the 7.x kernel and 7.3 DRM APIs |
 | PCIe / NVMe | 0097, 0098, 0100, 0101, 0103, 0115 | NVMe host-memory and shutdown logging, link tracing, a use-after-free |
-| IOMMU / DMA | 0116, 0117, 0118, 0119 | SMMU quirk gating, suspend/resume and event recovery; DMA-350 resume |
+| IOMMU / DMA | 0116, 0117, 0118, 0119, 0247 | SMMU quirk gating, suspend/resume and event recovery; DMA-350 resume; a false reserved-memory warning on device-tree boots |
 | USB | 0061, 0063, 0176 | Controller roles at probe, resume locking, waiting for the wrapper and USB3 PHY under ACPI |
 | Display / audio | 0096, 0105, 0125-0130, 0133, 0154, 0178, 0180, 0184 | Cold-plug, hotplug and HDMI audio fixes, pad restore at resume, HDA clocks after a failed probe, display controller teardown, display lock order under lockdep |
 | Power / thermal / clocks | 0048, 0122, 0131, 0132, 0135, 0179 | CPPC request skipping (`0048`, based on Entrpi's Sky1 patch), thermal binding, backlight, clocks under ACPI, PWM state at resume |

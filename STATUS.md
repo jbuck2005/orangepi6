@@ -24,8 +24,12 @@
 ## Fixes after v2026.12.28 (on main, for the next release)
 - [x] 7.3 `0246` and 6.18 `post/0176`: both Sky1 reset drivers wait at least 50 us after a reset is asserted or
       released, as mainline and CIX do. A precaution: I know of no failure caused by the missing wait. Passed on my board
-      2026-12-27 on 7.3.11 and 6.18.71, each as a debug build and a normal build (HISTORY 2026-12-27). Kernel 7 now
-      has 221 patches and 6.18 has 287. Not yet in a release.
+      2026-12-27 on 7.3.11 and 6.18.71, each as a debug build and a normal build (HISTORY 2026-12-27). With it
+      kernel 7 had 221 patches and 6.18 had 287. Not yet in a release.
+- [x] 7.3 `0247` and 6.18 `post/0177`: the kernel no longer warns about the sound controller's reserved memory on a
+      device-tree boot. The memory was in reach all along; the check compared the wrong address. Passed on my board
+      2026-12-31, one device-tree boot each on 7.3.11 and 6.18.71 (HISTORY 2026-12-31). ACPI boots, the normal way
+      this board runs, never use this code. Kernel 7 now has 222 patches and 6.18 has 288. Not yet in a release.
 
 ## Kernel 6.18 track: frozen 2026-12-07, updated again since 2026-12-23
 - [x] 2026-12-23: 6.18 follows its stable releases again, and kernel 7 fixes are ported and board-tested one at a time.
@@ -45,8 +49,11 @@
 - [x] Results (`scripts/gpu-test.sh`): Vulkan via panvk (Mesa 26.0.8, Ubuntu) on Mali-G720 MC10; GLES 3.1 via Panfrost;
       `glmark2-es2-drm --off-screen` 1591; `vkmark --winsys headless` 3460 (llvmpipe on Armbian: 741)
 - [ ] Device-tree boot (`arm dt`): not needed for the GPU after all, since the Sky1 patches power the GPU in ACPI mode.
-      Tried 2026-12-14 on release 7.3.8 with the standard (non-Plus) DTB and `acpi=off`: login and NVMe worked, but
-      the wired link never came up and the onboard HDA controller (analog ALC269VC codec) found no codecs ("reserved memory beyond DMA range"). Not usable yet.
+      Tried 2026-12-14 on release 7.3.8 with the standard (non-Plus) DTB and `acpi=off`: login and NVMe worked. The
+      wired link did come up at 1 Gb/s, but under other interface names (`enP1p97s0` instead of `enp97s0`), so I first
+      took it for down. The onboard HDA controller (analog ALC269VC codec) finds no codecs: still open. The "reserved
+      memory is beyond device's set DMA address range" message was a false warning and not the cause; it is gone with
+      7.3 `0247` / 6.18 `post/0177` (2026-12-31). Not usable yet.
 - [x] sky1 is the default boot (`install.sh default`), with automatic fallback to Armbian
 
 ## Kernel 6.18.64 LTS (on main since PR #1)
